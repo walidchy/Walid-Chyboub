@@ -4691,3 +4691,9 @@ body {
 .lifeos-card:hover .project-img-wrap img { transform: scale(1.02); }
 .lifeos-subtitle { color: var(--text-light); font-size: .86rem; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
 .lifeos-card .card-btn { min-height: 44px; }
+
+/* Avoid expensive decorative effects on touch devices. */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+    #cursorCanvas, #spotlightCanvas { display: none; }
+    .bg-blob { animation: none; filter: blur(50px); }
+}

@@ -1,59 +1,20 @@
 
 
 
-window.addEventListener('load', () => {
-    const loadingScreen = document.getElementById('loadingScreen');
-    const loadModCount = document.getElementById('loadModCount');
-    const loadPct = document.getElementById('loadPct');
-    const loadProgressFill = document.getElementById('loadProgressFill');
-    const terminalBody = document.getElementById('terminalBody');
-    let count = 0;
-
-    document.body.classList.add('loading-active');
-
-    const terminalMessages = [
-        { text: 'loading modules...', delay: 0 },
-        { text: 'compiling assets... <span class="t-success">done</span>', delay: 800 },
-        { text: 'initializing UI engine... <span class="t-success">ready</span>', delay: 1600 },
-        { text: 'portfolio ready. <span class="t-success">launching</span> ✓', delay: 2400 },
-    ];
-
-    // Add terminal lines
-    if (terminalBody) {
-        terminalBody.innerHTML = '';
-        terminalMessages.forEach((msg, i) => {
-            setTimeout(() => {
-                const line = document.createElement('div');
-                line.className = 'terminal-line';
-                line.innerHTML = '<span class="t-prompt">$</span> ' + msg.text;
-                line.style.animation = 'termLine 0.3s ease forwards';
-                terminalBody.appendChild(line);
-                terminalBody.scrollTop = terminalBody.scrollHeight;
-            }, msg.delay);
-        });
-    }
-
-    const interval = setInterval(() => {
-        count += Math.floor(Math.random() * 3) + 1;
-        if (count >= 100) {
-            count = 100;
-            clearInterval(interval);
-            setTimeout(() => {
-                if (loadingScreen) {
-                    loadingScreen.classList.add('hidden');
-                    document.body.classList.remove('loading-active');
-                    setTimeout(() => loadingScreen.remove(), 1000);
-                }
-            }, 1000);
+// Load the optional 3D illustration after the main page, only where it is visible.
+(function() {
+    const frame = document.querySelector('.spline-container iframe');
+    const desktop = window.matchMedia('(min-width: 769px)');
+    function loadIllustration() {
+        if (frame && desktop.matches && frame.dataset.src && !frame.getAttribute('src')) {
+            frame.src = frame.dataset.src;
         }
-        if (loadModCount) loadModCount.textContent = count;
-        if (loadPct) loadPct.textContent = count + '%';
-        if (loadProgressFill) loadProgressFill.style.width = count + '%';
-    }, 35);
-});
+    }
+    window.addEventListener('load', () => setTimeout(loadIllustration, 1000), { once: true });
+    desktop.addEventListener('change', loadIllustration);
+})();
 
-
-AOS.init({
+if (window.AOS) AOS.init({
     duration: 700,
     once: true,
     offset: 60,
@@ -358,8 +319,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 // ====================================================
 (function() {
     const canvas = document.getElementById('cursorCanvas');
-    if (!canvas) return;
+    if (!canvas || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = canvas.getContext('2d');
+    let framePending = false;
     let particles = [];
     let mouse = { x: -100, y: -100 };
 
@@ -384,6 +346,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
                 color: Math.random() > 0.5 ? '244, 63, 94' : '192, 132, 252'
             });
         }
+        if (!framePending) { framePending = true; requestAnimationFrame(animate); }
     });
 
     function animate() {
@@ -403,9 +366,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
             ctx.fill();
         });
         if (particles.length > 150) particles.splice(0, particles.length - 150);
-        requestAnimationFrame(animate);
+        if (particles.length) requestAnimationFrame(animate);
+        else framePending = false;
     }
-    animate();
 })();
 
 
@@ -570,9 +533,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 // ====================================================
 (function() {
     const canvas = document.getElementById('spotlightCanvas');
-    if (!canvas) return;
+    if (!canvas || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = canvas.getContext('2d');
     let mouseX = -1000, mouseY = -1000;
+    let framePending = false;
 
     function resize() {
         canvas.width = window.innerWidth;
@@ -584,6 +548,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
     document.addEventListener('mousemove', e => {
         mouseX = e.clientX;
         mouseY = e.clientY;
+        if (!framePending) { framePending = true; requestAnimationFrame(draw); }
     });
 
     function draw() {
@@ -594,9 +559,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
         gradient.addColorStop(1, 'transparent');
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        requestAnimationFrame(draw);
+        framePending = false;
     }
-    draw();
 })();
 
 
