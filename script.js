@@ -306,7 +306,7 @@ function closeModal() {
 window.openModal = function(cardBtn) {
     const card = cardBtn.closest('.project-card') || cardBtn;
 
-    if (modalImg)   { modalImg.src = card.dataset.img || ''; modalImg.alt = card.dataset.title || ''; }
+    if (modalImg)   { modalImg.src = card.dataset.img || ''; modalImg.alt = card.dataset.title || ''; modalImg.style.objectFit = card.dataset.imageFit || ''; }
     if (modalTitle) modalTitle.textContent = card.dataset.title || '';
     if (modalYear) { modalYear.textContent = card.dataset.year || ''; modalYear.hidden = !card.dataset.year; }
     const modalStatus = document.querySelector('.modal-status-badge');

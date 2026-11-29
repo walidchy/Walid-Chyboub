@@ -4684,3 +4684,10 @@ body {
 .dev-glow-ring { width: min(320px, 100%); height: auto; aspect-ratio: 1; animation: none; }
 .form-row > *, .form-group input, .form-group textarea { min-width: 0; }
 @media (max-width: 1200px) { .badge-1 { left: 0; } .badge-2 { right: 0; } }
+
+/* Show the complete LifeOS screenshot without cropping. */
+.lifeos-card .project-img-wrap { background: #f5f6f2; }
+.lifeos-card .project-img-wrap img { object-fit: contain; object-position: center; }
+.lifeos-card:hover .project-img-wrap img { transform: scale(1.02); }
+.lifeos-subtitle { color: var(--text-light); font-size: .86rem; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
+.lifeos-card .card-btn { min-height: 44px; }
