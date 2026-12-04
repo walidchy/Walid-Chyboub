@@ -4805,3 +4805,19 @@ body {
     #cursorCanvas, #spotlightCanvas { display: none; }
     .bg-blob { animation: none; filter: blur(50px); }
 }
+
+/* Keep the full monitoring dashboard visible inside the portfolio thumbnail. */
+.sentinel-card .project-img-wrap { background: #101923; }
+.sentinel-card .project-img-wrap img { object-fit: contain; }
+.sentinel-card .project-measurement { color: var(--text-light); font-size: .82rem; line-height: 1.6; margin-bottom: 14px; }
+.sentinel-card .project-measurement strong { color: var(--text); }
+.sentinel-card .card-btn { min-height: 44px; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .sentinel-card:hover { transform: translateY(-5px); }
+    .sentinel-card:hover .project-img-wrap img { transform: scale(1.02); }
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+    .sentinel-card:hover .project-img-wrap img { transform: none; }
+}

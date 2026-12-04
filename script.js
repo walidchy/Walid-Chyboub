@@ -254,6 +254,9 @@ const modalTitle    = document.getElementById('modalTitle');
 const modalYear     = document.getElementById('modalYear');
 const modalDesc     = document.getElementById('modalDesc');
 const modalFeatures = document.getElementById('modalFeatures');
+const modalHighlightsSection = document.getElementById('modalHighlightsSection');
+const modalHighlights = document.getElementById('modalHighlights');
+const modalHighlightNote = document.getElementById('modalHighlightNote');
 const modalTech     = document.getElementById('modalTech');
 const modalLive     = document.getElementById('modalLive');
 const modalGithub   = document.getElementById('modalGithub');
@@ -340,6 +343,18 @@ function closeModal() {
     projectTrigger?.focus({ preventScroll: true });
 }
 
+function fillProjectList(list, entries) {
+    if (!list) return;
+    list.replaceChildren(...(entries || '').split('|').map(entry => entry.trim()).filter(Boolean).map(entry => {
+        const item = document.createElement('li');
+        const icon = document.createElement('i');
+        icon.className = 'fas fa-check-circle';
+        icon.setAttribute('aria-hidden', 'true');
+        item.append(icon, document.createTextNode(entry));
+        return item;
+    }));
+}
+
 window.openModal = function(cardBtn) {
     const card = cardBtn.closest('.project-card') || cardBtn;
 
@@ -356,16 +371,12 @@ window.openModal = function(cardBtn) {
     if (modalStatus) modalStatus.hidden = !card.dataset.live;
     if (modalDesc)  modalDesc.textContent = card.dataset.desc || '';
 
-    if (modalFeatures) {
-        modalFeatures.innerHTML = '';
-        const feats = (card.dataset.features || '').split('|');
-        feats.forEach(f => {
-            if (f.trim()) {
-                const li = document.createElement('li');
-                li.innerHTML = `<i class="fas fa-check-circle"></i> ${f.trim()}`;
-                modalFeatures.appendChild(li);
-            }
-        });
+    fillProjectList(modalFeatures, card.dataset.features);
+    if (modalHighlightsSection) {
+        modalHighlightsSection.hidden = !card.dataset.highlights;
+        fillProjectList(modalHighlights, card.dataset.highlights);
+        modalHighlightNote.textContent = card.dataset.highlightNote || '';
+        modalHighlightNote.hidden = !card.dataset.highlightNote;
     }
 
     if (modalTech) {
@@ -384,7 +395,7 @@ window.openModal = function(cardBtn) {
     if (modalGithub) modalGithub.href = card.dataset.github || '#';
 
     if (modalOverlay) {
-        projectTrigger = card;
+        projectTrigger = cardBtn.closest('button') || card;
         bodyOverflow = document.body.style.overflow;
         modalOverlay.inert = false;
         modalOverlay.classList.add('open');
@@ -571,7 +582,7 @@ document.addEventListener('keydown', event => {
 // TILT EFFECT + GLOW FOLLOW ON PROJECT CARDS
 // ====================================================
 (function() {
-    document.querySelectorAll('.project-card').forEach(card => {
+    document.querySelectorAll('.project-card:not(.sentinel-card)').forEach(card => {
         const glow = card.querySelector('.card-glow');
 
         card.addEventListener('mousemove', e => {
