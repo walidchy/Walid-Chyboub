@@ -269,6 +269,15 @@ const galleryCount  = document.getElementById('projectGalleryCount');
 const galleryThumbs = document.getElementById('projectGalleryThumbs');
 
 const projectGalleries = {
+    'sentinel-ai': [
+        ['dashboard', 'Security dashboard with synthetic activity', 'images/sentinel-ai.png'],
+        ['live-events', 'Live event explorer with synthetic telemetry'],
+        ['alert-investigation', 'Alert investigation and detection evidence'],
+        ['incident-timeline', 'Incident timeline and investigation history'],
+        ['dataset-inspection', 'Dataset inspection and feature distributions'],
+        ['model-comparison', 'ML Studio experiment comparison'],
+        ['mobile-console', 'Security console on mobile', null, true],
+    ],
     lifeos: [
         ['dashboard', 'Workspace dashboard'],
         ['tasks', 'Task management'],
