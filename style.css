@@ -1341,20 +1341,6 @@ strong { color: var(--text); }
     filter: brightness(1.1);
 }
 
-.card-btn-details {
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text-light);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(6px);
-}
-.card-btn-details:hover {
-    transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(244, 63, 94, 0.4);
-    color: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-}
-
 .project-link {
     font-size: 0.9rem;
     font-weight: 700;
