@@ -287,12 +287,15 @@ const projectGalleries = {
         ['notes', 'Knowledge notes'],
     ],
     autosphere: [
-        ['homepage', 'Marketplace homepage', 'images/autosphere.jpg'],
-        ['catalog', 'Rental catalog and filters'],
-        ['booking', 'Reservation review'],
-        ['operations', 'Staff operations dashboard'],
+        ['homepage', 'AutoSphere marketplace homepage', 'images/autosphere.jpg'],
+        ['catalog', 'Rental catalog and vehicle filters'],
+        ['booking', 'Rental quote and reservation review'],
+        ['customer', 'Customer account and reservations'],
+        ['operations', 'Owner operations dashboard'],
+        ['fleet', 'Fleet inventory with vehicle search'],
+        ['editor', 'Vehicle editor with grouped listing details'],
         ['finance', 'Financial reporting'],
-        ['mobile', 'Mobile reservation form', null, true],
+        ['mobile', 'Rental quote on mobile', null, true],
     ],
 };
 
