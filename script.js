@@ -276,7 +276,7 @@ const projectGalleries = {
         ['incident-timeline', 'Incident timeline and investigation history'],
         ['dataset-inspection', 'Dataset inspection and feature distributions'],
         ['model-comparison', 'ML Studio experiment comparison'],
-        ['mobile-console', 'Security console on mobile', null, true],
+        ['mobile-console', 'Security overview in light mode on mobile', null, true],
     ],
     lifeos: [
         ['dashboard', 'Workspace dashboard'],
