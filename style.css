@@ -4807,3 +4807,7 @@ body {
 @media (hover: none), (prefers-reduced-motion: reduce) {
     .sentinel-card:hover .project-img-wrap img { transform: none; }
 }
+
+.devbrain-card .project-img-wrap { background: #0f1115; }
+.devbrain-card .project-img-wrap img { object-fit: contain; object-position: center; }
+.devbrain-card:hover .project-img-wrap img { transform: none; }
