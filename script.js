@@ -159,29 +159,27 @@ function type() {
 setTimeout(type, 800);
 
 
-const filterBtns = document.querySelectorAll('.filter-btn');
 const projectCards = document.querySelectorAll('.project-card');
+const projectFilters = document.querySelector('.filter-tabs');
 
-filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-
-        const filter = btn.dataset.filter;
-
-        projectCards.forEach(card => {
-            const match = filter === 'all' || card.dataset.category === filter;
-            card.style.display = match ? '' : 'none';
-
-            
-            if (match) {
-                card.classList.remove('aos-animate');
-                void card.offsetWidth; 
-                card.classList.add('aos-animate');
-            }
+if (projectFilters) {
+    const filterButtons = projectFilters.querySelectorAll('.filter-btn');
+    const projectCount = projectFilters.querySelector('.project-count');
+    projectCount.textContent = projectCards.length + ' projects';
+    projectFilters.hidden = false;
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const filter = button.dataset.filter;
+            filterButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+            projectCards.forEach(card => {
+                const visible = filter === 'all' || (filter === 'live' ? Boolean(card.dataset.live) : card.dataset.category === filter);
+                card.hidden = !visible;
+            });
+            const visibleCount = [...projectCards].filter(card => !card.hidden).length;
+            projectCount.textContent = visibleCount + ' of ' + projectCards.length + ' projects';
         });
     });
-});
+}
 
 
 document.querySelectorAll('a[href^="#"]').forEach(a => {
@@ -407,7 +405,7 @@ window.openModal = function(cardBtn) {
     if (modalGithub) modalGithub.href = card.dataset.github || '#';
 
     if (modalOverlay) {
-        projectTrigger = cardBtn.closest('button') || card;
+        projectTrigger = cardBtn.closest('button') || card.querySelector('.card-btn-details');
         bodyOverflow = document.body.style.overflow;
         modalOverlay.inert = false;
         modalOverlay.classList.add('open');
@@ -423,16 +421,17 @@ gallery?.querySelector('.gallery-previous')?.addEventListener('click', () => sho
 gallery?.querySelector('.gallery-next')?.addEventListener('click', () => showScreenshot(screenshotIndex + 1));
 
 projectCards.forEach(card => {
-    card.tabIndex = 0;
-    card.setAttribute('role', 'group');
-    card.setAttribute('aria-label', 'Open ' + card.dataset.title + (card.dataset.gallery ? ' screenshots' : ' preview'));
-    card.setAttribute('aria-haspopup', 'dialog');
-    card.addEventListener('keydown', event => {
-        if (event.target === card && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault();
-            window.openModal(card);
-        }
+    const details = document.createElement('button');
+    details.type = 'button';
+    details.className = 'card-btn card-btn-details';
+    details.textContent = 'Details';
+    details.setAttribute('aria-label', 'Details for ' + card.dataset.title);
+    details.setAttribute('aria-haspopup', 'dialog');
+    details.addEventListener('click', event => {
+        event.stopPropagation();
+        window.openModal(details);
     });
+    card.querySelector('.card-actions').prepend(details);
 });
 
 document.addEventListener('keydown', event => {

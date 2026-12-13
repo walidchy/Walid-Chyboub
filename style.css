@@ -950,13 +950,15 @@ strong { color: var(--text); }
 
 .filter-tabs {
     display: flex;
-    gap: 12px;
-    margin-bottom: 40px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
     flex-wrap: wrap;
 }
 
 .filter-btn {
-    padding: 10px 24px;
+    min-height: 44px;
+    padding: 8px 16px;
     background: rgba(30, 41, 59, 0.4);
     backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.05);
@@ -970,11 +972,16 @@ strong { color: var(--text); }
 }
 
 .filter-btn:hover,
-.filter-btn.active {
+.filter-btn[aria-pressed="true"] {
     background: linear-gradient(135deg, var(--red), var(--red-dark));
     border-color: transparent;
     color: #fff;
     box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3);
+}
+
+.project-count {
+    color: var(--text-muted);
+    font-size: 0.875rem;
 }
 
 .projects-grid {
@@ -2215,14 +2222,14 @@ footer {
     justify-content: center;
     align-items: center;
     opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.5s ease, visibility 0.5s ease;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
     padding: 20px;
 }
 
 .modal-overlay.open {
     opacity: 1;
-    visibility: visible;
+    pointer-events: auto;
 }
 
 .modal-card {
@@ -2252,7 +2259,8 @@ footer {
     transform: translateY(0) scale(1);
 }
 
-.project-card:focus-visible,
+.filter-btn:focus-visible,
+.card-btn:focus-visible,
 .modal-close:focus-visible,
 .gallery-arrow:focus-visible,
 .project-gallery-thumbs button:focus-visible {
@@ -4660,8 +4668,8 @@ body {
 /* Responsive refinements */
 .project-category { color: var(--red); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
 .project-tech-row { margin-bottom: 4px; }
-.card-btn-github { color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--border); }
-.card-btn-github:hover { border-color: var(--red); }
+.card-btn-github, .card-btn-details { color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--border); }
+.card-btn-github:hover, .card-btn-details:hover { border-color: var(--red); }
 [hidden] { display: none !important; }
 .projects-grid > *, .about-grid > *, .contact-grid > *, .services-grid > * { min-width: 0; }
 .project-desc { display: block; overflow: visible; }
