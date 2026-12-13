@@ -973,7 +973,7 @@ strong { color: var(--text); }
 
 .filter-btn:hover,
 .filter-btn[aria-pressed="true"] {
-    background: linear-gradient(135deg, var(--red), var(--red-dark));
+    background: var(--red-dark);
     border-color: transparent;
     color: #fff;
     box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3);
