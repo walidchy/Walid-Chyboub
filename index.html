@@ -532,11 +532,16 @@
             <h2 class="section-title" data-aos="fade-up" data-aos-delay="100">Featured <span class="red">Projects</span>
             </h2>
 
-
-            <div class="projects-grid">
+            <div class="filter-tabs" role="group" aria-label="Filter projects" hidden>
+                <button type="button" class="filter-btn" data-filter="all" aria-pressed="true" aria-controls="project-results">All projects</button>
+                <button type="button" class="filter-btn" data-filter="live" aria-pressed="false" aria-controls="project-results">Live demos</button>
+                <button type="button" class="filter-btn" data-filter="ai-security" aria-pressed="false" aria-controls="project-results">AI &amp; security</button>
+                <p class="project-count" role="status"></p>
+            </div>
+            <div class="projects-grid" id="project-results">
 
                 <div id="devbrain-ai" class="project-card featured-card devbrain-card" onclick="openModal(this)"
-                    data-title="DevBrain AI" data-img="images/devbrain-ai.png" data-image-fit="contain"
+                    data-title="DevBrain AI" data-category="ai-security" data-img="images/devbrain-ai.png" data-image-fit="contain"
                     data-desc="DevBrain AI is a local-first workbench for indexing Git repositories and inspecting source code. It parses Python, JavaScript and TypeScript, follows direct imports, and uses local Ollama models to answer questions with retrieved source evidence."
                     data-tech="Next.js,TypeScript,Spring Boot,Python,PostgreSQL,Ollama"
                     data-github="https://github.com/walidchy/DevBrain-AI"
@@ -560,7 +565,7 @@
                 </div>
 
                 <div id="sentinel-ai" class="project-card featured-card sentinel-card" onclick="openModal(this)"
-                    data-title="Sentinel AI" data-gallery="sentinel-ai" data-img="images/sentinel-ai.png" data-image-fit="contain"
+                    data-title="Sentinel AI" data-category="ai-security" data-gallery="sentinel-ai" data-img="images/sentinel-ai.png" data-image-fit="contain"
                     data-desc="Sentinel AI is a defensive cybersecurity and application monitoring platform powered by supervised and unsupervised machine learning. It collects and analyzes application events, detects suspicious behavior, manages security incidents and provides a complete ML experimentation and model management environment. It is an academic AI engineering project."
                     data-tech="React,TypeScript,Tailwind CSS,Python,FastAPI,PostgreSQL,SQLAlchemy,Scikit-learn,Pandas,NumPy,Joblib,Recharts,Playwright"
                     data-github="https://github.com/walidchy/Sentinel-AI"
@@ -629,7 +634,7 @@
                     </div>
                 </div>
 
-                <div class="project-card" onclick="openModal(this)"
+                <div id="moviesports" class="project-card" onclick="openModal(this)"
                     data-title="MovieSports" data-img="images/MovieSports.png"
                     data-desc="A comprehensive media hub built with React that integrates live sports data and an extensive movie database. Features real-time score updates, movie search, and a sleek responsive UI with dynamic API-driven content."
                     data-tech="React,REST APIs,CSS3,HTML5" data-live="https://movie-sports.vercel.app/"
@@ -657,12 +662,12 @@
                 </div>
 
                 <!-- Project screenshots are also used by the project details modal. -->
-                <div class="project-card" onclick="openModal(this)"
-                    data-title="Security Lab" data-img="images/security-lab-placeholder.jpeg"
-                    data-desc="An educational web security lab with vulnerable and secure implementations, a Flask API, React and Angular clients, and a MySQL database."
+                <div id="security-lab" class="project-card" onclick="openModal(this)"
+                    data-title="Security Lab" data-category="ai-security" data-img="images/security-lab-placeholder.jpeg"
+                    data-desc="A local security education project for comparing protective controls across a Flask API and two frontend clients."
                     data-tech="Python,Flask,React,Angular,MySQL"
                     data-github="https://github.com/walidchy/security-lab"
-                    data-features="SQL injection, XSS and CSRF scenarios|DoS stress testing of the authentication endpoint via the portal or Python script|Security mode for comparing defenses|React and Angular client applications">
+                    data-features="Local test setup|Security mode for comparing defenses|React and Angular client applications">
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">06</span>
                     <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/security-lab-placeholder.jpeg" alt="Security Lab application screenshot"></div>
@@ -675,8 +680,8 @@
                     </div>
                 </div>
 
-                <div class="project-card" onclick="openModal(this)"
-                    data-title="NotebookCW" data-img="images/notebookcw-placeholder.jpeg"
+                <div id="notebookcw" class="project-card" onclick="openModal(this)"
+                    data-title="NotebookCW" data-category="ai-security" data-img="images/notebookcw-placeholder.jpeg"
                     data-desc="A PDF analysis application with a React frontend and Node.js/Express backend, using Groq to answer questions and generate document summaries, quizzes and briefings, with text-to-image generation."
                     data-tech="React,Node.js,Express,Groq"
                     data-github="https://github.com/walidchy/NotebookCW"
@@ -693,13 +698,13 @@
                     </div>
                 </div>
 
-                <div class="project-card featured-card" onclick="openModal(this)"
+                <div id="books-library" class="project-card featured-card" onclick="openModal(this)"
                     data-title="Books Library" data-img="images/library-project-image.jpeg"
-                    data-desc="A frontend library management interface built with React. Features inventory catalog discovery using the Google Books API and seamless workflows through an engaging, responsive UI."
-                    data-tech="React,JavaScript,REST APIs,CSS3"
+                    data-desc="A React catalog for discovering books through Open Library and saving favorites and reading lists."
+                    data-tech="React,JavaScript,Open Library,Tailwind CSS"
                     data-live="https://books-libary-two.vercel.app/"
                     data-github="https://github.com/walidchy/books-libary" data-year="2024"
-                    data-features="Google Books API integration|Book catalog with dynamic search & filter|Interactive UI with React|Responsive modern design">
+                    data-features="Open Library catalog search|Shareable category filters|Reading lists and favorites|English and Arabic interface">
                     <div class="card-glow"></div>
                     <div class="card-border-glow"></div>
                     <div class="card-particles"><span></span><span></span><span></span><span></span><span></span></div>
@@ -713,8 +718,8 @@
                     <div class="project-body">
                         <p class="project-category">Frontend Web Application</p>
                         <h3 class="project-title">Books Library</h3>
-                        <p class="project-desc">A React-powered library catalog that lets you search, discover and explore books using the Google Books API with dynamic filtering and a sleek reading-friendly UI.</p>
-                        <div class="project-tech-row"><span class="tech-badge">React</span><span class="tech-badge">JavaScript</span><span class="tech-badge">REST APIs</span><span class="tech-badge">CSS3</span></div>
+                        <p class="project-desc">Search Open Library, browse shareable categories, and save favorites and reading lists in English or Arabic.</p>
+                        <div class="project-tech-row"><span class="tech-badge">React</span><span class="tech-badge">JavaScript</span><span class="tech-badge">Open Library</span><span class="tech-badge">Tailwind CSS</span></div>
                         <div class="card-actions">
                             <a href="https://books-libary-two.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-btn card-btn-live" aria-label="Books Library live demo" onclick="event.stopPropagation()"><i class="fas fa-play" aria-hidden="true"></i> Live Demo</a>
                             <a href="https://github.com/walidchy/books-libary" target="_blank" rel="noopener noreferrer" class="card-btn card-btn-github" onclick="event.stopPropagation()"><i class="fab fa-github"></i> GitHub</a>
