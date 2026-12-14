@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/index.html",
+      "destination": "https://walidchyboub.com/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
