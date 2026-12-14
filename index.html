@@ -4,25 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Walid Chyboub | Full Stack Developer | Software Engineering &amp; AI</title>
+    <title>Walid Chyboub | Full-Stack Developer Portfolio</title>
     <link rel="canonical" href="https://walidchyboub.com/">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
      <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
        <link rel="apple-touch-icon" href="/favicon.png">
     <meta name="description"
-        content="Full Stack Developer specializing in Software Engineering and AI. Explore my projects, technical skills, experience and innovative solutions.">
+        content="Walid Chyboub is a full-stack developer working with React, Laravel and PostgreSQL. Explore Food Relay, LifeOS, AutoSphere and DevBrain AI.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Walid Chyboub">
-    <meta property="og:title" content="Walid Chyboub | Full Stack Developer | Software Engineering &amp; AI">
+    <meta property="og:title" content="Walid Chyboub | Full-Stack Developer Portfolio">
     <meta property="og:description"
-        content="Walid Chyboub portfolio, software engineering projects, artificial intelligence, full-stack development and technical skills.">
+        content="Explore Food Relay, LifeOS, AutoSphere and DevBrain AI, projects by full-stack developer Walid Chyboub.">
     <meta property="og:url" content="https://walidchyboub.com/">
     <meta property="og:image" content="https://walidchyboub.com/images/developer.png">
+    <meta property="og:image:width" content="640">
+    <meta property="og:image:height" content="640">
     <meta property="og:image:alt" content="Illustration of a developer working at a computer">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Walid Chyboub | Full Stack Developer | Software Engineering &amp; Artificial Intelligence">
+    <meta name="twitter:title" content="Walid Chyboub | Full-Stack Developer Portfolio">
     <meta name="twitter:description"
-        content="Walid Chyboub portfolio, software engineering projects, artificial intelligence, full-stack development and technical skills.">
+        content="Explore Food Relay, LifeOS, AutoSphere and DevBrain AI, projects by full-stack developer Walid Chyboub.">
     <meta name="twitter:image" content="https://walidchyboub.com/images/developer.png">
     <meta name="twitter:image:alt" content="Illustration of a developer working at a computer">
     <script type="application/ld+json">
@@ -37,12 +39,19 @@
                     "publisher": { "@id": "https://walidchyboub.com/#person" }
                 },
                 {
+                    "@type": "ProfilePage",
+                    "@id": "https://walidchyboub.com/#profile",
+                    "url": "https://walidchyboub.com/",
+                    "isPartOf": { "@id": "https://walidchyboub.com/#website" },
+                    "mainEntity": { "@id": "https://walidchyboub.com/#person" }
+                },
+                {
                     "@type": "Person",
                     "@id": "https://walidchyboub.com/#person",
                     "name": "Walid Chyboub",
                     "url": "https://walidchyboub.com/",
-                    "jobTitle": "Full Stack Developer",
-                    "description": "Walid Chyboub portfolio, software engineering projects, artificial intelligence, full-stack development and technical skills.",
+                    "jobTitle": "Full-Stack Developer",
+                    "description": "Full-stack developer working with React, Laravel and PostgreSQL.",
                     "sameAs": [
                         "https://github.com/walidchy",
                         "https://www.linkedin.com/in/walid-chyboub-0b2108297/"
@@ -58,22 +67,109 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@400;500;600&display=swap"
         rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Consolas&family=Monaco:wght@400&display=swap" rel="stylesheet">
-
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css">
-
-
-
-
-
     <link rel="stylesheet" href="style.css">
+    <script defer src="script.js"></script>
 </head>
 
 <body>
+
+    <dialog id="loadingScreen" class="loading-overlay" aria-label="Welcome to Walid Chyboub's portfolio">
+        <div class="load-grid-bg" aria-hidden="true"></div>
+        <div class="load-particle load-p1" aria-hidden="true"></div>
+        <div class="load-particle load-p2" aria-hidden="true"></div>
+        <div class="load-particle load-p3" aria-hidden="true"></div>
+        <div class="loading-content">
+            <div class="loading-topbar">
+                <span class="l-badge"><span class="dot-red" aria-hidden="true"></span> PORTFOLIO</span>
+                <button type="button" class="intro-skip" id="skipIntro" autofocus>Skip intro</button>
+            </div>
+            <div class="loading-main">
+                <div class="loading-left">
+                    <p class="load-greeting">Hello, World_</p>
+                    <p class="loading-title">
+                        <span class="load-line load-line-1">Walid</span>
+                        <span class="load-line load-line-2">Chyboub<span class="load-dot">.</span></span>
+                    </p>
+                    <p class="loading-desc">Full-Stack Developer</p>
+                    <div class="loading-progress-wrap">
+                        <div class="loading-progress-header">
+                            <span class="l-lbl" id="introStatus">Loading portfolio</span>
+                        </div>
+                        <div class="loading-progress-track" role="progressbar" aria-labelledby="introStatus">
+                            <div class="loading-progress-fill"></div>
+                        </div>
+                    </div>
+                    <div class="loading-terminal" aria-hidden="true">
+                        <div class="terminal-header">
+                            <span class="terminal-dots"><span class="t-dot t-dot-red"></span><span class="t-dot t-dot-yellow"></span><span class="t-dot t-dot-green"></span></span>
+                            <span class="terminal-title">terminal</span>
+                        </div>
+                        <div class="terminal-body">
+                            <div class="terminal-line"><span class="t-prompt">$</span> opening portfolio...</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="loading-right" aria-hidden="true">
+                    <div class="system-monitor">
+                        <div class="s-circles">
+                            <div class="circle-outer"></div>
+                            <div class="circle-middle"></div>
+                            <div class="circle-inner"></div>
+                            <div class="center-pulse"><span class="center-pulse-icon"><i class="fas fa-rocket"></i></span></div>
+                            <div class="orbit-icon icon-1"><i class="fab fa-react"></i></div>
+                            <div class="orbit-icon icon-2"><i class="fab fa-node-js"></i></div>
+                            <div class="orbit-icon icon-3"><i class="fab fa-docker"></i></div>
+                            <div class="orbit-icon icon-4"><i class="fab fa-js"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-welcome-text" aria-hidden="true">WC</div>
+    </dialog>
+    <script>
+        (() => {
+            const intro = document.getElementById('loadingScreen');
+            if (!intro.showModal || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+            const storageKey = 'portfolio-intro-seen';
+            try { if (sessionStorage.getItem(storageKey)) return; } catch {}
+
+            const started = performance.now();
+            const minimum = matchMedia('(max-width: 768px)').matches ? 950 : 1200;
+            let readyTimer;
+            let closed = false;
+            intro.showModal();
+            document.body.classList.add('loading-active');
+
+            function dismiss(animate) {
+                if (closed) return;
+                closed = true;
+                clearTimeout(deadline);
+                clearTimeout(readyTimer);
+                try { sessionStorage.setItem(storageKey, '1'); } catch {}
+                const close = () => {
+                    intro.close();
+                    document.body.classList.remove('loading-active');
+                };
+                if (animate) {
+                    intro.classList.add('hidden');
+                    setTimeout(close, 180);
+                } else close();
+            }
+
+            const deadline = setTimeout(() => dismiss(false), 2500);
+            document.getElementById('skipIntro').addEventListener('click', () => dismiss(false));
+            intro.addEventListener('cancel', event => { event.preventDefault(); dismiss(false); });
+            document.addEventListener('DOMContentLoaded', () => {
+                if (closed) return;
+                intro.classList.add('intro-ready');
+                document.getElementById('introStatus').textContent = 'Portfolio ready';
+                readyTimer = setTimeout(() => dismiss(true), Math.max(0, minimum - (performance.now() - started)));
+            }, { once: true });
+            window.addEventListener('pageshow', event => { if (event.persisted) dismiss(false); });
+        })();
+    </script>
 
 
     <!-- Animated background blobs -->
@@ -106,17 +202,17 @@
 
 
     <header id="header">
-        <nav class="nav-container">
+        <nav class="nav-container" aria-label="Main navigation">
             <a href="#home" class="nav-logo">
                 <span class="logo-bracket">&lt;</span>WC<span class="logo-bracket">/&gt;</span>
             </a>
             <div class="nav-pill" id="navMenu">
                 <div class="nav-pill-indicator" id="navIndicator"></div>
-                <a href="#home" class="nav-link active" data-nav="home"><i class="fas fa-home"></i><span>Home</span></a>
-                <a href="#about" class="nav-link" data-nav="about"><i class="fas fa-user"></i><span>About</span></a>
-                <a href="#skills" class="nav-link" data-nav="skills"><i class="fas fa-code"></i><span>Skills</span></a>
-                <a href="#projects" class="nav-link" data-nav="projects"><i class="fas fa-folder-open"></i><span>Projects</span></a>
-                <a href="#contact" class="nav-link" data-nav="contact"><i class="fas fa-envelope"></i><span>Contact</span></a>
+                <a href="#home" class="nav-link active" data-nav="home" aria-current="location"><i class="fas fa-home" aria-hidden="true"></i><span>Home</span></a>
+                <a href="#about" class="nav-link" data-nav="about"><i class="fas fa-user" aria-hidden="true"></i><span>About</span></a>
+                <a href="#skills" class="nav-link" data-nav="skills"><i class="fas fa-code" aria-hidden="true"></i><span>Skills</span></a>
+                <a href="#projects" class="nav-link" data-nav="projects"><i class="fas fa-folder-open" aria-hidden="true"></i><span>Projects</span></a>
+                <a href="#contact" class="nav-link" data-nav="contact"><i class="fas fa-envelope" aria-hidden="true"></i><span>Contact</span></a>
             </div>
             <a href="#contact" class="nav-cta-btn">Let's Talk <i class="fas fa-arrow-right"></i></a>
             <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-controls="navMenu" aria-expanded="false">
@@ -164,20 +260,18 @@
         </div>
     </div>
 
+    <main>
     <section id="home" class="hero">
-        <div class="hero-left" data-aos="fade-right" data-aos-duration="800">
-            <p class="hero-label"><span class="hero-label-dot"></span> Software Engineering &amp; AI | Full-Stack Developer</p>
+        <div class="hero-left" data-reveal>
+            <p class="hero-label"><span class="hero-label-dot"></span> Software Engineering &amp; AI</p>
 
             <h1 class="hero-big-title">
-                <span class="hero-line">I Build</span>
-                <span class="hero-line hero-gradient-text">Digital Experiences</span>
+                <span class="hero-line">Walid Chyboub</span>
+                <span class="hero-line hero-gradient-text">Full-Stack Developer</span>
             </h1>
 
             <p class="hero-desc">
-                Hi, I'm <strong class="glitch-text" data-text="Walid Chyboub">Walid Chyboub</strong>. I craft modern,
-                high-performance web applications — from pixel-perfect
-                frontends to scalable, robust backends. I'm&nbsp;<span id="typewriter" class="red"></span><span
-                    class="blink-cursor">|</span>
+                I build web applications with React, Laravel and PostgreSQL. Explore my work on food rescue, productivity and AI tools.
             </p>
             <div class="skill-pills">
                 <span class="pill">React.js</span>
@@ -204,7 +298,7 @@
             </div>
         </div>
 
-        <div class="hero-right" data-aos="fade-left" data-aos-duration="800" data-aos-delay="200">
+        <div class="hero-right" data-reveal>
             <div class="spline-container">
                 <iframe data-src='https://my.spline.design/particles-VrQNHzYIOQ0RR3bBIPJj5P8h/' title='Interactive particle illustration' loading='lazy' frameborder='0' width='100%'
                     height='100%'></iframe>
@@ -223,10 +317,10 @@
 
     <section id="about" class="section">
         <div class="section-inner">
-            <p class="section-eyebrow" data-aos="fade-up">Get to know me</p>
-            <h2 class="section-title" data-aos="fade-up" data-aos-delay="100">About <span class="red">Me</span></h2>
+            <p class="section-eyebrow" data-reveal>Get to know me</p>
+            <h2 class="section-title" data-reveal>About <span class="red">Me</span></h2>
             <div class="about-grid">
-                <div class="about-text" data-aos="fade-right" data-aos-delay="200">
+                <div class="about-text" data-reveal>
                     <div class="about-intro-badge"><i class="fas fa-terminal"></i> whoami</div>
                     <p>I'm a passionate <strong>Full Stack Developer</strong> with 3+ years of professional experience
                         building end-to-end web solutions. I thrive on complex challenges and love turning ideas into
@@ -277,10 +371,10 @@
                         </div>
                     </div>
                 </div>
-                <div class="about-visual" data-aos="fade-left" data-aos-delay="300">
+                <div class="about-visual" data-reveal>
                     <div class="dev-illustration-wrap">
                         <div class="dev-glow-ring"></div>
-                        <img loading="lazy" decoding="async" src="images/developer.png" alt="Developer working" class="dev-illustration" />
+                        <img loading="lazy" decoding="async" src="images/previews/developer.webp" width="640" height="640" alt="Developer working" class="dev-illustration" />
                         <div class="floating-badge badge-1"><i class="fas fa-code"></i> Full Stack</div>
                         <div class="floating-badge badge-2"><i class="fas fa-bolt"></i> Fast Builds</div>
                         <div class="floating-badge badge-3"><i class="fas fa-shield-alt"></i> Secure</div>
@@ -295,10 +389,10 @@
     <!-- WHAT I DO — SERVICES -->
     <section class="section services-section">
         <div class="section-inner">
-            <p class="section-eyebrow" data-aos="fade-up">What I offer</p>
-            <h2 class="section-title" data-aos="fade-up" data-aos-delay="100">What I <span class="red">Do</span></h2>
+            <p class="section-eyebrow" data-reveal>What I offer</p>
+            <h2 class="section-title" data-reveal>What I <span class="red">Do</span></h2>
             <div class="services-grid">
-                <div class="service-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="service-card" data-reveal>
                     <div class="service-icon-wrap">
                         <div class="service-icon-glow"></div>
                         <i class="fas fa-laptop-code"></i>
@@ -309,7 +403,7 @@
                         <span>React</span><span>Next.js</span><span>Vue.js</span><span>TypeScript</span>
                     </div>
                 </div>
-                <div class="service-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="service-card" data-reveal>
                     <div class="service-icon-wrap">
                         <div class="service-icon-glow"></div>
                         <i class="fas fa-server"></i>
@@ -320,7 +414,7 @@
                         <span>Node.js</span><span>Laravel</span><span>Spring Boot</span><span>Databases</span>
                     </div>
                 </div>
-                <div class="service-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="service-card" data-reveal>
                     <div class="service-icon-wrap">
                         <div class="service-icon-glow"></div>
                         <i class="fas fa-shield-alt"></i>
@@ -331,7 +425,7 @@
                         <span>Docker</span><span>Jenkins</span><span>Git</span>
                     </div>
                 </div>
-                <div class="service-card" data-aos="fade-up" data-aos-delay="400">
+                <div class="service-card" data-reveal>
                     <div class="service-icon-wrap">
                         <div class="service-icon-glow"></div>
                         <i class="fas fa-brain"></i>
@@ -378,14 +472,14 @@
 
     <section id="skills" class="section section-dark">
         <div class="section-inner">
-            <p class="section-eyebrow" data-aos="fade-up">What I work with</p>
-            <h2 class="section-title" data-aos="fade-up" data-aos-delay="100">Technical <span class="red">Skills</span>
+            <p class="section-eyebrow" data-reveal>What I work with</p>
+            <h2 class="section-title" data-reveal>Technical <span class="red">Skills</span>
             </h2>
 
-            <div class="tech-logo-grid" data-aos="fade-up" data-aos-delay="150">
+            <div class="tech-logo-grid" data-reveal>
 
 
-                <div class="skill-group-label" data-aos="fade-right" data-aos-delay="100">Frontend</div>
+                <div class="skill-group-label" data-reveal>Frontend</div>
                 <div class="tech-logo-row">
                     <div class="tech-logo-card" style="--icon-color:#e34c26">
                         <i class="fab fa-html5"></i><span>HTML5</span>
@@ -403,29 +497,29 @@
                         <i class="fab fa-angular"></i><span>Angular</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#ffffff">
-                        <img class="tech-logo" src="images/tech/nextdotjs.svg" alt="" aria-hidden="true"><span>Next.js</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/nextdotjs.svg" alt="" aria-hidden="true"><span>Next.js</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#42b883">
                         <i class="fab fa-vuejs"></i><span>Vue.js</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#3178c6">
-                        <img class="tech-logo" src="images/tech/typescript.svg" alt="" aria-hidden="true"><span>TypeScript</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/typescript.svg" alt="" aria-hidden="true"><span>TypeScript</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#7952b3">
                         <i class="fab fa-bootstrap"></i><span>Bootstrap</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#38bdf8">
-                        <img class="tech-logo" src="images/tech/tailwindcss.svg" alt="" aria-hidden="true"><span>Tailwind CSS</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/tailwindcss.svg" alt="" aria-hidden="true"><span>Tailwind CSS</span>
                     </div>
                 </div>
 
-                <div class="skill-group-label" data-aos="fade-right" data-aos-delay="100">Backend</div>
+                <div class="skill-group-label" data-reveal>Backend</div>
                 <div class="tech-logo-row">
                     <div class="tech-logo-card" style="--icon-color:#68a063">
                         <i class="fab fa-node-js"></i><span>Node.js</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#aaaaaa">
-                        <img class="tech-logo" src="images/tech/express.svg" alt="" aria-hidden="true"><span>Express.js</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/express.svg" alt="" aria-hidden="true"><span>Express.js</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#8892be">
                         <i class="fab fa-php"></i><span>PHP</span>
@@ -440,33 +534,33 @@
                         <i class="fab fa-java"></i><span>Java</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#6db33f">
-                        <img class="tech-logo" src="images/tech/springboot.svg" alt="" aria-hidden="true"><span>Spring Boot</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/springboot.svg" alt="" aria-hidden="true"><span>Spring Boot</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#ef4444">
                         <i class="fas fa-network-wired"></i><span>REST APIs</span>
                     </div>
                 </div>
 
-                <div class="skill-group-label" data-aos="fade-right" data-aos-delay="100">Databases</div>
+                <div class="skill-group-label" data-reveal>Databases</div>
                 <div class="tech-logo-row">
                     <div class="tech-logo-card" style="--icon-color:#00758f">
-                        <img class="tech-logo" src="images/tech/mysql.svg" alt="" aria-hidden="true"><span>MySQL</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/mysql.svg" alt="" aria-hidden="true"><span>MySQL</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#336791">
-                        <img class="tech-logo" src="images/tech/postgresql.svg" alt="" aria-hidden="true"><span>PostgreSQL</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/postgresql.svg" alt="" aria-hidden="true"><span>PostgreSQL</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#4db33d">
-                        <img class="tech-logo" src="images/tech/mongodb.svg" alt="" aria-hidden="true"><span>MongoDB</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/mongodb.svg" alt="" aria-hidden="true"><span>MongoDB</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#f80000">
-                        <img class="tech-logo" src="images/tech/oracle.svg" alt="" aria-hidden="true"><span>Oracle</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/oracle.svg" alt="" aria-hidden="true"><span>Oracle</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#dc382d">
-                        <img class="tech-logo" src="images/tech/redis.svg" alt="" aria-hidden="true"><span>Redis</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/redis.svg" alt="" aria-hidden="true"><span>Redis</span>
                     </div>
                 </div>
 
-                <div class="skill-group-label" data-aos="fade-right" data-aos-delay="100">DevOps &amp; AI</div>
+                <div class="skill-group-label" data-reveal>DevOps &amp; AI</div>
                 <div class="tech-logo-row">
                     <div class="tech-logo-card" style="--icon-color:#2496ed">
                         <i class="fab fa-docker"></i><span>Docker</span>
@@ -475,7 +569,7 @@
                         <i class="fab fa-jenkins"></i><span>Jenkins</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#549dd0">
-                        <img class="tech-logo" src="images/tech/sonarqube.svg" alt="" aria-hidden="true"><span>SonarQube</span>
+                        <img class="tech-logo" loading="lazy" decoding="async" src="images/tech/sonarqube.svg" alt="" aria-hidden="true"><span>SonarQube</span>
                     </div>
                     <div class="tech-logo-card" style="--icon-color:#f05032">
                         <i class="fab fa-git-alt"></i><span>Git</span>
@@ -528,8 +622,8 @@
 
     <section id="projects" class="section">
         <div class="section-inner">
-            <p class="section-eyebrow" data-aos="fade-up">What I've built</p>
-            <h2 class="section-title" data-aos="fade-up" data-aos-delay="100">Featured <span class="red">Projects</span>
+            <p class="section-eyebrow" data-reveal>What I've built</p>
+            <h2 class="section-title" data-reveal>Featured <span class="red">Projects</span>
             </h2>
 
             <div class="filter-tabs" role="group" aria-label="Filter projects" hidden>
@@ -549,7 +643,7 @@
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">01</span>
                     <div class="project-img-wrap">
-                        <img loading="lazy" decoding="async" src="images/devbrain-ai.png" width="1440" height="900" alt="DevBrain AI assistant with a real Ollama response and source evidence from the Orbit Ledger sample">
+                        <img loading="lazy" decoding="async" src="images/previews/devbrain-ai.webp" width="960" height="600" alt="DevBrain AI assistant with a real Ollama response and source evidence from the Orbit Ledger sample">
                     </div>
                     <div class="project-body">
                         <p class="project-category">Software Engineering &amp; Artificial Intelligence</p>
@@ -575,7 +669,7 @@
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">02</span>
                     <div class="project-img-wrap">
-                        <img loading="lazy" decoding="async" src="images/sentinel-ai.png" width="1440" height="960" alt="Sentinel AI security dashboard showing synthetic event volume, alerts, and recent incidents">
+                        <img loading="lazy" decoding="async" src="images/previews/sentinel-ai.webp" width="960" height="640" alt="Sentinel AI security dashboard showing synthetic event volume, alerts, and recent incidents">
                     </div>
                     <div class="project-body">
                         <p class="project-category">Artificial Intelligence · Cybersecurity · MLOps</p>
@@ -599,7 +693,7 @@
                     data-features="Customizable dashboard, tasks and projects|Budgets, expenses and financial analytics|Academic planning, grades and study sessions|Calendar, daily planner, habits and goals|Journal, Markdown notes and Pomodoro timer|Reminders, notifications and global search|English and French, light and dark modes, and PWA support|Authentication, data isolation, backup and recovery|Modular architecture: 50 database tables, 42 API route definitions and 25 CRUD resource types|59 backend tests and 1,147 backend assertions">
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">03</span>
-                    <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/life-os.png" alt="LifeOS personal management platform screenshot"></div>
+                    <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/previews/life-os.webp" width="960" height="460" alt="LifeOS personal management platform screenshot"></div>
                     <div class="project-body">
                         <p class="project-category">Full-Stack Web Application</p>
                         <h3 class="project-title">LifeOS</h3>
@@ -621,7 +715,7 @@
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">04</span>
                     <div class="project-img-wrap">
-                        <img loading="lazy" decoding="async" src="images/autosphere.jpg" alt="AutoSphere vehicle rental homepage and branch search">
+                        <img loading="lazy" decoding="async" src="images/previews/autosphere.webp" width="960" height="640" alt="AutoSphere vehicle rental homepage and branch search">
                     </div>
                     <div class="project-body">
                         <p class="project-category">Full-Stack Marketplace</p>
@@ -642,7 +736,7 @@
                     data-features="Pickup scheduling and delivery allocation|Receipt deadlines and an overdue queue|Partial shortage reconciliation with an activity history|Role-based access and partner invitations|English and French workspace with CSV reports|HTTPS deployment and database recovery checked in CI">
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <div class="project-img-wrap">
-                        <img loading="lazy" decoding="async" src="images/food-relay.jpg" width="1360" height="850" alt="Food Relay coordinator dashboard with donation totals and recent records from the fictional demo">
+                        <img loading="lazy" decoding="async" src="images/previews/food-relay.webp" width="960" height="600" alt="Food Relay coordinator dashboard with donation totals and recent records from the fictional demo">
                     </div>
                     <div class="project-body">
                         <p class="project-category">Open-Source Full-Stack Application</p>
@@ -668,7 +762,7 @@
                     <div class="card-particles"><span></span><span></span><span></span><span></span><span></span></div>
                     <span class="card-number">05</span>
                     <div class="project-img-wrap">
-                        <img loading="lazy" decoding="async" src="images/MovieSports.png" alt="MovieSports" onerror="this.style.display='none'">
+                        <img loading="lazy" decoding="async" src="images/previews/moviesports.webp" width="960" height="743" alt="MovieSports" onerror="this.style.display='none'">
                         <div class="card-year-badge"><i class="far fa-calendar-alt"></i> 2024</div>
                         <span class="card-status"><span class="status-dot"></span> Live</span>
                     </div>
@@ -693,7 +787,7 @@
                     data-features="Local test setup|Security mode for comparing defenses|React and Angular client applications">
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">06</span>
-                    <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/security-lab-placeholder.jpeg" alt="Security Lab application screenshot"></div>
+                    <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/previews/security-lab.webp" width="960" height="446" alt="Security Lab application screenshot"></div>
                     <div class="project-body">
                         <p class="project-category">Cybersecurity &amp; DevSecOps</p>
                         <h3 class="project-title">Security Lab</h3>
@@ -711,7 +805,7 @@
                     data-features="PDF upload and document questions|Summaries, quizzes and briefings|Text-to-image generation">
                     <div class="card-glow"></div><div class="card-border-glow"></div>
                     <span class="card-number">07</span>
-                    <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/notebookcw-placeholder.jpeg" alt="NotebookCW application screenshot"></div>
+                    <div class="project-img-wrap"><img loading="lazy" decoding="async" src="images/previews/notebookcw.webp" width="960" height="463" alt="NotebookCW application screenshot"></div>
                     <div class="project-body">
                         <p class="project-category">Full-Stack Web Development</p>
                         <h3 class="project-title">NotebookCW</h3>
@@ -733,7 +827,7 @@
                     <div class="card-particles"><span></span><span></span><span></span><span></span><span></span></div>
                     <span class="card-number">08</span>
                     <div class="project-img-wrap">
-                        <img loading="lazy" decoding="async" src="images/library-project-image.jpeg" alt="Books Library"
+                        <img loading="lazy" decoding="async" src="images/previews/library.webp" width="960" height="644" alt="Books Library"
                             onerror="this.style.display='none'">
                         <div class="card-year-badge"><i class="far fa-calendar-alt"></i> 2024</div>
                         <span class="card-status"><span class="status-dot"></span> Live</span>
@@ -897,10 +991,10 @@
 
     <section id="contact" class="section section-dark">
         <div class="section-inner">
-            <p class="section-eyebrow" data-aos="fade-up">Let's work together</p>
-            <h2 class="section-title" data-aos="fade-up" data-aos-delay="100">Get In <span class="red">Touch</span></h2>
+            <p class="section-eyebrow" data-reveal>Let's work together</p>
+            <h2 class="section-title" data-reveal>Get In <span class="red">Touch</span></h2>
             <div class="contact-grid">
-                <div class="contact-info" data-aos="fade-right" data-aos-delay="200">
+                <div class="contact-info" data-reveal>
                     <p class="contact-intro">I'm currently open to new opportunities. Whether you have a project, a
                         question, or just want to say hello — my inbox is always open!</p>
                     <div class="contact-item">
@@ -928,28 +1022,28 @@
                 </div>
 
                 <form class="contact-form" action="https://formsubmit.co/chyboubwalid@gmail.com" method="POST"
-                    data-aos="fade-left" data-aos-delay="300">
+                    data-reveal>
                     <input type="hidden" name="_captcha" value="false">
                     <input type="hidden" name="_subject" value="New Portfolio Inquiry">
                     <input type="hidden" name="_next" value="https://walidchyboub.com/thankyou.html">
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Name</label>
-                            <input type="text" name="name" placeholder="Your Name" required>
+                            <label for="contact-name">Name</label>
+                            <input id="contact-name" type="text" name="name" autocomplete="name" placeholder="Your Name" required>
                         </div>
                         <div class="form-group">
-                            <label>Email</label>
-                            <input type="email" name="email" placeholder="your@email.com" required>
+                            <label for="contact-email">Email</label>
+                            <input id="contact-email" type="email" name="email" autocomplete="email" placeholder="your@email.com" required>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>Subject</label>
-                        <input type="text" name="subject" placeholder="What's it about?">
+                        <label for="contact-subject">Subject</label>
+                        <input id="contact-subject" type="text" name="subject" placeholder="What's it about?">
                     </div>
                     <div class="form-group">
-                        <label>Message</label>
-                        <textarea name="message" placeholder="Tell me about your project..." required></textarea>
+                        <label for="contact-message">Message</label>
+                        <textarea id="contact-message" name="message" placeholder="Tell me about your project..." required></textarea>
                     </div>
                     <button type="submit" class="btn-red btn-full">
                         Send Message <i class="fas fa-paper-plane"></i>
@@ -961,6 +1055,7 @@
 
 
     <!-- MARQUEE BEFORE FOOTER -->
+    </main>
     <div class="marquee-banner marquee-gradient">
         <div class="marquee-track">
             <span class="marquee-item">THANKS FOR VISITING</span>
@@ -1004,9 +1099,6 @@
     </footer>
 
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
-
-    <script src="script.js"></script>
 </body>
 
 </html>

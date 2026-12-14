@@ -1,34 +1,46 @@
 
 
 
-// Load the optional 3D illustration after the main page, only where it is visible.
+const desktopEffects = matchMedia('(min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+// Start the optional 3D illustration only when it can be seen.
 (function() {
     const frame = document.querySelector('.spline-container iframe');
-    const desktop = window.matchMedia('(min-width: 769px)');
-    function loadIllustration() {
-        if (frame && desktop.matches && frame.dataset.src && !frame.getAttribute('src')) {
-            frame.src = frame.dataset.src;
+    if (!frame || navigator.connection?.saveData) return;
+    const intro = document.getElementById('loadingScreen');
+    const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting || !desktopEffects.matches) return;
+        frame.src = frame.dataset.src;
+        observer.disconnect();
+    });
+    function updateIllustration() {
+        if (intro?.open) return;
+        if (desktopEffects.matches) observer.observe(frame);
+        else {
+            observer.disconnect();
+            frame.removeAttribute('src');
         }
     }
-    window.addEventListener('load', () => setTimeout(loadIllustration, 1000), { once: true });
-    desktop.addEventListener('change', loadIllustration);
+    desktopEffects.addEventListener('change', updateIllustration);
+    intro?.addEventListener('close', updateIllustration, { once: true });
+    updateIllustration();
 })();
 
-if (window.AOS) AOS.init({
-    duration: 700,
-    once: true,
-    offset: 60,
-    easing: 'ease-out-cubic'
-});
-
+if (desktopEffects.matches) {
+    const entrances = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.animate(
+                [{ opacity: 0.72, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }],
+                { duration: 320, easing: 'ease-out' },
+            );
+            entrances.unobserve(entry.target);
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('[data-reveal], .project-card, .stat-box').forEach(element => entrances.observe(element));
+}
 
 const header = document.getElementById('header');
-window.addEventListener('scroll', () => {
-    header.style.background = window.scrollY > 10
-        ? 'rgba(10,10,10,0.97)'
-        : 'rgba(10,10,10,0.85)';
-});
-
 
 const sections = document.querySelectorAll('section[id]');
 const navLinks = document.querySelectorAll('.nav-link');
@@ -36,9 +48,15 @@ const navLinks = document.querySelectorAll('.nav-link');
 const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
-            navLinks.forEach(l => l.classList.remove('active'));
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                link.removeAttribute('aria-current');
+            });
             const active = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
-            if (active) active.classList.add('active');
+            if (active) {
+                active.classList.add('active');
+                active.setAttribute('aria-current', 'location');
+            }
         }
     });
 }, { rootMargin: '-50% 0px -50% 0px' });
@@ -48,38 +66,30 @@ sections.forEach(s => observer.observe(s));
 
 const hamburger = document.getElementById('hamburger');
 const navMenu = document.querySelector('.nav-pill');
+const mobileNav = matchMedia('(max-width: 768px)');
 
-hamburger.addEventListener('click', () => {
-    hamburger.classList.toggle('open');
-    navMenu.classList.toggle('open');
-    hamburger.setAttribute('aria-expanded', navMenu.classList.contains('open'));
-});
+function setMobileMenu(open) {
+    hamburger.classList.toggle('open', open);
+    navMenu.classList.toggle('open', open);
+    hamburger.setAttribute('aria-expanded', String(open));
+    navMenu.inert = mobileNav.matches && !open;
+}
 
-
-navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        hamburger.classList.remove('open');
-        navMenu.classList.remove('open');
-        hamburger.setAttribute('aria-expanded', 'false');
-    });
-});
+hamburger.addEventListener('click', () => setMobileMenu(!navMenu.classList.contains('open')));
+navLinks.forEach(link => link.addEventListener('click', () => setMobileMenu(false)));
+mobileNav.addEventListener('change', () => setMobileMenu(false));
+setMobileMenu(false);
 
 
 // Keep the mobile menu state in sync when leaving the menu or resizing.
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && navMenu.classList.contains('open')) {
-        navMenu.classList.remove('open');
-        hamburger.classList.remove('open');
-        hamburger.setAttribute('aria-expanded', 'false');
+        setMobileMenu(false);
         hamburger.focus();
     }
 });
-window.addEventListener('resize', () => {
-    if (window.innerWidth > 768) {
-        navMenu.classList.remove('open');
-        hamburger.classList.remove('open');
-        hamburger.setAttribute('aria-expanded', 'false');
-    }
+document.addEventListener('pointerdown', event => {
+    if (navMenu.classList.contains('open') && !header.contains(event.target)) setMobileMenu(false);
 });
 
 
@@ -122,43 +132,6 @@ window.addEventListener('resize', () => {
 })();
 
 
-const phrases = [
-    'always learning.',
-    'building full stack apps.',
-    'open to work.',
-    'a team player.',
-    'a problem solver.'
-];
-
-const el = document.getElementById('typewriter');
-let phraseIdx = 0;
-let charIdx = 0;
-let deleting = false;
-
-function type() {
-    if (!el) return;
-    const cur = phrases[phraseIdx];
-
-    if (!deleting) {
-        el.textContent = cur.slice(0, ++charIdx);
-        if (charIdx === cur.length) {
-            deleting = true;
-            setTimeout(type, 2200);
-            return;
-        }
-    } else {
-        el.textContent = cur.slice(0, --charIdx);
-        if (charIdx === 0) {
-            deleting = false;
-            phraseIdx = (phraseIdx + 1) % phrases.length;
-        }
-    }
-
-    setTimeout(type, deleting ? 45 : 95);
-}
-setTimeout(type, 800);
-
-
 const projectCards = document.querySelectorAll('.project-card');
 const projectFilters = document.querySelector('.filter-tabs');
 
@@ -180,17 +153,6 @@ if (projectFilters) {
         });
     });
 }
-
-
-document.querySelectorAll('a[href^="#"]').forEach(a => {
-    a.addEventListener('click', e => {
-        const t = document.querySelector(a.getAttribute('href'));
-        if (t) {
-            e.preventDefault();
-            t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    });
-});
 
 
 const skillTabBtns = document.querySelectorAll('.skill-tab-btn');
@@ -462,7 +424,7 @@ document.addEventListener('keydown', event => {
 // ====================================================
 (function() {
     const canvas = document.getElementById('cursorCanvas');
-    if (!canvas || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!canvas || !desktopEffects.matches) return;
     const ctx = canvas.getContext('2d');
     let framePending = false;
     let particles = [];
@@ -516,32 +478,10 @@ document.addEventListener('keydown', event => {
 
 
 // ====================================================
-// SCROLL REVEAL — custom lightweight observer
-// ====================================================
-(function() {
-    // Add reveal classes to elements that don't already have AOS
-    document.querySelectorAll('.stat-box').forEach(el => el.classList.add('reveal-scale'));
-    document.querySelectorAll('.contact-item').forEach(el => el.classList.add('reveal-left'));
-    document.querySelectorAll('.marquee-banner').forEach(el => el.classList.add('reveal-up'));
-
-    const revealObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('revealed');
-            }
-        });
-    }, { threshold: 0.15 });
-
-    document.querySelectorAll('.reveal-up, .reveal-left, .reveal-right, .reveal-scale').forEach(el => {
-        revealObserver.observe(el);
-    });
-})();
-
-
-// ====================================================
 // ANIMATED STAT COUNTERS
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     const statNums = document.querySelectorAll('.stat-num');
     const counterObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -575,6 +515,7 @@ document.addEventListener('keydown', event => {
 // MAGNETIC BUTTON EFFECT
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     document.querySelectorAll('.btn-red, .btn-ghost').forEach(btn => {
         btn.addEventListener('mousemove', e => {
             const rect = btn.getBoundingClientRect();
@@ -593,6 +534,7 @@ document.addEventListener('keydown', event => {
 // TILT EFFECT + GLOW FOLLOW ON PROJECT CARDS
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     document.querySelectorAll('.project-card:not(.sentinel-card)').forEach(card => {
         const glow = card.querySelector('.card-glow');
 
@@ -621,54 +563,36 @@ document.addEventListener('keydown', event => {
 
 
 
-// ====================================================
-// SCROLL PROGRESS BAR
-// ====================================================
+// Keep the fixed navigation, progress bar and return button in sync.
 (function() {
     const bar = document.getElementById('scrollProgress');
-    if (!bar) return;
-
-    window.addEventListener('scroll', () => {
-        const scrollTop = window.scrollY;
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = (scrollTop / docHeight) * 100;
-        bar.style.width = pct + '%';
-    });
-})();
-
-
-// ====================================================
-// BACK TO TOP BUTTON WITH PROGRESS RING
-// ====================================================
-(function() {
-    const btn = document.getElementById('backToTop');
+    const button = document.getElementById('backToTop');
     const ring = document.getElementById('bttRingFill');
-    if (!btn) return;
+    const circumference = 2 * Math.PI * 16;
+    let frame = 0;
 
-    const circumference = 2 * Math.PI * 16; // r=16
-
-    window.addEventListener('scroll', () => {
+    function update() {
         const scrollTop = window.scrollY;
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = scrollTop / docHeight;
+        const range = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = range > 0 ? Math.min(1, Math.max(0, scrollTop / range)) : 0;
+        const returnVisible = scrollTop > 400;
+        header.classList.toggle('is-scrolled', scrollTop > 10);
+        bar.style.transform = 'scaleX(' + progress + ')';
+        button.classList.toggle('visible', returnVisible);
+        button.tabIndex = returnVisible ? 0 : -1;
+        ring.style.strokeDashoffset = circumference * (1 - progress);
+        frame = 0;
+    }
 
-        if (scrollTop > 400) {
-            btn.classList.add('visible');
-        } else {
-            btn.classList.remove('visible');
-        }
+    function scheduleUpdate() {
+        if (!frame) frame = requestAnimationFrame(update);
+    }
 
-        if (ring) {
-            ring.style.strokeDashoffset = circumference - (pct * circumference);
-        }
-    });
-
-    btn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    button.addEventListener('click', () => window.scrollTo({ top: 0 }));
+    update();
 })();
-
-
 
 
 // ====================================================
@@ -676,7 +600,7 @@ document.addEventListener('keydown', event => {
 // ====================================================
 (function() {
     const canvas = document.getElementById('spotlightCanvas');
-    if (!canvas || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!canvas || !desktopEffects.matches) return;
     const ctx = canvas.getContext('2d');
     let mouseX = -1000, mouseY = -1000;
     let framePending = false;
@@ -708,59 +632,10 @@ document.addEventListener('keydown', event => {
 
 
 // ====================================================
-// TEXT SCRAMBLE EFFECT ON SECTION TITLES
-// ====================================================
-(function() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&';
-
-    function scramble(el) {
-        const original = el.dataset.original || el.textContent;
-        el.dataset.original = original;
-        let iteration = 0;
-
-        const interval = setInterval(() => {
-            el.textContent = original.split('').map((char, i) => {
-                if (i < iteration) return original[i];
-                if (char === ' ') return ' ';
-                return chars[Math.floor(Math.random() * chars.length)];
-            }).join('');
-
-            iteration += 1 / 2;
-            if (iteration >= original.length) {
-                el.textContent = original;
-                clearInterval(interval);
-            }
-        }, 30);
-    }
-
-    const sectionTitles = document.querySelectorAll('.section-title');
-    const scrambleObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                // Scramble the text nodes (not the .red span)
-                const children = entry.target.childNodes;
-                children.forEach(node => {
-                    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-                        const span = document.createElement('span');
-                        span.textContent = node.textContent;
-                        span.classList.add('scramble-text');
-                        node.replaceWith(span);
-                        setTimeout(() => scramble(span), 200);
-                    }
-                });
-                scrambleObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.5 });
-
-    sectionTitles.forEach(t => scrambleObserver.observe(t));
-})();
-
-
-// ====================================================
 // TECH CARD RIPPLE ON CLICK
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     document.querySelectorAll('.tech-logo-card').forEach(card => {
         card.addEventListener('click', function(e) {
             const ripple = document.createElement('span');
@@ -777,27 +652,6 @@ document.addEventListener('keydown', event => {
 })();
 
 
-
-
-// ====================================================
-// PARALLAX ON HERO ELEMENTS
-// ====================================================
-(function() {
-    const hero = document.querySelector('.hero');
-    if (!hero) return;
-
-    window.addEventListener('scroll', () => {
-        const scrollY = window.scrollY;
-        const heroHeight = hero.offsetHeight;
-        if (scrollY > heroHeight) return;
-
-        const heroLeft = hero.querySelector('.hero-left');
-        const heroRight = hero.querySelector('.hero-right');
-
-        if (heroLeft) heroLeft.style.transform = `translateY(${scrollY * 0.15}px)`;
-        if (heroRight) heroRight.style.transform = `translateY(${scrollY * 0.08}px)`;
-    });
-})();
 
 
 // ====================================================
@@ -821,38 +675,6 @@ document.addEventListener('keydown', event => {
         'color: #94a3b8; font-size: 11px;',
         'color: #f43f5e; font-size: 10px;'
     );
-})();
-
-
-// ====================================================
-// SMOOTH SCROLL VELOCITY-BASED HEADER HIDE/SHOW
-// ====================================================
-(function() {
-    let lastScroll = 0;
-    let ticking = false;
-
-    window.addEventListener('scroll', () => {
-        if (!ticking) {
-            requestAnimationFrame(() => {
-                const currentScroll = window.scrollY;
-                const header = document.getElementById('header');
-                if (!header) return;
-
-                if (currentScroll > lastScroll && currentScroll > 100) {
-                    header.style.transform = 'translateY(-100%)';
-                } else {
-                    header.style.transform = 'translateY(0)';
-                }
-                lastScroll = currentScroll;
-                ticking = false;
-            });
-            ticking = true;
-        }
-    });
-
-    // Add transition to header
-    const header = document.getElementById('header');
-    if (header) header.style.transition = 'transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), background 0.3s ease';
 })();
 
 
@@ -903,6 +725,7 @@ document.addEventListener('keydown', event => {
 // MARQUEE SPEED UP ON HOVER
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     document.querySelectorAll('.marquee-banner').forEach(banner => {
         const track = banner.querySelector('.marquee-track');
         if (!track) return;
@@ -922,6 +745,7 @@ document.addEventListener('keydown', event => {
 // SERVICE CARDS — TILT ON HOVER
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     document.querySelectorAll('.service-card').forEach(card => {
         card.addEventListener('mousemove', e => {
             const rect = card.getBoundingClientRect();
@@ -937,26 +761,10 @@ document.addEventListener('keydown', event => {
 
 
 // ====================================================
-// PROJECT CARDS — REVEAL ON SCROLL
-// ====================================================
-(function() {
-    const cards = document.querySelectorAll('.project-card');
-    const cardObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('card-visible');
-                cardObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.1 });
-    cards.forEach(c => cardObserver.observe(c));
-})();
-
-
-// ====================================================
 // FLOATING CODE LINES — BACKGROUND DECORATION
 // ====================================================
 (function() {
+    if (!desktopEffects.matches) return;
     const projectSection = document.getElementById('projects');
     if (!projectSection) return;
 
@@ -983,35 +791,4 @@ document.addEventListener('keydown', event => {
         line.style.animationDuration = (12 + Math.random() * 8) + 's';
         projectSection.appendChild(line);
     }
-})();
-
-
-// ====================================================
-// ANTI-INSPECT PROTECTION
-// ====================================================
-(function() {
-    // Disable right-click
-    document.addEventListener('contextmenu', e => e.preventDefault());
-
-    // Disable common dev tools shortcuts
-    document.addEventListener('keydown', e => {
-        // F12
-        if (e.key === 'F12') { e.preventDefault(); return false; }
-        // Ctrl+Shift+I / Cmd+Option+I
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'I') { e.preventDefault(); return false; }
-        // Ctrl+Shift+J / Cmd+Option+J
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'J') { e.preventDefault(); return false; }
-        // Ctrl+Shift+C / Cmd+Option+C
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'C') { e.preventDefault(); return false; }
-        // Ctrl+U / Cmd+U (view source)
-        if ((e.ctrlKey || e.metaKey) && e.key === 'u') { e.preventDefault(); return false; }
-        // Ctrl+S / Cmd+S (save page)
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); return false; }
-    });
-
-    // Disable text selection
-    document.addEventListener('selectstart', e => e.preventDefault());
-
-    // Disable drag
-    document.addEventListener('dragstart', e => e.preventDefault());
 })();

@@ -19,7 +19,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
+            overflow-x: hidden;
             position: relative;
             padding: 20px;
         }
@@ -379,6 +379,7 @@
         }
 
         @media (max-width: 640px) {
+            body { align-items: flex-start; min-height: 100svh; }
             .ty-card { padding: 40px 24px; border-radius: 20px; }
             .ty-info-row { flex-direction: column; }
             .ty-icon-wrap { width: 72px; height: 72px; }
@@ -445,7 +446,7 @@
             </div>
 
             <!-- CTA -->
-            <a href="index.html" class="ty-btn">
+            <a href="/" class="ty-btn">
                 <i class="fas fa-arrow-left"></i> Back to Portfolio
             </a>
 
@@ -465,7 +466,7 @@
             if (countdownEl) countdownEl.textContent = timeLeft;
             if (timeLeft <= 0) {
                 clearInterval(timer);
-                window.location.href = 'index.html';
+                window.location.href = '/';
             }
         }, 1000);
     </script>
