@@ -1727,6 +1727,7 @@ footer {
 }
 
 .loading-overlay:not([open]) { display: none; }
+.loading-overlay[open] { will-change: opacity; }
 .loading-overlay::backdrop { background: transparent; }
 .loading-overlay.intro-leaving { opacity: 0; }
 
