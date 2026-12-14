@@ -84,7 +84,10 @@
             </div>
             <div class="intro-main">
                 <div class="intro-copy">
-                    <p class="intro-greeting"><span aria-hidden="true">&gt;</span> Hello, World<span class="intro-cursor" aria-hidden="true"></span></p>
+                    <p class="intro-greeting">
+                        <span class="intro-prompt" aria-hidden="true">&gt;</span>
+                        <span class="intro-command"><span class="intro-command-code">console.log(<span>"Hello, World_"</span>);</span></span>
+                    </p>
                     <p class="intro-name">
                         <span class="intro-name-line"><span>Walid</span></span>
                         <span class="intro-name-line"><span>Chyboub<span class="intro-dot">.</span></span></span>
@@ -92,9 +95,7 @@
                     <p class="intro-role">Full-Stack Developer</p>
                 </div>
                 <div class="intro-art" aria-hidden="true">
-                    <div class="intro-orbit intro-orbit-outer"></div>
-                    <div class="intro-orbit intro-orbit-inner"></div>
-                    <div class="intro-core">WC<span>.</span></div>
+                    <canvas class="intro-matrix" width="702" height="390"></canvas>
                 </div>
             </div>
             <div class="intro-footer">
@@ -109,13 +110,14 @@
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
             if (!intro.showModal || location.hash || reducedMotion.matches || navigator.connection?.saveData) return;
 
-            const storageKey = 'portfolio-intro-seen-v2';
+            const storageKey = 'portfolio-intro-seen-v3';
             try { if (sessionStorage.getItem(storageKey)) return; } catch {}
 
             const started = performance.now();
-            const minimum = matchMedia('(max-width: 768px)').matches ? 1000 : 1150;
+            const minimum = matchMedia('(max-width: 768px)').matches ? 1200 : 1340;
             let revealTimer;
             let exitTimer;
+            let matrixFrame;
             intro.showModal();
             try { sessionStorage.setItem(storageKey, '1'); } catch {}
             document.body.classList.add('loading-active');
@@ -125,6 +127,7 @@
                 clearTimeout(deadline);
                 clearTimeout(revealTimer);
                 clearTimeout(exitTimer);
+                cancelAnimationFrame(matrixFrame);
                 intro.close();
                 document.body.classList.remove('loading-active');
                 reducedMotion.removeEventListener('change', skipReducedMotion);
@@ -134,8 +137,9 @@
                 if (!intro.open || intro.classList.contains('intro-leaving')) return;
                 clearTimeout(deadline);
                 clearTimeout(revealTimer);
+                cancelAnimationFrame(matrixFrame);
                 intro.classList.add('intro-leaving');
-                exitTimer = setTimeout(closeIntro, 450);
+                exitTimer = setTimeout(closeIntro, 520);
             }
 
             function skipReducedMotion(event) {
@@ -145,7 +149,7 @@
             const deadline = setTimeout(revealPortfolio, 2000);
             document.getElementById('skipIntro').addEventListener('click', revealPortfolio);
             intro.addEventListener('transitionend', event => {
-                if (event.target === intro && event.propertyName === 'opacity' && intro.classList.contains('intro-leaving')) closeIntro();
+                if (event.target === intro && event.propertyName === 'transform' && intro.classList.contains('intro-leaving')) closeIntro();
             });
             intro.addEventListener('cancel', event => { event.preventDefault(); revealPortfolio(); });
             reducedMotion.addEventListener('change', skipReducedMotion);
@@ -157,6 +161,60 @@
                 revealTimer = setTimeout(revealPortfolio, Math.max(220, remaining));
             }, { once: true });
             window.addEventListener('pageshow', event => { if (event.persisted) closeIntro(); });
+
+            const matrix = intro.querySelector('.intro-matrix');
+            const context = matrix.getContext('2d');
+            if (!context) return;
+
+            // Each row is one line of the WC monogram on the 27 by 15 display.
+            const monogram = [
+                '11000000011  001111100',
+                '11000000011  011111110',
+                '11000000011  110000011',
+                '11000000011  110000000',
+                '11000100011  110000000',
+                '11001110011  110000000',
+                '11011011011  110000000',
+                '11110001111  110000000',
+                '11110001111  110000011',
+                '01100000110  011111110',
+                '01100000110  001111100',
+            ];
+            const cell = 26;
+            const pixels = [];
+            monogram.forEach((row, y) => {
+                [...row].forEach((value, x) => {
+                    if (value !== '1') return;
+                    const offset = (x * 13 + y * 17) % 7;
+                    pixels.push({
+                        x: (x + 2) * cell + 3,
+                        y: (y + 2) * cell + 3,
+                        delay: 145 + x * 18 + y * 12 + offset * 9,
+                        color: x < 11 ? '#ffad9d' : '#b5d9ff',
+                        brightness: .72 + offset * .044,
+                    });
+                });
+            });
+            const assembledAt = Math.max(...pixels.map(pixel => pixel.delay)) + 210;
+            intro.querySelector('.intro-art').classList.add('intro-art-animated');
+
+            function drawMatrix(now) {
+                const elapsed = now - started;
+                context.clearRect(0, 0, matrix.width, matrix.height);
+                for (const pixel of pixels) {
+                    const phase = Math.max(0, Math.min(1, (elapsed - pixel.delay) / 210));
+                    if (phase === 0) continue;
+                    const arrival = 1 - (1 - phase) ** 3;
+                    const size = (cell - 6) * (.3 + arrival * .7);
+                    const inset = (cell - 6 - size) / 2;
+                    context.globalAlpha = arrival * pixel.brightness;
+                    context.fillStyle = pixel.color;
+                    context.fillRect(pixel.x + inset, pixel.y + inset, size, size);
+                }
+                if (elapsed < assembledAt) matrixFrame = requestAnimationFrame(drawMatrix);
+            }
+
+            matrixFrame = requestAnimationFrame(drawMatrix);
         })();
     </script>
 
