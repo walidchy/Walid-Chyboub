@@ -75,99 +75,88 @@
 <body>
 
     <dialog id="loadingScreen" class="loading-overlay" aria-label="Welcome to Walid Chyboub's portfolio">
-        <div class="load-grid-bg" aria-hidden="true"></div>
-        <div class="load-particle load-p1" aria-hidden="true"></div>
-        <div class="load-particle load-p2" aria-hidden="true"></div>
-        <div class="load-particle load-p3" aria-hidden="true"></div>
-        <div class="loading-content">
-            <div class="loading-topbar">
-                <span class="l-badge"><span class="dot-red" aria-hidden="true"></span> PORTFOLIO</span>
-                <button type="button" class="intro-skip" id="skipIntro" autofocus>Skip intro</button>
+        <div class="intro-shell">
+            <div class="intro-top">
+                <span class="intro-wordmark" aria-hidden="true"><b>&lt;</b>WC<b>/&gt;</b></span>
+                <button type="button" class="intro-skip" id="skipIntro" autofocus>
+                    Skip intro <span aria-hidden="true">&rarr;</span>
+                </button>
             </div>
-            <div class="loading-main">
-                <div class="loading-left">
-                    <p class="load-greeting">Hello, World_</p>
-                    <p class="loading-title">
-                        <span class="load-line load-line-1">Walid</span>
-                        <span class="load-line load-line-2">Chyboub<span class="load-dot">.</span></span>
+            <div class="intro-main">
+                <div class="intro-copy">
+                    <p class="intro-greeting"><span aria-hidden="true">&gt;</span> Hello, World<span class="intro-cursor" aria-hidden="true"></span></p>
+                    <p class="intro-name">
+                        <span class="intro-name-line"><span>Walid</span></span>
+                        <span class="intro-name-line"><span>Chyboub<span class="intro-dot">.</span></span></span>
                     </p>
-                    <p class="loading-desc">Full-Stack Developer</p>
-                    <div class="loading-progress-wrap">
-                        <div class="loading-progress-header">
-                            <span class="l-lbl" id="introStatus">Loading portfolio</span>
-                        </div>
-                        <div class="loading-progress-track" role="progressbar" aria-labelledby="introStatus">
-                            <div class="loading-progress-fill"></div>
-                        </div>
-                    </div>
-                    <div class="loading-terminal" aria-hidden="true">
-                        <div class="terminal-header">
-                            <span class="terminal-dots"><span class="t-dot t-dot-red"></span><span class="t-dot t-dot-yellow"></span><span class="t-dot t-dot-green"></span></span>
-                            <span class="terminal-title">terminal</span>
-                        </div>
-                        <div class="terminal-body">
-                            <div class="terminal-line"><span class="t-prompt">$</span> opening portfolio...</div>
-                        </div>
-                    </div>
+                    <p class="intro-role">Full-Stack Developer</p>
                 </div>
-                <div class="loading-right" aria-hidden="true">
-                    <div class="system-monitor">
-                        <div class="s-circles">
-                            <div class="circle-outer"></div>
-                            <div class="circle-middle"></div>
-                            <div class="circle-inner"></div>
-                            <div class="center-pulse"><span class="center-pulse-icon"><i class="fas fa-rocket"></i></span></div>
-                            <div class="orbit-icon icon-1"><i class="fab fa-react"></i></div>
-                            <div class="orbit-icon icon-2"><i class="fab fa-node-js"></i></div>
-                            <div class="orbit-icon icon-3"><i class="fab fa-docker"></i></div>
-                            <div class="orbit-icon icon-4"><i class="fab fa-js"></i></div>
-                        </div>
-                    </div>
+                <div class="intro-art" aria-hidden="true">
+                    <div class="intro-orbit intro-orbit-outer"></div>
+                    <div class="intro-orbit intro-orbit-inner"></div>
+                    <div class="intro-core">WC<span>.</span></div>
                 </div>
+            </div>
+            <div class="intro-footer">
+                <p class="intro-status" id="introStatus" role="status">Opening portfolio</p>
+                <div class="intro-track" aria-hidden="true"></div>
             </div>
         </div>
-        <div class="bg-welcome-text" aria-hidden="true">WC</div>
     </dialog>
     <script>
         (() => {
             const intro = document.getElementById('loadingScreen');
-            if (!intro.showModal || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
-            const storageKey = 'portfolio-intro-seen';
+            const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+            if (!intro.showModal || location.hash || reducedMotion.matches || navigator.connection?.saveData) return;
+
+            const storageKey = 'portfolio-intro-seen-v2';
             try { if (sessionStorage.getItem(storageKey)) return; } catch {}
 
             const started = performance.now();
-            const minimum = matchMedia('(max-width: 768px)').matches ? 950 : 1200;
-            let readyTimer;
-            let closed = false;
+            const minimum = matchMedia('(max-width: 768px)').matches ? 1000 : 1150;
+            let revealTimer;
+            let exitTimer;
             intro.showModal();
+            try { sessionStorage.setItem(storageKey, '1'); } catch {}
             document.body.classList.add('loading-active');
 
-            function dismiss(animate) {
-                if (closed) return;
-                closed = true;
+            function closeIntro() {
+                if (!intro.open) return;
                 clearTimeout(deadline);
-                clearTimeout(readyTimer);
-                try { sessionStorage.setItem(storageKey, '1'); } catch {}
-                const close = () => {
-                    intro.close();
-                    document.body.classList.remove('loading-active');
-                };
-                if (animate) {
-                    intro.classList.add('hidden');
-                    setTimeout(close, 180);
-                } else close();
+                clearTimeout(revealTimer);
+                clearTimeout(exitTimer);
+                intro.close();
+                document.body.classList.remove('loading-active');
+                reducedMotion.removeEventListener('change', skipReducedMotion);
             }
 
-            const deadline = setTimeout(() => dismiss(false), 2500);
-            document.getElementById('skipIntro').addEventListener('click', () => dismiss(false));
-            intro.addEventListener('cancel', event => { event.preventDefault(); dismiss(false); });
+            function revealPortfolio() {
+                if (!intro.open || intro.classList.contains('intro-leaving')) return;
+                clearTimeout(deadline);
+                clearTimeout(revealTimer);
+                intro.classList.add('intro-leaving');
+                exitTimer = setTimeout(closeIntro, 450);
+            }
+
+            function skipReducedMotion(event) {
+                if (event.matches) closeIntro();
+            }
+
+            const deadline = setTimeout(revealPortfolio, 2000);
+            document.getElementById('skipIntro').addEventListener('click', revealPortfolio);
+            intro.addEventListener('transitionend', event => {
+                if (event.target === intro && event.propertyName === 'opacity' && intro.classList.contains('intro-leaving')) closeIntro();
+            });
+            intro.addEventListener('cancel', event => { event.preventDefault(); revealPortfolio(); });
+            reducedMotion.addEventListener('change', skipReducedMotion);
             document.addEventListener('DOMContentLoaded', () => {
-                if (closed) return;
+                if (!intro.open || intro.classList.contains('intro-leaving')) return;
                 intro.classList.add('intro-ready');
                 document.getElementById('introStatus').textContent = 'Portfolio ready';
-                readyTimer = setTimeout(() => dismiss(true), Math.max(0, minimum - (performance.now() - started)));
+                const remaining = minimum - (performance.now() - started);
+                revealTimer = setTimeout(revealPortfolio, Math.max(220, remaining));
             }, { once: true });
-            window.addEventListener('pageshow', event => { if (event.persisted) dismiss(false); });
+            window.addEventListener('pageshow', event => { if (event.persisted) closeIntro(); });
         })();
     </script>
 
