@@ -4819,3 +4819,7 @@ body {
 .devbrain-card .project-img-wrap { background: #0f1115; }
 .devbrain-card .project-img-wrap img { object-fit: contain; object-position: center; }
 .devbrain-card:hover .project-img-wrap img { transform: none; }
+
+.food-relay-card .project-img-wrap { background: #f4f6f2; }
+.food-relay-card .project-img-wrap img { object-fit: contain; }
+.food-relay-card:hover .project-img-wrap img { transform: none; }
