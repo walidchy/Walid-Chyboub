@@ -75,32 +75,14 @@
 <body>
 
     <dialog id="loadingScreen" class="loading-overlay" aria-label="Welcome to Walid Chyboub's portfolio">
-        <div class="intro-shell">
-            <div class="intro-top">
-                <span class="intro-wordmark" aria-hidden="true"><b>&lt;</b>WC<b>/&gt;</b></span>
-                <button type="button" class="intro-skip" id="skipIntro" autofocus>
-                    Skip intro <span aria-hidden="true">&rarr;</span>
-                </button>
-            </div>
-            <div class="intro-main">
-                <div class="intro-copy">
-                    <p class="intro-greeting">
-                        <span class="intro-prompt" aria-hidden="true">&gt;</span>
-                        <span class="intro-command"><span class="intro-command-code">console.log(<span>"Hello, World_"</span>);</span></span>
-                    </p>
-                    <p class="intro-name">
-                        <span class="intro-name-line"><span>Walid</span></span>
-                        <span class="intro-name-line"><span>Chyboub<span class="intro-dot">.</span></span></span>
-                    </p>
-                    <p class="intro-role">Full-Stack Developer</p>
-                </div>
-                <div class="intro-art" aria-hidden="true">
-                    <canvas class="intro-matrix" width="702" height="390"></canvas>
-                </div>
-            </div>
-            <div class="intro-footer">
-                <p class="intro-status" id="introStatus" role="status">Opening portfolio</p>
+        <button type="button" class="intro-skip" id="skipIntro" autofocus>Skip intro</button>
+        <div class="intro-content">
+            <div class="intro-mark" aria-hidden="true"><span class="logo-bracket">&lt;</span>WC<span class="logo-bracket">/&gt;</span></div>
+            <p class="intro-name">Walid Chyboub</p>
+            <p class="intro-role">Full-Stack Developer</p>
+            <div class="intro-progress">
                 <div class="intro-track" aria-hidden="true"></div>
+                <p class="intro-status" id="introStatus" role="status">Loading portfolio</p>
             </div>
         </div>
     </dialog>
@@ -110,14 +92,12 @@
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
             if (!intro.showModal || location.hash || reducedMotion.matches || navigator.connection?.saveData) return;
 
-            const storageKey = 'portfolio-intro-seen-v3';
+            const storageKey = 'portfolio-intro-seen-v4';
             try { if (sessionStorage.getItem(storageKey)) return; } catch {}
 
             const started = performance.now();
-            const minimum = matchMedia('(max-width: 768px)').matches ? 1200 : 1340;
-            let revealTimer;
+            let readyTimer;
             let exitTimer;
-            let matrixFrame;
             intro.showModal();
             try { sessionStorage.setItem(storageKey, '1'); } catch {}
             document.body.classList.add('loading-active');
@@ -125,9 +105,8 @@
             function closeIntro() {
                 if (!intro.open) return;
                 clearTimeout(deadline);
-                clearTimeout(revealTimer);
+                clearTimeout(readyTimer);
                 clearTimeout(exitTimer);
-                cancelAnimationFrame(matrixFrame);
                 intro.close();
                 document.body.classList.remove('loading-active');
                 reducedMotion.removeEventListener('change', skipReducedMotion);
@@ -136,85 +115,34 @@
             function revealPortfolio() {
                 if (!intro.open || intro.classList.contains('intro-leaving')) return;
                 clearTimeout(deadline);
-                clearTimeout(revealTimer);
-                cancelAnimationFrame(matrixFrame);
+                clearTimeout(readyTimer);
                 intro.classList.add('intro-leaving');
-                exitTimer = setTimeout(closeIntro, 520);
+                exitTimer = setTimeout(closeIntro, 300);
             }
 
             function skipReducedMotion(event) {
                 if (event.matches) closeIntro();
             }
 
-            const deadline = setTimeout(revealPortfolio, 2000);
+            const deadline = setTimeout(revealPortfolio, 1700);
             document.getElementById('skipIntro').addEventListener('click', revealPortfolio);
             intro.addEventListener('transitionend', event => {
-                if (event.target === intro && event.propertyName === 'transform' && intro.classList.contains('intro-leaving')) closeIntro();
+                if (event.target === intro && event.propertyName === 'opacity') closeIntro();
             });
             intro.addEventListener('cancel', event => { event.preventDefault(); revealPortfolio(); });
             reducedMotion.addEventListener('change', skipReducedMotion);
             document.addEventListener('DOMContentLoaded', () => {
                 if (!intro.open || intro.classList.contains('intro-leaving')) return;
-                intro.classList.add('intro-ready');
-                document.getElementById('introStatus').textContent = 'Portfolio ready';
-                const remaining = minimum - (performance.now() - started);
-                revealTimer = setTimeout(revealPortfolio, Math.max(220, remaining));
+                const completionDuration = 210;
+                const wait = Math.max(0, 720 - completionDuration - (performance.now() - started));
+                // Complete the progress bar just before the screen fades out.
+                readyTimer = setTimeout(() => {
+                    intro.classList.add('intro-ready');
+                    document.getElementById('introStatus').textContent = 'Portfolio ready';
+                    readyTimer = setTimeout(revealPortfolio, completionDuration);
+                }, wait);
             }, { once: true });
             window.addEventListener('pageshow', event => { if (event.persisted) closeIntro(); });
-
-            const matrix = intro.querySelector('.intro-matrix');
-            const context = matrix.getContext('2d');
-            if (!context) return;
-
-            // Each row is one line of the WC monogram on the 27 by 15 display.
-            const monogram = [
-                '11000000011  001111100',
-                '11000000011  011111110',
-                '11000000011  110000011',
-                '11000000011  110000000',
-                '11000100011  110000000',
-                '11001110011  110000000',
-                '11011011011  110000000',
-                '11110001111  110000000',
-                '11110001111  110000011',
-                '01100000110  011111110',
-                '01100000110  001111100',
-            ];
-            const cell = 26;
-            const pixels = [];
-            monogram.forEach((row, y) => {
-                [...row].forEach((value, x) => {
-                    if (value !== '1') return;
-                    const offset = (x * 13 + y * 17) % 7;
-                    pixels.push({
-                        x: (x + 2) * cell + 3,
-                        y: (y + 2) * cell + 3,
-                        delay: 145 + x * 18 + y * 12 + offset * 9,
-                        color: x < 11 ? '#ffad9d' : '#b5d9ff',
-                        brightness: .72 + offset * .044,
-                    });
-                });
-            });
-            const assembledAt = Math.max(...pixels.map(pixel => pixel.delay)) + 210;
-            intro.querySelector('.intro-art').classList.add('intro-art-animated');
-
-            function drawMatrix(now) {
-                const elapsed = now - started;
-                context.clearRect(0, 0, matrix.width, matrix.height);
-                for (const pixel of pixels) {
-                    const phase = Math.max(0, Math.min(1, (elapsed - pixel.delay) / 210));
-                    if (phase === 0) continue;
-                    const arrival = 1 - (1 - phase) ** 3;
-                    const size = (cell - 6) * (.3 + arrival * .7);
-                    const inset = (cell - 6 - size) / 2;
-                    context.globalAlpha = arrival * pixel.brightness;
-                    context.fillStyle = pixel.color;
-                    context.fillRect(pixel.x + inset, pixel.y + inset, size, size);
-                }
-                if (elapsed < assembledAt) matrixFrame = requestAnimationFrame(drawMatrix);
-            }
-
-            matrixFrame = requestAnimationFrame(drawMatrix);
         })();
     </script>
 
