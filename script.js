@@ -267,6 +267,8 @@ const projectGalleries = {
         ['reports', 'Donation and receipt reports with CSV export'],
         ['team', 'Partner organizations and operational contacts'],
         ['mobile-receipt', 'Receiving site confirmation in French on mobile', null, true],
+        ['mobile-dashboard', 'Donation dashboard on mobile', null, true],
+        ['mobile-navigation', 'Workspace navigation and account controls on mobile', null, true],
     ],
 };
 
