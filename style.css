@@ -2004,6 +2004,18 @@ footer {
 .project-gallery-thumbs button[aria-pressed="true"] { border-color: var(--red); }
 .project-gallery-thumbs img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 5px; }
 
+.project-gallery-full {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 4px;
+    color: #d7dce9;
+    font-size: .85rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.project-gallery-full:hover { color: #fff; }
+
 @media (max-width: 600px) {
     .has-gallery .modal-hero-info { padding: 17px 67px 14px 14px; }
     .modal-gallery { padding: 0 12px 6px; }
