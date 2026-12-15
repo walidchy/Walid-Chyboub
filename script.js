@@ -227,6 +227,7 @@ const galleryStage  = galleryImage?.parentElement;
 const galleryCaption = document.getElementById('projectGalleryCaption');
 const galleryCount  = document.getElementById('projectGalleryCount');
 const galleryThumbs = document.getElementById('projectGalleryThumbs');
+const galleryFull = document.getElementById('projectGalleryFull');
 
 const projectGalleries = {
     'sentinel-ai': [
@@ -257,6 +258,16 @@ const projectGalleries = {
         ['finance', 'Financial reporting'],
         ['mobile', 'Rental quote on mobile', null, true],
     ],
+    'food-relay': [
+        ['dashboard', 'Coordinator dashboard with pickups and urgent work', 'images/food-relay.jpg'],
+        ['pickups', 'Pickup planner with a confirmed collection window'],
+        ['dispatch', 'Dispatch queue with site instructions and receipt deadline settings'],
+        ['receipt-followups', 'Late receipt and scheduled follow-up in the dispatch queue'],
+        ['discrepancies', 'Partial reconciliation of a delivery shortage'],
+        ['reports', 'Donation and receipt reports with CSV export'],
+        ['team', 'Partner organizations and operational contacts'],
+        ['mobile-receipt', 'Receiving site confirmation in French on mobile', null, true],
+    ],
 };
 
 let screenshots = [];
@@ -271,6 +282,7 @@ function showScreenshot(index) {
     galleryStage.classList.toggle('is-portrait', Boolean(portrait));
     galleryImage.src = source;
     galleryImage.alt = label;
+    galleryFull.href = source;
     galleryCaption.textContent = label;
     galleryCount.textContent = `${screenshotIndex + 1} / ${screenshots.length}`;
     const thumbnails = [...galleryThumbs.children];
