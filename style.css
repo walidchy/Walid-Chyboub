@@ -4385,3 +4385,17 @@ body {
 .food-relay-card .project-img-wrap { background: #f4f6f2; }
 .food-relay-card .project-img-wrap img { object-fit: contain; }
 .food-relay-card:hover .project-img-wrap img { transform: none; }
+
+.hero-typing {
+    display: block;
+    min-height: 1.5em;
+}
+
+#typewriter {
+    border-inline-end: 2px solid currentColor;
+    padding-inline-end: .15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #typewriter { border-inline-end: 0; }
+}

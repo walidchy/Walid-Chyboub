@@ -806,3 +806,34 @@ document.addEventListener('keydown', event => {
         projectSection.appendChild(line);
     }
 })();
+
+
+function animateHeroTyping() {
+    const target = document.getElementById('typewriter');
+    if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const phrases = ['a problem solver.', 'always learning.', 'building full-stack apps.', 'open to work.', 'a team player.'];
+    let index = 0;
+    let length = phrases[index].length;
+    let deleting = true;
+
+    function tick() {
+        const phrase = phrases[index];
+        length += deleting ? -1 : 1;
+        target.textContent = phrase.slice(0, length);
+        if (!deleting && length === phrase.length) {
+            deleting = true;
+            window.setTimeout(tick, 2200);
+            return;
+        }
+        if (deleting && length === 0) {
+            index = (index + 1) % phrases.length;
+            deleting = false;
+        }
+        window.setTimeout(tick, deleting ? 40 : 85);
+    }
+
+    window.setTimeout(tick, 2200);
+}
+
+animateHeroTyping();
