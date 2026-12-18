@@ -42,39 +42,51 @@
         const vec3 blue = vec3(.18,.47,1.);
         const vec3 pearl = vec3(1.,.9,.76);
 
+        // Compressed images of the far disk sit above and below the shadow.
+        // Scatter in the foreground crosses the shadow without illuminating it.
         vec3 horizon(vec2 p, vec3 sky) {
-            float angle = .18+.055*sin(.35*t)+pointer.x*.115+pull*.22;
+            float angle = .065+.033*sin(.25*t)+pointer.x*.09+pull*.115;
             p = mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;
-            float r = length(p), a = atan(p.y,p.x);
-            float edge = abs(r-1.);
-            float bend = .235*exp(-p.x*p.x*.68);
-            float band = p.y + bend;
-            float slope = .123+.026*sin(t*.44)+.038*pointer.y;
-            float radial = length(vec2(p.x,band/slope));
-            vec3 hue = mix(amber,blue,smoothstep(-.75,2.7,p.x));
-            float spin = cloud(p*vec2(3.,4.)+vec2(3.*r-t,t*.25));
-            float ring = noise(vec2(r*90.+spin*2.,sin(a)*3.+t));
-            vec3 light = hue*(.09/(edge+.034)+.28*spin)*exp(-1.45*edge)*(.42+spin+.45*ring);
-            light += pearl*.013/(edge+.003);
-            light += hue*.085*exp(-abs(band)*3.);
+            float r = length(p);
+            float edge = r-1.;
+            float impact = abs(edge);
+            float width = max(.003,1.2/radius);
+            float side = p.y/max(r,.001);
+            float drift = t*.29+pull*.4;
+            float beam = smoothstep(-2.3,1.8,p.x);
+            vec3 gold = mix(vec3(1.,.35,.075),vec3(1.,.69,.38),beam);
+            vec3 white = vec3(1.,.9,.71);
+            float corona = exp(-impact*3.2);
+            float halo = cloud(p*2.+vec2(drift*.17,0.));
+            vec3 light = sky+gold*corona*(.15+halo*halo*.85);
+            float arc = edge/(.065+.23*max(side,0.)+.078*abs(side));
+            float ripple = noise(vec2(arc*8.,p.x*5.-drift));
+            float fine = noise(vec2(arc*42.+ripple*1.4,p.x*2.-drift));
+            float weave = (.26+ripple*.65+fine*fine*1.3);
+            float lensed = exp(-abs(arc-.31)*2.8)*weave;
+            lensed *= (.76+.38*beam)*(1.12+.72*side);
+            light += gold*lensed*2.1+white*.42*lensed*lensed;
+            light += white*.024/(impact+width);
+            light *= smoothstep(-width,width,edge);
 
-            // Wrap the far side of the gas disk around the circular silhouette.
-            float arc = r-1.05;
-            float filament = noise(vec2(arc*88.+sin(a*6.+t),sin(a)*3.-t));
-            light += hue*(.4+filament)*exp(-abs(arc)*13.)*max(.0,p.y);
-
-            float streak = noise(vec2(radial*39.+.88*sin(a*4.+t),sin(a)*2.+t*.42));
-            float gas = cloud(vec2(radial*4.-t*.37,sin(a)*4.+t*.56));
-            float disc = exp(-abs(band)*6.)*(.27+gas*gas*3.)*(.38+.94*streak);
-            disc *= smoothstep(.82,1.15,radial)*exp(-max(0.,radial-1.)*.52);
-            float core = exp(-abs(band)*48.)*(.7+gas)*exp(-abs(p.x)*.4);
-            vec3 disk = hue*disc*2.5+pearl*(core*3.+pow(disc,3.)*.45);
-            float silhouette = smoothstep(.975,1.,r);
-            float front = 1.-smoothstep(-.16,.02,p.y);
-            vec3 scene = (sky+light)*silhouette+disk*max(silhouette,front);
-            float pulse = fract(.68*t);
-            float echo = exp(-abs(edge-pulse*.62)*98.)*(1.-pulse);
-            return scene + pull*hue*(.37*exp(-edge*4.)+.68*echo*silhouette);
+            // Near side. Resolve sheared filaments at several scales in disk space.
+            float slope = .082+.013*sin(t*.34)+pointer.y*.036;
+            float band = p.y+.14*exp(-p.x*p.x*.46);
+            float depth = band/slope;
+            float orbit = length(vec2(p.x,depth));
+            float phase = p.x/(1.+orbit)+drift/(1.+.21*orbit);
+            float grain = cloud(vec2(orbit*5.4+phase*2.,phase*7.));
+            float strand = noise(vec2(depth*16.+grain*1.4,p.x*.75+phase*7.));
+            float streams = .18+grain*grain*1.45+strand*strand*1.8;
+            float taper = exp(-abs(p.x)*.23);
+            float sheet = exp(-abs(depth)*.85)*streams*taper;
+            float rim = exp(-abs(depth)*5.)*taper;
+            float scatter = exp(-abs(band)*3.4)*taper;
+            float front = 1.-smoothstep(.05,.21,band);
+            float visible = max(front,smoothstep(.93,1.02,r));
+            light += visible*(gold*(sheet*2.4+scatter*.52)+white*(rim*2.6+sheet*sheet*.6));
+            light += gold*.085*exp(-abs(band)*42.);
+            return light + pull*gold*.42*corona;
         }
 
         vec3 planet(vec2 uv, vec3 sky, vec3 tint) {
@@ -109,14 +121,17 @@
             vec2 p = (uv-center)*resolution/radius;
             float warp = smoothstep(0.,.95,journey);
             float exitLight = smoothstep(.27,.90,journey);
-            float n = cloud(p*.54+vec2(.025*t,.23*journey));
-            float fog = cloud(p*.83+n*1.8);
+            vec2 rays = p*(1.-(1.-warp)*.84/max(1.,dot(p,p)));
+            float n = cloud(rays*.54+vec2(.025*t,.23*journey));
+            float fog = cloud(rays*.83+n*1.8);
             vec3 sky = vec3(.009,.011,.034)+vec3(.108,.188,.42)*pow(fog,3.)
                        *(.56+1.6*smoothstep(.1,2.,abs(p.x)));
             sky += vec3(.3,.12,.26)*pow(n,4.);
             vec3 c = vec3(0.);
             if(exitLight<1.) {
-                c = horizon(p/(1.+warp*8.),sky);
+                float dust = exp(-abs(rays.y+.32*rays.x-.82)*1.9);
+                vec3 deep = sky*.29 + vec3(.68,.52,.39)*dust*pow(fog,3.)*.69;
+                c = horizon(p/(1.+warp*8.),deep);
                 c *= 1.-.75*smoothstep(.21,.48,.5-uv.y);
             }
             if(exitLight>0.) {

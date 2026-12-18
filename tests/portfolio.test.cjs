@@ -67,6 +67,24 @@ test('motion, wheel landings, audio toggle and preview selection', async t => {
     assert.equal(await p.locator('#motion').getAttribute('aria-label'), 'Play animations');
 });
 
+test('the lens slows the probe, respects pause and remains keyboard accessible', async t => {
+    const p = await visit(t);
+    assert.equal(await p.evaluate(() => state.probeTime), 0);
+    await p.click('#motion');
+    await p.hover('.portal');
+    await p.waitForFunction(() => state.pull > .9);
+    const start = await p.evaluate(() => [state.time, state.probeTime]);
+    await p.waitForFunction(time => state.time > time+.2, start[0]);
+    const end = await p.evaluate(() => [state.time, state.probeTime]);
+    assert.ok(end[1]-start[1] < (end[0]-start[0])*.25);
+    await p.click('#motion');
+    const frozen = await p.evaluate(() => state.probeTime);
+    await p.focus('.portal');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.body.dataset.scene === 'devbrain-ai');
+    assert.equal(await p.evaluate(() => state.probeTime), frozen);
+});
+
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
