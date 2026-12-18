@@ -45,7 +45,7 @@ const flightArt = (() => {
         }
         planet ??= createPlanet(7);
         const radius=min(h*.14,w*.16);
-        paintPlanet(c, w>h ? planet : {...planet,rings:true},w*.74,h*.235,radius,2.33,false);
+        paintPlanet(c,planet,w*(w<h ? .85 : .77),h*.235,radius,2.33,false);
         c.fillStyle='#ffebca';
         c.beginPath();
         c.arc(cx,horizon,min(h*.091,w*.13),0,TAU);
@@ -185,7 +185,7 @@ const flightArt = (() => {
         const y=horizon+h*.295/z;
         const r=.245*span/z;
         const target=abs(lane-position)<=.245;
-        const active=remaining>=0 && remaining<3.25;
+        const active=remaining>=0 && remaining<=SignalRun.spacing;
         const color=success || (target && active) ? '#57ffdc' : '#ffac61';
         const heat=color==='#57ffdc'?'#00dfff':'#ff6628';
         c.save();
