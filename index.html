@@ -81,6 +81,7 @@
     <link rel="stylesheet" href="css/flight.css">
     <script src="js/flight-art.js" defer></script>
     <script src="js/flight.js" defer></script>
+    <script src="js/finder.js" defer></script>
 </head>
 
 <body>
@@ -99,6 +100,11 @@
             <a href="#contact">Contact</a>
         </nav>
         <div class="controls">
+            <button id="search" aria-label="Find projects" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" title="Find projects (Ctrl / ⌘ K)" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/>
+                </svg>
+            </button>
             <button id="sound" type="button" aria-pressed="false" aria-label="Ambient sound" hidden>
                 <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="sound-label">Sound off</span>
@@ -436,6 +442,18 @@
             </div>
         </section>
     </main>
+
+    <dialog id="finder" aria-label="Find projects">
+        <div>
+            <div class="search-field">
+                <input type="text" aria-label="Search project names or technology" placeholder="Search projects or tech…" autocomplete="off" autofocus>
+                <button class="finder-close" aria-label="Close search">×</button>
+            </div>
+            <div class="search-meta micro">Projects <span class="result-count" role="status"></span></div>
+            <div class="matches"></div>
+            <p class="no-results" hidden>No matching projects. Try React, Python or AI.</p>
+        </div>
+    </dialog>
 
     <dialog id="flight" aria-label="Signal Run">
         <canvas aria-label="Fly through nine project gates using the left and right arrow keys or drag to steer"></canvas>
