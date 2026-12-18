@@ -1,4 +1,4 @@
-// Procedural sky. All coordinates are relative to the apparent radius of the lens.
+// Procedural sky. All coordinates are relative to the apparent radius of the reactor.
 (() => {
     const canvas = document.querySelector('#cosmos');
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
@@ -13,7 +13,7 @@
         precision highp float;
         out vec4 color;
         uniform vec2 resolution, pointer, center;
-        uniform float t, journey, radius, pull;
+        uniform float t, journey, radius, pull, activation, selection;
 
         float hash(vec2 p) {
             vec3 h = fract(p.xyx * .1031);
@@ -42,51 +42,27 @@
         const vec3 blue = vec3(.18,.47,1.);
         const vec3 pearl = vec3(1.,.9,.76);
 
-        // Compressed images of the far disk sit above and below the shadow.
-        // Scatter in the foreground crosses the shadow without illuminating it.
-        vec3 horizon(vec2 p, vec3 sky) {
-            float angle = .065+.033*sin(.25*t)+pointer.x*.09+pull*.115;
-            p = mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;
-            float r = length(p);
-            float edge = r-1.;
-            float impact = abs(edge);
-            float width = max(.003,1.2/radius);
-            float side = p.y/max(r,.001);
-            float drift = t*.29+pull*.4;
-            float beam = smoothstep(-2.3,1.8,p.x);
-            vec3 gold = mix(vec3(1.,.35,.075),vec3(1.,.69,.38),beam);
-            vec3 white = vec3(1.,.9,.71);
-            float corona = exp(-impact*3.2);
-            float halo = cloud(p*2.+vec2(drift*.17,0.));
-            vec3 light = sky+gold*corona*(.15+halo*halo*.85);
-            float arc = edge/(.065+.23*max(side,0.)+.078*abs(side));
-            float ripple = noise(vec2(arc*8.,p.x*5.-drift));
-            float fine = noise(vec2(arc*42.+ripple*1.4,p.x*2.-drift));
-            float weave = (.26+ripple*.65+fine*fine*1.3);
-            float lensed = exp(-abs(arc-.31)*2.8)*weave;
-            lensed *= (.76+.38*beam)*(1.12+.72*side);
-            light += gold*lensed*2.1+white*.42*lensed*lensed;
-            light += white*.024/(impact+width);
-            light *= smoothstep(-width,width,edge);
-
-            // Near side. Resolve sheared filaments at several scales in disk space.
-            float slope = .082+.013*sin(t*.34)+pointer.y*.036;
-            float band = p.y+.14*exp(-p.x*p.x*.46);
-            float depth = band/slope;
-            float orbit = length(vec2(p.x,depth));
-            float phase = p.x/(1.+orbit)+drift/(1.+.21*orbit);
-            float grain = cloud(vec2(orbit*5.4+phase*2.,phase*7.));
-            float strand = noise(vec2(depth*16.+grain*1.4,p.x*.75+phase*7.));
-            float streams = .18+grain*grain*1.45+strand*strand*1.8;
-            float taper = exp(-abs(p.x)*.23);
-            float sheet = exp(-abs(depth)*.85)*streams*taper;
-            float rim = exp(-abs(depth)*5.)*taper;
-            float scatter = exp(-abs(band)*3.4)*taper;
-            float front = 1.-smoothstep(.05,.21,band);
-            float visible = max(front,smoothstep(.93,1.02,r));
-            light += visible*(gold*(sheet*2.4+scatter*.52)+white*(rim*2.6+sheet*sheet*.6));
-            light += gold*.085*exp(-abs(band)*42.);
-            return light + pull*gold*.42*corona;
+        vec3 reactor(vec2 uv, vec3 sky) {
+            float split = smoothstep(.18,.66,journey);
+            float zoom = (1.+.22*smoothstep(0.,.42,journey))*(1.-.73*split);
+            vec2 q = (uv-center)*resolution/radius;
+            float glow = activation*(.96+.04*sin(1.7*t)+.22*pull);
+            vec3 c = sky*(.14+.36*activation);
+            for(int i=-1;i<=1;i++){
+                if(i!=0 && split==0.) continue;
+                vec2 offset = vec2(.26*float(i),-.135*abs(float(i)))*split;
+                vec2 p = (q-offset*resolution/radius)/zoom;
+                float r = length(p);
+                vec3 tint = mix(vec3(.04,.61,1.),vec3(.36,.12,1.),smoothstep(-.48,.62,p.x-p.y));
+                float rim = abs(r-.38);
+                float shell = .26*exp(-rim*13.)+.031/(.035+rim);
+                vec3 energy = tint*(shell+.15*exp(-r*r)+.21*exp(-abs(p.y)*80.))*glow;
+                energy += vec3(.42,.91,1.)*(.0015+.017*glow)/(.0007+r*r);
+                c += energy*(i==0?1.:split);
+            }
+            float path = abs(q.y+.135*abs(q.x)*resolution.y/(.26*resolution.x));
+            c += vec3(.13,.52,1.)*split*exp(-path*64.)*(1.-smoothstep(0.,.28,abs(uv.x-center.x)));
+            return c;
         }
 
         // Low morning light on a tidal plain, then a pass over broken ice.
@@ -168,7 +144,7 @@
             vec2 uv = gl_FragCoord.xy/resolution;
             vec2 p = (uv-center)*resolution/radius;
             float warp = smoothstep(0.,.95,journey);
-            float exitLight = smoothstep(.27,.90,journey);
+            float exitLight = smoothstep(.45,.90,journey);
             vec2 rays = p*(1.-(1.-warp)*.84/max(1.,dot(p,p)));
             float n = cloud(rays*.54+vec2(.025*t,.23*journey));
             float fog = cloud(rays*.83+n*1.8);
@@ -177,10 +153,7 @@
             sky += vec3(.3,.12,.26)*pow(n,4.);
             vec3 c = vec3(0.);
             if(exitLight<1.) {
-                float dust = exp(-abs(rays.y+.32*rays.x-.82)*1.9);
-                vec3 deep = sky*.29 + vec3(.68,.52,.39)*dust*pow(fog,3.)*.69;
-                c = horizon(p/(1.+warp*8.),deep);
-                c *= 1.-.75*smoothstep(.21,.48,.5-uv.y);
+                c = reactor(uv,sky);
             }
             if(exitLight>0.) {
                 vec3 tint = mix(vec3(.47,.4,1.),vec3(.04,.81,1.),smoothstep(1.,2.,journey));
@@ -196,6 +169,10 @@
                     vec3 ground=surfaceView(uv,fog,ice);
                     world=mix(world,ground+world*.24*smoothstep(.36,.65,uv.y),landing);
                 }
+                float focus = selection*max(0.,1.-abs(journey-1.));
+                vec3 accent = mix(vec3(.08,.63,1.),vec3(.52,.21,1.),smoothstep(1.,2.,focus));
+                accent = mix(accent,vec3(.1,1.,.66),smoothstep(2.,3.,focus));
+                world += accent*.24*min(focus,1.)*exp(-5.*length(uv-vec2(.24+.26*(focus-1.),.77)));
                 c = mix(c,mix(world,space*.46,dim),exitLight);
             }
             c = 1.-exp(-c);
@@ -208,38 +185,69 @@
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-            throw new Error(gl.getShaderInfoLog(shader));
+            const message = gl.getShaderInfoLog(shader);
+            gl.deleteShader(shader);
+            throw new Error(message);
         }
         return shader;
     }
 
-    function createProgram() {
-        const program = gl.createProgram();
-        gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
-        gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
-        gl.linkProgram(program);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-            throw new Error(gl.getProgramInfoLog(program));
+    function link(vs, fs) {
+        const result = gl.createProgram();
+        try {
+            for (const [type, source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+                const shader = compile(type,source);
+                gl.attachShader(result,shader);
+                gl.deleteShader(shader);
+            }
+            gl.linkProgram(result);
+            if (!gl.getProgramParameter(result,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(result));
+            return result;
+        } catch (error) {
+            gl.deleteProgram(result);
+            throw error;
         }
-        gl.useProgram(program);
-        const uniform = name => gl.getUniformLocation(program, name);
-        const locations = ['resolution','pointer','center','t','journey','radius','pull'];
-        return Object.fromEntries(locations.map(name => [name, uniform(name)]));
     }
 
-    let uniforms = createProgram();
+    let program, core;
+    const uniforms = {};
+    function initialize() {
+        try {
+            program = link(vertex,fragment);
+            core = window.createReactor(gl,link);
+            for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection']) {
+                uniforms[key] = gl.getUniformLocation(program,key);
+            }
+        } catch (error) {
+            if (program) gl.deleteProgram(program);
+            program = null;
+            console.warn('Using static sky',error);
+        }
+    }
+    initialize();
+    window.addEventListener('pagehide', event => {
+        if (!event.persisted && program) {
+            core.dispose();
+            gl.deleteProgram(program);
+            program = null;
+        }
+    });
     canvas.addEventListener('webglcontextlost', event => {
         event.preventDefault();
         canvas.style.visibility = 'hidden';
     });
     canvas.addEventListener('webglcontextrestored', () => {
-        uniforms = createProgram();
+        initialize();
         window.dispatchEvent(new Event('resize'));
     });
 
     // Keep the shader workload bounded on high-density phones and large displays.
-    window.drawCosmos = ({ width, height, x, y, cx, cy, radius, time, journey, pull, budget }) => {
-        if (gl.isContextLost()) return;
+    window.drawCosmos = state => {
+        const { width, height, x, y, cx, cy, radius, time, journey, pull, budget } = state;
+        if (!program || gl.isContextLost()) return;
+        gl.useProgram(program);
+        gl.uniform1f(uniforms.activation,state.activation);
+        gl.uniform1f(uniforms.selection,state.selection);
         const ratio = Math.min(devicePixelRatio, Math.sqrt(budget / (width * height)));
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
         if (canvas.width !== w || canvas.height !== h) {
@@ -255,6 +263,7 @@
         gl.uniform1f(uniforms.journey, journey);
         gl.uniform1f(uniforms.pull, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (journey < .89 && state.heroVisible) core.draw(state,ratio);
         canvas.style.visibility = 'visible';
     };
 })();

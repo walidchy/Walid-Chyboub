@@ -241,6 +241,64 @@ test('mobile map selects every planet, including after rotation and resize', asy
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
 
+test('moving hero stays within the mobile viewport after entering work', async t => {
+    const p = await visit(t, {
+        viewport:{width:375,height:812}, isMobile:true, hasTouch:true,
+        deviceScaleFactor:2, reducedMotion:'no-preference'
+    });
+    await p.locator('.hero .enter').tap();
+    await p.waitForFunction(() => state.journey > .98);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth),375);
+    assert.ok(await p.evaluate(() => {
+        const canvas = document.querySelector('#cosmos');
+        return canvas.width*canvas.height < 612000 && canvas.getContext('webgl2').getError() === 0;
+    }));
+});
+
+test('reactor restores its WebGL resources and remains still after pause', async t => {
+    const p = await visit(t, {reducedMotion:'no-preference'});
+    await p.waitForFunction(() => state.activation === 1);
+    await p.click('#motion');
+    const spin = await p.evaluate(() => state.spin);
+    await p.evaluate(() => {
+        const canvas = document.querySelector('#cosmos');
+        const gl = canvas.getContext('webgl2');
+        if (gl.getError() !== gl.NO_ERROR) throw Error('Reactor draw failed');
+        const extension = gl.getExtension('WEBGL_lose_context');
+        canvas.addEventListener('webglcontextlost', () => {
+            setTimeout(() => extension.restoreContext(), 150);
+        }, {once:true});
+        extension.loseContext();
+    });
+    await p.locator('#cosmos').waitFor({state:'hidden'});
+    await p.locator('#cosmos').waitFor({state:'visible'});
+    assert.equal(await p.evaluate(() => state.spin),spin);
+    assert.equal(await p.locator('.arriving').count(),0);
+});
+
+test('touch case studies work with WebGL disabled and reduced motion', async t => {
+    const p = await visit(t, {viewport:{width:360,height:740},hasTouch:true});
+    await p.addInitScript(() => {
+        const context = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type,...args) {
+            return type.startsWith('webgl') ? null : context.call(this,type,...args);
+        };
+    });
+    await p.reload();
+    await p.locator('.hero .enter').tap();
+    assert.equal(await p.evaluate(() => typeof window.drawCosmos),'undefined');
+    for (const [index,name] of ['DevBrain AI','Sentinel AI','LifeOS'].entries()) {
+        await p.locator('.modules a').nth(index).tap();
+        await p.locator('#viewer[open]').waitFor();
+        assert.equal(await p.locator('#viewer-title').innerText(),name);
+        await p.keyboard.press('Escape');
+    }
+    for (const width of [320,390,768,900,1366]) {
+        await p.setViewportSize({width,height:768});
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+});
+
 test('shared screenshot opens the intended workflow and can be copied', async t => {
     const path = '/#food-relay/screen/3';
     const p = await visit(t,{},path);
