@@ -104,6 +104,69 @@ function schedule() {
     }
 }
 
+// Luminous matter spirals along the inclined disk. Omit the hidden arc behind the lens.
+const wisps = Array.from({length:170}, (_,i) => ({
+    phase: i*2.399963, orbit: 1.2+2.2*Math.random(),
+    speed: .31+Math.random()*.39, width: .4+1.1*Math.random(),
+    height: .15*(Math.random()-.5)
+}));
+function drawAccretion() {
+    const {journey,radius,cx,cy,time,x,y,pull} = state;
+    if (journey>.32 || !window.drawCosmos || paused) return;
+    const slope = .123+.026*Math.sin(time*.44)+.038*y;
+    const angle = .18+.055*Math.sin(.35*time)+x*.115+pull*.22;
+    const r = radius*(1+journey*journey*22);
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(-angle);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const particle of wisps) {
+        const a = particle.phase+time*particle.speed*1.55/particle.orbit+pull*1.65;
+        const distance = particle.orbit-.12*pull;
+        const fade = (.29+pull*.63)*(1-journey/.32);
+        ctx.strokeStyle = Math.cos(a) < 0 ? '#ff9466' : '#99ccff';
+        ctx.lineWidth = particle.width;
+        ctx.globalAlpha = Math.max(0,fade*(.55+.4*Math.cos(a*5)));
+        ctx.beginPath();
+        let visible = false;
+        for (let i=0; i<6; i++) {
+            const theta = a-i*(.002+.016*pull);
+            const u = Math.cos(theta)*distance;
+            const v = Math.sin(theta)*distance*slope+.235*Math.exp(-u*u*.68)+particle.height;
+            if (u*u+v*v<1 && Math.sin(theta)<0) { visible=false; continue; }
+            if (visible) ctx.lineTo(r*u,r*v);
+            else ctx.moveTo(r*u,r*v);
+            visible = true;
+        }
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+// Moving glints in the distance, separate from the camera's scroll trails.
+function drawMeteors() {
+    if (paused || state.journey>.2) return;
+    const { time, width, height } = state;
+    for (let i=0; i<2; i++) {
+        const p = ((time+3.4*i+5.65)%7)/1.24;
+        if (p>=1) continue;
+        const length = Math.min(width*.21,194);
+        const x = width*(i ? .36 : 1.07) - p*length*2.65;
+        const y = height*(i ? .04 : .07) + p*length*.96;
+        const streak = ctx.createLinearGradient(x,y,x+length,y-length*.36);
+        streak.addColorStop(0,'#fff');
+        streak.addColorStop(.13,'#94c2ff96');
+        streak.addColorStop(1,'#5ca3ff00');
+        ctx.globalAlpha = Math.sin(Math.PI*p)*.82;
+        ctx.strokeStyle = streak;
+        ctx.lineWidth = 1.45;
+        ctx.beginPath();
+        ctx.moveTo(x,y);
+        ctx.lineTo(x+length,y-length*.36);
+        ctx.stroke();
+    }
+}
+
 const features = [...document.querySelectorAll('.feature .stage')];
 const headline = document.querySelector('.hero .stage');
 function animateWork(journey) {
@@ -139,13 +202,18 @@ function frame(now) {
         state.x += (mx-state.x)*blend;
         state.y += (my-state.y)*blend;
         const hover = portal.matches(':hover, :focus-visible') && target < .1;
-        state.pull += (Number(hover)-state.pull)*blend;
+        const proximity = Math.max(0, 1-Math.hypot(mx*state.width*.5,
+            (1-my)*state.height*.5-centerHeight())/(state.radius*2.2));
+        const influence = hover ? 1 : Math.min(.37,proximity*.52);
+        state.pull += ((target<.18 ? influence : 0)-state.pull)*blend;
     }
     state.cx = state.width*(.5+state.x*.023);
     state.cy = centerHeight()-state.height*state.y*.023;
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
+    drawAccretion();
+    drawMeteors();
     if (target > 4.2 && target < 5.9) {
         window.drawSkills?.(state.time, state.x, state.y, paused ? 1 : blend);
     }

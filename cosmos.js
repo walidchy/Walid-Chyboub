@@ -72,7 +72,9 @@
             float silhouette = smoothstep(.975,1.,r);
             float front = 1.-smoothstep(-.16,.02,p.y);
             vec3 scene = (sky+light)*silhouette+disk*max(silhouette,front);
-            return scene + (pull*.36)*hue*exp(-edge*4.);
+            float pulse = fract(.68*t);
+            float echo = exp(-abs(edge-pulse*.62)*98.)*(1.-pulse);
+            return scene + pull*hue*(.37*exp(-edge*4.)+.68*echo*silhouette);
         }
 
         vec3 planet(vec2 uv, vec3 sky, vec3 tint) {

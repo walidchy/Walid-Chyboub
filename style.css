@@ -545,3 +545,15 @@ footer.hud::before { transform: rotate(180deg) }
 .map-close:hover { border-color: var(--accent); transform: rotate(90deg) }
 .map-close { transition: transform .4s, border-color .4s }
 .paused *, .paused *::before, .paused *::after { animation: none !important; transition: none !important }
+
+.portal::before, .portal::after {
+    content: ''; position: absolute; inset: 20%; border-radius: 50%; transform: scale(.8);
+    opacity: 0; transition: opacity .42s, transform .65s;
+}
+.portal::before { border: 1px dotted #ffdbb178 }
+.portal::after { inset: 16%; border: 1px solid #eaf6ff36; border-left-color: #ffd1a7; border-bottom-color: transparent }
+@media (hover:hover) {
+    .portal:hover::before, .portal:hover::after { opacity: 1; transform: scale(1) }
+    .portal:hover::after { animation: rotate-lens 5s linear infinite }
+}
+@keyframes rotate-lens { to { transform: rotate(360deg) } }
