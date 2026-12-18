@@ -70,7 +70,7 @@ test('motion, wheel landings, audio toggle and preview selection', async t => {
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
-    for (const [filter, count] of [['live',2], ['ai',4], ['all',9]]) {
+    for (const [filter, count] of [['live',3], ['ai',4], ['all',10]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
     }
@@ -90,7 +90,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 37);
+    assert.equal(total, 41);
 });
 
 test('phone navigation, skill controls, reduced motion and contact payload', async t => {
@@ -155,7 +155,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
     const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
     await p.tap('.launchers [data-map]');
     const planets = p.locator('.world');
-    assert.equal(await planets.count(), 9);
+    assert.equal(await planets.count(), 10);
     const first = planets.first();
     const old = await first.boundingBox();
     await p.mouse.move(164,300);
@@ -169,7 +169,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
         assert.equal(await p.locator('.coordinates h3').innerText(),await button.getAttribute('aria-label'));
     }
     await p.tap('.launch');
-    assert.equal(await p.locator('#viewer-title').innerText(), 'Books Library');
+    assert.equal(await p.locator('#viewer-title').innerText(), 'Daleel');
     await p.tap('.dismiss');
     await p.tap('.map-close');
     await p.tap('header [href="#contact"]');
@@ -188,11 +188,11 @@ test('shared screenshot opens the intended workflow and can be copied', async t 
     assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
 });
 
-test('all nine case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
+test('all ten case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
     const fs = require('node:fs');
     const sitemap = fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
     const routes = [...sitemap.matchAll(/<loc>https:\/\/walidchyboub.com(\/projects\/[^/]+\/)<\/loc>/g)];
-    assert.equal(routes.length,9);
+    assert.equal(routes.length,10);
     const p = await visit(t);
     for (const [,route] of routes) {
         const html = fs.readFileSync(path.join(root,route,'index.html'),'utf8');
@@ -211,6 +211,22 @@ test('all nine case studies have canonical URLs, structured data, readable HTML 
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     await p.locator('.case-next').click();
     assert.equal(await p.locator('h1').textContent(),'LifeOS');
+});
+
+test('Daleel case study opens a working bilingual demo', async t => {
+    const p = await visit(t, {viewport:{width:375,height:812}}, '/projects/daleel/');
+    assert.match(await p.innerText('.case-head .eyebrow'), /^10 /);
+    await p.click('.tour button[data-screen="2"]');
+    await p.locator('.lightbox img').evaluate(img=>img.decode());
+    assert.equal(await p.textContent('.counter'), '3 / 4');
+    await p.click('.case-head [href="/demos/daleel/"]');
+    await p.selectOption('#kind','renew');
+    await p.locator('#items input').first().check();
+    await p.click('#language');
+    await p.reload();
+    assert.equal(await p.getAttribute('html','dir'), 'rtl');
+    assert.equal(await p.textContent('#count'), '1 / 4');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 375);
 });
 
 test('project search handles technologies, empty matches and keyboard selection', async t => {
@@ -255,7 +271,7 @@ test('a complete flight scores all gates, opens a report and resets for replay',
         const btn = s=>document.querySelector(s).click();
         btn('.fly');
         let clock=performance.now(), lane=0;
-        for (const destination of [0,-1,1,2,-1,-2,0,2,-1]) {
+        for (const destination of [0,-1,1,2,-1,-2,0,2,-1,0]) {
             while (lane!==destination) {
                 const dir=Math.sign(destination-lane);
                 btn('[data-steer="'+dir+'"]');
@@ -266,10 +282,10 @@ test('a complete flight scores all gates, opens a report and resets for replay',
         for(let i=0;i<12 && document.querySelector('#flight').dataset.state==='playing';i++) next(clock+=75);
         window.requestAnimationFrame=original;
     });
-    assert.equal(await p.locator('.signals .captured').count(),9);
+    assert.equal(await p.locator('.signals .captured').count(),10);
     await p.locator('.signals button').nth(1).click();
     assert.equal(await p.locator('#viewer-title').textContent(),'Sentinel AI');
     await p.keyboard.press('Escape');
     await p.click('.restart');
-    assert.equal(await p.locator('.flight-score').textContent(),'0 / 9 signals');
+    assert.equal(await p.locator('.flight-score').textContent(),'0 / 10 signals');
 });
