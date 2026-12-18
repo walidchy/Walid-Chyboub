@@ -320,3 +320,62 @@ summary strong { font-size: clamp(18px,1.5vw,29px) }
     .browse summary { padding-block: 9px }
     .filters button { font-size: 10px; letter-spacing: .06em }
 }
+
+/* Profile, contact and transitions */
+#skills.interactive { text-align: center }
+.interactive canvas { width: min(100%, 57svh); display: block; margin: auto; background: radial-gradient(ellipse, #407fff22, transparent 69%) }
+.interactive h3 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
+.interactive p { font-size: 16px; min-height: 5em; text-wrap: balance; animation: lift .32s ease-out }
+.choices { display: flex; justify-content: space-around; border-bottom: 1px solid var(--line); margin-bottom: 20px }
+.choices button { padding: 14px 4px; border-bottom: 1px solid transparent }
+.choices button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
+#about .intro b { font-weight: 600; color: #fff }
+#about .intro a { border-bottom: 1px solid var(--accent) }
+#contact form {
+    background: linear-gradient(110deg,#0a102295,#0c142ccf); border: 1px solid var(--line);
+    padding: clamp(20px, 3vw, 50px); border-radius: 18px; backdrop-filter: blur(14px);
+}
+input::placeholder { color: #b8bfd3 }
+input:focus, textarea:focus { border-color: var(--accent) }
+label:focus-within { color: var(--accent) }
+#contact .pill { background: #fff; color: #101323; border: none }
+#contact .pill:hover { background: var(--accent) }
+.pill span { transition: transform .35s }
+.pill:hover span { transform: translate(2px,-2px) }
+#copy { display: block; color: var(--muted); padding: 15px 0 }
+#copy:hover { color: white }
+header nav a, .actions .micro, footer nav a { position: relative }
+header nav a::after, .actions .micro::after, footer nav a::after {
+    content: ''; position: absolute; bottom: 12%; left: 0; width: 100%; height: 1px;
+    transform: scaleX(0); transform-origin: left; background: var(--accent); transition: transform .35s;
+}
+nav a:hover::after, .actions .micro:hover::after { transform: scaleX(1) }
+@media (max-width: 850px) {
+    .interactive canvas { width: min(70%,36svh) }
+    .choices button { font-size: clamp(9px, 2.5vw, 11px); letter-spacing: .04em }
+    .interactive p { font-size: 15px }
+    #about .stage, #contact .stage { gap: 1.5svh }
+    #contact form { padding: 20px }
+    #contact label { margin-bottom: 14px; font-size: 10px }
+}
+@media (min-width:851px) and (max-width:1100px) {
+    .choices button { font-size: 10px; letter-spacing: .04em }
+}
+:root:not(.paused) .feature .stage {
+    transform: perspective(1300px) rotateX(calc(var(--phase,0) * 17deg)) translateZ(calc(var(--phase,0) * -330px));
+}
+:root:not(.paused) .feature .intro {
+    transform: translateY(calc(var(--phase,0) * 8vh));
+}
+:root:not(.paused) .feature .display {
+    transform: rotateY(calc(var(--phase,0) * 25deg)) translateY(calc(var(--phase,0) * -8vh));
+}
+:root:not(.paused) .hero .stage {
+    transform: perspective(900px) translateZ(calc(var(--travel,0) * 300px));
+    opacity: calc(1 - var(--travel,0) * 2.3);
+}
+body { overflow-x: clip }
+@media (max-width: 650px) {
+    #contact .intro > p:not(.eyebrow) { margin-bottom: .8em }
+    #about .intro > p:not(.eyebrow) { margin-bottom: 1em }
+}

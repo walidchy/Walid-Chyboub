@@ -77,11 +77,11 @@
 
         vec3 planet(vec2 uv, vec3 sky, vec3 tint) {
             float finale = smoothstep(5.,6.,journey);
-            vec2 origin = mix(vec2(.79,.55+.14*sin(3.14*journey+.9)),vec2(.48,-1.56),finale);
+            vec2 origin = mix(vec2(.79,.55+.14*sin(3.14*journey+.9)),vec2(.48,-1.65),finale);
             vec2 p = (uv-origin-pointer*.024)*resolution/min(resolution.y,resolution.x);
             float size = .39+.065*sin(journey*3.);
             if(resolution.x < resolution.y) {
-                p = (uv-mix(vec2(.81,.72),vec2(.42,-.86),finale)-pointer*.024)
+                p = (uv-mix(vec2(.81,.72),vec2(.42,-1.35),finale)-pointer*.024)
                     *resolution/resolution.x;
                 size = .47;
             }
@@ -121,7 +121,7 @@
                 vec3 tint = mix(vec3(.47,.4,1.),vec3(.04,.81,1.),smoothstep(1.,2.,journey));
                 tint = mix(tint,amber,smoothstep(2.,3.,journey));
                 tint = mix(tint,blue,smoothstep(3.,4.,journey));
-                vec3 space = sky*.43 + tint*pow(fog,3.)*.46;
+                vec3 space = (sky*.43 + tint*pow(fog,3.)*.46)*(1.-.5*smoothstep(5.,6.,journey));
                 vec3 world = planet(uv,space,tint);
                 float dim = smoothstep(3.,4.,journey)*(1.-smoothstep(5.,6.,journey));
                 world *= mix(.36,1.,smoothstep(.18,.73,uv.x)+smoothstep(5.,6.,journey)*.4);

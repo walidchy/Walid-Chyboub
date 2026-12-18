@@ -103,6 +103,17 @@ function schedule() {
     }
 }
 
+const features = [...document.querySelectorAll('.feature .stage')];
+const headline = document.querySelector('.hero .stage');
+function animateWork(journey) {
+    headline.style.setProperty('--travel', Math.min(.5, journey));
+    features.forEach((stage, i) => {
+        const offset = i+1-journey;
+        const phase = Math.max(0, Math.min(1, (Math.abs(offset)-.08)/.92));
+        stage.style.setProperty('--phase', Math.sign(offset)*phase);
+    });
+}
+
 function frame(now) {
     pending = 0;
     const dt = Math.min(.1, (now-last)/1000);
@@ -117,6 +128,7 @@ function frame(now) {
     const target = position();
     const speed = Math.abs(target-state.journey) / Math.max(.008,dt);
     velocity += (speed-velocity)*blend;
+    if (target !== state.journey) animateWork(target);
     state.journey = target;
     if (!paused) {
         state.time += dt;
@@ -130,6 +142,9 @@ function frame(now) {
     indicate(Math.round(target));
     window.drawCosmos?.(state);
     drawStars();
+    if (target > 4.2 && target < 5.9) {
+        window.drawSkills?.(state.time, state.x, state.y, paused ? 1 : blend);
+    }
     if (!paused) schedule();
 }
 
@@ -156,3 +171,19 @@ const observer = new ResizeObserver(measure);
 scenes.forEach(scene => observer.observe(scene));
 measure();
 syncMotion();
+
+const copy = document.querySelector('#copy');
+if (navigator.clipboard) {
+    copy.hidden = false;
+    let reset;
+    copy.onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(document.querySelector('.address').href.slice(7));
+            copy.textContent = 'Email copied';
+        } catch {
+            copy.textContent = 'Select the email above to copy';
+        }
+        clearTimeout(reset);
+        reset = setTimeout(() => { copy.textContent = 'Copy email'; }, 2600);
+    };
+}
