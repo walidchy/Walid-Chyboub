@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#074c45">
-  <title>Daleel · Passeport marocain</title>
-  <meta name="description" content="Préparez votre demande de passeport marocain au Maroc. Liste personnalisée pour adultes, en français et en darija.">
+  <title>Daleel · Guide pratique du Maroc</title>
+  <meta name="description" content="Huit guides en français et darija pour les démarches, le travail, les études et les déplacements au Maroc.">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
@@ -27,27 +27,43 @@
 </header>
 <noscript>Activez JavaScript pour personnaliser votre liste. <a href="https://www.passeport.ma/Home/PiecesAuMaroc">Pièces à fournir</a></noscript>
 <main id="main-content">
+  <a id="back" href="#" hidden><span aria-hidden="true">←</span> <span data-key="back"></span></a>
   <div class="intro">
     <div class="titles">
       <small data-key="scope"></small>
-      <h1 data-key="title">Passeport marocain</h1>
+      <h1 tabindex="-1" data-key="title">Quelle démarche ?</h1>
       <p data-key="subtitle"></p>
     </div>
   </div>
   <p id="offline" data-key="offline" role="status" hidden></p>
-  <div class="layout">
+  <div id="directory">
+    <input id="query" type="search" autocomplete="off" dir="auto">
+    <template id="tile">
+      <a class="tile">
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><small></small><span aria-hidden="true">↗</span></div>
+        <strong></strong><p></p>
+      </a>
+    </template>
+    <div id="cards"></div>
+    <p id="empty" role="status" data-key="empty" hidden></p>
+  </div>
+  <div class="layout" hidden>
     <aside aria-labelledby="profile-title">
       <h2 id="profile-title"><b aria-hidden="true">01</b><span data-key="profile"></span></h2>
+      <p id="caution" data-key="caution"></p>
+      <div id="options">
       <label for="kind" data-key="type"></label>
       <div class="select"><select id="kind"></select><svg aria-hidden="true"><use href="#chevron"/></svg></div>
       <label for="guardian" data-key="person"></label>
       <div class="select"><select id="guardian"></select><svg aria-hidden="true"><use href="#chevron"/></svg></div>
+      </div>
       <p id="profile-print"></p>
       <a class="primary" href="https://www.passeport.ma/FormDemande/FormDemande" target="_blank" rel="noopener noreferrer">
         <span data-key="formLink"></span><svg aria-hidden="true"><use href="#external"/></svg>
       </a>
       <details>
         <summary data-key="help"></summary>
+        <p id="recovery" data-key="recovery"></p>
         <a data-key="home" href="https://www.passeport.ma/" target="_blank" rel="noopener noreferrer"></a>
       </details>
     </aside>

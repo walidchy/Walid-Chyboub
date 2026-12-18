@@ -108,13 +108,15 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 41);
+    assert.equal(total, 44);
 });
 
 test('phone navigation, skill controls, reduced motion and contact payload', async t => {
     const p = await visit(t, {hasTouch:true, viewport:{width:360,height:740}});
     assert.ok(await p.locator('html.paused').count());
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    assert.equal(await p.locator('#fly, #flight').count(),0);
+    assert.equal(await p.locator('.hero .enter').getAttribute('href'),'#projects');
     await p.tap('header [href="#about"]');
     await p.tap('.choices button:nth-child(3)');
     assert.match(await p.locator('#skills p:visible').textContent(), /PostgreSQL/);
@@ -239,8 +241,14 @@ test('Daleel case study opens a working bilingual demo', async t => {
     assert.match(await p.innerText('.case-head .eyebrow'), /^10 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
-    assert.equal(await p.textContent('.counter'), '3 / 4');
+    assert.equal(await p.textContent('.counter'), '3 / 7');
     await p.click('.case-head [href="/demos/daleel/"]');
+    await p.fill('#query','قطار');
+    await p.click('a[href="#train"]');
+    await p.locator('#items input').first().check();
+    await p.click('#back');
+    await p.fill('#query','');
+    await p.click('a[href="#passport"]');
     await p.selectOption('#kind','renew');
     await p.locator('#items input').first().check();
     await p.click('#language');
@@ -264,60 +272,4 @@ test('project search handles technologies, empty matches and keyboard selection'
     assert.equal(await p.locator('#viewer-title').innerText(),'Sentinel AI');
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(),0);
-});
-
-test('Last Light accepts mobile aim, pauses, loses a ship and retries', async t => {
-    const p=await visit(t,{hasTouch:true,viewport:{width:390,height:844}});
-    await p.tap('#fly');
-    await p.tap('.fly');
-    await p.touchscreen.tap(195,417);
-    assert.match(await p.textContent('.course'),/Black hole/);
-    await p.tap('.burn');
-    await p.keyboard.press('p');
-    assert.equal(await p.getAttribute('#flight','data-state'),'paused');
-    await p.keyboard.press('p');
-    await p.waitForSelector('.restart');
-    assert.equal(await p.textContent('.flight-end h2'),'Signal lost');
-    await p.tap('.restart');
-    await p.keyboard.press('ArrowLeft');
-    await p.keyboard.press('Space');
-    await p.waitForSelector('#flight[data-state=aim]');
-    assert.equal(await p.textContent('.crew'),'1 / 1');
-    await p.tap('.flight-pause');
-    await p.keyboard.press('Escape');
-    assert.equal(await p.locator('dialog[open]').count(),0);
-});
-
-test('rescue all four crew by aiming on the chart and replay from mission one', async t => {
-    const p=await visit(t,{viewport:{width:1000,height:820}},'/#rescue');
-    await p.click('.fly');
-    const routes=[
-        [[.19,.26],[.78,.08]],
-        [[.63,.03],[.96,.68],[.23,1]],
-        [[.82,.98],[.99,.13],[.18,.04],[.84,.03]]
-    ];
-    for(const [i,route] of routes.entries()) {
-        for(const [x,y] of route) {
-            await p.mouse.click(200+x*600,105+y*600);
-            assert.equal(await p.locator('.course.danger').count(),0);
-            await p.click('.burn');
-            await p.waitForSelector('#flight:not([data-state=moving])');
-        }
-        assert.equal(await p.innerText('.flight-end h2'),i===2?'Everyone is home':'Crew safe');
-        await p.click('.restart');
-    }
-    assert.match(await p.textContent('.mission-name'),/First contact/);
-    assert.equal(await p.textContent('.crew'),'0 / 1');
-});
-
-test('the same burn runs out of time near a deadline and cannot cross the chart boundary', async t => {
-    const p=await visit(t);
-    const events=await p.evaluate(()=>{
-        const r=new Rescue(0);
-        r.aim=[-.08,1];
-        const outside=r.plot().at(-1).event;
-        r.time=r.route.hours-.1;
-        return [outside,r.plot().at(-1).event];
-    });
-    assert.deepEqual(events,['adrift','late']);
 });

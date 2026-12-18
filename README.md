@@ -21,5 +21,4 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 ## Explore
 
 - Use the search button or Ctrl/Command + K to find a project by name or technology.
-- Choose Play or open [Last Light](https://walidchyboub.com/#rescue). Bring four stranded people home across three orbital missions. Tap or drag to aim, or use the arrow keys with optional Shift for precision. Space launches, P pauses and Escape exits.
-- The dotted preview shows the exact flight path. Green reaches a target, white repositions the ship, and red warns of a crash, leaving the chart or missing the jump. The mission clock advances only during flight. Each launch ends at rest. The gravity and time model is tuned for play.
+- Explore work opens the first case study section. Star map lets visitors move between all ten projects.

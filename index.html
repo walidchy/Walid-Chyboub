@@ -71,7 +71,7 @@
     <link rel="stylesheet" href="css/profile.css">
     <link rel="stylesheet" href="css/cases.css">
     <script src="js/cosmos.js" defer></script>
-    <script src="js/flight-art.js" defer></script>
+    <script src="js/habitat.js" defer></script>
     <script src="js/script.js" defer></script>
     <script src="js/gallery.js" defer></script>
     <script src="js/work.js" defer></script>
@@ -79,9 +79,6 @@
     <script src="js/sound.js" defer></script>
     <script src="js/planets.js" defer></script>
     <script src="js/map.js" defer></script>
-    <link rel="stylesheet" href="css/flight.css">
-    <script src="js/rescue.js" defer></script>
-    <script src="js/flight.js" defer></script>
     <script src="js/finder.js" defer></script>
 </head>
 
@@ -134,7 +131,7 @@
                 <h1>Walid Chyboub</h1>
                 <div class="launchers">
                     <a class="enter micro" href="#projects">
-                        <span class="down" aria-hidden="true">↓</span> Enter orbit
+                        <span class="down" aria-hidden="true">↓</span> Explore work
                     </a>
                     <button class="micro" type="button" data-map aria-keyshortcuts="m" title="Star map (M)" aria-haspopup="dialog" hidden>
                         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">
@@ -142,13 +139,7 @@
                             <ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-32 16 16)"/>
                             <circle cx="27" cy="7" r="2.1" fill="var(--accent)" stroke="none"/>
                         </svg>
-                        Star map
-                    </button>
-                    <button class="micro" type="button" id="fly" title="Play Last Light, an orbital rescue game" hidden aria-haspopup="dialog">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-                            <path d="M12 1L1 21l11-5 11 5zM11 19h2v4h-2z"/>
-                        </svg>
-                        <span>Play<span class="game-label"> Last Light</span></span>
+                        Star map <span class="map-count">10</span>
                     </button>
                 </div>
             </div>
@@ -388,20 +379,20 @@
                             </div>
                         </div>
                     </details>
-                    <details id="daleel" data-summary="Prepare a Moroccan passport application with a personal checklist in French or Darija." data-tone="#61debe" data-year="2026" data-type="live">
+                    <details id="daleel" data-summary="Eight everyday guides for Morocco, with searchable French and Darija checklists." data-tone="#61debe" data-year="2026" data-type="live">
                         <summary><span class="micro">10</span><strong>Daleel</strong><span>Civic tech</span></summary>
                         <div class="report" data-gallery="daleel">
-                            <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/checklist.webp" alt="Daleel passport checklist in French">
+                            <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/directory.webp" alt="Daleel directory of Moroccan services in French">
                             <div class="report-text">
                                 <h3>Daleel</h3>
-                                <p>What changes if you lose your passport abroad and apply for a replacement in Morocco? Choose the request type and whether the applicant is under guardianship. Daleel builds a checklist for that situation. Switch languages mid-list, pick up where you left off, or print a copy to take with you.</p>
+                                <p>From ordering a birth certificate to finding a public sector job, Daleel breaks eight everyday tasks into short checklists. Search in Darija or French, switch languages as you go and continue offline. Each guide takes you to the official service when you’re ready.</p>
                                 <div class="actions"><a class="pill" href="/demos/daleel/">Live demo ↗</a><a class="pill" href="https://github.com/walidchy/Daleel">GitHub ↗</a></div>
                                 <h4>Built with</h4>
                                 <p>JavaScript, HTML, CSS, Web Storage</p>
                                 <h4>Features</h4>
-                                <ul><li>Eight situations covering first applications, renewals, loss and theft</li><li>French and right-to-left Moroccan Darija</li><li>Offline access after the first visit, with progress saved per situation</li><li>Print, text download and copy with official sources</li></ul>
+                                <ul><li>Bilingual search across documents, jobs, training, travel and public services</li><li>Eight passport scenarios based on the applicant and request type</li><li>French and right-to-left Moroccan Darija</li><li>Offline access after the first visit, with progress saved per situation</li><li>Print, text download and copy with official sources</li></ul>
                                 <h4>Try it yourself</h4>
-                                <p>Open the guide directly or run a local web server for offline use. Switch languages without losing your checklist.</p>
+                                <p>Search for “train” or “قطار”, check the first step and switch languages. Your place stays saved.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/Daleel#try-it">Setup guide on GitHub ↗</a>
                             </div>
                         </div>
@@ -502,47 +493,6 @@
             <div class="search-meta micro">Projects <span class="result-count" role="status"></span></div>
             <div class="matches"></div>
             <p class="no-results" hidden>No matching projects. Try React, Python or AI.</p>
-        </div>
-    </dialog>
-
-    <dialog id="flight" aria-label="Last Light orbital rescue">
-        <canvas tabindex="-1" aria-label="Aim at a crew capsule or station with a tap or the arrow keys. Press Space to launch."></canvas>
-        <div class="flight-bar">
-            <span class="micro flight-name">Last Light</span>
-            <span class="mission-name micro"></span>
-            <button class="flight-audio micro" hidden aria-pressed="false" aria-label="Flight sound">
-                <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true">
-                    <path d="M3 9h4l5-5v16l-5-5H3Z"/>
-                    <path class="muted" d="m16 9 6 6m0-6-6 6"/>
-                    <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
-                </svg>
-            </button>
-            <button class="flight-pause micro" hidden>Pause</button>
-            <button class="flight-exit" aria-label="Exit flight" autofocus>×</button>
-        </div>
-        <div class="flight-intro">
-            <p class="eyebrow">Orbital rescue &nbsp; / &nbsp; 03 missions</p>
-            <h2>Last Light</h2>
-            <p class="brief">Rescue four people near a black hole. Bring each crew back before the station jumps.</p>
-            <p class="instructions">Tap or use arrows to aim. Green reaches the target. White is a short hop. Gravity costs time, but planning is free. Press Space or Launch.</p>
-            <button class="pill fly">Start rescue ↗</button>
-        </div>
-        <div class="flight-end" hidden>
-            <p class="eyebrow"></p>
-            <h2 tabindex="-1"></h2>
-            <p class="personal-record"></p>
-            <button class="pill restart"></button>
-        </div>
-        <div class="telemetry">
-            <div><small>On board</small><b class="crew"></b></div>
-            <div><small>Station jumps in</small><b class="deadline"></b></div>
-        </div>
-        <div class="flight-controls">
-            <div>
-                <p class="flight-feedback" role="status"></p>
-                <p class="course micro"></p>
-            </div>
-            <button class="pill burn">Launch ↗</button>
         </div>
     </dialog>
 

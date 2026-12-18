@@ -147,7 +147,7 @@ function drawAccretion() {
 }
 
 // Moving glints in the distance, separate from the camera's scroll trails.
-// The habitat seen in Last Light crosses the disk on an inclined orbit.
+// The habitat crosses the disk on an inclined orbit.
 const timepieces = document.querySelectorAll('.clocks b');
 function updateClocks() {
     const counter = seconds => [Math.floor(seconds/3600)%100,Math.floor(seconds/60)%60,Math.floor(seconds)%60]
@@ -170,7 +170,7 @@ function drawProbe() {
     if (depth<0 && Math.hypot(u,v)<1.13) return;
     ctx.save();
     ctx.globalAlpha=(1-journey/.21)*Math.min(1,.81+.38*depth);
-    flightArt.station(ctx,cx+u*radius,cy+v*radius,Math.min(46,radius*.21)*scale,t*2,true);
+    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(46,radius*.21)*scale,t*2,true);
     ctx.restore();
 }
 
