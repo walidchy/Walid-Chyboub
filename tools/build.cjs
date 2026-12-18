@@ -102,7 +102,7 @@ function render(p,i) {
 </html>`;
 }
 
-for (const file of ['css','js','images','fonts','favicon.svg','favicon.ico','favicon.png',
+for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.ico','favicon.png',
     '404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{recursive:true});
 }
@@ -112,7 +112,7 @@ const list = {
 };
 write('index.html',source.replace('</head>',tags(list)+'\n</head>'));
 projects.forEach((project,i) => write('projects/'+project.slug+'/index.html',render(project,i)));
-const urls = ['/', ...projects.map(p=>p.href)];
+const urls = ['/', '/demos/daleel/', ...projects.map(p=>p.href)];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
     urls.map(url=>'  <url><loc>'+origin+url+'</loc></url>').join('\n')+'\n</urlset>\n');
 console.log('Built '+projects.length+' project pages and the homepage in dist/.');
