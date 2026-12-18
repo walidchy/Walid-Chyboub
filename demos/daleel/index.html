@@ -34,6 +34,7 @@
       <p data-key="subtitle"></p>
     </div>
   </div>
+  <p id="offline" data-key="offline" role="status" hidden></p>
   <div class="layout">
     <aside aria-labelledby="profile-title">
       <h2 id="profile-title"><b aria-hidden="true">01</b><span data-key="profile"></span></h2>
@@ -45,6 +46,10 @@
       <a class="primary" href="https://www.passeport.ma/FormDemande/FormDemande" target="_blank" rel="noopener noreferrer">
         <span data-key="formLink"></span><svg aria-hidden="true"><use href="#external"/></svg>
       </a>
+      <details>
+        <summary data-key="help"></summary>
+        <a data-key="home" href="https://www.passeport.ma/" target="_blank" rel="noopener noreferrer"></a>
+      </details>
     </aside>
     <section aria-labelledby="list-title">
       <div class="heading">
@@ -66,6 +71,7 @@
       </div>
       <div class="actions">
         <button id="print" type="button"><svg aria-hidden="true"><use href="#printer"/></svg><span data-key="printLabel"></span></button>
+        <button id="download" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-key="download"></span></button>
         <button id="copy" type="button"><svg aria-hidden="true"><use href="#pages"/></svg><span data-key="copyLabel" role="status"></span></button>
       </div>
     </section>

@@ -7,7 +7,7 @@ const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const demo = path.join(root, 'demos/daleel');
 const images = path.join(root, 'images/galleries/daleel');
-const files = ['index.html', 'style.css', 'app.js', 'mark.svg', 'medina.svg'];
+const files = ['index.html', 'style.css', 'app.js', 'sw.js', 'mark.svg', 'medina.svg'];
 
 async function refresh(source) {
     if (!source) throw Error('Usage: node tools/daleel.cjs <path-to-Daleel>');

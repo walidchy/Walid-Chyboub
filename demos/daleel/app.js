@@ -1,4 +1,8 @@
 const copy = {
+  offline: ['Hors connexion · Le portail officiel nécessite Internet.', 'ما كاينش الإنترنت. خاصك الاتصال باش تدخل للموقع الرسمي.'],
+  download: ['Fichier texte', 'ملف نصي'],
+  help: ['Un problème avec le formulaire ?', 'عندك مشكل مع الاستمارة؟'],
+  home: ['Ouvrir l’accueil de passeport.ma', 'دخل للصفحة الرئيسية ديال passeport.ma'],
   skip: ['Aller au contenu', 'دوز للمحتوى'],
   all: ['Tout', 'الكل'],
   remaining: ['À préparer', 'اللي باقي'],
@@ -53,8 +57,13 @@ const listKey = () => state.kind + '-' + state.guardian;
 let state = { kind: 'first', guardian: 'adult', lang: 'fr', checked: [], lists: {} };
 let pendingOnly = false;
 let copyTimer;
+let persistent = true;
+function readRecord() {
+  const value = localStorage.getItem(storageKey);
+  try { return JSON.parse(value); } catch { return null; }
+}
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
+  const saved = readRecord();
   if (saved && kinds.includes(saved.kind) && people.includes(saved.guardian)
       && ['fr', 'ary'].includes(saved.lang) && Array.isArray(saved.checked) && saved.lists && typeof saved.lists === 'object') {
     state = {
@@ -99,7 +108,17 @@ function updateFilter() {
   }
 }
 
-function updateProgress() {
+function refreshConnection() {
+  byId('offline').hidden = navigator.onLine;
+}
+
+// Refresh other profiles before saving so a second tab cannot undo their progress.
+function readLists() {
+  const saved = readRecord();
+  return Object.fromEntries(Object.entries(saved?.lists || {}).filter(([, items]) => Array.isArray(items)));
+}
+
+function updateProgress(save = true) {
   const total = requirements().length;
   const count = state.checked.length;
   byId('bar').max = total;
@@ -112,13 +131,17 @@ function updateProgress() {
   byId('profile-print').textContent = profileText();
   byId('reset').disabled = !count;
   updateFilter();
-  state.lists[listKey()] = state.checked;
-  let persistent = true;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    if (save) {
+      if (persistent) state.lists = { ...state.lists, ...readLists() };
+      state.lists[listKey()] = state.checked;
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      persistent = true;
+    }
   } catch {
     persistent = false;
   }
+  state.lists[listKey()] = state.checked;
   byId('storage').textContent = t(persistent ? 'saved' : 'temporary');
 }
 
@@ -143,6 +166,7 @@ function render() {
     const label = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'checkbox';
+    input.value = key;
     input.checked = state.checked.includes(key);
     input.onchange = () => {
       state.checked = input.checked ? [...state.checked, key] : state.checked.filter(item => item !== key);
@@ -162,8 +186,26 @@ function render() {
     label.append(input, text);
     return label;
   }));
+  refreshConnection();
   updateProgress();
 }
+
+function syncProgress(event) {
+  if (!persistent || (event.key !== storageKey && event.key !== null)) return;
+  try { state.lists = readLists(); } catch { return; }
+  const saved = state.lists[listKey()] || [];
+  state.checked = requirements().map(([key]) => key).filter(key => saved.includes(key));
+  byId('items').querySelectorAll('input').forEach(input => {
+    input.checked = state.checked.includes(input.value);
+  });
+  updateProgress(false);
+}
+window.addEventListener('storage', syncProgress);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) syncProgress({key: storageKey});
+});
+window.addEventListener('online', refreshConnection);
+window.addEventListener('offline', refreshConnection);
 
 for (const id of ['all', 'remaining']) {
   byId(id).onclick = () => {
@@ -192,11 +234,11 @@ byId('reset').onclick = () => {
   }
 };
 byId('print').onclick = () => window.print();
-byId('copy').onclick = async () => {
+function checklistText() {
   const rows = requirements().map(([key, detail]) =>
     `${state.checked.includes(key) ? '[x]' : '[ ]'} ${t(key)} — ${detail}`
   );
-  const text = [
+  return [
     'Daleel · ' + t('title'),
     t('subtitle'),
     profileText(),
@@ -206,6 +248,19 @@ byId('copy').onclick = async () => {
     t('review'),
     document.querySelector('.source a').href
   ].join('\n');
+}
+
+byId('download').onclick = () => {
+  const file = new Blob(['\ufeff', checklistText()], { type: 'text/plain;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'daleel-' + state.lang + '.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+};
+
+byId('copy').onclick = async () => {
+  const text = checklistText();
   const status = byId('copy').querySelector('span');
   clearTimeout(copyTimer);
   try {
@@ -235,3 +290,9 @@ byId('copy').onclick = async () => {
   }, 1800);
 };
 render();
+
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // Private browsing can disable the cache. The online guide remains usable.
+  });
+}
