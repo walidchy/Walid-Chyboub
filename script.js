@@ -1,12 +1,3 @@
-// Preserve direct links to individual entries, including the original project anchors.
-function revealEntry() {
-    const target = document.getElementById(location.hash.slice(1));
-    if (target instanceof HTMLDetailsElement) target.open = true;
-}
-
-window.addEventListener('hashchange', revealEntry);
-revealEntry();
-
 // The same normalized position drives the camera, the navigation rail and the stars.
 const scenes = [...document.querySelectorAll('.scene')];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');

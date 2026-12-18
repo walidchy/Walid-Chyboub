@@ -219,3 +219,41 @@ input[type=hidden] { display: none }
     #motion { width: 25px }
     .rail { display: none }
 }
+
+/* Project viewer */
+html:has(dialog[open]) { overflow: hidden }
+#viewer {
+    width: min(94vw, 1440px); max-height: 90dvh; padding: 0; border-radius: 18px;
+    color: #f6f7ff; background: #090b16; border: 1px solid var(--line);
+    box-shadow: 0 28px 140px #000b;
+}
+#viewer[open] { animation: lift .3s ease-out }
+@keyframes lift { from { opacity: 0; transform: scale(.97) translateY(14px) } }
+#viewer::backdrop { background: #01020bce; backdrop-filter: blur(12px) }
+.viewer-bar, .gallery-controls, .thumbs { display: flex; align-items: center }
+.viewer-bar { justify-content: space-between; padding: 0 18px 0 26px; border-bottom: 1px solid var(--line); height: 60px }
+.viewer-bar button, .gallery-controls button { font: 24px Arial; width: 44px; height: 44px }
+.viewer-body {
+    display: grid; grid-template-columns: 58% 38%; gap: 4%;
+    padding: clamp(20px, 3vw, 50px); max-height: calc(90dvh - 64px); overflow: auto;
+    overscroll-behavior: contain; scrollbar-color: #50566c #0c0d19;
+}
+figure { margin: 0; align-self: start; position: sticky; top: 0; min-width: 0 }
+.lightbox { display: block; cursor: zoom-in; touch-action: pan-y pinch-zoom }
+.lightbox img { object-fit: contain; width: 100%; height: min(44dvh,33vw); background: #040610; border-radius: 8px }
+.gallery-controls { justify-content: center; gap: 12px }
+figcaption { text-align: center; font-size: 14px; color: var(--muted); margin: 8px 0 18px }
+.thumbs { position: relative; overflow-x: auto; gap: 8px; padding-bottom: 6px; scrollbar-width: thin }
+.thumbs button { flex-shrink: 0; border: 1px solid transparent; border-radius: 6px; opacity: .62; overflow: hidden }
+.thumbs button[aria-pressed="true"], .thumbs button:hover { border-color: var(--accent); opacity: 1 }
+.thumbs img { width: 76px; height: 48px; object-fit: cover; display: block }
+.report-copy .report-text { padding: 0; font-size: 16px }
+.report-text h3 { margin-top: 0 }
+.report-text ul { padding-left: 1.25em }
+.report-text .pill:hover { color: #121426 }
+.report-text .actions { flex-wrap: wrap; gap: 12px; margin-top: 24px }
+@media (max-width: 940px), (max-height: 675px) {
+    .viewer-body { display: block }
+    figure { position: static; margin-bottom: 24px }
+    .lightbox img { height: min(38dvh, 51vw) }
+}
