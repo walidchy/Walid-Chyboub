@@ -219,6 +219,9 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
         const title = await p.locator('h1').textContent();
         const meta = JSON.parse(await p.locator('[type="application/ld+json"]').textContent());
         assert.equal(meta.name,title);
+        const setup = await p.locator('.setup-link').getAttribute('href');
+        assert.ok(setup.startsWith(meta.codeRepository+'#'));
+        assert.match(setup, /#[a-z-]+$/);
         assert.equal(meta.url,'https://walidchyboub.com'+route);
         assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),meta.url);
         await p.locator('.lightbox img').evaluate(img=>img.decode());

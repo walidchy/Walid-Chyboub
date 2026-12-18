@@ -138,3 +138,9 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .case-next strong { font-size: 22px }
     .inspecting .lightbox { height: calc(100dvh - 195px) }
 }
+
+.setup-link {
+    display:inline-block; padding:10px 0; font-size:16px; color:var(--tone,var(--accent));
+    text-decoration:underline; text-underline-offset:5px;
+}
+.setup-link:hover { color:#fff }
