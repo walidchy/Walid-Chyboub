@@ -1,4 +1,10 @@
 const projectGalleries = {
+    daleel: [
+        ['checklist', 'French checklist for a first passport application'],
+        ['darija', 'Renewal checklist in Moroccan Darija'],
+        ['mobile', 'Remaining documents on a phone in Darija', null, true],
+        ['complete', 'Completed renewal checklist with print and copy controls'],
+    ],
     'sentinel-ai': [
         ['dashboard', 'Security dashboard with synthetic activity', 'images/sentinel-ai.png'],
         ['live-events', 'Live event explorer with synthetic telemetry'],
@@ -57,6 +63,7 @@ const projectGalleries = {
     let frames = [], current = 0, touch;
 
     const tours = {
+        daleel: [['Switch to Darija',1],['See remaining items',2],['Finish a renewal',3]],
         'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',5]],
         lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
         autosphere: [['Browse vehicles',1],['Review a booking',2],['Manage the fleet',5]],
@@ -215,7 +222,7 @@ const projectGalleries = {
             const title = content.querySelector('h3');
             get('#viewer-title').textContent = title.textContent;
             get('.case-head .summary').textContent = entry.dataset.summary;
-            get('.case-head .eyebrow').textContent = ['0'+(number+1),entry.querySelector('summary span:last-child').textContent,entry.dataset.year].filter(Boolean).join('  /  ');
+            get('.case-head .eyebrow').textContent = [String(number+1).padStart(2,'0'),entry.querySelector('summary span:last-child').textContent,entry.dataset.year].filter(Boolean).join('  /  ');
             viewer.style.setProperty('--tone', entry.dataset.tone);
             get('.viewer-name').textContent = 'Project '+(number+1)+' / '+entries.length;
             const links = content.querySelector('.actions');
