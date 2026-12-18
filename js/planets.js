@@ -2,9 +2,9 @@
 function createPlanet(index) {
     const palette = [
         [129,109,255], [42,196,251], [255,168,84], [251,104,65], [69,219,164],
-        [229,105,218], [199,180,141], [86,143,242], [247,206,119]
+        [229,105,218], [199,180,141], [86,143,242], [247,206,119], [62,216,197]
     ];
-    const tint = palette[index];
+    const tint = palette[index % palette.length];
     const surface = document.createElement('canvas');
     surface.width = surface.height = 224;
     const ctx = surface.getContext('2d');
@@ -92,6 +92,8 @@ function createChart(canvas, buttons) {
     const tau = Math.PI*2;
     const planets = buttons.map((button,i) => ({...createPlanet(i), button, i}));
     const lanes = [.42,.71,1];
+    // Keep the last planet away from the first when the sequence wraps.
+    const laneIndex = i => i === planets.length-1 && i%3 === 0 ? 1 : i%3;
     const dust = Array.from({length: 880}, () =>
         [Math.random(), Math.random(), Math.random(), Math.random()]);
     let w,h,cx,cy,a,b,portrait,unit;
@@ -164,7 +166,7 @@ function createChart(canvas, buttons) {
         const projection = Math.min(tilt, (cy-unit-18)/b*.9);
         const bodies = planets.map(planet => {
             const {i} = planet;
-            return {planet, ...point(angle+i*tau/planets.length,lanes[i%3],projection)};
+            return {planet, ...point(angle+i*tau/planets.length,lanes[laneIndex(i)],projection)};
         });
         const destination = bodies[selected];
         const size = 1+flight*9;
@@ -177,7 +179,7 @@ function createChart(canvas, buttons) {
             pen.fillStyle = 'rgba(207,222,255,'+(.4+r*.32+.16*Math.sin(f*50+time))+')';
             pen.fillRect(u*w,v*h,r*1.35,r*1.35);
         }
-        lanes.forEach((lane,i) => trace(lane,projection,selected%3===i));
+        lanes.forEach((lane,i) => trace(lane,projection,laneIndex(selected)===i));
         for (let i=0; i<350; i++) {
             const p = point(i*2.4+time*.025,.84+.042*Math.sin(i*i),projection);
             pen.fillStyle = i%6 ? '#cbdeff42' : '#f5c3939c';
@@ -197,7 +199,7 @@ function createChart(canvas, buttons) {
         bodies.sort((a,b) => a.depth-b.depth);
         for (const {x,y,scale,planet} of bodies) {
             const {button,i} = planet;
-            const r = unit*scale*[.84,.86,1.05,.75,.77,.84,.62,.96,.69][i];
+            const r = unit*scale*([.84,.86,1.05,.75,.77,.84,.62,.96,.69,.8][i] ?? .8);
             paintPlanet(pen,planet,x,y,r,Math.atan2(cy-y,cx-x),i===selected);
             if (i===selected && !flight) {
                 pen.strokeStyle = '#ffbd85';

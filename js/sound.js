@@ -87,12 +87,12 @@
     };
 
     document.addEventListener('visibilitychange', () => { if (audio) update(); });
-    const tones = [220,246.94,293.66,329.63,392,440,493.88,587.33,659.25];
+    const tones = [220,246.94,293.66,329.63,392,440,493.88,587.33,659.25,783.99];
     let lastNote = 0;
     document.addEventListener('orbit:planet', ({ detail }) => {
         if (!enabled || document.hidden || audio.currentTime-lastNote<.09) return;
         lastNote = audio.currentTime;
-        chime(tones[detail]);
+        chime(tones[detail % tones.length]);
     });
     document.addEventListener('orbit:jump', () => {
         if (!enabled || document.hidden) return;

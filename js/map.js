@@ -15,7 +15,7 @@
         button.className = 'world';
         button.setAttribute('aria-label', title);
         label.textContent = title;
-        label.dataset.number = '0'+(index+1);
+        label.dataset.number = String(index+1).padStart(2,'0');
         button.append(label);
         button.onclick = () => select(index);
         map.querySelector('.worlds').append(button);
@@ -29,7 +29,7 @@
         const project = projects[selection.selected];
         buttons.forEach((button,i) => button.setAttribute('aria-pressed', i === selection.selected));
         thumbnail.src = project.querySelector('.report img').src;
-        info.querySelector('span').textContent = '0'+(selection.selected+1)+' / '+
+        info.querySelector('span').textContent = String(selection.selected+1).padStart(2,'0')+' / '+
             project.querySelector('summary span:last-child').textContent;
         info.querySelector('h3').textContent = project.querySelector('strong').textContent;
         info.querySelector('p').textContent = project.querySelector('h4 + p').textContent.split(', ').slice(0,4).join(' · ');
