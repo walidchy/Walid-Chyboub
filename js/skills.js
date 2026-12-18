@@ -10,6 +10,12 @@
         button.textContent = heading.textContent;
         button.className = 'micro';
         const body = heading.nextElementSibling;
+        const items = body.textContent.split(', ').map(name => {
+            const tag = document.createElement('span');
+            tag.textContent = name;
+            return tag;
+        });
+        body.replaceChildren(...items);
         heading.remove();
         choices.append(button);
         return body;
@@ -20,13 +26,20 @@
     map.width = 900;
     map.height = 540;
     const pen = map.getContext('2d');
-    skills.prepend(map, choices);
+    skills.querySelector('h3').after(map, choices);
+    const example = document.createElement('a');
+    example.className = 'skill-example';
+    const examples = ['lifeos', 'devbrain-ai', 'lifeos', 'sentinel-ai'];
+    skills.append(example);
     skills.classList.add('interactive');
 
     const buttons = [...choices.children];
     let target = 0;
     function choose(i) {
         target = i;
+        const project = document.getElementById(examples[i]);
+        example.href = '#'+project.id;
+        example.textContent = 'Explore '+project.dataset.name+' ↗';
         buttons.forEach((button, j) => {
             button.setAttribute('aria-pressed', i === j);
             panels[j].hidden = i !== j;

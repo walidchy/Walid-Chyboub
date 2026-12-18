@@ -50,7 +50,7 @@
 
     // Each horizontal segment on a featured screen matches one gallery frame.
     document.querySelectorAll('.display').forEach(link => {
-        const project = document.querySelector(link.hash + ' .report');
+        const project = document.getElementById(link.dataset.entry).querySelector('.report');
         const group = project.dataset.gallery;
         const slides = projectGalleries[group] || [];
         const original = link.querySelector('img');

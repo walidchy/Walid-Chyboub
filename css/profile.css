@@ -1,0 +1,112 @@
+/* Profile */
+#about .stage, #contact .stage {
+    grid-template-columns: minmax(0,.98fr) minmax(0,1.12fr);
+    gap: 6vw;
+}
+.profile h2 { font-size: clamp(56px,6.3vw,124px); margin: .25em 0 .37em }
+.profile h2 em { font-style: normal; color: var(--accent) }
+.profile p:not(.eyebrow) { max-width: 42ch; color: var(--muted); font-size: clamp(17px,1.35vw,23px); text-wrap: pretty }
+.profile p a { color: white; border-bottom: 1px solid #ffb88085 }
+.profile a:hover { color: var(--accent) }
+.stats { display: flex; gap: 3.2vw; margin: clamp(24px,4vh,64px) 0 }
+.stats div { display: flex; flex-direction: column-reverse; gap: 6px; border-left: 1px solid #fff3; padding-left: 20px }
+.stats dd { font-size: clamp(38px,3.7vw,68px); line-height: 1; margin: 0; letter-spacing: -.06em; font-weight: 500 }
+.stats dt { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted) }
+.stats span, .connect span { color: var(--accent) }
+.connect span { font-size: 18px; margin-left: 8px }
+#skills { width: 100%; max-width: 620px; margin: 0 auto }
+#skills.interactive { text-align: center; position: relative; isolation: isolate }
+.interactive canvas { display: block; width: min(100%,63svh); margin: auto; background: radial-gradient(ellipse,#496df52e,transparent 68%) }
+.interactive h3 { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .22em; color: var(--muted); margin: 0 auto }
+.choices {
+    display: flex; background: #04071399; padding: 5px; border-radius: 30px;
+    border: 1px solid var(--line); margin: 0 auto 20px;
+}
+.choices button { flex: 1; padding: 12px 2px; border-radius: 25px; color: var(--muted); font-size: 11px; letter-spacing: .04em }
+.choices button:hover { color: white }
+.choices button[aria-pressed=true] { background: #e9edfc; color: #0e1020 }
+.interactive p { display: flex; gap: 8px 15px; flex-wrap: wrap; justify-content: center; align-content: start; min-height: 65px; margin: 0; animation: lift .35s ease-out }
+.interactive p span { display: inline-flex; align-items: center; font-size: 14px; color: #dae2ff; gap: 6px }
+.interactive p span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent) }
+.skill-example { display: inline-block; color: var(--accent); font: 12px var(--mono); margin-top: 12px }
+.skill-example:hover { color: white }
+
+/* Contact */
+.available { display: flex; align-items: center; gap: 13px }
+.available::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #8bffcf; box-shadow: 0 0 12px #4affb8, 0 0 0 5px #4affb822 }
+#contact .profile p { max-width: 32ch }
+.email-row { display: flex; align-items: center; gap: 12px; position: relative; margin-top: 30px }
+.email-row a { color: #fff; font-weight: 500 }
+#copy { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center }
+#copy:hover { border-color: var(--accent) }
+.copy-result { position: absolute; left: 0; top: 100%; color: var(--accent) }
+#contact form {
+    width: min(100%,640px); border: 1px solid #c4d0ff42; border-radius: 24px;
+    padding: clamp(24px,2.7vw,52px); justify-self: end;
+    background: linear-gradient(137deg,#1a20399c,#0c1125d6 75%);
+    backdrop-filter: blur(22px); box-shadow: 0 38px 100px #0203115e, inset 0 1px 1px #fff1;
+}
+.form-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px }
+.form-title h3 { font-size: clamp(26px,2.25vw,38px); margin: 0; letter-spacing: -.05em }
+.form-title svg { color: var(--accent); transition: transform .36s }
+form:focus-within svg { transform: translate(3px,-4px) rotate(7deg) }
+.form-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px }
+#contact label {
+    min-width: 0; margin-bottom: 18px; font: 500 14px 'Space Grotesk', sans-serif;
+    letter-spacing: 0; text-transform: none; color: #f4f4ff;
+}
+label span { margin-left: 4px; color: #adb4cc; font-size: 12px }
+#contact input, #contact textarea {
+    margin-top: 7px; background: #04061380; border: 1px solid #aebedf42;
+    padding: 13px 15px; font-size: 16px; border-radius: 10px; line-height: 1.35;
+    transition: box-shadow .2s, border-color .2s;
+}
+input::placeholder, textarea::placeholder { color: #9ba3ba }
+#contact :is(input,textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #ffb88022 }
+#contact :is(input,textarea):user-invalid { border-color: #ff9089 }
+#contact .pill {
+    width: 100%; justify-content: center; gap: 16px; border: 0; border-radius: 12px;
+    background: #ffbe8a; color: #180e0a; font: 700 16px 'Space Grotesk',sans-serif;
+    letter-spacing: -.02em; text-transform: none;
+}
+#contact .pill:hover { background: white }
+#contact .pill span { font-size: 20px }
+.sending:not(:empty) { display: block; margin-top: 10px; text-align: center; font-size: 14px }
+
+@media(max-width:1040px) {
+    #contact .stage, #about .stage { gap: 4vw }
+    .form-pair { grid-template-columns: 1fr; gap: 0 }
+    #contact textarea { height: 90px }
+    .profile h2 { font-size: 5.7vw }
+    .choices button { font-size: 10px }
+}
+@media(max-width:850px) {
+    #contact .stage, #about .stage { grid-template-columns: 1fr; gap: 36px }
+    .form-pair { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px }
+    #contact form { padding: 22px }
+    .profile h2 { font-size: clamp(48px,11vw,72px) }
+    .profile p:not(.eyebrow) { font-size: 16px }
+    .email-row { margin-top: 16px }
+    .stats { gap: 34px; margin: 24px 0 }
+    .stats div { padding-left: 13px }
+    .stats dt { font-size: 10px }
+    .interactive canvas { width: min(100%,45svh) }
+    .choices button { font-size: clamp(9px,2.5vw,11px); letter-spacing: 0 }
+}
+@media(max-width:500px) {
+    .form-pair { grid-template-columns: 1fr; gap: 0 }
+    #contact form { padding: 19px; border-radius: 18px }
+    #contact label { margin-bottom: 14px }
+    #contact input, #contact textarea { padding: 11px }
+    .form-title { margin-bottom: 18px }
+    .interactive p { min-height: 90px }
+}
+
+.mobile-links { display: none }
+@media(max-width:850px) {
+    body[data-scene]:not([data-scene="home"]) footer.hud { display: none }
+    .mobile-links { display: flex; justify-content: center; gap: 26px }
+    #about, #contact { padding-block: calc(var(--clearance) + 14px) 44px }
+    .stats dt { letter-spacing: .035em }
+    header.hud { background: linear-gradient(#040510 10%,#040510e6 70%,transparent) }
+}
