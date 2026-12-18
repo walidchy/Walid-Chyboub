@@ -263,47 +263,58 @@ test('project search handles technologies, empty matches and keyboard selection'
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
 
-test('Signal Run accepts input and resumes from the same gate', async t => {
-    const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
+test('Last Light accepts mobile aim, pauses, loses a ship and retries', async t => {
+    const p=await visit(t,{hasTouch:true,viewport:{width:390,height:844}});
     await p.tap('#fly');
     await p.tap('.fly');
-    await p.tap('[data-steer="1"]');
+    await p.touchscreen.tap(195,417);
+    assert.match(await p.textContent('.course'),/Black hole/);
+    await p.tap('.burn');
+    await p.keyboard.press('p');
+    assert.equal(await p.getAttribute('#flight','data-state'),'paused');
+    await p.keyboard.press('p');
+    await p.waitForSelector('.restart');
+    assert.equal(await p.textContent('.flight-end h2'),'Signal lost');
+    await p.tap('.restart');
     await p.keyboard.press('ArrowLeft');
-    await p.keyboard.press('p');
-    assert.equal(await p.locator('#flight').getAttribute('data-state'),'paused');
-    await p.keyboard.press('p');
-    await p.waitForSelector('.flight-meter i.hit');
+    await p.keyboard.press('Space');
+    await p.waitForSelector('#flight[data-state=aim]');
+    assert.equal(await p.textContent('.crew'),'1 / 1');
     await p.tap('.flight-pause');
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
 
-test('a complete flight scores all gates, opens a report and resets for replay', async t => {
-    const p = await visit(t,{viewport:{width:640,height:420}});
-    await p.click('#fly');
-    // Run deterministic 75 ms frames through the same controls used in flight.
-    await p.evaluate(() => {
-        const original = window.requestAnimationFrame;
-        let next;
-        window.requestAnimationFrame = callback => { next=callback; return 1; };
-        const btn = s=>document.querySelector(s).click();
-        btn('.fly');
-        let clock=performance.now(), lane=0;
-        for (const destination of [0,-1,1,2,-1,-2,0,2,-1,0]) {
-            while (lane!==destination) {
-                const dir=Math.sign(destination-lane);
-                btn('[data-steer="'+dir+'"]');
-                lane+=dir;
-            }
-            for(let i=0;i<44;i++) next(clock+=75);
+test('rescue all four crew by aiming on the chart and replay from mission one', async t => {
+    const p=await visit(t,{viewport:{width:1000,height:820}},'/#rescue');
+    await p.click('.fly');
+    const routes=[
+        [[.19,.26],[.78,.08]],
+        [[.63,.03],[.96,.68],[.23,1]],
+        [[.82,.98],[.99,.13],[.18,.04],[.84,.03]]
+    ];
+    for(const [i,route] of routes.entries()) {
+        for(const [x,y] of route) {
+            await p.mouse.click(200+x*600,105+y*600);
+            assert.equal(await p.locator('.course.danger').count(),0);
+            await p.click('.burn');
+            await p.waitForSelector('#flight:not([data-state=moving])');
         }
-        for(let i=0;i<12 && document.querySelector('#flight').dataset.state==='playing';i++) next(clock+=75);
-        window.requestAnimationFrame=original;
+        assert.equal(await p.innerText('.flight-end h2'),i===2?'Everyone is home':'Crew safe');
+        await p.click('.restart');
+    }
+    assert.match(await p.textContent('.mission-name'),/First contact/);
+    assert.equal(await p.textContent('.crew'),'0 / 1');
+});
+
+test('the same burn runs out of time near a deadline and cannot cross the chart boundary', async t => {
+    const p=await visit(t);
+    const events=await p.evaluate(()=>{
+        const r=new Rescue(0);
+        r.aim=[-.08,1];
+        const outside=r.plot().at(-1).event;
+        r.time=r.route.hours-.1;
+        return [outside,r.plot().at(-1).event];
     });
-    assert.equal(await p.locator('.signals .captured').count(),10);
-    await p.locator('.signals button').nth(1).click();
-    assert.equal(await p.locator('#viewer-title').textContent(),'Sentinel AI');
-    await p.keyboard.press('Escape');
-    await p.click('.restart');
-    assert.equal(await p.locator('.flight-score').textContent(),'0 / 10 signals');
+    assert.deepEqual(events,['adrift','late']);
 });

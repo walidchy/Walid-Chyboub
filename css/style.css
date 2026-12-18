@@ -60,6 +60,21 @@ header nav { position: absolute; left: 50%; transform: translateX(-50%) }
 .stage { margin: auto; width: min(100%, 1520px) }
 .hero { align-items: end; text-align: center; padding-bottom: max(var(--clearance), 10.5svh) }
 .hero .stage { margin-block: 0 }
+.clocks {
+    position:absolute; inset:17% 10% auto; display:flex; justify-content:space-between;
+    font:500 10px/1.7 var(--mono); text-align:left; text-transform:uppercase; letter-spacing:.18em;
+    color:#ffd1a1; pointer-events:none;
+}
+.clocks b { display:block; color:#fff; font-size:clamp(13px,1.15vw,20px); font-weight:400; letter-spacing:.1em }
+.clocks span:last-child { text-align:right }
+.clocks span::before { content:''; display:block; width:34px; height:1px; background:#ffcd8b91; margin-bottom:9px }
+.clocks span:last-child::before { margin-left:auto }
+@media (max-width:780px) {
+    .clocks { inset:12% 6% auto; font-size:8px }
+    .clocks b { font-size:11px }
+    .clocks span::before { display:none }
+}
+@media (max-height:560px), (max-aspect-ratio: 1/1) and (min-width:540px) { .clocks { display:none } }
 .eyebrow, h4 { color: var(--accent); letter-spacing: .22em; margin: 0 }
 .eyebrow span { color: #b9bdd8; margin: 0 .65em }
 h1, h2, h3 { line-height: 1.02; letter-spacing: -.065em; font-weight: 600; margin: .27em 0 }
