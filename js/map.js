@@ -122,7 +122,7 @@
         }
     });
     document.addEventListener('keydown', e => {
-        if (e.key.toLowerCase() !== 'm' || e.altKey || e.ctrlKey || e.metaKey || e.repeat ||
+        if (document.querySelector('#flight[open]') || e.key.toLowerCase() !== 'm' || e.altKey || e.ctrlKey || e.metaKey || e.repeat ||
             e.target.closest('input, textarea, [contenteditable]') || viewer.open) return;
         if (map.open) map.close();
         else open();

@@ -51,3 +51,130 @@ class SignalRun {
         flightArt.ship(ctx,this.position,calm ? 0 : this.bank,t,boost);
     }
 }
+
+// The flight is optional. The project index and normal navigation stay independent.
+(() => {
+    const flight=document.querySelector('#flight');
+    if (!flight.showModal || !window.createPlanet) return;
+    const find=s=>flight.querySelector(s);
+    const canvas=find('canvas'), ctx=canvas.getContext('2d');
+    const entries=[...document.querySelectorAll('.directory details')];
+    const launcher=document.querySelector('#fly');
+    const play=find('.fly'), halt=find('.flight-pause');
+    const message=find('.flight-feedback');
+    const meter=find('.flight-meter');
+    const calm=()=>document.documentElement.classList.contains('paused');
+    const marks=entries.map(()=>{
+        const item=document.createElement('i');
+        meter.append(item);
+        return item;
+    });
+    let run, last, pending, dragStart, feedbackTime;
+
+    function score() {
+        marks.forEach((mark,i)=>{
+            mark.className=i===run.next?'current':i>run.next?'':run.gates[i].hit?'hit':'miss';
+        });
+        find('.flight-score').textContent=run.hits+' / '+entries.length+' signals';
+    }
+
+    function stateTo(state) {
+        flight.dataset.state=state;
+        halt.hidden=state!=='playing';
+        find('.flight-intro h2').textContent=state==='paused'?'Flight paused':'Signal Run';
+        play.firstChild.textContent=state==='paused'?'Resume ':'Start flight ';
+        dragStart=null;
+        if(state!=='playing') {
+            cancelAnimationFrame(pending);
+            play.focus({preventScroll:true});
+        }
+    }
+
+    function draw(now) {
+        if (!flight.open || flight.dataset.state!=='playing') return;
+        const dt=Math.min(.08,Math.max(0,(now-last)/1000));
+        last=now;
+        const signal=run.tick(dt);
+        if (signal) {
+            score();
+            feedbackTime=run.time+1.4;
+            message.textContent=signal.label+(signal.hit?' · Captured':' · Missed');
+            message.style.color=signal.hit?'#86ffdf':'#ffd0bf';
+        }
+        if(run.time>feedbackTime) message.textContent='';
+        run.draw(ctx,calm());
+        if(run.done) finish();
+        else pending=requestAnimationFrame(draw);
+    }
+
+    function resize() {
+        if (!flight.open) return;
+        flightArt.resize(canvas);
+        run.draw(ctx,calm());
+    }
+    launcher.hidden=false;
+    launcher.onclick=()=>{
+        if (document.querySelector('dialog[open]')) return;
+        run=new SignalRun(entries);
+        flight.showModal();
+        stateTo('ready');
+        resize();
+        score();
+    };
+    play.onclick=()=>{
+        if (flight.dataset.state==='playing') return;
+        stateTo('playing');
+        halt.focus({preventScroll:true});
+        last=performance.now();
+        pending=requestAnimationFrame(draw);
+    };
+    halt.onclick=()=>stateTo('paused');
+    find('.flight-exit').onclick=()=>flight.close();
+    flight.addEventListener('close',()=>{
+        cancelAnimationFrame(pending);
+        message.textContent='';
+    });
+    document.addEventListener('visibilitychange',()=>{
+        if (document.hidden && flight.open && flight.dataset.state==='playing') halt.click();
+    });
+    window.addEventListener('resize',resize);
+    flight.addEventListener('keydown',e=>{
+        if(e.altKey || e.metaKey || e.ctrlKey) return;
+        if(e.code==='KeyP' && !e.repeat) {
+            if(flight.dataset.state==='paused') play.click();
+            else if(flight.dataset.state==='playing') halt.click();
+        }
+        if(flight.dataset.state!=='playing') return;
+        if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){
+            e.preventDefault();
+            if(!e.repeat) run.step(['ArrowLeft','KeyA'].includes(e.code)?-1:1);
+        }
+    });
+    flight.querySelectorAll('[data-steer]').forEach(button=>{
+        button.onclick=()=>run.step(Number(button.dataset.steer));
+    });
+
+    function steer(e) {
+        if (flight.dataset.state!=='playing') return;
+        const span=Math.min(canvas.clientWidth*.39,canvas.clientHeight*.77)*.71;
+        if(dragStart && dragStart.id===e.pointerId){
+            run.aim(dragStart.position+(e.clientX-dragStart.x)/span);
+        } else if(e.pointerType==='mouse'){
+            run.aim((e.clientX-canvas.clientWidth/2)/span);
+        }
+    }
+    canvas.onpointerdown=e=>{
+        if(!e.isPrimary || flight.dataset.state!=='playing') return;
+        canvas.setPointerCapture(e.pointerId);
+        dragStart={id:e.pointerId,x:e.clientX,position:run.target};
+    };
+    canvas.onpointermove=steer;
+    canvas.onlostpointercapture=()=>{dragStart=null;};
+
+    function finish() {
+        stateTo('ready');
+        find('.flight-intro h2').textContent=run.hits+' of '+entries.length+' signals';
+        run=new SignalRun(entries);
+        score();
+    }
+})();
