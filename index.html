@@ -68,6 +68,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="cosmos.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="gallery.js" defer></script>
 </head>
 
 <body>
@@ -178,7 +179,7 @@
                                 <p>Next.js, TypeScript, Spring Boot, Python, PostgreSQL, Ollama</p>
                                 <h4>Features</h4>
                                 <ul><li>Read-only local Git repository indexing</li><li>AST-based symbol navigation with line-numbered source</li><li>Direct dependency evidence</li><li>Keyword and embedding retrieval for local Ollama chat</li><li>Source-range links and saved conversations</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -210,7 +211,7 @@
                                 <p>React, TypeScript, Laravel, PostgreSQL, Tailwind CSS, Vite, Laravel Sanctum, Recharts, TanStack Query, PHPUnit, Playwright, GitHub Actions</p>
                                 <h4>Features</h4>
                                 <ul><li>Customizable dashboard, tasks and projects</li><li>Budgets, expenses and financial analytics</li><li>Academic planning, grades and study sessions</li><li>Calendar, daily planner, habits and goals</li><li>Journal, Markdown notes and Pomodoro timer</li><li>Reminders, notifications and global search</li><li>English and French, light and dark modes, and PWA support</li><li>Authentication, data isolation, backup and recovery</li><li>Modular architecture: 50 database tables, 42 API route definitions and 25 CRUD resource types</li><li>59 backend tests and 1,147 backend assertions</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -226,7 +227,7 @@
                                 <p>React, TypeScript, Laravel, PostgreSQL, Vite, PHPUnit, Playwright</p>
                                 <h4>Features</h4>
                                 <ul><li>Rental and sales catalog with search, comparison and favorites</li><li>One-way and vehicle-class reservations with PostgreSQL double-booking protection</li><li>Branch hours, fleet transfers, checkout, return inspections and rental invoices</li><li>Sales inquiries, quotations, deposits, settlement and receipts</li><li>Role-scoped staff dashboard, financial reporting and audit search</li><li>English, French and Arabic customer flows with RTL support</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -242,7 +243,7 @@
                                 <p>Laravel, React, PostgreSQL, Docker Compose, Caddy, Playwright</p>
                                 <h4>Features</h4>
                                 <ul><li>Operations dashboard with today’s pickups and urgent queues</li><li>Editable donations with pickup reconfirmation and an activity history</li><li>Private receipt follow-ups and scheduled checks</li><li>Partial shortage reconciliation and receipt timeliness reports</li><li>English and French views for coordinators, donors and receiving sites</li><li>HTTPS deployment and PostgreSQL restore verified in CI</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -258,7 +259,7 @@
                                 <p>React, REST APIs, CSS3, HTML5</p>
                                 <h4>Features</h4>
                                 <ul><li>Live sports scores &amp; match updates</li><li>Movie database with search</li><li>Responsive React UI</li><li>Multiple REST API integration</li><li>Dynamic content rendering</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -274,7 +275,7 @@
                                 <p>Python, Flask, React, Angular, MySQL</p>
                                 <h4>Features</h4>
                                 <ul><li>Local test setup</li><li>Security mode for comparing defenses</li><li>React and Angular client applications</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -290,7 +291,7 @@
                                 <p>React, Node.js, Express, Groq</p>
                                 <h4>Features</h4>
                                 <ul><li>PDF upload and document questions</li><li>Summaries, quizzes and briefings</li><li>Text-to-image generation</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -306,7 +307,7 @@
                                 <p>React, JavaScript, Open Library, Tailwind CSS</p>
                                 <h4>Features</h4>
                                 <ul><li>Open Library catalog search</li><li>Shareable category filters</li><li>Reading lists and favorites</li><li>English and Arabic interface</li></ul>
-                                
+
                             </div>
                         </div>
                     </details>
@@ -357,6 +358,28 @@
             </div>
         </section>
     </main>
+
+    <dialog id="viewer" aria-labelledby="viewer-title">
+        <div class="viewer-bar">
+            <span class="micro viewer-name"></span>
+            <button class="dismiss" aria-label="Close project" autofocus>×</button>
+        </div>
+        <div class="viewer-body">
+            <figure>
+                <a class="lightbox" target="_blank" rel="noopener" aria-label="Open full screenshot in a new tab">
+                    <img alt="">
+                </a>
+                <div class="gallery-controls">
+                    <button class="previous" aria-label="Previous screenshot">←</button>
+                    <span class="counter micro"></span>
+                    <button class="next" aria-label="Next screenshot">→</button>
+                </div>
+                <figcaption aria-live="polite"></figcaption>
+                <div class="thumbs"></div>
+            </figure>
+            <div class="report-copy"></div>
+        </div>
+    </dialog>
 
     <footer class="hud">
         <a href="#home" class="readout" aria-label="Back to home"><b>00</b> / <span>Event horizon</span></a>
