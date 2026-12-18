@@ -42,7 +42,13 @@
         request = null;
         const dt = Math.min(.05,(now-previous)/1000);
         previous = now;
-        if (!paused) selection.time += dt;
+        if (!paused) {
+            selection.time += dt;
+            if (!drag && Math.abs(speed)>.005) {
+                selection.angle += speed*dt;
+                speed *= Math.exp(-dt*4.5);
+            }
+        }
         chart.render(selection);
         if (!paused) update();
     }
@@ -52,6 +58,65 @@
         chart.resize();
         update();
     }
+
+    // Preserve normal button taps until a drag crosses the movement threshold.
+    let drag, speed = 0, lastDrag = 0;
+    stage.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0) return;
+        speed = 0;
+        drag = { id:e.pointerId, x:e.clientX, y:e.clientY, angle:selection.angle,
+            tilt:selection.tilt, time:e.timeStamp, moved:false };
+    });
+    stage.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+        if (!drag.moved && Math.hypot(dx,dy)<5) return;
+        if (!drag.moved) {
+            stage.setPointerCapture(e.pointerId);
+            stage.classList.add('dragging');
+            drag.moved = true;
+        }
+        const angle = drag.angle+dx*5/stage.clientWidth;
+        speed = Math.max(-4,Math.min(4,(angle-selection.angle)*1000/Math.max(12,e.timeStamp-drag.time)));
+        drag.time = e.timeStamp;
+        selection.angle = angle;
+        selection.tilt = Math.max(.75,Math.min(1.13,drag.tilt+dy/stage.clientHeight));
+        update();
+    });
+    function release(e) {
+        if (drag?.id !== e.pointerId) return;
+        if (e.timeStamp-drag.time>90 || paused) speed = 0;
+        lastDrag = drag.moved ? performance.now() : 0;
+        drag = null;
+        stage.classList.remove('dragging');
+        update();
+    }
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    stage.addEventListener('click', e => {
+        if (lastDrag && performance.now()-lastDrag<180 && e.detail) e.stopPropagation();
+    },true);
+
+    function step(delta) {
+        speed = 0;
+        select(selection.selected+delta);
+    }
+    map.querySelector('.backward').onclick = () => step(-1);
+    map.querySelector('.forward').onclick = () => step(1);
+    map.addEventListener('keydown', e => {
+        if (viewer.open) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            step(e.key === 'ArrowRight' ? 1 : -1);
+            buttons[selection.selected].focus({preventScroll:true});
+        }
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key.toLowerCase() !== 'm' || e.altKey || e.ctrlKey || e.metaKey || e.repeat ||
+            e.target.closest('input, textarea, [contenteditable]') || viewer.open) return;
+        if (map.open) map.close();
+        else open();
+    });
 
     function open() {
         if (map.open || viewer.open) return;
@@ -68,6 +133,9 @@
     map.addEventListener('close', () => {
         cancelAnimationFrame(request);
         request = null;
+        drag = null;
+        speed = 0;
+        stage.classList.remove('dragging');
     });
     new ResizeObserver(resize).observe(stage);
     window.addEventListener('resize', resize);
