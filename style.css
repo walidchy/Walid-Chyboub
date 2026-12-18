@@ -519,3 +519,21 @@ footer.hud::before { transform: rotate(180deg) }
     .coordinates p { font-size: 12px }
     .map-guide { margin-block: 10px 16px }
 }
+
+#system { cursor: grab; container-type: size }
+#system.dragging, #system.dragging * { cursor: grabbing }
+#system.dragging .world { pointer-events: none }
+.map-guide { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 12px }
+.map-guide button {
+    height: 40px; width: 44px; font: 22px Arial; color: white;
+    border: 1px solid var(--line); border-radius: 50%;
+}
+.map-guide button:hover { color: var(--accent); border-color: currentColor }
+@container (height < 425px) or (width < 860px) {
+    .world span { font-size: 0 }
+    .world span::before { content: attr(data-number); font-size: 10px }
+}
+@media(max-width:480px) {
+    .map-guide { gap: 9px; font-size: 9px }
+    .map-guide button { width: 37px; height: 37px }
+}
