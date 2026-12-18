@@ -19,7 +19,7 @@
 .bio p a { color: white; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent) }
 .bio p a:hover { color: var(--accent) }
 .bio-links { margin-top: clamp(22px,3.5vh,40px); display: flex; align-items: center; gap: 30px }
-.bio-links .pill { background: var(--accent); border-color: transparent; color: #180e0a }
+.bio-links .pill { background: var(--accent); border-color: transparent; color: #061627 }
 .bio-links .pill:hover { background: white }
 .bio-links .micro { padding: 14px 0 }
 .bio-links .micro span { color: var(--accent); font-size: 16px }
@@ -45,7 +45,7 @@
 .choices button[aria-pressed=true] { color: var(--accent) }
 .choices button[aria-pressed=true]::after {
     content: ''; position: absolute; inset: auto 5% -1px; height: 2px;
-    background: var(--accent); box-shadow: 0 0 14px #ffb88080;
+    background: var(--accent); box-shadow: 0 0 14px #7edfff80;
 }
 #skills.interactive p {
     display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
@@ -93,11 +93,11 @@ label span { margin-left: 4px; color: #adb4cc; font-size: 12px }
     transition: box-shadow .2s, border-color .2s;
 }
 input::placeholder, textarea::placeholder { color: #9ba3ba }
-#contact :is(input,textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #ffb88022 }
+#contact :is(input,textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #7edfff22 }
 #contact :is(input,textarea):user-invalid { border-color: #ff9089 }
 #contact .pill {
     width: 100%; justify-content: center; gap: 16px; border: 0; border-radius: 12px;
-    background: #ffbe8a; color: #180e0a; font: 700 16px 'Space Grotesk',sans-serif;
+    background: var(--accent); color: #061627; font: 700 16px 'Space Grotesk',sans-serif;
     letter-spacing: -.02em; text-transform: none;
 }
 #contact .pill:hover { background: white }
@@ -121,7 +121,7 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     .bio h2 { font-size: clamp(54px,14vw,80px) }
     .bio h2 br { display: none }
     .bio h2 em::before { content: ' ' }
-    #about .stage { gap: 48px }
+    #about .stage { gap: 32px }
     #skills canvas { width: min(100%,47svh) }
     .choices button { font-size: clamp(10px,2.6vw,11px); letter-spacing: 0 }
 }
@@ -133,7 +133,7 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     .form-title { margin-bottom: 18px }
     .bio h2 { font-size: clamp(39px,10.5vw,54px) }
     .bio-links { gap: 20px }
-    #skills.interactive p { min-height: 112px; gap: 6px }
+    #skills.interactive p { min-height: 88px; gap: 6px }
     #skills.interactive p span { font-size: 13px; padding: 4px 8px }
     #skills.interactive a { font-size: 14px }
 }

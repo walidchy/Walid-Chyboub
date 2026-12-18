@@ -7,6 +7,7 @@ window.createReactor = (gl, link) => {
         uniform highp int pass;
         out vec3 light;
         out vec2 uv;
+        flat out int track;
         const float tau = 6.2831853;
         const vec3 cyan = vec3(.13,.76,1.);
         const vec3 violet = vec3(.45,.26,1.);
@@ -21,6 +22,7 @@ window.createReactor = (gl, link) => {
             vec3 p;
             float width = 1.;
             uv = vec2(0.);
+            track = 0;
             if (pass == 0) {
                 // Pairs of machined rails, interrupted inlays and broad inclined orbits.
                 float band = floor(id/3.);
@@ -28,18 +30,20 @@ window.createReactor = (gl, link) => {
                 float progress = smoothstep(.06*band,.70+.06*band,power);
                 float u = floor(v*.5)/192.;
                 float edge = mod(v,2.)*2.-1.;
-                float thick = lane==1. ? .026 : .005;
-                float r = .51+.15*band+(lane-1.)*.046+edge*max(thick,.8/size);
+                track = int(lane);
+                float thick = lane==1. ? (band<3. ? .029 : .014) : .004;
+                float r = .50+.155*band+(lane-1.)*(band<3. ? .044 : .024)+edge*max(thick,.8/size);
                 float phase = spin*(.045+.012*band)*(mod(band,2.)==0.?1.:-1.);
                 float a = tau*u+phase+band*1.7;
                 p = vec3(cos(a)*r,sin(a)*r,0.);
-                float tilt = band<3. ? .34+.12*band : 1.28;
-                p.yz = turn(tilt+.13*sin(.27*t+band)+1.7*(1.-progress))*p.yz;
-                p.xy = turn(.38-.49*band+(band==4.?1.92:0.)+.09*sin(.3*t+id*.02))*p.xy;
-                p *= (1.55-.55*progress)*(1.+approach*band*.16);
-                float pulse = pow(fract(u*2.-spin*.10+band*.23),14.);
+                float tilt = band<3. ? .21+.19*band : 1.32;
+                p.yz = turn(tilt+.09*sin((.14+.027*band)*t+band)+1.7*(1.-progress))*p.yz;
+                p.xy = turn(.42-.44*band+(band==4.?1.68:0.)+.12*sin(.18*t+band))*p.xy;
+                p *= (1.24-.24*progress)*(1.+approach*band*.075);
+                float pulse = pow(.5+.5*cos(tau*(u*2.-spin*.085+band*.23)),24.);
                 light = mix(cyan,violet,.5+.46*sin(a+band))*(.51+.24*cos(a*3.)+pulse*1.9);
-                light *= progress*(lane==1.?.82:1.12);
+                light = mix(light,vec3(.73,.94,1.),pulse*.54);
+                light *= progress*(lane==1. ? .82 : 1.32);
                 uv = vec2(u,edge);
             } else if (pass == 1) {
                 // A rotating, rippled spherical lattice surrounds the seed light.
@@ -69,25 +73,36 @@ window.createReactor = (gl, link) => {
             }
             p.xz = turn(.32*pointer.x+.18*approach)*p.xz;
             p.yz = turn(-.26*pointer.y)*p.yz;
+            // Suppress the far rails behind the core and brighten near-facing edges.
+            if (pass!=1) {
+                float occlusion = smoothstep(.30,.45,length(p.xy));
+                light *= mix(occlusion,1.,smoothstep(-.16,.05,p.z));
+            }
             float perspective = 4./(4.-p.z);
             float zoom = (1.+.22*approach)*(1.-.73*split);
             vec2 origin = center+vec2(nodeIndex*.52*split,-.27*split*abs(nodeIndex));
             gl_Position = vec4(origin+scale*p.xy*perspective*zoom,0.,1.);
             gl_PointSize = max(1.,width*perspective*min(1.55,size/150.)*sqrt(zoom));
-            light *= (.76+.54*p.z)*(1.+.45*charge);
+            light *= (.78+.63*p.z)*(1.+.22*charge);
         }`, `#version 300 es
         precision highp float;
         uniform highp int pass;
         uniform float fade;
         in vec3 light;
         in vec2 uv;
+        flat in int track;
         out vec4 color;
         void main() {
             float mask = 1.;
             if (pass==0) {
                 mask = 1.-smoothstep(.65,1.,abs(uv.y));
-                if (fract(uv.x*6.)>.96) mask *= .1;
-                if (fract(uv.x*96.)>.56 && uv.y>-.45) mask *= .2;
+                // Continuous outer hairline, etched index and segmented inner conductor.
+                if (track==1) {
+                    float arc = fract(uv.x*8.);
+                    float ticks = step(.69,fract(uv.x*96.));
+                    mask *= arc<.06 ? .04 : mix(.26,1.,max(ticks,step(.6,uv.y)));
+                }
+                if (track==0 && fract(uv.x*3.)<.22) mask *= .08;
             } else {
                 mask = 1.-smoothstep(.04,.5,length(gl_PointCoord-.5));
             }
@@ -103,7 +118,7 @@ window.createReactor = (gl, link) => {
     function draw(state, ratio) {
         const {width,height,cx,cy,radius,time,journey,pull,spin,activation,budget} = state;
         const compact = width < 980 || budget < 600000;
-        const count = compact ? 1400 : 3600;
+        const count = compact ? 1152 : 2800;
         const split = smooth((journey-.18)/.48);
         gl.useProgram(program);
         gl.enable(gl.BLEND);
@@ -115,7 +130,7 @@ window.createReactor = (gl, link) => {
         gl.uniform1f(loc.t,time);
         gl.uniform1f(loc.spin,spin);
         gl.uniform1f(loc.power,activation);
-        gl.uniform1f(loc.approach,smooth(journey/.42)*(compact ? .55 : 1));
+        gl.uniform1f(loc.approach,state.approach);
         gl.uniform1f(loc.split,split);
         gl.uniform1f(loc.charge,pull);
         gl.uniform1f(loc.density,count);
@@ -128,7 +143,7 @@ window.createReactor = (gl, link) => {
             gl.uniform1i(loc.pass,1);
             gl.drawArraysInstanced(gl.POINTS,0,1,count);
             gl.uniform1i(loc.pass,2);
-            gl.drawArraysInstanced(gl.POINTS,0,compact?3:7,compact?100:240);
+            gl.drawArraysInstanced(gl.POINTS,0,compact ? 3 : 5,compact ? 68 : 144);
         }
         gl.disable(gl.BLEND);
     }

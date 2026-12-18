@@ -43,7 +43,31 @@ async function visit(t, options = {}, route = '/') {
     return page;
 }
 
-test('motion, wheel landings, audio toggle and preview selection', async t => {
+test('current social artwork, navigation and hero clearance across breakpoints', async t => {
+    const p = await visit(t);
+    const card = await p.locator('meta[property="og:image"]').getAttribute('content');
+    assert.equal(card, 'https://walidchyboub.com/images/event-horizon.jpg');
+    assert.equal(await p.locator('meta[name="twitter:image"]').getAttribute('content'),card);
+    assert.deepEqual(await p.evaluate(async src => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        return [img.naturalWidth,img.naturalHeight];
+    },new URL(card).pathname),[1200,630]);
+    assert.deepEqual(await p.evaluate(() => Array.from(document.querySelectorAll('a[href^="#"]'))
+        .filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.href)),[]);
+    for (const [width,height] of [[320,568],[375,812],[667,375],[768,1024],[1366,768]]) {
+        await p.setViewportSize({width,height});
+        await p.waitForFunction(w => state.width === w,width);
+        assert.ok(await p.evaluate(() => {
+            const button = document.querySelector('.hero .enter').getBoundingClientRect();
+            return headline.offsetTop > state.cy + state.radius && button.bottom < innerHeight &&
+                document.documentElement.scrollWidth === innerWidth;
+        }),String(width));
+    }
+});
+
+test('motion, native scrolling, audio toggle and preview selection', async t => {
     const p = await visit(t, {reducedMotion: 'no-preference'});
     await p.locator('#cosmos').waitFor({ state: 'visible' });
     assert.equal(await p.locator('#sound').getAttribute('aria-pressed'), 'false');
@@ -51,8 +75,12 @@ test('motion, wheel landings, audio toggle and preview selection', async t => {
     assert.equal(await p.locator('#sound').getAttribute('aria-pressed'), 'true');
     await p.click('#sound');
     await p.mouse.move(600, 300);
+    await p.mouse.wheel(0,120);
+    await p.waitForFunction(() => scrollY > 0);
+    await p.waitForTimeout(650);
+    assert.ok(await p.evaluate(() => scrollY < innerHeight/2));
     for (const id of ['devbrain-ai','sentinel-ai']) {
-        await p.mouse.wheel(0, 120);
+        await p.evaluate(id => document.getElementById(id).scrollIntoView(), id);
         await p.waitForFunction(id => Math.abs(scrollY-document.getElementById(id).offsetTop)<1, id);
     }
     const preview = p.locator('#sentinel-ai .display');
@@ -285,6 +313,7 @@ test('touch case studies work with WebGL disabled and reduced motion', async t =
         };
     });
     await p.reload();
+    assert.match(await p.evaluate(() => getComputedStyle(document.querySelector('.portal'),'::before').backgroundImage),/reactor\.jpg/);
     await p.locator('.hero .enter').tap();
     assert.equal(await p.evaluate(() => typeof window.drawCosmos),'undefined');
     for (const [index,name] of ['DevBrain AI','Sentinel AI','LifeOS'].entries()) {
