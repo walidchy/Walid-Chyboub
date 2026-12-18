@@ -73,11 +73,12 @@ function drawStars() {
     ctx.strokeStyle = '#dce6ff';
     const warp = paused ? 0 : Math.min(1, velocity * .28);
     const limit = width < 650 ? 1100 : stars.length;
-    const speed = time*.019 + journey*.96;
+    const speed = time*.019 + (paused ? active : journey)*.96;
     const reach = Math.min(1, journey);
     const oy = cy + (height*.5-cy)*reach;
     // Lens excludes background stars from the black hole as the camera approaches.
-    const hole = journey < .49 ? radius * (1 + journey*journey*16) : 0;
+    const warpPosition = paused ? active : journey;
+    const hole = warpPosition < .49 ? radius * (1 + warpPosition*warpPosition*16) : 0;
     for (let i=0; i<limit; i++) {
         const [sx, sy, seed, intensity] = stars[i];
         const depth = 1-(seed+speed)%1;
@@ -128,7 +129,10 @@ function frame(now) {
     const target = position();
     const speed = Math.abs(target-state.journey) / Math.max(.008,dt);
     velocity += (speed-velocity)*blend;
-    if (target !== state.journey) animateWork(target);
+    if (target !== state.journey) {
+        animateWork(target);
+        document.body.classList.toggle('scrolling', Math.abs(target-Math.round(target))>.12);
+    }
     state.journey = target;
     if (!paused) {
         state.time += dt;
@@ -140,7 +144,7 @@ function frame(now) {
     state.cx = state.width*(.5+state.x*.023);
     state.cy = centerHeight()-state.height*state.y*.023;
     indicate(Math.round(target));
-    window.drawCosmos?.(state);
+    window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
     if (target > 4.2 && target < 5.9) {
         window.drawSkills?.(state.time, state.x, state.y, paused ? 1 : blend);
@@ -187,3 +191,30 @@ if (navigator.clipboard) {
         reset = setTimeout(() => { copy.textContent = 'Copy email'; }, 2600);
     };
 }
+
+// Keep native wheel momentum, then settle the camera after the wheel comes to rest.
+// Touch uses native snap. Never pull users through taller sections or out of forms.
+const mouse = matchMedia('(pointer: fine)');
+let settle;
+function cancelLanding() {
+    clearTimeout(settle);
+}
+window.addEventListener('wheel', event => {
+    cancelLanding();
+    if (paused || !mouse.matches || event.ctrlKey || !event.deltaY ||
+        event.target.closest?.('textarea, dialog') || document.querySelector('dialog[open]')) return;
+    const direction = Math.sign(event.deltaY);
+    settle = setTimeout(() => {
+        const current = position();
+        if (paused || current >= 4 || document.hidden) return;
+        const i = Math.floor(current);
+        const distance = stops[i+1]-stops[i];
+        if (distance > state.height+2) return;
+        const fraction = current-i;
+        if (fraction < .04 || fraction > .96) return;
+        const landing = direction > 0 ? Math.ceil(current) : Math.floor(current);
+        window.scrollTo({ top: stops[landing], behavior: 'smooth' });
+    }, 225);
+}, { passive: true });
+window.addEventListener('pointerdown', cancelLanding);
+window.addEventListener('keydown', cancelLanding);

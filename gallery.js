@@ -95,6 +95,12 @@ const projectGalleries = {
         report.replaceChildren(project.querySelector('.report-text').cloneNode(true));
         report.querySelector('h3').id = 'viewer-title';
         get('.viewer-name').textContent = entry.querySelector('summary strong').textContent;
+        if (entry.dataset.year) {
+            const year = document.createElement('p');
+            year.className = 'micro year';
+            year.textContent = entry.dataset.year;
+            report.querySelector('h3').before(year);
+        }
         viewer.showModal();
         get('.viewer-body').scrollTop = 0;
         showFrame(start);
@@ -125,7 +131,7 @@ const projectGalleries = {
     });
 
     // Keep the native details and the same content available without JS.
-    document.querySelectorAll('.directory summary, .feature a[href^="#info-"]').forEach(trigger => {
+    document.querySelectorAll('.directory summary, .feature a[href^="#info-"], #about a[href="#food-relay"]').forEach(trigger => {
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.addEventListener('click', e => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
