@@ -37,7 +37,7 @@ const copy = {
   proxy: ['Un parent ou, à défaut, le représentant légal remplit, date et signe la demande. Le paiement utilise un e-timbre à 16 chiffres.', 'الأب ولا الأم، وإلا الممثل القانوني، كيعمر الاستمارة وكيدير التاريخ وكيوقّع. الأداء بتمبر إلكتروني ديال 16 رقم.'],
   identity: ['Carte nationale électronique', 'البطاقة الوطنية الإلكترونية'],
   identityText: ['Préparez une copie de la CNIE valide du demandeur.', 'وجد نسخة من البطاقة الوطنية ديال صاحب الطلب، خاصها تكون باقي صالحة.'],
-  photo: ['Photo récente · 35 × 45 mm', 'تصويرة جديدة · 35 × 45 ملم'],
+  photo: ['Photo récente · 35 × 45 mm', 'تصويرة جديدة · \u206635 × 45\u2069 ملم'],
   photoText: ['De face, visage entièrement visible, sur fond bleu clair, blanc ou gris clair.', 'تصويرة من القدام، الوجه كامل باين، والخلفية زرقا فاتحة، بيضا ولا رمادية فاتحة.'],
   authority: ['Représentation légale', 'النيابة القانونية'],
   authorityText: ['Joignez une preuve de l’identité du représentant et de son pouvoir de représentation.', 'زيد وثيقة كتثبت هوية الممثل القانوني والصفة ديالو.'],
