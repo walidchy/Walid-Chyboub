@@ -130,6 +130,10 @@ aside label { display: block; margin: 20px 0 6px; font-size: .88rem; font-weight
 select { width: 100%; appearance: none; padding-inline: 13px 35px; font-weight: 450; min-height: 48px }
 .select svg { position: absolute; inset-inline-end: 12px; top: calc(50% - 9px); pointer-events: none }
 .primary { background: var(--green); color: white; width: 100%; border: none; margin-top: 24px; min-height: 48px }
+details { font-size: .85rem; margin-top: 14px; color: var(--muted) }
+summary { cursor: pointer }
+details a { display: block; margin-top: 8px; color: var(--green) }
+#offline { margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: #ffeedc; color: var(--spice) }
 .primary:hover { background: #084c40 }
 .source { padding: 21px var(--gutter); border-radius: 18px; background: #e5eee6; align-items: start }
 .source > svg { width: 24px; height: 24px; color: var(--green); margin-top: 2px }
@@ -249,7 +253,7 @@ footer { margin: 22px 0 36px; flex-wrap: wrap }
   :root { font-size: 11pt; line-height: 1.35; color: black; background: white }
   header, main { width: 100% }
   header { min-height: auto }
-  .skip-link, #language, .actions, .tools, .primary, .select, aside label,
+  #offline, details, .skip-link, #language, .actions, .tools, .primary, .select, aside label,
   #storage, progress, #done, .intro::before, .source svg, h2 b { display: none }
   .layout, #profile-print { display: block }
   .intro, aside, section, .source, footer { margin: 12pt 0; padding: 0; min-height: auto; box-shadow: none; border: 0; background: none; color: black }

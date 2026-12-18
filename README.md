@@ -8,7 +8,7 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 
 ## Edit the portfolio
 
-- The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its five public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
+- The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its six public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
 - Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Run the build again after changes.
 - Maintain the screenshot order and workflow shortcuts in `js/gallery.js`. Full-size images live under `images/`, with smaller files in `images/previews/` and `images/galleries/`.
 - The main flight, the project map and the skills graphic use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
