@@ -183,12 +183,32 @@ function createChart(canvas, buttons) {
             pen.fillStyle = i%6 ? '#cbdeff42' : '#f5c3939c';
             pen.fillRect(p.x,p.y,1.3,1.3);
         }
+        // A pair of satellites traces the plane around the central star.
+        for (const [lane,phase] of [[.28,time*.61],[.91,Math.PI-time*.18]]) {
+            for (let i=0;i<44;i++) {
+                const p = point(phase-i*.012*Math.sign(.5-lane),lane,projection);
+                pen.fillStyle = 'rgba(191,224,255,'+(1-i/44)*.72+')';
+                pen.beginPath();
+                pen.arc(p.x,p.y,i===0?2:1-i/48,0,tau);
+                pen.fill();
+            }
+        }
         star(time);
         bodies.sort((a,b) => a.depth-b.depth);
         for (const {x,y,scale,planet} of bodies) {
             const {button,i} = planet;
             const r = unit*scale*[.84,.86,1.05,.75,.77,.84,.62,.96,.69][i];
             paintPlanet(pen,planet,x,y,r,Math.atan2(cy-y,cx-x),i===selected);
+            if (i===selected && !flight) {
+                pen.strokeStyle = '#ffbd85';
+                pen.lineWidth = 2;
+                for(let side=0; side<2; side++) {
+                    const theta = time*.85+side*Math.PI;
+                    pen.beginPath();
+                    pen.arc(x,y,r+7,theta,theta+.66);
+                    pen.stroke();
+                }
+            }
             button.style.transform = 'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)';
             button.style.setProperty('--diameter', Math.round(2*r+13)+'px');
         }

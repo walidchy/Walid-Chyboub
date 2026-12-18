@@ -25,6 +25,7 @@
     function select(index) {
         if (departure !== null) return;
         selection.selected = (index+projects.length)%projects.length;
+        document.dispatchEvent(new CustomEvent('orbit:planet',{ detail:selection.selected }));
         const project = projects[selection.selected];
         buttons.forEach((button,i) => button.setAttribute('aria-pressed', i === selection.selected));
         thumbnail.src = project.querySelector('.report img').src;
@@ -51,7 +52,7 @@
             }
         }
         if (departure !== null) {
-            const progress = Math.min(1,(now-departure)/760);
+            const progress = paused ? 1 : Math.min(1,Math.max(0,(now-departure)/760));
             selection.flight = progress*progress*(3-2*progress);
             if (progress >= 1) {
                 arrive();
@@ -149,6 +150,7 @@
 
     map.querySelector('.launch').onclick = () => {
         if (departure !== null) return;
+        document.dispatchEvent(new Event('orbit:jump'));
         if (paused) return arrive();
         speed = 0;
         departure = performance.now();

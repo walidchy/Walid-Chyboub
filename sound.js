@@ -87,6 +87,29 @@
     };
 
     document.addEventListener('visibilitychange', () => { if (audio) update(); });
+    const tones = [220,246.94,293.66,329.63,392,440,493.88,587.33,659.25];
+    let lastNote = 0;
+    document.addEventListener('orbit:planet', ({ detail }) => {
+        if (!enabled || document.hidden || audio.currentTime-lastNote<.09) return;
+        lastNote = audio.currentTime;
+        chime(tones[detail]);
+    });
+    document.addEventListener('orbit:jump', () => {
+        if (!enabled || document.hidden) return;
+        const now = audio.currentTime;
+        const sweep = audio.createOscillator();
+        const env = audio.createGain();
+        sweep.frequency.setValueAtTime(82.41,now);
+        sweep.frequency.exponentialRampToValueAtTime(329.63,now+.62);
+        env.gain.setValueAtTime(0,now);
+        env.gain.linearRampToValueAtTime(.022,now+.41);
+        env.gain.exponentialRampToValueAtTime(.0001,now+.85);
+        sweep.connect(env).connect(master);
+        env.connect(echo);
+        sweep.start();
+        sweep.stop(now+.9);
+    });
+
     let settle;
     document.addEventListener('orbit:change', event => {
         scene = event.detail;
