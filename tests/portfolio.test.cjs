@@ -5,10 +5,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
 const origin = 'https://portfolio.test';
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '../dist');
 let browser;
 
 before(async () => {
+    require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../tools/build.cjs')]);
     browser = await chromium.launch({
         executablePath: process.env.CHROMIUM_PATH,
         args: ['--enable-unsafe-swiftshader']
@@ -29,7 +30,7 @@ async function visit(t, options = {}, route = '/') {
     await page.route('**/*', request => {
         const url = new URL(request.request().url());
         if (url.origin !== origin) return request.abort();
-        const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
+        const file = path.resolve(root, '.' + (url.pathname.endsWith('/') ? url.pathname+'index.html' : url.pathname));
         if (!file.startsWith(root+path.sep)) return request.abort();
         return request.fulfill({ path: file });
     });
@@ -125,4 +126,89 @@ test('native project details and return links work without JavaScript', async t 
         await p.goto(origin + '/' + file);
         assert.equal(await p.locator('a.pill').getAttribute('href'), '/');
     }
+});
+
+test('keyboard map flight, screenshot inspection and return to the same planet', async t => {
+    const p = await visit(t, {reducedMotion:'no-preference'});
+    await p.keyboard.press('m');
+    await p.locator('#atlas[open]').waitFor();
+    await p.keyboard.press('ArrowRight');
+    assert.equal(await p.locator('.coordinates h3').innerText(), 'Sentinel AI');
+    await p.click('.launch');
+    await p.locator('#viewer[open]').waitFor();
+    assert.equal(await p.locator('#viewer-title').innerText(), 'Sentinel AI');
+    await p.click('[data-screen="2"]');
+    assert.equal(await p.locator('.counter').innerText(), '3 / 7');
+    await p.click('.thumbnails-toggle');
+    await p.click('.plus');
+    assert.equal(await p.locator('.scale').textContent(), '150%');
+    assert.ok(await p.locator('.lightbox').evaluate(el => el.scrollWidth > el.clientWidth));
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#viewer.inspecting').count(), 0);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.world[aria-pressed=true]').getAttribute('aria-label'), 'Sentinel AI');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('dialog[open]').count(), 0);
+});
+
+test('mobile map selects every planet, including after rotation and resize', async t => {
+    const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
+    await p.tap('.launchers [data-map]');
+    const planets = p.locator('.world');
+    assert.equal(await planets.count(), 9);
+    const first = planets.first();
+    const old = await first.boundingBox();
+    await p.mouse.move(164,300);
+    await p.mouse.down();
+    await p.mouse.move(273,326,{steps:8});
+    await p.mouse.up();
+    await p.waitForFunction(left => Math.abs(document.querySelector('.world').getBoundingClientRect().x-left)>10,old.x);
+    await p.setViewportSize({width:360,height:735});
+    for (const button of await planets.all()) {
+        await button.tap();
+        assert.equal(await p.locator('.coordinates h3').innerText(),await button.getAttribute('aria-label'));
+    }
+    await p.tap('.launch');
+    assert.equal(await p.locator('#viewer-title').innerText(), 'Books Library');
+    await p.tap('.dismiss');
+    await p.tap('.map-close');
+    await p.tap('header [href="#contact"]');
+    await p.focus('input[name=name]');
+    await p.keyboard.type('m');
+    assert.equal(await p.locator('dialog[open]').count(),0);
+});
+
+test('shared screenshot opens the intended workflow and can be copied', async t => {
+    const path = '/#food-relay/screen/3';
+    const p = await visit(t,{},path);
+    assert.equal(await p.locator('#viewer-title').innerText(), 'Food Relay');
+    assert.equal(await p.locator('.counter').textContent(), '3 / 10');
+    await p.evaluate(() => { navigator.clipboard.writeText = async value => window.link = value; });
+    await p.click('.share-frame');
+    assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
+});
+
+test('all nine case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
+    const fs = require('node:fs');
+    const sitemap = fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
+    const routes = [...sitemap.matchAll(/<loc>https:\/\/walidchyboub.com(\/projects\/[^/]+\/)<\/loc>/g)];
+    assert.equal(routes.length,9);
+    const p = await visit(t);
+    for (const [,route] of routes) {
+        const html = fs.readFileSync(path.join(root,route,'index.html'),'utf8');
+        assert.ok(html.includes('<h1 id="viewer-title">'));
+        await p.goto(origin+route);
+        const title = await p.locator('h1').textContent();
+        const meta = JSON.parse(await p.locator('[type="application/ld+json"]').textContent());
+        assert.equal(meta.name,title);
+        assert.equal(meta.url,'https://walidchyboub.com'+route);
+        assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),meta.url);
+        await p.locator('.lightbox img').evaluate(img=>img.decode());
+        assert.ok(await p.locator('.case-next').getAttribute('href'));
+    }
+    await p.goto(origin+'/projects/sentinel-ai/#screen/3');
+    assert.equal(await p.locator('.counter').textContent(),'3 / 7');
+    await p.locator('.lightbox img').evaluate(img=>img.decode());
+    await p.locator('.case-next').click();
+    assert.equal(await p.locator('h1').textContent(),'LifeOS');
 });

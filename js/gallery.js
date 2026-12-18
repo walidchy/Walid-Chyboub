@@ -43,7 +43,10 @@ const projectGalleries = {
 
 (() => {
     const viewer = document.getElementById('viewer');
-    if (!viewer.showModal) return;
+    const standalone = viewer.matches('main');
+    if (!standalone && !viewer.showModal) return;
+    const prefersStill = () => document.documentElement.classList.contains('paused') ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
     const get = selector => viewer.querySelector(selector);
     const image = get('.lightbox img');
     const full = get('.lightbox');
@@ -64,8 +67,8 @@ const projectGalleries = {
     let projectId, resetCopy;
     copyLink.hidden = !navigator.clipboard;
     copyLink.onclick = async () => {
-        const url = new URL(document.querySelector('link[rel=canonical]').href);
-        url.hash = projectId + '/screen/' + (current+1);
+        const url = new URL('/projects/'+projectId.replace(/^info-/,'')+'/', document.querySelector('link[rel=canonical]').href);
+        url.hash = 'screen/'+(current+1);
         try {
             await navigator.clipboard.writeText(url.href);
             copyLink.textContent = 'Link copied';
@@ -91,13 +94,13 @@ const projectGalleries = {
             button.onclick = () => {
                 showFrame(index);
                 if (get('.lightbox').getBoundingClientRect().top < viewer.getBoundingClientRect().top) {
-                    get('.viewer-body').scrollTo({top:0,behavior:paused?'instant':'smooth'});
+                    get('.viewer-body').scrollTo({top:0,behavior:prefersStill()?'instant':'smooth'});
                     full.focus({preventScroll:true});
                 }
             };
             tour.append(button);
         }
-        report.querySelector('.actions').after(tour);
+        report.querySelector('.story').append(tour);
     }
 
     const tools = get('.zoom-tools');
@@ -157,13 +160,17 @@ const projectGalleries = {
     });
 
     function showFrame(index) {
-        current = (index+frames.length)%frames.length;
+        current = Number.isSafeInteger(index) ? (index+frames.length)%frames.length : 0;
         const { src, alt } = frames[current];
         setZoom(1);
         get('.original').href = src;
         full.href = src;
         image.alt = alt;
         image.src = src;
+        if (!prefersStill()) image.animate([
+            {opacity:.38, transform:'translateY(8px) scale(.98)'},
+            {opacity:1, transform:'none'}
+        ], {duration:320,easing:'ease-out'});
         caption.textContent = alt;
         copyLink.textContent = 'Copy link';
         report.querySelectorAll('[data-screen]').forEach(button =>
@@ -177,8 +184,8 @@ const projectGalleries = {
     }
 
     function openProject(entry, start = 0) {
-        const project = entry.querySelector('.report');
-        const poster = project.querySelector('img');
+        const project = standalone ? viewer : entry.querySelector('.report');
+        const poster = standalone ? image : project.querySelector('img');
         const group = project.dataset.gallery;
         const folder = 'images/galleries/' + group + '/';
         const slides = projectGalleries[group];
@@ -200,27 +207,49 @@ const projectGalleries = {
             thumbs.append(button);
         });
 
-        report.replaceChildren(project.querySelector('.report-text').cloneNode(true));
-        report.querySelector('h3').id = 'viewer-title';
-        get('.viewer-name').textContent = entry.querySelector('summary strong').textContent;
-        if (entry.dataset.year) {
-            const year = document.createElement('p');
-            year.className = 'micro year';
-            year.textContent = entry.dataset.year;
-            report.querySelector('h3').before(year);
+        if (!standalone) {
+            const entries = [...document.querySelectorAll('.directory details')];
+            const number = entries.indexOf(entry);
+            const nextProject = entries[(number+1)%entries.length];
+            const content = project.querySelector('.report-text').cloneNode(true);
+            const title = content.querySelector('h3');
+            get('#viewer-title').textContent = title.textContent;
+            get('.case-head .summary').textContent = entry.dataset.summary;
+            get('.case-head .eyebrow').textContent = ['0'+(number+1),entry.querySelector('summary span:last-child').textContent,entry.dataset.year].filter(Boolean).join('  /  ');
+            viewer.style.setProperty('--tone', entry.dataset.tone);
+            get('.viewer-name').textContent = 'Project '+(number+1)+' / '+entries.length;
+            const links = content.querySelector('.actions');
+            get('.case-head .actions').replaceChildren(...links.children);
+            links.remove();
+            title.remove();
+            const story = document.createElement('section');
+            story.className = 'story';
+            const heading = document.createElement('h3');
+            heading.textContent = 'The project';
+            story.append(heading, content.querySelector('p'));
+            content.className = 'build';
+            report.replaceChildren(story,content);
+            get('.case-next strong').textContent = nextProject.querySelector('strong').textContent+' ↗';
+            get('.case-next').href = '/projects/'+nextProject.id.replace(/^info-/,'')+'/';
+            get('.case-next').onclick = event => {
+                if (event.ctrlKey || event.metaKey) return;
+                event.preventDefault();
+                openProject(nextProject);
+                get('.dismiss').focus();
+            };
         }
-        projectId = entry.id;
+        projectId = standalone ? entry.dataset.slug : entry.id;
         addTour(group);
-        viewer.showModal();
+        if (!standalone && !viewer.open) viewer.showModal();
         get('.viewer-body').scrollTop = 0;
         showFrame(start);
     }
 
     get('.previous').onclick = () => showFrame(current-1);
     get('.next').onclick = () => showFrame(current+1);
-    get('.dismiss').onclick = () => viewer.close();
+    if (!standalone) get('.dismiss').onclick = () => viewer.close();
     viewer.addEventListener('click', e => {
-        if (e.target === viewer) viewer.close();
+        if (!standalone && e.target === viewer) viewer.close();
     });
     viewer.addEventListener('keydown', e => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -240,13 +269,23 @@ const projectGalleries = {
         touch = null;
     });
 
+    if (standalone) {
+        const start = () => Math.max(0,(Number(location.hash.split('/')[1]) || 1)-1);
+        openProject(viewer, start());
+        window.addEventListener('hashchange', () => showFrame(start()));
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && viewer.classList.contains('inspecting')) inspect(false);
+        });
+        return;
+    }
+
     // Keep the native details and the same content available without JS.
-    document.querySelectorAll('.directory summary, .feature a[href^="#info-"], #about a[href="#food-relay"]').forEach(trigger => {
+    document.querySelectorAll('.directory summary, .feature a[data-entry], #about a[href="#food-relay"]').forEach(trigger => {
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.addEventListener('click', e => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
             e.preventDefault();
-            const entry = trigger.closest('details') || document.querySelector(trigger.hash);
+            const entry = trigger.closest('details') || document.getElementById(trigger.dataset.entry || trigger.hash.slice(1));
             openProject(entry, Number(trigger.dataset.frame) || 0);
         });
     });

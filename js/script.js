@@ -53,6 +53,7 @@ function indicate(index) {
     if (active === index) return;
     active = index;
     const scene = scenes[index];
+    document.body.dataset.scene = scene.id;
     readout.querySelector('b').textContent = '0' + index;
     readout.querySelector('span').textContent = scene.dataset.name;
     const section = scene.classList.contains('feature') ? 'projects' : scene.id;
@@ -246,17 +247,18 @@ syncMotion();
 
 const copy = document.querySelector('#copy');
 if (navigator.clipboard) {
+    const result = document.querySelector('.copy-result');
     copy.hidden = false;
     let reset;
     copy.onclick = async () => {
         try {
             await navigator.clipboard.writeText(document.querySelector('.address').href.slice(7));
-            copy.textContent = 'Email copied';
+            result.textContent = 'Email copied';
         } catch {
-            copy.textContent = 'Select the email above to copy';
+            result.textContent = 'Select the email above to copy';
         }
         clearTimeout(reset);
-        reset = setTimeout(() => { copy.textContent = 'Copy email'; }, 2600);
+        reset = setTimeout(() => { result.textContent = ''; }, 2600);
     };
 }
 
@@ -286,3 +288,19 @@ window.addEventListener('wheel', event => {
 }, { passive: true });
 window.addEventListener('pointerdown', cancelLanding);
 window.addEventListener('keydown', cancelLanding);
+
+const contact = document.querySelector('#contact form');
+const submit = contact.querySelector('button');
+const statusMessage = contact.querySelector('.sending');
+let resetForm;
+function unlockForm() {
+    clearTimeout(resetForm);
+    submit.disabled = false;
+    statusMessage.textContent = '';
+}
+contact.addEventListener('submit', () => {
+    submit.disabled = true;
+    statusMessage.textContent = 'Sending your message…';
+    resetForm = setTimeout(unlockForm, 12000);
+});
+window.addEventListener('pageshow', unlockForm);

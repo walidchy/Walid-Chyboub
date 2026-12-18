@@ -180,7 +180,7 @@ input[type=hidden] { display: none }
     content: '';
     position: absolute;
     inset: 0;
-    background: url("images/horizon.jpg") center 38% / cover no-repeat;
+    background: url("../images/horizon.jpg") center 38% / cover no-repeat;
     mask-image: linear-gradient(black 82%, transparent);
 }
 #cosmos { visibility: hidden }
@@ -228,44 +228,8 @@ input[type=hidden] { display: none }
     .rail { display: none }
 }
 
-/* Project viewer */
 html:has(dialog[open]) { overflow: hidden }
-#viewer {
-    width: min(94vw, 1440px); max-height: 90dvh; padding: 0; border-radius: 18px;
-    color: #f6f7ff; background: #090b16; border: 1px solid var(--line);
-    box-shadow: 0 28px 140px #000b;
-}
-#viewer[open] { animation: lift .3s ease-out }
-@keyframes lift { from { opacity: 0; transform: scale(.97) translateY(14px) } }
-#viewer::backdrop { background: #01020bce; backdrop-filter: blur(12px) }
-.viewer-bar, .gallery-controls, .thumbs { display: flex; align-items: center }
-.viewer-bar { justify-content: space-between; padding: 0 18px 0 26px; border-bottom: 1px solid var(--line); height: 60px }
-.viewer-bar button, .gallery-controls button { font: 24px Arial; width: 44px; height: 44px }
-.viewer-body {
-    display: grid; grid-template-columns: 58% 38%; gap: 4%;
-    padding: clamp(20px, 3vw, 50px); max-height: calc(90dvh - 64px); overflow: auto;
-    overscroll-behavior: contain; scrollbar-color: #50566c #0c0d19;
-}
-figure { margin: 0; align-self: start; position: sticky; top: 0; min-width: 0 }
-.lightbox { display: block; cursor: zoom-in; touch-action: pan-y pinch-zoom }
-.lightbox img { object-fit: contain; width: 100%; height: min(44dvh,33vw); background: #040610; border-radius: 8px }
-.gallery-controls { justify-content: center; gap: 12px }
-figcaption { text-align: center; font-size: 14px; color: var(--muted); margin: 8px 0 18px }
-.thumbs { position: relative; overflow-x: auto; gap: 8px; padding-bottom: 6px; scrollbar-width: thin }
-.thumbs button { flex-shrink: 0; border: 1px solid transparent; border-radius: 6px; opacity: .62; overflow: hidden }
-.thumbs button[aria-pressed="true"], .thumbs button:hover { border-color: var(--accent); opacity: 1 }
-.thumbs img { width: 76px; height: 48px; object-fit: cover; display: block }
-.report-copy .report-text { padding: 0; font-size: 16px }
-.report-text h3 { margin-top: 0 }
-.report-text ul { padding-left: 1.25em }
-.report-text .pill:hover { color: #121426 }
-.report-text .actions { flex-wrap: wrap; gap: 12px; margin-top: 24px }
-@media (max-width: 940px), (max-height: 675px) {
-    .viewer-body { display: block }
-    figure { position: static; margin-bottom: 24px }
-    .lightbox img { height: min(38dvh, 51vw) }
-}
-
+@keyframes lift { from { opacity: 0; transform: translateY(16px) } }
 /* Featured work */
 .stack { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: -.5em 0 2em }
 .stack span { color: #d5d9ee; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .07em }
@@ -329,46 +293,15 @@ summary strong { font-size: clamp(18px,1.5vw,29px) }
     .filters button { font-size: 10px; letter-spacing: .06em }
 }
 
-/* Profile, contact and transitions */
-#skills.interactive { text-align: center }
-.interactive canvas { width: min(100%, 57svh); display: block; margin: auto; background: radial-gradient(ellipse, #407fff22, transparent 69%) }
-.interactive h3 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
-.interactive p { font-size: 16px; min-height: 5em; text-wrap: balance; animation: lift .32s ease-out }
-.choices { display: flex; justify-content: space-around; border-bottom: 1px solid var(--line); margin-bottom: 20px }
-.choices button { padding: 14px 4px; border-bottom: 1px solid transparent }
-.choices button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
-#about .intro b { font-weight: 600; color: #fff }
-#about .intro a { border-bottom: 1px solid var(--accent) }
-#contact form {
-    background: linear-gradient(110deg,#0a102295,#0c142ccf); border: 1px solid var(--line);
-    padding: clamp(20px, 3vw, 50px); border-radius: 18px; backdrop-filter: blur(14px);
-}
-input::placeholder { color: #b8bfd3 }
-input:focus, textarea:focus { border-color: var(--accent) }
-label:focus-within { color: var(--accent) }
-#contact .pill { background: #fff; color: #101323; border: none }
-#contact .pill:hover { background: var(--accent) }
 .pill span { transition: transform .35s }
 .pill:hover span { transform: translate(2px,-2px) }
-#copy { display: block; color: var(--muted); padding: 15px 0 }
-#copy:hover { color: white }
+
 header nav a, .actions .micro, footer nav a { position: relative }
 header nav a::after, .actions .micro::after, footer nav a::after {
     content: ''; position: absolute; bottom: 12%; left: 0; width: 100%; height: 1px;
     transform: scaleX(0); transform-origin: left; background: var(--accent); transition: transform .35s;
 }
 nav a:hover::after, .actions .micro:hover::after { transform: scaleX(1) }
-@media (max-width: 850px) {
-    .interactive canvas { width: min(70%,36svh) }
-    .choices button { font-size: clamp(9px, 2.5vw, 11px); letter-spacing: .04em }
-    .interactive p { font-size: 15px }
-    #about .stage, #contact .stage { gap: 1.5svh }
-    #contact form { padding: 20px }
-    #contact label { margin-bottom: 14px; font-size: 10px }
-}
-@media (min-width:851px) and (max-width:1100px) {
-    .choices button { font-size: 10px; letter-spacing: .04em }
-}
 :root:not(.paused) .feature .stage {
     transform: perspective(1300px) rotateX(calc(var(--phase,0) * 17deg)) translateZ(calc(var(--phase,0) * -330px));
 }
@@ -416,7 +349,7 @@ body { overflow-x: clip }
 
 .notice {
     min-height: 100svh; text-align: center; display: grid; align-items: end;
-    padding: 8vh var(--gutter); background: #04050b url("images/horizon.jpg") center / cover;
+    padding: 8vh var(--gutter); background: #04050b url("../images/horizon.jpg") center / cover;
 }
 .notice main { text-shadow: 0 2px 18px #04050b }
 .notice h1 { font-size: clamp(38px,7vw,96px); text-shadow: none; margin-bottom: 0 }
@@ -441,7 +374,6 @@ body { overflow-x: clip }
 @media (max-width: 850px) {
     .scene { min-height: 100dvh }
 }
-#viewer .year { color: var(--accent); margin: 0 0 12px }
 #viewer .lightbox:focus-visible { outline-offset: 3px }
 .scene, .stage, .intro, .display { min-width: 0 }
 .hud { isolation: isolate }
@@ -558,45 +490,31 @@ footer.hud::before { transform: rotate(180deg) }
 }
 @keyframes rotate-lens { to { transform: rotate(360deg) } }
 
-/* Screenshot inspection */
-.viewer-bar { gap: 16px }
-.viewer-name { margin-right: auto }
-.viewer-bar .thumbnails-toggle, .viewer-bar .fit { width: auto; font: 11px var(--mono) }
-.viewer-bar .thumbnails-toggle, .original { color: var(--accent) }
-.zoom-tools { display: flex; align-items: center; gap: 6px }
-.zoom-tools button:disabled { color: #626779; cursor: default }
-.original { margin-left: 14px }
-#viewer.inspecting { width: 100vw; max-width: none; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0 }
-.inspecting .viewer-body { display: block; padding: 18px; max-height: calc(100dvh - 60px) }
-.inspecting .report-copy, .inspecting .thumbs { display: none }
-.inspecting figure { position: static; margin: 0 }
-.inspecting .lightbox { overflow: auto; height: calc(100dvh - 198px); background: #040610 }
-.inspecting .lightbox img { width: calc(100% * var(--zoom)); height: calc(100% * var(--zoom)); object-fit: contain; user-select: none }
-.inspecting .magnified { cursor: grab; touch-action: auto }
-.inspecting .magnified:active { cursor: grabbing }
-@media (max-width:680px) {
-    .viewer-bar { gap: 8px; padding: 0 8px 0 12px }
-    .viewer-name { letter-spacing: .02em }
-    .inspecting .viewer-name { display: none }
-    .zoom-tools { gap: 2px }
-    .zoom-tools button { width: 35px }
-    .original { margin-left: 10px; letter-spacing: 0 }
-    .inspecting .viewer-body { padding-inline: 4px }
+@media (max-height: 635px) and (max-width:580px) {
+    .map-shell { grid-template-rows: auto minmax(255px,1fr) auto auto; padding-block: 12px }
+    .map-head .eyebrow { display: none }
+    .destination { gap: 8px }
+    .map-guide { margin-block: 6px }
+}
+@media (max-height: 560px) and (min-width:581px) {
+    .map-shell {
+        grid-template-columns: 1fr 215px; grid-template-rows: 1fr auto 1fr; gap: 10px 18px;
+        padding: 15px 20px;
+    }
+    #system { grid-column: 1; grid-row: 1/4 }
+    .map-head { align-self: start }
+    .map-head h2 { font-size: 24px }
+    .map-head .eyebrow, .destination img { display: none }
+    .map-guide { margin: 0; gap: 6px; font-size: 9px }
+    .map-guide button { flex-shrink: 0 }
+    .destination { flex-wrap: wrap; gap: 12px; border: 0; padding: 0 }
+    .destination .launch { width: 100%; justify-content: center }
+    .coordinates p { font-size: 12px }
 }
 
-.viewer-bar .share-frame { width: auto; font: 11px var(--mono); letter-spacing: .06em }
-.inspecting .share-frame { display: none }
-.tour { margin: 24px 0 }
-.tour p { color: var(--accent) }
-.tour button {
-    width: 100%; border-bottom: 1px solid var(--line); padding: 11px 0;
-    display: flex; align-items: center; justify-content: space-between; text-align: left;
-}
-.tour button::after { content: '↗'; font: 16px Arial }
-.tour button[aria-pressed=true] { color: var(--accent) }
-@media (max-width: 440px) {
-    .viewer-bar { gap: 12px }
-    .viewer-bar .share-frame, .viewer-bar .thumbnails-toggle { font-size: 10px }
-    .viewer-bar .dismiss { width: 30px }
-    .viewer-name { max-width: 28vw }
+.identity { font-size: clamp(11px,.87vw,16px); letter-spacing: .17em }
+.identity span { margin-inline: .45em }
+@media(max-width:650px) {
+    .identity { font-size: clamp(8px,2.3vw,11px); letter-spacing: .055em }
+    .identity span { margin-inline: .05em }
 }
