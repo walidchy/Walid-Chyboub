@@ -193,6 +193,19 @@ function createChart(canvas, buttons) {
             button.style.setProperty('--diameter', Math.round(2*r+13)+'px');
         }
         pen.restore();
+        if (flight > 0) {
+            const glow = Math.sin(flight*Math.PI);
+            pen.lineWidth = 1;
+            for (const [u,v,r,f] of dust) {
+                const dx = (u-.5)*w, dy = (v-.5)*h;
+                const z = .3+(r+flight*1.6)%1;
+                pen.strokeStyle = 'rgba(210,225,255,'+f*glow*.87+')';
+                pen.beginPath();
+                pen.moveTo(cx+dx*z,cy+dy*z);
+                pen.lineTo(cx+dx*(z+glow*.22),cy+dy*(z+glow*.22));
+                pen.stroke();
+            }
+        }
     }
 
     return {resize,render};
