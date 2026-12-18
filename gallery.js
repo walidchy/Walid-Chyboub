@@ -53,9 +53,67 @@ const projectGalleries = {
     const report = get('.report-copy');
     let frames = [], current = 0, touch;
 
+    const tools = get('.zoom-tools');
+    let zoom = 1, pan;
+    function setZoom(value) {
+        zoom = Math.min(5,Math.max(1,value));
+        const fx = (full.scrollLeft+full.clientWidth/2)/Math.max(1,full.scrollWidth);
+        const fy = (full.scrollTop+full.clientHeight/2)/Math.max(1,full.scrollHeight);
+        full.style.setProperty('--zoom',zoom);
+        full.classList.toggle('magnified',zoom>1);
+        full.scrollLeft = fx*full.scrollWidth-full.clientWidth/2;
+        full.scrollTop = fy*full.scrollHeight-full.clientHeight/2;
+        get('.scale').textContent = Math.round(100*zoom)+'%';
+        get('.minus').disabled = zoom===1;
+        get('.plus').disabled = zoom===5;
+    }
+    function inspect(enabled) {
+        viewer.classList.toggle('inspecting', enabled);
+        tools.hidden = !enabled;
+        get('.thumbnails-toggle').hidden = enabled;
+        const target = enabled ? get('.fit') : full;
+        target.focus({preventScroll:true});
+        get('.viewer-body').scrollTop = 0;
+        setZoom(1);
+    }
+    get('.plus').onclick = () => setZoom(zoom+.5);
+    get('.minus').onclick = () => setZoom(zoom-.5);
+    get('.fit').onclick = () => inspect(false);
+    get('.thumbnails-toggle').onclick = () => inspect(true);
+    viewer.addEventListener('cancel', e => {
+        if (viewer.classList.contains('inspecting')) {
+            e.preventDefault();
+            inspect(false);
+        }
+    });
+    viewer.addEventListener('close', () => inspect(false));
+    full.onclick = e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        if (!viewer.classList.contains('inspecting')) inspect(true);
+        else if (!pan?.moved) setZoom(zoom === 1 ? 2 : 1);
+        pan = null;
+    };
+    full.addEventListener('pointerdown', e => {
+        pan = null;
+        if (zoom<=1 || e.pointerType==='touch') return;
+        full.setPointerCapture(e.pointerId);
+        pan = { x:e.clientX, y:e.clientY, left:full.scrollLeft, top:full.scrollTop };
+    });
+    full.addEventListener('dragstart', e => e.preventDefault());
+    full.addEventListener('pointermove', e => {
+        if (!pan || !e.buttons) return;
+        const dx = e.clientX-pan.x, dy = e.clientY-pan.y;
+        if (Math.hypot(dx,dy)>4) pan.moved = true;
+        full.scrollLeft = pan.left-dx;
+        full.scrollTop = pan.top-dy;
+    });
+
     function showFrame(index) {
         current = (index+frames.length)%frames.length;
         const { src, alt } = frames[current];
+        setZoom(1);
+        get('.original').href = src;
         full.href = src;
         image.alt = alt;
         image.src = src;
@@ -120,7 +178,7 @@ const projectGalleries = {
     });
     full.addEventListener('touchstart', e => { touch = e.touches[0]; }, { passive:true });
     full.addEventListener('touchend', e => {
-        if (!touch || frames.length === 1) return;
+        if (!touch || zoom>1 || frames.length === 1) return;
         const dx = e.changedTouches[0].clientX - touch.clientX;
         const dy = e.changedTouches[0].clientY - touch.clientY;
         if (Math.abs(dx) > Math.max(36, Math.abs(dy)*1.3)) {

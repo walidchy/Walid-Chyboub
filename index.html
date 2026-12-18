@@ -432,11 +432,19 @@
     <dialog id="viewer" aria-labelledby="viewer-title">
         <div class="viewer-bar">
             <span class="micro viewer-name"></span>
+            <button class="thumbnails-toggle micro">Expand ↗</button>
+            <div class="zoom-tools" hidden>
+                <button class="minus" aria-label="Zoom out">−</button>
+                <span class="scale micro">100%</span>
+                <button class="plus" aria-label="Zoom in">+</button>
+                <button class="fit micro" aria-label="Return to project details">Details</button>
+                <a class="original micro" target="_blank" rel="noopener">Original ↗</a>
+            </div>
             <button class="dismiss" aria-label="Close project" autofocus>×</button>
         </div>
         <div class="viewer-body">
             <figure>
-                <a class="lightbox" target="_blank" rel="noopener" aria-label="Open full screenshot in a new tab">
+                <a class="lightbox" target="_blank" rel="noopener" aria-label="Enlarge screenshot">
                     <img alt="">
                 </a>
                 <div class="gallery-controls">
