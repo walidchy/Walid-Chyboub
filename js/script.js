@@ -15,7 +15,7 @@ const markers = scenes.map((scene, index) => {
     return a;
 });
 
-const state = { x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000 };
+const state = { spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000 };
 let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
@@ -27,8 +27,10 @@ function measure() {
     state.width = innerWidth;
     state.height = innerHeight;
     stops = scenes.map(scene => scene.offsetTop);
-    state.radius = Math.min(state.width * .293, state.height * .19);
-    const density = Math.min(1.5, devicePixelRatio);
+    const room = Math.max(48, headline.offsetTop-centerHeight()-18);
+    state.radius = Math.min(state.width*.325,state.height*.211,room/.99);
+    if (state.width < 800) state.budget = Math.min(state.budget,610000);
+    const density = Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
     dust.width = state.width * density;
     dust.height = state.height * density;
     ctx.scale(density, density);
@@ -39,7 +41,7 @@ function measure() {
 
 function centerHeight() {
     const aspect = state.width / state.height;
-    return state.height * (aspect < .82 ? .336 : aspect > 2 ? .34 : .365);
+    return state.height * (aspect < .82 ? .345 : aspect > 2 ? .29 : .33);
 }
 
 function position() {
@@ -77,10 +79,9 @@ function drawStars() {
     const speed = time*.019 + (paused ? active : journey)*.96;
     const reach = Math.min(1, journey);
     const oy = cy + (height*.5-cy)*reach;
-    // Lens excludes background stars from the black hole as the camera approaches.
     const warpPosition = paused ? active : journey;
     const ground = Math.max(0,Math.min(1,(warpPosition-.48)*2,(3.-warpPosition)*1.5));
-    const hole = warpPosition < .49 ? radius * (1 + warpPosition*warpPosition*16) : 0;
+    const hole = warpPosition < .49 ? radius*.42 : 0;
     for (let i=0; i<limit; i++) {
         const [sx, sy, seed, intensity] = stars[i];
         const depth = 1-(seed+speed)%1;
@@ -92,7 +93,7 @@ function drawStars() {
         const x = dx-dy*lens, y = dy+dx*lens;
         if (oy+y>height*.72 && ground>.45) continue;
         const trail = .21*warp+.045*lens;
-        ctx.globalAlpha = (1-.7*ground)*Math.min(1, intensity*(.91-depth*.61)+warp*.48);
+        ctx.globalAlpha = (.12+.88*state.activation)*(1-.7*ground)*Math.min(1, intensity*(.91-depth*.61)+warp*.48);
         ctx.lineWidth = .45+intensity*intensity*1.26;
         ctx.beginPath();
         ctx.moveTo(cx+x,oy+y);
@@ -107,47 +108,6 @@ function schedule() {
     }
 }
 
-// Luminous matter spirals along the inclined disk. Omit the hidden arc behind the lens.
-const wisps = Array.from({length:170}, (_,i) => ({
-    phase: i*2.399963, orbit: 1.2+2.2*Math.random(),
-    speed: .31+Math.random()*.39, width: .4+1.1*Math.random(),
-    height: .15*(Math.random()-.5)
-}));
-function drawAccretion() {
-    const {journey,radius,cx,cy,time,x,y,pull} = state;
-    if (journey>.32 || !window.drawCosmos || paused) return;
-    const slope = .082+.013*Math.sin(time*.34)+.036*y;
-    const angle = .065+.033*Math.sin(.25*time)+x*.09+pull*.115;
-    const r = radius*(1+journey*journey*22);
-    ctx.save();
-    ctx.translate(cx,cy);
-    ctx.rotate(-angle);
-    ctx.globalCompositeOperation = 'lighter';
-    for (const particle of wisps) {
-        const a = particle.phase+time*particle.speed*1.55/particle.orbit+pull*1.65;
-        const distance = particle.orbit-.12*pull;
-        const fade = (.29+pull*.63)*(1-journey/.32);
-        ctx.strokeStyle = Math.cos(a) < 0 ? '#ffb16a' : '#fff4d5';
-        ctx.lineWidth = particle.width;
-        ctx.globalAlpha = Math.max(0,fade*(.55+.4*Math.cos(a*5)));
-        ctx.beginPath();
-        let visible = false;
-        for (let i=0; i<6; i++) {
-            const theta = a-i*(.002+.016*pull);
-            const u = Math.cos(theta)*distance;
-            const v = Math.sin(theta)*distance*slope+.14*Math.exp(-u*u*.46)+particle.height;
-            if (u*u+v*v<1 && Math.sin(theta)<0) { visible=false; continue; }
-            if (visible) ctx.lineTo(r*u,r*v);
-            else ctx.moveTo(r*u,r*v);
-            visible = true;
-        }
-        ctx.stroke();
-    }
-    ctx.restore();
-}
-
-// Moving glints in the distance, separate from the camera's scroll trails.
-// The habitat crosses the disk on an inclined orbit.
 const timepieces = document.querySelectorAll('.clocks b');
 function updateClocks() {
     const counter = seconds => [Math.floor(seconds/3600)%100,Math.floor(seconds/60)%60,Math.floor(seconds)%60]
@@ -161,7 +121,7 @@ function drawProbe() {
     const {cx,cy,radius,probeTime:t,journey,width} = state;
     if (journey>.21) return;
     updateClocks();
-    if (!window.drawCosmos) return;
+    if (!window.drawCosmos || !state.heroVisible) return;
     const a=.76+t*.117;
     const depth=Math.sin(a);
     const scale=1/(1-.17*depth);
@@ -169,8 +129,8 @@ function drawProbe() {
     const v=.74*depth*scale-.093*u;
     if (depth<0 && Math.hypot(u,v)<1.13) return;
     ctx.save();
-    ctx.globalAlpha=(1-journey/.21)*Math.min(1,.81+.38*depth);
-    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(46,radius*.21)*scale,t*2,true);
+    ctx.globalAlpha=state.activation*(1-journey/.21)*Math.min(1,.81+.38*depth);
+    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(36,radius*.14)*scale,t*2,true);
     ctx.restore();
 }
 
@@ -180,17 +140,17 @@ function drawClock() {
     ctx.save();
     ctx.translate(cx,cy);
     ctx.globalAlpha = (pull-.4)/.6*(1-state.journey/.12);
-    ctx.strokeStyle = '#ffe6bc99';
+    ctx.strokeStyle = '#92ecff99';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i=0; i<60; i++) {
         ctx.rotate(Math.PI/30);
-        ctx.moveTo(0,-radius*1.41);
-        ctx.lineTo(0,-radius*1.41+(i%5===0 ? 8 : 3));
+        ctx.moveTo(0,-radius*1.06);
+        ctx.lineTo(0,-radius*1.06+(i%5===0 ? 8 : 3));
     }
     ctx.stroke();
     // The two indicators share an orbit, but only the probe's clock slows down.
-    for (const [seconds, distance, color] of [[time,1.41,'#fff'],[probeTime,1.32,'#ffa34a']]) {
+    for (const [seconds, distance, color] of [[time,1.06,'#fff'],[probeTime,1.02,'#65dbff']]) {
         const angle = seconds*Math.PI/10;
         ctx.beginPath();
         ctx.arc(0,0,radius*distance,angle-.17,angle);
@@ -202,7 +162,7 @@ function drawClock() {
 }
 
 function drawMeteors() {
-    if (paused || state.journey>.2) return;
+    if (paused || state.activation < 1 || state.journey>.2) return;
     const { time, width, height } = state;
     for (let i=0; i<2; i++) {
         const p = ((time+3.4*i+5.65)%7)/1.24;
@@ -224,6 +184,8 @@ function drawMeteors() {
     }
 }
 
+const modules = [...document.querySelectorAll('.modules a')];
+state.selection = 0;
 const features = [...document.querySelectorAll('.feature .stage')];
 const headline = document.querySelector('.hero .stage');
 function animateWork(journey) {
@@ -237,6 +199,8 @@ function animateWork(journey) {
 
 function frame(now) {
     pending = 0;
+    if (document.hidden) return;
+    if (!paused && state.width < 800 && now-last < 30) return schedule();
     const dt = Math.min(.1, (now-last)/1000);
     last = now;
     // Step down resolution if the device consistently misses its frame budget.
@@ -256,6 +220,12 @@ function frame(now) {
     state.journey = target;
     if (!paused) {
         state.time += dt;
+        if (target < 2) {
+            const selected = modules.findIndex(link => link.matches(':hover,:focus-visible'));
+            state.selection += ((selected+1)-state.selection)*blend;
+        }
+        state.spin += dt*(1+.68*state.pull);
+        state.activation = target > .02 ? 1 : Math.min(1,state.activation+dt/.98);
         state.x += (mx-state.x)*blend;
         state.y += (my-state.y)*blend;
         const hover = portal.matches(':hover, :focus-visible') && target < .1;
@@ -271,7 +241,6 @@ function frame(now) {
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
-    drawAccretion();
     drawProbe();
     drawClock();
     drawMeteors();
@@ -282,6 +251,10 @@ function frame(now) {
 }
 
 function syncMotion() {
+    if (paused) {
+        state.activation = 1;
+        headline.classList.remove('arriving');
+    }
     document.documentElement.classList.toggle('paused', Boolean(paused));
     pause.setAttribute('aria-label', paused ? 'Play animations' : 'Pause animations');
     pause.title = pause.getAttribute('aria-label');
@@ -302,6 +275,17 @@ document.addEventListener('visibilitychange', schedule);
 document.addEventListener('close', schedule, true);
 const observer = new ResizeObserver(measure);
 scenes.forEach(scene => observer.observe(scene));
+if (!paused && !location.hash && !scrollY) {
+    state.activation = 0;
+    headline.classList.add('arriving');
+    headline.addEventListener('animationend', () => headline.classList.remove('arriving'), {once:true});
+}
+if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+        state.heroVisible = entry.isIntersecting;
+        schedule();
+    }).observe(scenes[0]);
+}
 measure();
 syncMotion();
 

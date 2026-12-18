@@ -1,7 +1,7 @@
 * { box-sizing: border-box }
 :root {
     color-scheme: dark;
-    --accent: #ffb880;
+    --accent: #7edfff;
     --line: #d9e3ff38;
     --muted: #c5c8d6;
     --mono: "JetBrains Mono", monospace;
@@ -58,16 +58,16 @@ header nav { position: absolute; left: 50%; transform: translateX(-50%) }
     padding: var(--clearance) 9vw;
 }
 .stage { margin: auto; width: min(100%, 1520px) }
-.hero { align-items: end; text-align: center; padding-bottom: max(var(--clearance), 10.5svh) }
+.hero { overflow-x: clip; align-items: end; text-align: center; padding-bottom: max(var(--clearance), 10.5svh) }
 .hero .stage { margin-block: 0 }
 .clocks {
     position:absolute; inset:17% 10% auto; display:flex; justify-content:space-between;
     font:500 10px/1.7 var(--mono); text-align:left; text-transform:uppercase; letter-spacing:.18em;
-    color:#ffd1a1; pointer-events:none;
+    color:#99e5ff; pointer-events:none;
 }
 .clocks b { display:block; color:#fff; font-size:clamp(13px,1.15vw,20px); font-weight:400; letter-spacing:.1em }
 .clocks span:last-child { text-align:right }
-.clocks span::before { content:''; display:block; width:34px; height:1px; background:#ffcd8b91; margin-bottom:9px }
+.clocks span::before { content:''; display:block; width:34px; height:1px; background:#6dd8ff91; margin-bottom:9px }
 .clocks span:last-child::before { margin-left:auto }
 @media (max-width:780px) {
     .clocks { inset:12% 6% auto; font-size:8px }
@@ -110,7 +110,7 @@ h4 { margin: 2em 0 .65em }
     transform: rotateY(-12deg) rotateX(4deg);
     box-shadow: 0 28px 80px #000a, 0 0 66px #8f98ff26;
     border-radius: 12px; border: 1px solid #ffffff45;
-    transition: transform .5s;
+    transition: transform .5s, box-shadow .4s;
 }
 .display:hover img { transform: rotateY(0deg) scale(1.04) }
 .pill {
@@ -195,7 +195,8 @@ input[type=hidden] { display: none }
     position: absolute;
     inset: 0;
     background: url("../images/horizon.jpg") center 38% / cover no-repeat;
-    mask-image: linear-gradient(black 82%, transparent);
+    filter: hue-rotate(170deg) saturate(.82);
+    mask-image: linear-gradient(black 70%, transparent);
 }
 #cosmos { visibility: hidden }
 
@@ -204,7 +205,7 @@ input[type=hidden] { display: none }
     border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
 }
 .portal:focus-visible span { opacity: 1; transform: none }
-.portal span { opacity: 0; transform: translateY(8px); transition: .35s; margin-bottom: 32% }
+.portal span { opacity: 0; transform: translateY(8px); transition: .35s; position: absolute; top: 78%; padding: 7px 12px; border-radius: 20px; background: #071628ed; white-space: nowrap }
 @media (hover: hover) {
     .portal:hover span { opacity: 1; transform: none }
 }
@@ -215,7 +216,7 @@ input[type=hidden] { display: none }
 .rail a { width: 42px; height: 28px; display: grid; align-items: center; justify-items: end; position: relative }
 .rail a::after { content: ''; height: 2px; width: 12px; background: #ffffff68; transition: .36s }
 .rail a[aria-current]::after, .rail a:hover::after {
-    background: var(--accent); width: 34px; box-shadow: 0 0 14px #ffa67bcc;
+    background: var(--accent); width: 34px; box-shadow: 0 0 14px #62caffcc;
 }
 .rail a::before {
     content: attr(data-label); position: absolute; right: 50px; background: #070812da;
@@ -228,9 +229,9 @@ input[type=hidden] { display: none }
 .paused #motion::before { width: 0; height: 0; border: 7px solid transparent; border-left: 10px solid; transform: translateX(4px) }
 .paused { scroll-behavior: auto }
 @keyframes breathe { 50% { transform: translateY(5px); box-shadow: 0 0 24px #ffac6630; border-color: var(--accent) } }
-@keyframes arrive { from { opacity: 0; transform: translateY(15px); letter-spacing: -.016em } }
+@keyframes arrive { from { opacity: .12; transform: translateY(12px); clip-path: inset(0 0 70%) } to { clip-path: inset(0) } }
 :root:not(.paused) .down { animation: breathe 2.6s ease-in-out infinite }
-:root:not(.paused) h1 { animation: arrive 1s ease-out }
+.arriving :is(h1,.identity) { animation: arrive .65s .38s backwards ease-out }
 @media (max-width: 850px) {
     .rail { right: 6px }
     .rail a { width: 24px; height: 30px }
@@ -246,6 +247,43 @@ input[type=hidden] { display: none }
 html:has(dialog[open]) { overflow: hidden }
 @keyframes lift { from { opacity: 0; transform: translateY(16px) } }
 /* Featured work */
+#devbrain-ai .stage { row-gap: clamp(26px,6svh,72px) }
+.modules {
+    grid-column: 1/-1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: clamp(8px,1.8vw,28px);
+}
+.modules a {
+    display: flex; align-items: center; gap: 1.2vw; border-radius: 12px; overflow: hidden;
+    border: 1px solid #92dfff47; background: linear-gradient(115deg,#162448bb,#050b1bc9);
+    font-weight: 600; font-size: clamp(14px,1.45vw,23px); min-height: 48px;
+    transition: border-color .32s, box-shadow .32s, translate .32s;
+}
+.modules img {
+    width: 43%; height: clamp(66px,10svh,116px); object-fit: cover; object-position: top;
+    opacity: .73; transition: opacity .4s, transform .5s;
+}
+.modules small { display: block; color: var(--accent); font: 11px/1.8 var(--mono) }
+.modules :is(a:hover,a:focus-visible) {
+    translate: 0 -3px; border-color: var(--accent); box-shadow: 0 0 34px #319aff42;
+}
+.modules :is(a:hover,a:focus-visible) img { opacity: 1; transform: scale(1.06) }
+.modules a:nth-child(2) { --accent: #bfa4ff }
+.modules a:last-child { --accent: #8bffdf }
+:root:not(.paused) .modules a { transform: translateY(calc(var(--phase,0) * -12vh)) }
+:root:not(.paused) .modules a:nth-child(2) { transform: translateY(calc(var(--phase,0) * -18vh)) }
+.feature:has(.display:is(:hover,:focus-visible)) .display img {
+    box-shadow: 0 28px 80px #000a, 0 0 80px #56bfff50;
+}
+@media (max-width:850px) {
+    .feature { background: linear-gradient(transparent 22%,#030717ad 58%,#030717b8 86%,transparent) }
+    #devbrain-ai .display { grid-row: 2 }
+    .modules a { display: block; font-size: clamp(11px,3vw,15px) }
+    .modules img { display: block; width: 100%; height: clamp(38px,7svh,74px) }
+    .modules span { display: block; padding: 6px 2px; text-align: center }
+    .modules small { display: none }
+    .feature .actions a { min-height: 44px; display: inline-flex; align-items: center }
+    #devbrain-ai .stage { row-gap: 26px }
+}
 .stack { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: -.5em 0 2em }
 .stack span { color: #d5d9ee; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .07em }
 .stack span:not(:first-child)::before { content: '/'; color: var(--accent); padding-right: 12px }
@@ -253,7 +291,7 @@ html:has(dialog[open]) { overflow: hidden }
 .display img { aspect-ratio: 1.6; background: #070b15 }
 .segments { display: flex; gap: 5px; position: absolute; top: calc(100% + 24px); left: 15%; width: 70% }
 .segments i { height: 2px; flex: 1; background: #fff4 }
-.segments .lit { background: var(--accent); box-shadow: 0 0 10px #ffbb6c8f }
+.segments .lit { background: var(--accent); box-shadow: 0 0 10px #67dfff8f }
 @media (hover:hover) and (min-width:981px) {
     :root:not(.paused) .display:hover img {
         transform: rotateY(var(--tilt,0deg)) rotateX(var(--pitch,0deg)) scale(1.045);
@@ -327,7 +365,7 @@ nav a:hover::after, .actions .micro:hover::after { transform: scaleX(1) }
     transform: rotateY(calc(var(--phase,0) * 25deg)) translateY(calc(var(--phase,0) * -8vh));
 }
 :root:not(.paused) .hero .stage {
-    transform: perspective(900px) translateZ(calc(var(--travel,0) * 300px));
+    transform: perspective(900px) translateZ(calc(var(--travel,0) * min(300px,30vw)));
     opacity: calc(1 - var(--travel,0) * 2.3);
 }
 body { overflow-x: clip }
@@ -489,17 +527,6 @@ footer.hud::before { transform: rotate(180deg) }
 .map-close { transition: transform .4s, border-color .4s }
 .paused *, .paused *::before, .paused *::after { animation: none !important; transition: none !important }
 
-.portal::before, .portal::after {
-    content: ''; position: absolute; inset: 20%; border-radius: 50%; transform: scale(.8);
-    opacity: 0; transition: opacity .42s, transform .65s;
-}
-.portal::before { border: 1px dotted #ffdbb178 }
-.portal::after { inset: 16%; border: 1px solid #eaf6ff36; border-left-color: #ffd1a7; border-bottom-color: transparent }
-@media (hover:hover) {
-    .portal:hover::before, .portal:hover::after { opacity: 1; transform: scale(1) }
-    .portal:hover::after { animation: rotate-lens 5s linear infinite }
-}
-@keyframes rotate-lens { to { transform: rotate(360deg) } }
 
 @media (max-height: 635px) and (max-width:580px) {
     .map-shell { grid-template-rows: auto minmax(255px,1fr) auto auto; padding-block: 12px }
@@ -526,7 +553,8 @@ footer.hud::before { transform: rotate(180deg) }
 .identity { font-size: clamp(11px,.87vw,16px); letter-spacing: .17em }
 .identity span { margin-inline: .45em }
 @media(max-width:650px) {
-    .identity { font-size: clamp(8px,2.3vw,11px); letter-spacing: .055em }
+    .identity { font-size: clamp(10px,2.55vw,12px); letter-spacing: .07em; text-wrap: balance; padding-inline: 4vw }
+    .identity span { display: block; font-size: 0; height: 4px }
     .identity span { margin-inline: .05em }
 }
 
@@ -571,9 +599,9 @@ footer.hud::before { transform: rotate(180deg) }
 .hero .enter {
     position: relative; isolation: isolate; overflow: hidden;
     padding: 0 22px 0 16px; height: 48px; gap: 10px;
-    color: #23150f; font-weight: 700; letter-spacing: .12em;
-    border-radius: 99px; background: linear-gradient(110deg,#ffdbad,#ffb481);
-    box-shadow: inset 0 1px #fff9, 0 4px 30px #fda06526;
+    color: #061627; font-weight: 700; letter-spacing: .12em;
+    border-radius: 99px; background: linear-gradient(110deg,#c1f5ff,#73cdff);
+    box-shadow: inset 0 1px #fff9, 0 4px 30px #63d9ff30;
 }
 .hero .down { width: 20px; background: none; border: 0; color: inherit; animation: none }
 .hero .enter::before {
@@ -582,7 +610,7 @@ footer.hud::before { transform: rotate(180deg) }
     transform: translateX(-105%);
 }
 .hero [data-map] { min-height: 44px; gap: 10px }
-.map-count { color: var(--accent); border: 1px solid #ffb88055; padding: 3px 6px; border-radius: 6px; letter-spacing: .03em }
+.map-count { color: var(--accent); border: 1px solid #7edfff55; padding: 3px 6px; border-radius: 6px; letter-spacing: .03em }
 @media (prefers-reduced-motion: no-preference) {
     :root:not(.paused) .hero .enter:is(:hover,:focus-visible)::before { transition: transform .65s; transform: translateX(105%) }
     :root:not(.paused) .hero .enter:hover .down { transform: translateY(3px) }

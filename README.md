@@ -15,6 +15,15 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 - Edit the About introduction and skill examples in `index.html`. In `#skills`, each heading is followed by the technology list and its case study link. The full text remains available without JavaScript.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
 
+## Event Horizon rendering
+
+The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The previous accretion disk and its particle pass were replaced by the reactor. The three featured previews link to the same project details used by the gallery. Star map opens Project orbit. The About hologram remains independent of the hero.
+
+- `js/script.js` measures the hero against its text, tracks native scroll progress and pointer proximity, and pauses work when the document is hidden or a dialog is open.
+- `js/cosmos.js` owns the WebGL context, lighting, scene transitions and context recovery. The static sky remains visible if WebGL is unavailable.
+- `js/reactor.js` draws instanced orbital ribbons, a rotating spherical particle lattice and trails. The hero leaves the render path after the transition to DevBrain AI. Small screens use fewer particles and a lower frame cap. Sustained slow frames reduce the pixel budget.
+- Reduced motion skips the entrance and freezes the sky. All essential content, project links and navigation remain in HTML.
+
 ## Browser tests
 
 Install the test-only package with `npm install --no-save --package-lock=false playwright-core`. Install Chromium with `npx playwright-core install chromium` or set `CHROMIUM_PATH` to an existing executable. Run `node --test tests/portfolio.test.cjs`. Tests build the site and serve browser requests from local files. They intercept contact form submission.
