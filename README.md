@@ -16,3 +16,9 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 ## Browser tests
 
 Install the test-only package with `npm install --no-save --package-lock=false playwright-core`. Install Chromium with `npx playwright-core install chromium` or set `CHROMIUM_PATH` to an existing executable. Run `node --test tests/portfolio.test.cjs`. Tests build the site and serve browser requests from local files. They intercept contact form submission.
+
+## Explore
+
+- Use the search button or Ctrl/Command + K to find a project by name or technology.
+- Choose Play for Signal Run, a short optional flight through nine project gates. Move with the mouse, drag, tap the steering controls or press A/D or the arrow keys. Press P to pause and Escape to exit.
+- The flight log links to every project regardless of score. Only the best score is saved locally on the device.

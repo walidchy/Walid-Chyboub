@@ -212,3 +212,64 @@ test('all nine case studies have canonical URLs, structured data, readable HTML 
     await p.locator('.case-next').click();
     assert.equal(await p.locator('h1').textContent(),'LifeOS');
 });
+
+test('project search handles technologies, empty matches and keyboard selection', async t => {
+    const p = await visit(t);
+    await p.keyboard.press('Control+k');
+    await p.fill('#finder input','no-such-tool');
+    assert.ok(await p.locator('.no-results').isVisible());
+    await p.fill('#finder input','AI');
+    assert.equal(await p.locator('.result:visible').count(),3);
+    await p.fill('#finder input','Python');
+    assert.equal(await p.locator('.result:visible').count(),3);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    assert.equal(await p.locator('#viewer-title').innerText(),'Sentinel AI');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('dialog[open]').count(),0);
+});
+
+test('Signal Run accepts input and resumes from the same gate', async t => {
+    const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
+    await p.tap('#fly');
+    await p.tap('.fly');
+    await p.tap('[data-steer="1"]');
+    await p.keyboard.press('ArrowLeft');
+    await p.keyboard.press('p');
+    assert.equal(await p.locator('#flight').getAttribute('data-state'),'paused');
+    await p.keyboard.press('p');
+    await p.waitForSelector('.flight-meter i.hit');
+    await p.tap('.flight-pause');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('dialog[open]').count(),0);
+});
+
+test('a complete flight scores all gates, opens a report and resets for replay', async t => {
+    const p = await visit(t,{viewport:{width:640,height:420}});
+    await p.click('#fly');
+    // Run deterministic 75 ms frames through the same controls used in flight.
+    await p.evaluate(() => {
+        const original = window.requestAnimationFrame;
+        let next;
+        window.requestAnimationFrame = callback => { next=callback; return 1; };
+        const btn = s=>document.querySelector(s).click();
+        btn('.fly');
+        let clock=performance.now(), lane=0;
+        for (const destination of [0,-1,1,2,-1,-2,0,2,-1]) {
+            while (lane!==destination) {
+                const dir=Math.sign(destination-lane);
+                btn('[data-steer="'+dir+'"]');
+                lane+=dir;
+            }
+            for(let i=0;i<44;i++) next(clock+=75);
+        }
+        for(let i=0;i<12 && document.querySelector('#flight').dataset.state==='playing';i++) next(clock+=75);
+        window.requestAnimationFrame=original;
+    });
+    assert.equal(await p.locator('.signals .captured').count(),9);
+    await p.locator('.signals button').nth(1).click();
+    assert.equal(await p.locator('#viewer-title').textContent(),'Sentinel AI');
+    await p.keyboard.press('Escape');
+    await p.click('.restart');
+    assert.equal(await p.locator('.flight-score').textContent(),'0 / 9 signals');
+});
