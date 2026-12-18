@@ -78,3 +78,30 @@
     .flight-bar { top: 6px }
     .flight-controls { bottom: 6px }
 }
+
+#flight[data-state=finished] canvas { filter: blur(12px) brightness(.27) }
+.flight-bar { z-index: 1; pointer-events: none }
+.flight-bar button { pointer-events: auto }
+.flight-end { position: absolute; inset: 0; overflow: auto; text-align: center; padding: clamp(78px,12vh,128px) var(--gutter) 40px }
+.flight-end h2 { font-size: clamp(38px,6vw,90px); outline: none }
+.personal-record { font-size: 15px; color: #e1e7fb; margin: 0 0 25px }
+.signals {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; max-width: 980px; margin: 0 auto 32px;
+}
+.signals button {
+    display: flex; align-items: center; text-align: left; gap: 16px;
+    padding: 14px; border: 1px solid var(--line); background: #070a1fb5; border-radius: 12px;
+}
+.signals img { width: 27%; aspect-ratio: 1.5; object-fit: cover; border-radius: 5px }
+.signals strong { font-size: clamp(14px,1.4vw,21px); font-weight: 500; letter-spacing: -.04em }
+.signals span { margin-left: auto; font: 18px Arial }
+.signals .captured { border-color: #67ffdc88 }
+.signals .captured span { color: #67ffdc }
+.signals button:hover { background: #273453; border-color: var(--accent) }
+@media (max-width: 760px) {
+    .signals { grid-template-columns: 1fr; max-width: 420px; gap: 8px }
+    .signals button { padding: 8px 14px }
+    .signals img { width: 60px }
+    .signals strong { font-size: 17px }
+    .flight-end { padding-top: 20px; top: 70px }
+}
