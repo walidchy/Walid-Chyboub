@@ -108,7 +108,7 @@ function createChart(canvas, buttons) {
         cy = h/2;
         a = Math.min(cx-(portrait ? 39 : 94),cy*2.1);
         b = Math.min(cy-(portrait ? 44 : 56),a*1.48);
-        unit = Math.max(9, Math.min(36, a*.079,b*.15));
+        unit = Math.max(9, Math.min(36, a*(portrait ? .112 : .079),b*.15));
     }
 
     function point(angle,lane,tilt) {
