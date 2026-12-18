@@ -15,12 +15,12 @@ const markers = scenes.map((scene, index) => {
     return a;
 });
 
-const state = { spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000 };
+const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000 };
 let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
 const ctx = dust.getContext('2d');
-const stars = Array.from({ length: 2400 }, () =>
+const stars = Array.from({ length: 1750 }, () =>
     [Math.random() - .5, Math.random() - .5, Math.random(), Math.random()]);
 
 function measure() {
@@ -28,12 +28,15 @@ function measure() {
     state.height = innerHeight;
     stops = scenes.map(scene => scene.offsetTop);
     const room = Math.max(48, headline.offsetTop-centerHeight()-18);
-    state.radius = Math.min(state.width*.325,state.height*.211,room/.99);
+    state.radius = Math.min(state.width*.323,state.height*.207,room/1.19);
     if (state.width < 800) state.budget = Math.min(state.budget,610000);
     const density = Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
-    dust.width = state.width * density;
-    dust.height = state.height * density;
-    ctx.scale(density, density);
+    const w = Math.floor(state.width*density), h = Math.floor(state.height*density);
+    if (dust.width !== w || dust.height !== h) {
+        dust.width = w;
+        dust.height = h;
+        ctx.setTransform(density,0,0,density,0,0);
+    }
     portal.style.width = state.radius * 1.9 + 'px';
     portal.style.top = centerHeight() + 'px';
     schedule();
@@ -41,7 +44,7 @@ function measure() {
 
 function centerHeight() {
     const aspect = state.width / state.height;
-    return state.height * (aspect < .82 ? .345 : aspect > 2 ? .29 : .33);
+    return state.height * (aspect < .82 && state.height>670 ? .37 : aspect > 2 ? .29 : .33);
 }
 
 function position() {
@@ -74,8 +77,8 @@ function drawStars() {
     ctx.clearRect(0, 0, width, height);
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#dce6ff';
-    const warp = paused ? 0 : Math.min(1, velocity * .28);
-    const limit = width < 650 ? 1100 : stars.length;
+    const warp = paused ? 0 : Math.min(.62, velocity * .14);
+    const limit = width < 650 ? 740 : width < 980 ? 1100 : stars.length;
     const speed = time*.019 + (paused ? active : journey)*.96;
     const reach = Math.min(1, journey);
     const oy = cy + (height*.5-cy)*reach;
@@ -103,18 +106,21 @@ function drawStars() {
 }
 
 function schedule() {
-    if (!pending && !document.hidden && !document.querySelector('dialog[open]')) {
+    if (!pending && !document.hidden) {
         pending = requestAnimationFrame(frame);
     }
 }
 
 const timepieces = document.querySelectorAll('.clocks b');
+const lastSeconds = [-1,-1];
 function updateClocks() {
     const counter = seconds => [Math.floor(seconds/3600)%100,Math.floor(seconds/60)%60,Math.floor(seconds)%60]
         .map(n=>String(n).padStart(2,'0')).join(':');
     for (const [i,time] of [state.time*7+3759,state.probeTime+537].entries()) {
-        const value=counter(time);
-        if (timepieces[i].textContent!==value) timepieces[i].textContent=value;
+        const seconds = Math.floor(time);
+        if (lastSeconds[i] === seconds) continue;
+        lastSeconds[i] = seconds;
+        timepieces[i].textContent = counter(seconds);
     }
 }
 function drawProbe() {
@@ -125,12 +131,14 @@ function drawProbe() {
     const a=.76+t*.117;
     const depth=Math.sin(a);
     const scale=1/(1-.17*depth);
-    const u=Math.cos(a)*Math.min(2.42,width*.40/radius)*scale;
-    const v=.74*depth*scale-.093*u;
+    // On narrow screens keep the craft on a nearly circular outer orbit.
+    const compact = width < 650 && state.height > 670;
+    const u=Math.cos(a)*Math.min(2.42,width*.40/radius)*(compact ? 1 : scale);
+    const v=compact ? 1.18*depth : .74*depth*scale-.093*u;
     if (depth<0 && Math.hypot(u,v)<1.13) return;
     ctx.save();
     ctx.globalAlpha=state.activation*(1-journey/.21)*Math.min(1,.81+.38*depth);
-    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(36,radius*.14)*scale,t*2,true);
+    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(36,radius*(compact ? .10 : .14))*scale,t*2,true);
     ctx.restore();
 }
 
@@ -185,22 +193,32 @@ function drawMeteors() {
 }
 
 const modules = [...document.querySelectorAll('.modules a')];
-state.selection = 0;
+let selectedModule = 0;
+modules.forEach((link,index) => {
+    const select = () => { selectedModule = index+1; };
+    const clear = () => { selectedModule = 0; };
+    link.addEventListener('pointerenter', select);
+    link.addEventListener('focus', select);
+    link.addEventListener('pointerleave', clear);
+    link.addEventListener('blur', clear);
+});
 const features = [...document.querySelectorAll('.feature .stage')];
 const headline = document.querySelector('.hero .stage');
 function animateWork(journey) {
+    scenes[0].classList.toggle('departed',journey>.19);
     headline.style.setProperty('--travel', Math.min(.5, journey));
     features.forEach((stage, i) => {
         const offset = i+1-journey;
-        const phase = Math.max(0, Math.min(1, (Math.abs(offset)-.08)/.92));
+        const progress = Math.max(0, Math.min(1, (Math.abs(offset)-.12)/.88));
+        const phase = progress*progress*(3-2*progress);
         stage.style.setProperty('--phase', Math.sign(offset)*phase);
     });
 }
 
 function frame(now) {
     pending = 0;
-    if (document.hidden) return;
-    if (!paused && state.width < 800 && now-last < 30) return schedule();
+    if (document.hidden || document.querySelector('dialog[open]')) return;
+    if (!paused && now-last < (state.width < 800 ? 30 : 14)) return schedule();
     const dt = Math.min(.1, (now-last)/1000);
     last = now;
     // Step down resolution if the device consistently misses its frame budget.
@@ -220,15 +238,12 @@ function frame(now) {
     state.journey = target;
     if (!paused) {
         state.time += dt;
-        if (target < 2) {
-            const selected = modules.findIndex(link => link.matches(':hover,:focus-visible'));
-            state.selection += ((selected+1)-state.selection)*blend;
-        }
+        state.selection += (selectedModule-state.selection)*blend;
         state.spin += dt*(1+.68*state.pull);
-        state.activation = target > .02 ? 1 : Math.min(1,state.activation+dt/.98);
+        state.activation = target > .02 ? 1 : Math.min(1,state.activation+dt/.84);
         state.x += (mx-state.x)*blend;
         state.y += (my-state.y)*blend;
-        const hover = portal.matches(':hover, :focus-visible') && target < .1;
+        const hover = target < .1 && portal.matches(':hover, :focus-visible');
         const proximity = Math.max(0, 1-Math.hypot(mx*state.width*.5,
             (1-my)*state.height*.5-centerHeight())/(state.radius*2.2));
         const influence = hover ? 1 : Math.min(.37,proximity*.52);
@@ -236,8 +251,11 @@ function frame(now) {
         // Approaching the lens slows the craft while distant stars keep moving.
         state.probeTime += dt*(1-.94*state.pull);
     }
+    const approach = Math.min(1,target/.42);
+    state.approach = paused ? 0 : approach*approach*(3-2*approach)*(state.width < 980 ? .55 : 1);
     state.cx = state.width*(.5+state.x*.023);
-    state.cy = centerHeight()-state.height*state.y*.023;
+    state.cy = centerHeight()-state.height*state.y*.012;
+    if (paused && target < .5) state.cy -= scrollY;
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
@@ -269,6 +287,9 @@ window.addEventListener('pointermove', event => {
     mx = event.clientX/state.width*2-1;
     my = 1-event.clientY/state.height*2;
 }, { passive: true });
+window.addEventListener('pointerout', event => {
+    if (!event.relatedTarget) mx = my = 0;
+});
 window.addEventListener('resize', measure);
 window.addEventListener('scroll', schedule, { passive: true });
 document.addEventListener('visibilitychange', schedule);
@@ -305,33 +326,6 @@ if (navigator.clipboard) {
         reset = setTimeout(() => { result.textContent = ''; }, 2600);
     };
 }
-
-// Keep native wheel momentum, then settle the camera after the wheel comes to rest.
-// Touch uses native snap. Never pull users through taller sections or out of forms.
-const mouse = matchMedia('(pointer: fine)');
-let settle;
-function cancelLanding() {
-    clearTimeout(settle);
-}
-window.addEventListener('wheel', event => {
-    cancelLanding();
-    if (paused || !mouse.matches || event.ctrlKey || !event.deltaY ||
-        event.target.closest?.('textarea, dialog') || document.querySelector('dialog[open]')) return;
-    const direction = Math.sign(event.deltaY);
-    settle = setTimeout(() => {
-        const current = position();
-        if (paused || current >= 4 || document.hidden) return;
-        const i = Math.floor(current);
-        const distance = stops[i+1]-stops[i];
-        if (distance > state.height+2) return;
-        const fraction = current-i;
-        if (fraction < .04 || fraction > .96) return;
-        const landing = direction > 0 ? Math.ceil(current) : Math.floor(current);
-        window.scrollTo({ top: stops[landing], behavior: 'smooth' });
-    }, 225);
-}, { passive: true });
-window.addEventListener('pointerdown', cancelLanding);
-window.addEventListener('keydown', cancelLanding);
 
 const contact = document.querySelector('#contact form');
 const submit = contact.querySelector('button');

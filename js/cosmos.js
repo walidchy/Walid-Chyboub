@@ -2,7 +2,11 @@
 (() => {
     const canvas = document.querySelector('#cosmos');
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
-    if (!gl) return;
+    const fallback = enabled => document.documentElement.classList.toggle('static-sky',enabled);
+    if (!gl) {
+        fallback(true);
+        return;
+    }
 
     const vertex = `#version 300 es
         void main() {
@@ -13,7 +17,7 @@
         precision highp float;
         out vec4 color;
         uniform vec2 resolution, pointer, center;
-        uniform float t, journey, radius, pull, activation, selection;
+        uniform float t, journey, radius, pull, activation, selection, approach;
 
         float hash(vec2 p) {
             vec3 h = fract(p.xyx * .1031);
@@ -30,7 +34,7 @@
 
         float cloud(vec2 p) {
             float f = 0., amplitude = .55;
-            for (int i=0; i<5; i++) {
+            for (int i=0; i<4; i++) {
                 f += noise(p)*amplitude;
                 p = mat2(1.7,1.2,-1.2,1.7)*p+7.3;
                 amplitude *= .51;
@@ -44,9 +48,9 @@
 
         vec3 reactor(vec2 uv, vec3 sky) {
             float split = smoothstep(.18,.66,journey);
-            float zoom = (1.+.22*smoothstep(0.,.42,journey))*(1.-.73*split);
+            float zoom = (1.+.22*approach)*(1.-.73*split);
             vec2 q = (uv-center)*resolution/radius;
-            float glow = activation*(.96+.04*sin(1.7*t)+.22*pull);
+            float glow = activation*(.90+.055*sin(1.45*t)+.14*pull);
             vec3 c = sky*(.14+.36*activation);
             for(int i=-1;i<=1;i++){
                 if(i!=0 && split==0.) continue;
@@ -56,8 +60,8 @@
                 vec3 tint = mix(vec3(.04,.61,1.),vec3(.36,.12,1.),smoothstep(-.48,.62,p.x-p.y));
                 float rim = abs(r-.38);
                 float shell = .26*exp(-rim*13.)+.031/(.035+rim);
-                vec3 energy = tint*(shell+.15*exp(-r*r)+.21*exp(-abs(p.y)*80.))*glow;
-                energy += vec3(.42,.91,1.)*(.0015+.017*glow)/(.0007+r*r);
+                vec3 energy = tint*(shell+.15*exp(-r*r)+.115*exp(-abs(p.y)*110.)*exp(-abs(p.x)*.76))*glow;
+                energy += vec3(.42,.91,1.)*(.0015+.012*glow)/(.0007+r*r);
                 c += energy*(i==0?1.:split);
             }
             float path = abs(q.y+.135*abs(q.x)*resolution.y/(.26*resolution.x));
@@ -215,12 +219,14 @@
         try {
             program = link(vertex,fragment);
             core = window.createReactor(gl,link);
-            for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection']) {
+            fallback(false);
+            for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection','approach']) {
                 uniforms[key] = gl.getUniformLocation(program,key);
             }
         } catch (error) {
             if (program) gl.deleteProgram(program);
             program = null;
+            fallback(true);
             console.warn('Using static sky',error);
         }
     }
@@ -235,6 +241,7 @@
     canvas.addEventListener('webglcontextlost', event => {
         event.preventDefault();
         canvas.style.visibility = 'hidden';
+        fallback(true);
     });
     canvas.addEventListener('webglcontextrestored', () => {
         initialize();
@@ -248,7 +255,8 @@
         gl.useProgram(program);
         gl.uniform1f(uniforms.activation,state.activation);
         gl.uniform1f(uniforms.selection,state.selection);
-        const ratio = Math.min(devicePixelRatio, Math.sqrt(budget / (width * height)));
+        gl.uniform1f(uniforms.approach,state.approach);
+        const ratio = Math.min(1.75,devicePixelRatio, Math.sqrt(budget / (width * height)));
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
         if (canvas.width !== w || canvas.height !== h) {
             canvas.width = w;
