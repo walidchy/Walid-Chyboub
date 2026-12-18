@@ -557,3 +557,29 @@ footer.hud::before { transform: rotate(180deg) }
     .portal:hover::after { animation: rotate-lens 5s linear infinite }
 }
 @keyframes rotate-lens { to { transform: rotate(360deg) } }
+
+/* Screenshot inspection */
+.viewer-bar { gap: 16px }
+.viewer-name { margin-right: auto }
+.viewer-bar .thumbnails-toggle, .viewer-bar .fit { width: auto; font: 11px var(--mono) }
+.viewer-bar .thumbnails-toggle, .original { color: var(--accent) }
+.zoom-tools { display: flex; align-items: center; gap: 6px }
+.zoom-tools button:disabled { color: #626779; cursor: default }
+.original { margin-left: 14px }
+#viewer.inspecting { width: 100vw; max-width: none; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0 }
+.inspecting .viewer-body { display: block; padding: 18px; max-height: calc(100dvh - 60px) }
+.inspecting .report-copy, .inspecting .thumbs { display: none }
+.inspecting figure { position: static; margin: 0 }
+.inspecting .lightbox { overflow: auto; height: calc(100dvh - 198px); background: #040610 }
+.inspecting .lightbox img { width: calc(100% * var(--zoom)); height: calc(100% * var(--zoom)); object-fit: contain; user-select: none }
+.inspecting .magnified { cursor: grab; touch-action: auto }
+.inspecting .magnified:active { cursor: grabbing }
+@media (max-width:680px) {
+    .viewer-bar { gap: 8px; padding: 0 8px 0 12px }
+    .viewer-name { letter-spacing: .02em }
+    .inspecting .viewer-name { display: none }
+    .zoom-tools { gap: 2px }
+    .zoom-tools button { width: 35px }
+    .original { margin-left: 10px; letter-spacing: 0 }
+    .inspecting .viewer-body { padding-inline: 4px }
+}
