@@ -78,6 +78,9 @@
     <script src="js/sound.js" defer></script>
     <script src="js/planets.js" defer></script>
     <script src="js/map.js" defer></script>
+    <link rel="stylesheet" href="css/flight.css">
+    <script src="js/flight-art.js" defer></script>
+    <script src="js/flight.js" defer></script>
 </head>
 
 <body>
@@ -129,6 +132,12 @@
                             <circle cx="27" cy="7" r="2.1" fill="var(--accent)" stroke="none"/>
                         </svg>
                         Star map
+                    </button>
+                    <button class="micro" type="button" id="fly" hidden aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                            <path d="M12 1L1 21l11-5 11 5zM11 19h2v4h-2z"/>
+                        </svg>
+                        Play<span hidden> Signal Run</span>
                     </button>
                 </div>
             </div>
@@ -427,6 +436,28 @@
             </div>
         </section>
     </main>
+
+    <dialog id="flight" aria-label="Signal Run">
+        <canvas aria-label="Fly through nine project gates using the left and right arrow keys or drag to steer"></canvas>
+        <div class="flight-bar">
+            <span class="micro flight-name">Signal Run</span>
+            <div class="flight-meter" aria-hidden="true"></div>
+            <button class="flight-pause micro" hidden>Pause</button>
+            <button class="flight-exit" aria-label="Exit flight" autofocus>×</button>
+        </div>
+        <div class="flight-intro">
+            <p class="eyebrow">Orbital arcade</p>
+            <h2>Signal Run</h2>
+            <p>Fly through 9 rings to collect my projects.<br>Use ← → or drag to steer.</p>
+            <button class="pill fly">Start flight <span>↗</span></button>
+        </div>
+        <div class="flight-feedback micro" aria-live="polite"></div>
+        <div class="flight-controls">
+            <button data-steer="-1" aria-label="Steer left">←</button>
+            <span class="micro flight-score"></span>
+            <button data-steer="1" aria-label="Steer right">→</button>
+        </div>
+    </dialog>
 
     <dialog id="atlas" aria-labelledby="atlas-title">
         <div class="map-shell">
