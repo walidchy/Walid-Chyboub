@@ -170,3 +170,9 @@ input[type=hidden] { display: none }
     :root { scroll-behavior: auto }
     *, *::before, *::after { transition: none !important; animation: none !important }
 }
+
+.sky, .sky canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.sky {
+    background: radial-gradient(circle at 50% 38%, #000 0 14%, #ffd8b6 14.3%, #a34928 15%, #14142e 24%, #040510 53%);
+}
+#cosmos { visibility: hidden }

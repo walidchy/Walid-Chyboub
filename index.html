@@ -66,6 +66,7 @@
     <link rel="preload" as="font" href="fonts/space-grotesk.woff2" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="style.css">
+    <script src="cosmos.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 
@@ -86,6 +87,10 @@
         </nav>
         <div class="controls"></div>
     </header>
+
+    <div class="sky" aria-hidden="true">
+        <canvas id="cosmos"></canvas>
+    </div>
 
     <main>
         <section class="scene hero" id="home" data-name="Event horizon">
