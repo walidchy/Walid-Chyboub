@@ -80,13 +80,15 @@ class SignalRun {
 
     function stateTo(state) {
         flight.dataset.state=state;
+        find('.flight-end').hidden=state!=='finished';
+        find('.flight-intro').hidden=state==='finished';
         halt.hidden=state!=='playing';
         find('.flight-intro h2').textContent=state==='paused'?'Flight paused':'Signal Run';
         play.firstChild.textContent=state==='paused'?'Resume ':'Start flight ';
         dragStart=null;
         if(state!=='playing') {
             cancelAnimationFrame(pending);
-            play.focus({preventScroll:true});
+            if(state!=='finished') play.focus({preventScroll:true});
         }
     }
 
@@ -172,9 +174,39 @@ class SignalRun {
     canvas.onlostpointercapture=()=>{dragStart=null;};
 
     function finish() {
-        stateTo('ready');
-        find('.flight-intro h2').textContent=run.hits+' of '+entries.length+' signals';
+        stateTo('finished');
+        const title=find('.flight-end h2');
+        title.textContent=run.hits===entries.length?'Perfect flight':run.hits+' / '+entries.length+' signals';
+        let best=run.hits;
+        try {
+            best=Math.max(Number(localStorage.getItem('wc-flight-best'))||0,best);
+            localStorage.setItem('wc-flight-best',String(best));
+        } catch { /* Private browsing may disable storage. */ }
+        find('.personal-record').textContent='Best on this device: '+best+' / '+entries.length+' · Open any project below';
+        const grid=find('.signals');
+        grid.replaceChildren();
+        run.gates.forEach(gate=>{
+            const card=document.createElement('button');
+            const cover=gate.entry.querySelector('img').cloneNode();
+            cover.alt='';
+            const title=document.createElement('strong');
+            title.textContent=gate.label;
+            const mark=document.createElement('span');
+            mark.textContent=gate.hit?'✓':'↗';
+            mark.setAttribute('aria-label',gate.hit?'Captured':'Missed');
+            card.classList.toggle('captured',gate.hit);
+            card.append(cover,title,mark);
+            card.onclick=()=>gate.entry.querySelector('summary').click();
+            grid.append(card);
+        });
+        find('.flight-end').scrollTop=0;
+        title.focus({preventScroll:true});
+    }
+
+    find('.restart').onclick=()=>{
         run=new SignalRun(entries);
         score();
-    }
+        message.textContent='';
+        play.click();
+    };
 })();
