@@ -189,6 +189,7 @@ input[type=hidden] { display: none }
     position: absolute; left: 50%; transform: translate(-50%, -50%);
     border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
 }
+.portal:focus-visible span { opacity: 1; transform: none }
 .portal span { opacity: 0; transform: translateY(8px); transition: .35s; margin-bottom: 32% }
 @media (hover: hover) {
     .portal:hover span { opacity: 1; transform: none }

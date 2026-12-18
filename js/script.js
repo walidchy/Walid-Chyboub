@@ -15,7 +15,7 @@ const markers = scenes.map((scene, index) => {
     return a;
 });
 
-const state = { x: 0, y: 0, time: 0, journey: 0, pull: 0, budget: 1250000 };
+const state = { x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000 };
 let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
@@ -27,7 +27,7 @@ function measure() {
     state.width = innerWidth;
     state.height = innerHeight;
     stops = scenes.map(scene => scene.offsetTop);
-    state.radius = Math.min(state.width * .267, state.height * .18);
+    state.radius = Math.min(state.width * .293, state.height * .19);
     const density = Math.min(1.5, devicePixelRatio);
     dust.width = state.width * density;
     dust.height = state.height * density;
@@ -39,7 +39,7 @@ function measure() {
 
 function centerHeight() {
     const aspect = state.width / state.height;
-    return state.height * (aspect < .82 ? .336 : aspect > 2 ? .35 : .385);
+    return state.height * (aspect < .82 ? .336 : aspect > 2 ? .34 : .365);
 }
 
 function position() {
@@ -114,8 +114,8 @@ const wisps = Array.from({length:170}, (_,i) => ({
 function drawAccretion() {
     const {journey,radius,cx,cy,time,x,y,pull} = state;
     if (journey>.32 || !window.drawCosmos || paused) return;
-    const slope = .123+.026*Math.sin(time*.44)+.038*y;
-    const angle = .18+.055*Math.sin(.35*time)+x*.115+pull*.22;
+    const slope = .082+.013*Math.sin(time*.34)+.036*y;
+    const angle = .065+.033*Math.sin(.25*time)+x*.09+pull*.115;
     const r = radius*(1+journey*journey*22);
     ctx.save();
     ctx.translate(cx,cy);
@@ -125,7 +125,7 @@ function drawAccretion() {
         const a = particle.phase+time*particle.speed*1.55/particle.orbit+pull*1.65;
         const distance = particle.orbit-.12*pull;
         const fade = (.29+pull*.63)*(1-journey/.32);
-        ctx.strokeStyle = Math.cos(a) < 0 ? '#ff9466' : '#99ccff';
+        ctx.strokeStyle = Math.cos(a) < 0 ? '#ffb16a' : '#fff4d5';
         ctx.lineWidth = particle.width;
         ctx.globalAlpha = Math.max(0,fade*(.55+.4*Math.cos(a*5)));
         ctx.beginPath();
@@ -133,7 +133,7 @@ function drawAccretion() {
         for (let i=0; i<6; i++) {
             const theta = a-i*(.002+.016*pull);
             const u = Math.cos(theta)*distance;
-            const v = Math.sin(theta)*distance*slope+.235*Math.exp(-u*u*.68)+particle.height;
+            const v = Math.sin(theta)*distance*slope+.14*Math.exp(-u*u*.46)+particle.height;
             if (u*u+v*v<1 && Math.sin(theta)<0) { visible=false; continue; }
             if (visible) ctx.lineTo(r*u,r*v);
             else ctx.moveTo(r*u,r*v);
@@ -145,6 +145,84 @@ function drawAccretion() {
 }
 
 // Moving glints in the distance, separate from the camera's scroll trails.
+// Project the survey craft onto an inclined orbit, hiding its far pass in shadow.
+function drawProbe() {
+    const {cx,cy,radius,probeTime:t,journey,width} = state;
+    if (journey>.21 || !window.drawCosmos) return;
+    const a = .76+t*.135;
+    const z = Math.sin(a);
+    const scale = 1/(1-.17*z);
+    const u = Math.cos(a)*Math.min(2.42,width*.41/radius)*scale;
+    const v = .74*z*scale-.093*u;
+    if (z<0 && Math.hypot(u,v)<1.12) return;
+
+    ctx.save();
+    ctx.translate(cx+u*radius,cy+v*radius);
+    const size = Math.min(1.4,radius/155)*scale;
+    ctx.scale(size,size);
+    ctx.rotate(-.42+.34*Math.sin(a*2.3)+.18*state.x);
+    ctx.globalAlpha = (1-journey/.21)*Math.min(1,.81+.38*z);
+    const roll = .59+.34*Math.sin(t*.68+.52);
+    const sun = Math.cos(a)>0 ? -1 : 1;
+    const rect = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
+    rect(-19,-1,38,2,'#18151a');
+    rect(-19,-1,38,.6,'#dbad7a');
+    for (const side of [-1,1]) {
+        ctx.save();
+        ctx.scale(side,roll);
+        rect(8,-6,19,12,'#120f13');
+        rect(8,-6,19,.85,'#f4cf9a');
+        rect(8,-5,.7,10,'#aba6a1');
+        for (let i=0;i<4;i++) {
+            const x=9+i*4.5;
+            rect(x,-4.8,3.9,9.5,side===sun ? '#485463' : '#262637');
+            rect(x,-.4,4,.6,'#090912');
+        }
+        ctx.restore();
+    }
+    rect(-4,-8,8,17,'#0e0c11');
+    rect(-3,-9,6,2,'#ebd6bc');
+    rect(-5,-4,10,7,'#3b3027');
+    rect(-5,-4,10,1,'#fff6dc');
+    rect(sun<0?-5:3,-4,2,7,'#e89f5a');
+    rect(-2,4,4,4,'#514742');
+    rect(-.4,-16,.8,7,'#eddac3');
+    const blink = Math.pow(.5+.5*Math.cos(t*3.2),14);
+    ctx.shadowColor = '#ffa34a';
+    ctx.shadowBlur = 8+blink*12;
+    rect(-1,-16,2,2,blink>.3 ? '#fffce6' : '#d88752');
+    ctx.fillStyle = 'rgba(255,200,120,'+blink*.48+')';
+    ctx.fillRect(-9,-15.4,18,.8);
+    ctx.restore();
+}
+
+function drawClock() {
+    if (paused || state.pull<.4 || state.journey>.12) return;
+    const {cx,cy,radius,pull,probeTime,time} = state;
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.globalAlpha = (pull-.4)/.6*(1-state.journey/.12);
+    ctx.strokeStyle = '#ffe6bc99';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i=0; i<60; i++) {
+        ctx.rotate(Math.PI/30);
+        ctx.moveTo(0,-radius*1.41);
+        ctx.lineTo(0,-radius*1.41+(i%5===0 ? 8 : 3));
+    }
+    ctx.stroke();
+    // The two indicators share an orbit, but only the probe's clock slows down.
+    for (const [seconds, distance, color] of [[time,1.41,'#fff'],[probeTime,1.32,'#ffa34a']]) {
+        const angle = seconds*Math.PI/10;
+        ctx.beginPath();
+        ctx.arc(0,0,radius*distance,angle-.17,angle);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
 function drawMeteors() {
     if (paused || state.journey>.2) return;
     const { time, width, height } = state;
@@ -207,6 +285,8 @@ function frame(now) {
             (1-my)*state.height*.5-centerHeight())/(state.radius*2.2));
         const influence = hover ? 1 : Math.min(.37,proximity*.52);
         state.pull += ((target<.18 ? influence : 0)-state.pull)*blend;
+        // Approaching the lens slows the craft while distant stars keep moving.
+        state.probeTime += dt*(1-.94*state.pull);
     }
     state.cx = state.width*(.5+state.x*.023);
     state.cy = centerHeight()-state.height*state.y*.023;
@@ -214,6 +294,8 @@ function frame(now) {
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
     drawAccretion();
+    drawProbe();
+    drawClock();
     drawMeteors();
     if (target > 4.2 && target < 5.9) {
         window.drawSkills?.(state.time, state.x, state.y, paused ? 1 : blend);
