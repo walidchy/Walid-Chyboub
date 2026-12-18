@@ -583,3 +583,20 @@ footer.hud::before { transform: rotate(180deg) }
     .original { margin-left: 10px; letter-spacing: 0 }
     .inspecting .viewer-body { padding-inline: 4px }
 }
+
+.viewer-bar .share-frame { width: auto; font: 11px var(--mono); letter-spacing: .06em }
+.inspecting .share-frame { display: none }
+.tour { margin: 24px 0 }
+.tour p { color: var(--accent) }
+.tour button {
+    width: 100%; border-bottom: 1px solid var(--line); padding: 11px 0;
+    display: flex; align-items: center; justify-content: space-between; text-align: left;
+}
+.tour button::after { content: '↗'; font: 16px Arial }
+.tour button[aria-pressed=true] { color: var(--accent) }
+@media (max-width: 440px) {
+    .viewer-bar { gap: 12px }
+    .viewer-bar .share-frame, .viewer-bar .thumbnails-toggle { font-size: 10px }
+    .viewer-bar .dismiss { width: 30px }
+    .viewer-name { max-width: 28vw }
+}

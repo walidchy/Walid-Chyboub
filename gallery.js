@@ -53,6 +53,53 @@ const projectGalleries = {
     const report = get('.report-copy');
     let frames = [], current = 0, touch;
 
+    const tours = {
+        'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',5]],
+        lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
+        autosphere: [['Browse vehicles',1],['Review a booking',2],['Manage the fleet',5]],
+        'food-relay': [['Plan a pickup',1],['Dispatch a delivery',2],['Reconcile a shortage',4]]
+    };
+
+    const copyLink = get('.share-frame');
+    let projectId, resetCopy;
+    copyLink.hidden = !navigator.clipboard;
+    copyLink.onclick = async () => {
+        const url = new URL(document.querySelector('link[rel=canonical]').href);
+        url.hash = projectId + '/screen/' + (current+1);
+        try {
+            await navigator.clipboard.writeText(url.href);
+            copyLink.textContent = 'Link copied';
+        } catch {
+            copyLink.textContent = 'Copy unavailable';
+        }
+        clearTimeout(resetCopy);
+        resetCopy = setTimeout(() => { copyLink.textContent = 'Copy link'; }, 2000);
+    };
+
+    function addTour(group) {
+        if (!tours[group]) return;
+        const tour = document.createElement('div');
+        tour.className = 'tour';
+        const label = document.createElement('p');
+        label.className = 'micro';
+        label.textContent = 'Explore the workflow';
+        tour.append(label);
+        for (const [title,index] of tours[group]) {
+            const button = document.createElement('button');
+            button.dataset.screen = index;
+            button.textContent = title;
+            button.onclick = () => {
+                showFrame(index);
+                if (get('.lightbox').getBoundingClientRect().top < viewer.getBoundingClientRect().top) {
+                    get('.viewer-body').scrollTo({top:0,behavior:paused?'instant':'smooth'});
+                    full.focus({preventScroll:true});
+                }
+            };
+            tour.append(button);
+        }
+        report.querySelector('.actions').after(tour);
+    }
+
     const tools = get('.zoom-tools');
     let zoom = 1, pan;
     function setZoom(value) {
@@ -118,6 +165,9 @@ const projectGalleries = {
         image.alt = alt;
         image.src = src;
         caption.textContent = alt;
+        copyLink.textContent = 'Copy link';
+        report.querySelectorAll('[data-screen]').forEach(button =>
+            button.setAttribute('aria-pressed', Number(button.dataset.screen) === current));
         get('.counter').textContent = (current+1) + ' / ' + frames.length;
         [...thumbs.children].forEach((btn, i) => btn.setAttribute('aria-pressed', i === current));
         const selected = thumbs.children[current];
@@ -159,6 +209,8 @@ const projectGalleries = {
             year.textContent = entry.dataset.year;
             report.querySelector('h3').before(year);
         }
+        projectId = entry.id;
+        addTour(group);
         viewer.showModal();
         get('.viewer-body').scrollTop = 0;
         showFrame(start);
@@ -200,8 +252,12 @@ const projectGalleries = {
     });
 
     function revealEntry() {
-        const target = document.getElementById(location.hash.slice(1));
-        if (target instanceof HTMLDetailsElement) openProject(target);
+        const [id, slide] = location.hash.slice(1).split('/screen/');
+        const target = document.getElementById(id);
+        if (target instanceof HTMLDetailsElement) {
+            const n = Number(slide);
+            openProject(target, Number.isSafeInteger(n) && n>0 ? n-1 : 0);
+        }
         else if (viewer.open) viewer.close();
     }
     window.addEventListener('hashchange', revealEntry);
