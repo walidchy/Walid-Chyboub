@@ -7,19 +7,48 @@ function revealEntry() {
 window.addEventListener('hashchange', revealEntry);
 revealEntry();
 
-// Map real section positions to the continuous flight path.
+// The same normalized position drives the camera, the navigation rail and the stars.
 const scenes = [...document.querySelectorAll('.scene')];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { x: 0, y: 0, time: 0, pull: 0, budget: 1250000 };
-let stops;
+const pause = document.querySelector('#motion');
+const portal = document.querySelector('.portal');
+const readout = document.querySelector('.readout');
+const navLinks = document.querySelectorAll('header nav a');
+const rail = document.querySelector('.rail');
+const markers = scenes.map((scene, index) => {
+    const a = document.createElement('a');
+    a.href = '#' + scene.id;
+    a.setAttribute('aria-label', scene.dataset.name);
+    a.dataset.label = '0' + index + '  /  ' + scene.dataset.name;
+    rail.append(a);
+    return a;
+});
+
+const state = { x: 0, y: 0, time: 0, journey: 0, pull: 0, budget: 1250000 };
+let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
+let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
+const dust = document.querySelector('#dust');
+const ctx = dust.getContext('2d');
+const stars = Array.from({ length: 2400 }, () =>
+    [Math.random() - .5, Math.random() - .5, Math.random(), Math.random()]);
 
 function measure() {
     state.width = innerWidth;
     state.height = innerHeight;
     stops = scenes.map(scene => scene.offsetTop);
     state.radius = Math.min(state.width * .267, state.height * .18);
-    state.cx = state.width / 2;
-    state.cy = state.height * (innerWidth <= 650 ? .33 : .385);
+    const density = Math.min(1.5, devicePixelRatio);
+    dust.width = state.width * density;
+    dust.height = state.height * density;
+    ctx.scale(density, density);
+    portal.style.width = state.radius * 1.9 + 'px';
+    portal.style.top = centerHeight() + 'px';
+    schedule();
+}
+
+function centerHeight() {
+    const aspect = state.width / state.height;
+    return state.height * (aspect < .82 ? .336 : aspect > 2 ? .35 : .385);
 }
 
 function position() {
@@ -29,14 +58,110 @@ function position() {
     return next - 1 + (scrollY - stops[next-1]) / (stops[next] - stops[next-1]);
 }
 
-function draw() {
-    state.journey = position();
-    window.drawCosmos?.(state);
+function indicate(index) {
+    if (active === index) return;
+    active = index;
+    const scene = scenes[index];
+    readout.querySelector('b').textContent = '0' + index;
+    readout.querySelector('span').textContent = scene.dataset.name;
+    const section = scene.classList.contains('feature') ? 'projects' : scene.id;
+    [...markers, ...navLinks].forEach(link => {
+        if (link === markers[index] || link.hash === '#' + section) {
+            link.setAttribute('aria-current', 'location');
+        } else {
+            link.removeAttribute('aria-current');
+        }
+    });
+    document.dispatchEvent(new CustomEvent('orbit:change', { detail: index }));
 }
 
-const observer = new ResizeObserver(() => { measure(); draw(); });
+function drawStars() {
+    const {width, height, cx, cy, radius, journey, time, pull} = state;
+    ctx.clearRect(0, 0, width, height);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#dce6ff';
+    const warp = paused ? 0 : Math.min(1, velocity * .28);
+    const limit = width < 650 ? 1100 : stars.length;
+    const speed = time*.019 + journey*.96;
+    const reach = Math.min(1, journey);
+    const oy = cy + (height*.5-cy)*reach;
+    // Lens excludes background stars from the black hole as the camera approaches.
+    const hole = journey < .49 ? radius * (1 + journey*journey*16) : 0;
+    for (let i=0; i<limit; i++) {
+        const [sx, sy, seed, intensity] = stars[i];
+        const depth = 1-(seed+speed)%1;
+        let dx = sx*width*1.17/depth, dy = sy*height*1.35/depth;
+        if (Math.abs(dx)>width*.64 || Math.abs(dy)>height*.75) continue;
+        const r2 = dx*dx+dy*dy;
+        if (r2 < hole*hole) continue;
+        const lens = pull*radius*radius/Math.max(r2, 1);
+        const x = dx-dy*lens, y = dy+dx*lens;
+        const trail = .21*warp+.045*lens;
+        ctx.globalAlpha = Math.min(1, intensity*(.91-depth*.61)+warp*.48);
+        ctx.lineWidth = .45+intensity*intensity*1.26;
+        ctx.beginPath();
+        ctx.moveTo(cx+x,oy+y);
+        ctx.lineTo(cx+x*(1+trail)+.2,oy+y*(1+trail));
+        ctx.stroke();
+    }
+}
+
+function schedule() {
+    if (!pending && !document.hidden && !document.querySelector('dialog[open]')) {
+        pending = requestAnimationFrame(frame);
+    }
+}
+
+function frame(now) {
+    pending = 0;
+    const dt = Math.min(.1, (now-last)/1000);
+    last = now;
+    // Step down resolution if the device consistently misses its frame budget.
+    slow = dt > .042 && !paused ? slow+1 : Math.max(0, slow-1);
+    if (slow >= 15 && state.budget > 340000) {
+        state.budget = Math.round(state.budget*.62);
+        slow = 0;
+    }
+    const blend = 1-Math.exp(-7*dt);
+    const target = position();
+    const speed = Math.abs(target-state.journey) / Math.max(.008,dt);
+    velocity += (speed-velocity)*blend;
+    state.journey = target;
+    if (!paused) {
+        state.time += dt;
+        state.x += (mx-state.x)*blend;
+        state.y += (my-state.y)*blend;
+        const hover = portal.matches(':hover, :focus-visible') && target < .1;
+        state.pull += (Number(hover)-state.pull)*blend;
+    }
+    state.cx = state.width*(.5+state.x*.023);
+    state.cy = centerHeight()-state.height*state.y*.023;
+    indicate(Math.round(target));
+    window.drawCosmos?.(state);
+    drawStars();
+    if (!paused) schedule();
+}
+
+function syncMotion() {
+    document.documentElement.classList.toggle('paused', Boolean(paused));
+    pause.setAttribute('aria-label', paused ? 'Play animations' : 'Pause animations');
+    pause.title = pause.getAttribute('aria-label');
+    schedule();
+}
+
+pause.hidden = false;
+pause.onclick = () => { paused = !paused; syncMotion(); };
+motion.addEventListener('change', () => { paused = motion.matches; syncMotion(); });
+window.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    mx = event.clientX/state.width*2-1;
+    my = 1-event.clientY/state.height*2;
+}, { passive: true });
+window.addEventListener('resize', measure);
+window.addEventListener('scroll', schedule, { passive: true });
+document.addEventListener('visibilitychange', schedule);
+document.addEventListener('close', schedule, true);
+const observer = new ResizeObserver(measure);
 scenes.forEach(scene => observer.observe(scene));
-window.addEventListener('resize', () => { measure(); draw(); });
-window.addEventListener('scroll', draw, { passive: true });
 measure();
-draw();
+syncMotion();

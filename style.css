@@ -176,3 +176,46 @@ input[type=hidden] { display: none }
     background: radial-gradient(circle at 50% 38%, #000 0 14%, #ffd8b6 14.3%, #a34928 15%, #14142e 24%, #040510 53%);
 }
 #cosmos { visibility: hidden }
+
+.portal {
+    position: absolute; left: 50%; transform: translate(-50%, -50%);
+    border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
+}
+.portal span { opacity: 0; transform: translateY(8px); transition: .35s; margin-bottom: 32% }
+@media (hover: hover) {
+    .portal:hover span { opacity: 1; transform: none }
+}
+.rail {
+    position: fixed; top: 50%; transform: translateY(-50%); right: var(--gutter);
+    z-index: 4; flex-direction: column; gap: 0;
+}
+.rail a { width: 42px; height: 28px; display: grid; align-items: center; justify-items: end; position: relative }
+.rail a::after { content: ''; height: 2px; width: 12px; background: #ffffff68; transition: .36s }
+.rail a[aria-current]::after, .rail a:hover::after {
+    background: var(--accent); width: 34px; box-shadow: 0 0 14px #ffa67bcc;
+}
+.rail a::before {
+    content: attr(data-label); position: absolute; right: 50px; background: #070812da;
+    font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em;
+    padding: 8px 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: .3s;
+}
+.rail a:is(:hover,:focus-visible)::before { opacity: 1 }
+#motion { width: 32px; height: 44px; display: grid; place-items: center }
+#motion::before { content: ''; width: 4px; height: 12px; border-inline: 2px solid }
+.paused #motion::before { width: 0; height: 0; border: 7px solid transparent; border-left: 10px solid; transform: translateX(4px) }
+.paused { scroll-behavior: auto }
+@keyframes breathe { 50% { transform: translateY(5px); box-shadow: 0 0 24px #ffac6630; border-color: var(--accent) } }
+@keyframes arrive { from { opacity: 0; transform: translateY(15px); letter-spacing: -.016em } }
+:root:not(.paused) .down { animation: breathe 2.6s ease-in-out infinite }
+:root:not(.paused) h1 { animation: arrive 1s ease-out }
+@media (max-width: 850px) {
+    .rail { right: 6px }
+    .rail a { width: 24px; height: 30px }
+    .rail a::after { width: 7px }
+    .rail a[aria-current]::after, .rail a:hover::after { width: 17px }
+    .rail a::before { display: none }
+}
+@media (max-width: 650px) {
+    #motion { width: 25px }
+    .rail { display: none }
+}
