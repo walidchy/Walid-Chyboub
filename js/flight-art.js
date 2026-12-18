@@ -178,5 +178,61 @@ const flightArt = (() => {
         c.restore();
     }
 
-    return {resize, landscape, ship};
+    function gate(c, lane, position, remaining, title, time, success) {
+        const z=1+remaining*.85;
+        if (z<.25 || z>6.7) return;
+        const x=cx+(lane-position*.29)*span/z;
+        const y=horizon+h*.295/z;
+        const r=.245*span/z;
+        const target=abs(lane-position)<=.245;
+        const active=remaining>=0 && remaining<3.25;
+        const color=success || (target && active) ? '#57ffdc' : '#ffac61';
+        const heat=color==='#57ffdc'?'#00dfff':'#ff6628';
+        c.save();
+        c.globalAlpha=remaining<0 ? max(0,1+remaining*1.3) : active?1:.28;
+        if (active && !target) {
+            const end=cx+(lane-position*.29)*span;
+            c.setLineDash([5,9]);
+            line(c,x,y+r*.86,end,horizon+h*.38,'#ffe7bb9c',1.8);
+            c.setLineDash([]);
+            line(c,end-12,horizon+h*.38,end+12,horizon+h*.38,color,3);
+        }
+        c.translate(x,y);
+        c.lineWidth=max(1.5,r*.053);
+        c.strokeStyle=color;
+        c.shadowColor=heat;
+        c.shadowBlur=active?13:0;
+        c.beginPath();
+        c.arc(0,0,r,0,TAU);
+        c.stroke();
+        c.shadowBlur=0;
+        for(let i=0;i<12;i++) {
+            const a=i*TAU/12+time*.58;
+            c.strokeStyle=i%3?'#ffffffa6':'#fff';
+            c.lineWidth=max(1,r*(i%3 ? .015 : .04));
+            c.beginPath();
+            c.arc(0,0,1.14*r,a,a+.35);
+            c.stroke();
+        }
+        if (active) {
+            c.font='600 '+min(17,max(12,w*.011))+'px "JetBrains Mono",monospace';
+            c.textAlign='center';
+            const label=title.toUpperCase(), width=c.measureText(label).width+26;
+            const ax=max(width/2+5-x,min(w-x-width/2-5,0));
+            const ay=-r*1.17-24;
+            c.fillStyle='#080d22eb';
+            c.fillRect(ax-width/2,ay-15,width,28);
+            c.fillStyle=color;
+            c.fillText(label,ax,ay+4);
+        }
+        if (success && remaining<0) {
+            for(let i=0;i<66;i++) {
+                const angle=i*2.4, d=r*(-remaining*(2.15+sin(i)));
+                line(c,cos(angle)*d,sin(angle)*d,cos(angle)*d*1.17,sin(angle)*d*1.17,color,1.8);
+            }
+        }
+        c.restore();
+    }
+
+    return {resize, landscape, ship, gate};
 })();
