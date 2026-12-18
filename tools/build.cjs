@@ -1,4 +1,4 @@
-// Generate the public site from the same nine entries that drive the in-page viewer.
+// Generate the public site from the same entries that drive the in-page viewer.
 // Run from the repository root with Node 20 or newer. No network access is needed.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -40,7 +40,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const href = '/projects/'+slug+'/';
     return { slug, name, topic, summary, tone, year, image, gallery, intro, links, tech, href };
 });
-assert.equal(projects.length,9);
+assert.ok(projects.length, 'The project directory is empty');
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
 const shell = read(source,/<dialog id="viewer"[^>]*>([\s\S]*?)<\/dialog>/);
 const icons = read(source,/(<link rel="icon"[\s\S]*?<link rel="apple-touch-icon"[^>]+>)/);
@@ -50,7 +50,7 @@ function render(p,i) {
     const next = projects[(i+1)%projects.length];
     const url = origin+p.href;
     const title = p.name+' | '+p.topic+' · Walid Chyboub';
-    const category = ['0'+(i+1), p.topic, p.year].filter(Boolean).join(' / ');
+    const category = [String(i+1).padStart(2,'0'), p.topic, p.year].filter(Boolean).join(' / ');
     const meta = {
         '@context':'https://schema.org', '@type':'SoftwareSourceCode',
         name:p.name, url, description:p.summary, image:origin+'/'+p.image,

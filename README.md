@@ -21,5 +21,5 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 ## Explore
 
 - Use the search button or Ctrl/Command + K to find a project by name or technology.
-- Choose Play for Signal Run, a short optional flight through nine project gates. Move with the mouse, drag, tap the steering controls or press A/D or the arrow keys. Press P to pause and Escape to exit.
+- Choose Play for Signal Run, a short optional flight through ten project gates. Move with the mouse, drag, tap the steering controls or press A/D or the arrow keys. Press P to pause and Escape to exit.
 - The flight log links to every project regardless of score. Only the best score is saved locally on the device.
