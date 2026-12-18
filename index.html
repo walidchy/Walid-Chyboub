@@ -414,29 +414,35 @@
             </div>
         </section>
 
-        <section class="scene" id="about" data-name="About me">
+        <section class="scene" id="about" data-name="About me" aria-labelledby="about-title">
             <div class="stage">
-                <div class="profile">
-                    <p class="eyebrow">Behind the work</p>
-                    <h2>Hi, I’m <em>Walid.</em></h2>
-                    <p>I’m a full-stack developer and software engineer working with AI. I build the interface, the API and the data model behind it.</p>
-                    <p>My recent work helps developers <a href="#devbrain-ai">check AI answers against source code</a> and food rescue teams <a href="#food-relay">track missing deliveries</a>.</p>
-                    <dl class="stats">
-                        <div><dt>Years of experience</dt><dd>3<span>+</span></dd></div>
-                        <div><dt>Projects built</dt><dd>20<span>+</span></dd></div>
-                    </dl>
-                    <a class="micro connect" href="#contact">Start a conversation <span>↗</span></a>
+                <div class="bio">
+                    <p class="eyebrow">About me</p>
+                    <h2 id="about-title">Walid<br><em>Chyboub.</em></h2>
+                    <p class="bio-lead">I’m a full-stack developer who likes to know what happens after the click.</p>
+                    <p>In 3+ years of development, I’ve worked on 20+ projects. I enjoy following a feature
+                        from the first screen design through the API to the database.</p>
+                    <p>Lately I’ve been exploring how to make AI answers easier to verify. In <a href="#devbrain-ai">DevBrain AI</a>,
+                        you can jump from an answer straight to the lines of code that support it.</p>
+                    <div class="bio-links">
+                        <a href="#contact" class="pill">Get in touch <span aria-hidden="true">↗</span></a>
+                        <a href="https://github.com/walidchy" class="micro">GitHub <span aria-hidden="true">↗</span></a>
+                    </div>
                 </div>
                 <div id="skills">
-                    <h3>Technical skills</h3>
+                    <h3>Skills in practice</h3>
                     <h4>Frontend</h4>
                     <p>React, Next.js, TypeScript, Angular, Vue, Tailwind CSS, Bootstrap, JavaScript, HTML, CSS</p>
+                    <a href="/projects/lifeos/">LifeOS · Planning a week in one view <span aria-hidden="true">↗</span></a>
                     <h4>Backend</h4>
                     <p>Laravel, PHP, Node.js, Express, Python, Java, Spring Boot, REST APIs</p>
+                    <a href="/projects/food-relay/">Food Relay · Dispatching a donation <span aria-hidden="true">↗</span></a>
                     <h4>Data</h4>
                     <p>PostgreSQL, MySQL, MongoDB, Redis, Oracle</p>
+                    <a href="/projects/autosphere/">AutoSphere · Tracking fleet availability <span aria-hidden="true">↗</span></a>
                     <h4>DevOps &amp; AI</h4>
                     <p>Docker, Jenkins, SonarQube, Git, GitHub, Ollama, Machine learning</p>
+                    <a href="/projects/sentinel-ai/">Sentinel AI · Comparing detection models <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
         </section>

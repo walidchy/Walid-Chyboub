@@ -111,6 +111,49 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
     assert.equal(total, 44);
 });
 
+test('About hologram rotates, switches examples and respects motion settings', async t => {
+    const p = await visit(t, {}, '/#about');
+    const globe = p.locator('#skills canvas');
+    await globe.scrollIntoViewIfNeeded();
+    const picture = () => globe.evaluate(el => el.toDataURL());
+    const selected = () => p.locator('#skills a:visible').getAttribute('href');
+    const waitFrame = () => p.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await waitFrame();
+    const still = await picture();
+    await waitFrame();
+    assert.ok(still === await picture());
+    const box = await globe.boundingBox();
+    await p.mouse.move(box.x+80,box.y+90);
+    await p.mouse.down();
+    await p.mouse.move(box.x+200,box.y+110,{steps:4});
+    await p.mouse.up();
+    await waitFrame();
+    assert.ok(still !== await picture());
+    assert.equal(await selected(), '/projects/lifeos/');
+    await globe.focus();
+    await p.keyboard.press('Enter');
+    assert.equal(await selected(), '/projects/food-relay/');
+    const before = await picture();
+    await p.keyboard.press('ArrowLeft');
+    await waitFrame();
+    assert.ok(before !== await picture());
+    await globe.click();
+    assert.equal(await selected(), '/projects/autosphere/');
+    await p.click('.choices button:last-child');
+    assert.equal(await selected(), '/projects/sentinel-ai/');
+    await p.click('#motion');
+    await waitFrame();
+    const playing = await picture();
+    await waitFrame();
+    assert.ok(playing !== await picture());
+    await p.click('#motion');
+    await waitFrame();
+    const frozen = await picture();
+    await waitFrame();
+    assert.ok(frozen === await picture());
+});
+
 test('phone navigation, skill controls, reduced motion and contact payload', async t => {
     const p = await visit(t, {hasTouch:true, viewport:{width:360,height:740}});
     assert.ok(await p.locator('html.paused').count());

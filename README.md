@@ -11,7 +11,8 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 - The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its six public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
 - Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Run the build again after changes.
 - Maintain the screenshot order and workflow shortcuts in `js/gallery.js`. Full-size images live under `images/`, with smaller files in `images/previews/` and `images/galleries/`.
-- The main flight, the project map and the skills graphic use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
+- The space scenes, project map and About hologram use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
+- Edit the About introduction and skill examples in `index.html`. In `#skills`, each heading is followed by the technology list and its case study link. The full text remains available without JavaScript.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
 
 ## Browser tests
@@ -22,3 +23,4 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 
 - Use the search button or Ctrl/Command + K to find a project by name or technology.
 - Explore work opens the first case study section. Star map lets visitors move between all ten projects.
+- In About, drag the hologram or use the left and right arrows while focused to rotate it. Click, tap, or press Enter or Space to cycle through the four skill categories. The site’s pause control and reduced-motion preference stop automatic movement.

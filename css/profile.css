@@ -6,30 +6,61 @@
 .profile h2 { font-size: clamp(56px,6.3vw,124px); margin: .25em 0 .37em }
 .profile h2 em { font-style: normal; color: var(--accent) }
 .profile p:not(.eyebrow) { max-width: 42ch; color: var(--muted); font-size: clamp(17px,1.35vw,23px); text-wrap: pretty }
-.profile p a { color: white; border-bottom: 1px solid #ffb88085 }
 .profile a:hover { color: var(--accent) }
-.stats { display: flex; gap: 3.2vw; margin: clamp(24px,4vh,64px) 0 }
-.stats div { display: flex; flex-direction: column-reverse; gap: 6px; border-left: 1px solid #fff3; padding-left: 20px }
-.stats dd { font-size: clamp(38px,3.7vw,68px); line-height: 1; margin: 0; letter-spacing: -.06em; font-weight: 500 }
-.stats dt { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted) }
-.stats span, .connect span { color: var(--accent) }
-.connect span { font-size: 18px; margin-left: 8px }
-#skills { width: 100%; max-width: 620px; margin: 0 auto }
-#skills.interactive { text-align: center; position: relative; isolation: isolate }
-.interactive canvas { display: block; width: min(100%,63svh); margin: auto; background: radial-gradient(ellipse,#496df52e,transparent 68%) }
-.interactive h3 { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .22em; color: var(--muted); margin: 0 auto }
-.choices {
-    display: flex; background: #04071399; padding: 5px; border-radius: 30px;
-    border: 1px solid var(--line); margin: 0 auto 20px;
+
+/* About */
+.bio { max-width: 56ch }
+.bio .eyebrow { display: flex; align-items: center; gap: 14px }
+.bio .eyebrow::before { content: ''; width: 38px; height: 1px; background: currentColor }
+.bio h2 { margin: .24em 0 .3em; font-size: clamp(68px,7.3vw,135px); line-height: .94 }
+.bio h2 em { color: var(--accent); font-style: normal }
+.bio p:not(.eyebrow) { font-size: clamp(16px,1.16vw,21px); color: var(--muted); margin: .9em 0; text-wrap: pretty }
+.bio p.bio-lead { font-size: clamp(21px,1.72vw,32px); color: white; line-height: 1.32; letter-spacing: -.03em; margin: 0 }
+.bio p a { color: white; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent) }
+.bio p a:hover { color: var(--accent) }
+.bio-links { margin-top: clamp(22px,3.5vh,40px); display: flex; align-items: center; gap: 30px }
+.bio-links .pill { background: var(--accent); border-color: transparent; color: #180e0a }
+.bio-links .pill:hover { background: white }
+.bio-links .micro { padding: 14px 0 }
+.bio-links .micro span { color: var(--accent); font-size: 16px }
+
+#skills { min-width: 0; width: min(100%,650px); margin: auto }
+#skills h3 { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .19em; color: var(--muted); margin: 0 }
+#skills p { color: var(--muted); margin: 0 }
+#skills a { color: var(--accent); display: inline-block; font-size: 15px; padding-block: 11px }
+#skills a:hover { color: white; text-decoration: underline; text-underline-offset: 4px }
+#skills.interactive { text-align: center }
+#skills canvas {
+    display: block; width: min(100%,64svh); margin: auto; height: auto;
+    touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; border-radius: 16px;
 }
-.choices button { flex: 1; padding: 12px 2px; border-radius: 25px; color: var(--muted); font-size: 11px; letter-spacing: .04em }
+#skills canvas:active { cursor: grabbing }
+.orbit-hint { color: #a9b7ce; display: block; font-size: 10px; letter-spacing: .11em; margin: 0 0 8px }
+.choices { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 19px }
+.choices button {
+    flex: 1; min-height: 46px; padding: 0 2px; color: var(--muted); position: relative;
+    font-size: clamp(10px,.85vw,13px); letter-spacing: .035em;
+}
 .choices button:hover { color: white }
-.choices button[aria-pressed=true] { background: #e9edfc; color: #0e1020 }
-.interactive p { display: flex; gap: 8px 15px; flex-wrap: wrap; justify-content: center; align-content: start; min-height: 65px; margin: 0; animation: lift .35s ease-out }
-.interactive p span { display: inline-flex; align-items: center; font-size: 14px; color: #dae2ff; gap: 6px }
-.interactive p span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent) }
-.skill-example { display: inline-block; color: var(--accent); font: 12px var(--mono); margin-top: 12px }
-.skill-example:hover { color: white }
+.choices button[aria-pressed=true] { color: var(--accent) }
+.choices button[aria-pressed=true]::after {
+    content: ''; position: absolute; inset: auto 5% -1px; height: 2px;
+    background: var(--accent); box-shadow: 0 0 14px #ffb88080;
+}
+#skills.interactive p {
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+    gap: 8px; min-height: 76px;
+}
+#skills.interactive p span {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid #b6c9ff30;
+    color: #e3e8ff; background: #10172cc9; font-size: 14px;
+}
+#skills.interactive a { margin-top: 6px }
+@media (min-width:851px) and (max-height:780px) {
+    .bio h2 { font-size: clamp(58px,10svh,78px) }
+    .bio p:not(.eyebrow,.bio-lead) { font-size: 16px }
+    #skills canvas { width: min(100%,59svh) }
+}
 
 /* Contact */
 .available { display: flex; align-items: center; gap: 13px }
@@ -87,11 +118,12 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     .profile h2 { font-size: clamp(48px,11vw,72px) }
     .profile p:not(.eyebrow) { font-size: 16px }
     .email-row { margin-top: 16px }
-    .stats { gap: 34px; margin: 24px 0 }
-    .stats div { padding-left: 13px }
-    .stats dt { font-size: 10px }
-    .interactive canvas { width: min(100%,45svh) }
-    .choices button { font-size: clamp(9px,2.5vw,11px); letter-spacing: 0 }
+    .bio h2 { font-size: clamp(54px,14vw,80px) }
+    .bio h2 br { display: none }
+    .bio h2 em::before { content: ' ' }
+    #about .stage { gap: 48px }
+    #skills canvas { width: min(100%,47svh) }
+    .choices button { font-size: clamp(10px,2.6vw,11px); letter-spacing: 0 }
 }
 @media(max-width:500px) {
     .form-pair { grid-template-columns: 1fr; gap: 0 }
@@ -99,7 +131,11 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     #contact label { margin-bottom: 14px }
     #contact input, #contact textarea { padding: 11px }
     .form-title { margin-bottom: 18px }
-    .interactive p { min-height: 90px }
+    .bio h2 { font-size: clamp(39px,10.5vw,54px) }
+    .bio-links { gap: 20px }
+    #skills.interactive p { min-height: 112px; gap: 6px }
+    #skills.interactive p span { font-size: 13px; padding: 4px 8px }
+    #skills.interactive a { font-size: 14px }
 }
 
 .mobile-links { display: none }
@@ -107,6 +143,5 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     body[data-scene]:not([data-scene="home"]) footer.hud { display: none }
     .mobile-links { display: flex; justify-content: center; gap: 26px }
     #about, #contact { padding-block: calc(var(--clearance) + 14px) 44px }
-    .stats dt { letter-spacing: .035em }
     header.hud { background: linear-gradient(#040510 10%,#040510e6 70%,transparent) }
 }
