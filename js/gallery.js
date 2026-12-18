@@ -290,7 +290,7 @@ const projectGalleries = {
     }
 
     // Keep the native details and the same content available without JS.
-    document.querySelectorAll('.directory summary, .feature a[data-entry], #about a[href="#food-relay"]').forEach(trigger => {
+    document.querySelectorAll('.directory summary, .feature a[data-entry]').forEach(trigger => {
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.addEventListener('click', e => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
