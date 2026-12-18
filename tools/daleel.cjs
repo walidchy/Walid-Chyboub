@@ -39,8 +39,10 @@ async function refresh(source) {
             }
             await save(path.join(images,key+'.webp'), 1, 94);
             await save(path.join(images,key+'-thumb.webp'), 185/width, 78);
-            if (key==='checklist') await save(path.join(root,'images/previews/daleel.webp'), 780/width, 86);
+            if (key==='directory') await save(path.join(root,'images/previews/daleel.webp'), 780/width, 86);
         }
+        await capture('directory');
+        await page.click('[href="#passport"]');
         await check(0);
         await capture('checklist');
         await page.selectOption('#kind','renew');
@@ -57,6 +59,14 @@ async function refresh(source) {
         await check(0);
         await check(2);
         await capture('complete');
+        await page.click('#back');
+        await page.click('[href="#concours"]');
+        await check(0);
+        await capture('jobs');
+        await page.click('#back');
+        await page.click('[href="#train"]');
+        await page.click('#language');
+        await capture('train');
     } finally {
         await browser.close();
     }

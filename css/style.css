@@ -569,5 +569,32 @@ footer.hud::before { transform: rotate(180deg) }
 @media(max-width:355px) {
     .brand svg { width: 27px }
     header nav { gap: 7px }
-    .flight-bar { gap: 5px }
+}
+
+/* Keep the main route through the work visible against the moving sky. */
+.hero .launchers { gap: clamp(16px, 2.5vw, 32px) }
+.hero .enter {
+    position: relative; isolation: isolate; overflow: hidden;
+    padding: 0 22px 0 16px; height: 48px; gap: 10px;
+    color: #23150f; font-weight: 700; letter-spacing: .12em;
+    border-radius: 99px; background: linear-gradient(110deg,#ffdbad,#ffb481);
+    box-shadow: inset 0 1px #fff9, 0 4px 30px #fda06526;
+}
+.hero .down { width: 20px; background: none; border: 0; color: inherit; animation: none }
+.hero .enter::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(110deg,transparent 20%,#fff9,transparent 80%);
+    transform: translateX(-105%);
+}
+.hero [data-map] { min-height: 44px; gap: 10px }
+.map-count { color: var(--accent); border: 1px solid #ffb88055; padding: 3px 6px; border-radius: 6px; letter-spacing: .03em }
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.paused) .hero .enter:is(:hover,:focus-visible)::before { transition: transform .65s; transform: translateX(105%) }
+    :root:not(.paused) .hero .enter:hover .down { transform: translateY(3px) }
+}
+@media (max-width: 500px) {
+    .hero .enter { padding: 0 14px 0 10px; gap: 5px; height: 44px }
+    .hero .launchers .micro { letter-spacing: .055em; font-size: 10px }
+    .hero [data-map] { gap: 6px }
+    .map-count { display: none }
 }

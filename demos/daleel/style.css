@@ -137,6 +137,7 @@ details a { display: block; margin-top: 8px; color: var(--green) }
 .primary:hover { background: #084c40 }
 .source { padding: 21px var(--gutter); border-radius: 18px; background: #e5eee6; align-items: start }
 .source > svg { width: 24px; height: 24px; color: var(--green); margin-top: 2px }
+.source div { min-width: 0; overflow-wrap: anywhere }
 .source small { color: var(--muted) }
 .source a { display: flex; align-items: center; gap: 3px; width: fit-content; color: var(--green); font-weight: 700; text-underline-offset: 3px }
 .source p, footer { font-size: .875rem; color: var(--muted) }
@@ -164,7 +165,7 @@ progress::-moz-progress-bar { background: #139578 }
   cursor: pointer;
   break-inside: avoid;
 }
-input {
+#items input {
   flex: none;
   width: 23px;
   height: 23px;
@@ -176,8 +177,8 @@ input {
   display: grid;
   place-items: center;
 }
-input:checked { background: var(--green); border-color: var(--green) }
-input:checked::after { content: ""; width: 6px; height: 11px; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) }
+#items input:checked { background: var(--green); border-color: var(--green) }
+#items input:checked::after { content: ""; width: 6px; height: 11px; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) }
 #items span { font-size: .95rem; color: var(--muted) }
 #items strong { display: block; color: var(--ink); font-size: 1.06rem; margin-bottom: 3px }
 #items label:hover input { border-color: var(--green) }
@@ -201,11 +202,11 @@ footer { margin: 22px 0 36px; flex-wrap: wrap }
   .primary svg { transition: transform .2s }
   .primary:hover svg { transform: translate(2px, -2px) }
   progress::-webkit-progress-value { transition: width .3s }
-  input:checked::after, #done svg { animation: check .32s ease-out }
+  #items input:checked::after, #done svg { animation: check .32s ease-out }
   @keyframes check { 0% { scale: .6 } 65% { scale: 1.2 } }
 }
 @media (forced-colors: active) {
-  input, select { appearance: auto }
+  #items input, select { appearance: auto }
   .select svg { display: none }
   .filter [aria-pressed=true] { outline: 2px solid currentColor }
 }
@@ -215,7 +216,7 @@ footer { margin: 22px 0 36px; flex-wrap: wrap }
   .intro::before { background-size: 58% auto }
 }
 @media screen and (max-width: 810px) {
-  .layout { grid-template-columns: 1fr }
+  .layout { grid-template-columns: minmax(0, 1fr) }
   section { grid-column: auto; grid-row: auto }
   .intro { min-height: 0; margin-bottom: 16px }
   .intro::before { background-size: 66% auto }
@@ -270,3 +271,28 @@ footer { margin: 22px 0 36px; flex-wrap: wrap }
   .source a { display: block; font-weight: 500; font-size: 0; overflow-wrap: anywhere }
   .source a::after { content: attr(href); font-size: 10pt }
 }
+
+h1:focus { outline: none }
+#back { display: inline-flex; gap: 8px; color: var(--green); margin-bottom: 14px; font-weight: 600 }
+#query { width: 100%; background: white; color: inherit; padding: 15px 20px; font: inherit; border: 1px solid #b4ccc1; border-radius: 14px; margin-bottom: 20px; text-align: start }
+#cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 245px),1fr)); gap: 16px }
+.tile { color: inherit; background: white; border: 1px solid var(--line); border-radius: 18px; padding: 20px; text-decoration: none }
+.tile div { display: flex; align-items: center; gap: 10px; color: var(--green) }
+.tile svg { width: 40px; height: 40px; background: var(--mint); border-radius: 13px; padding: 9px }
+.tile:nth-child(3n+2) svg { background: #fff0db; color: var(--spice) }
+.tile div span { margin-inline-start: auto; font-size: 22px }
+.tile strong { display: block; margin: 14px 0 4px; font-size: 1.24rem }
+.tile p, #caution { color: var(--muted); font-size: .95rem }
+#caution { margin-top: 16px }
+.tile:hover, .tile:focus-visible { border-color: var(--green); box-shadow: 0 6px 18px #16352610 }
+[dir=rtl] #back span:first-child, [dir=rtl] .tile div span { transform: scaleX(-1) }
+@media (prefers-reduced-motion:no-preference) {
+  .tile { transition: transform .22s, border-color .22s, box-shadow .22s }
+  .tile:hover { transform: translateY(-3px) }
+}
+@media print { #back, #query, #caution { display: none } }
+
+.tile b { display: inline-block; margin-top: 10px; background: var(--mint); color: var(--green); padding: 3px 9px; font-size: .82rem; border-radius: 12px }
+.tile div { min-height: 40px }
+#recovery { font-size: .9rem; margin-top: 10px; color: var(--muted) }
+h1 { text-wrap: balance }

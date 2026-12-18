@@ -1,6 +1,6 @@
 // Cache only this guide, never the portfolio or government portal.
 const prefix = 'daleel-' + self.registration.scope + '-';
-const cacheName = prefix + 'v1';
+const cacheName = prefix + 'v2';
 const assets = ['./', './index.html', './style.css', './app.js', './mark.svg', './medina.svg']
   .map(file => new URL(file, self.registration.scope).href);
 
@@ -21,6 +21,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   url.search = '';
+  url.hash = '';
   if (request.method !== 'GET' || !assets.includes(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);

@@ -1,9 +1,12 @@
 const projectGalleries = {
     daleel: [
+        ['directory', 'Searchable directory of eight Moroccan services'],
         ['checklist', 'French checklist for a first passport application'],
         ['darija', 'Renewal checklist in Moroccan Darija'],
         ['mobile', 'Remaining documents on a phone in Darija', null, true],
         ['complete', 'Completed renewal checklist with print and copy controls'],
+        ['jobs', 'Prepare a public sector application'],
+        ['train', 'Plan a rail journey in Darija'],
     ],
     'sentinel-ai': [
         ['dashboard', 'Security dashboard with synthetic activity', 'images/sentinel-ai.png'],
@@ -63,7 +66,7 @@ const projectGalleries = {
     let frames = [], current = 0, touch;
 
     const tours = {
-        daleel: [['Switch to Darija',1],['See remaining items',2],['Finish a renewal',3]],
+        daleel: [['Prepare a renewal',2],['Find a job',5],['Plan a trip',6]],
         'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',5]],
         lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
         autosphere: [['Browse vehicles',1],['Review a booking',2],['Manage the fleet',5]],
