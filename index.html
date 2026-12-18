@@ -71,6 +71,7 @@
     <script src="gallery.js" defer></script>
     <script src="work.js" defer></script>
     <script src="skills.js" defer></script>
+    <script src="sound.js" defer></script>
 </head>
 
 <body>
@@ -89,6 +90,10 @@
             <a href="#contact">Contact</a>
         </nav>
         <div class="controls">
+            <button id="sound" type="button" aria-pressed="false" aria-label="Ambient sound" hidden>
+                <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="sound-label">Sound off</span>
+            </button>
             <button id="motion" type="button" hidden></button>
         </div>
     </header>
