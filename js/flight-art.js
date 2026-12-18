@@ -117,5 +117,66 @@ const flightArt = (() => {
         }
     }
 
-    return {resize, landscape};
+    function ship(c, position, bank, time, thrust) {
+        const X=cx+position*.71*span, Y=horizon+h*.295;
+        const unit=min(span*.205,h*.111);
+        const tilt=bank*.51;
+        const faces=[];
+        function vertex([x,y,z]){
+            const ax=x*cos(tilt)-y*sin(tilt), ay=x*sin(tilt)+y*cos(tilt);
+            const scale=unit/(1+z*.13);
+            return [X+(ax+bank*z*.13)*scale,Y+(ay-.4*z)*scale,z];
+        }
+        function face(color,...points) {
+            faces.push({color,points:points.map(vertex),depth:points.reduce((s,p)=>s+p[2],0)/points.length});
+        }
+        // White ceramic hull, dark glass canopy and two split stabilizers.
+        const nose=[0,0,1.75], spine=[0,-.18,-.62], glass=[0,-.31,.19];
+        for(const side of [-1,1]){
+            const root=[side*.21,0,.26], rear=[side*.23,.08,-.68];
+            const tip=[side*1.2,-.06,-.72],mid=[side*.67,.015,-.35];
+            const fin=[side*.46,-.5,-.83], tail=[side*.32,.02,-.78];
+            face('#b7c8e6',root,nose,glass);
+            face('#384471',root,rear,tail,mid);
+            face(side>0?'#b3bcd9':'#edf2ff',root,tip,mid);
+            face('#7580ab',mid,tip,tail);
+            face('#ff733b',tip,[side*.87,-.03,-.51],[side*.95,0,-.72]);
+            face('#192444',glass,spine,root);
+            face(side>0?'#455379':'#8aaccb',root,spine,rear);
+            face('#141732',rear,spine,[0,.11,-.82]);
+            face('#f8eff6',tail,fin,[side*.42,0,.14]);
+            face('#fb5922',fin,[side*.54,-.06,-.45],tail);
+        }
+        faces.sort((a,b)=>b.depth-a.depth);
+        for(const {points,color} of faces) {
+            c.fillStyle=color;
+            c.beginPath();
+            for (const [x,y] of points) c.lineTo(x,y);
+            c.closePath();
+            c.fill();
+        }
+        c.save();
+        c.globalCompositeOperation='lighter';
+        for(const side of [-1,1]){
+            const [x,y]=vertex([side*.27,.04,-.82]);
+            const length=unit*(1.34+thrust*.85+.08*sin(time*52));
+            const jet=c.createLinearGradient(x,y,x,y+length);
+            jet.addColorStop(0,'#fff');
+            jet.addColorStop(.09,'#89faff');
+            jet.addColorStop(.4,'#217effa9');
+            jet.addColorStop(1,'#244fff00');
+            c.fillStyle=jet;
+            c.beginPath();
+            c.moveTo(x-.115*unit,y);
+            c.lineTo(x+.115*unit,y);
+            c.lineTo(x-bank*.61*unit,y+length);
+            c.fill();
+            glow(c,x,y,unit*.42,'#00d9ff');
+            const [tx,ty]=vertex([side*1.18,-.06,-.71]);
+            glow(c,tx,ty,unit*.17,'#ff4a1a');
+        }
+        c.restore();
+    }
+
+    return {resize, landscape, ship};
 })();
