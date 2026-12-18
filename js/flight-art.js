@@ -66,5 +66,56 @@ const flightArt = (() => {
             c.fill();
         }
     }
-    return {resize};
+    function landscape(c, distance, position, calm) {
+        c.setTransform(density,0,0,density,0,0);
+        c.drawImage(sky,0,0,w,h);
+        const road=c.createLinearGradient(0,horizon,0,h);
+        road.addColorStop(0,'#bb6272');
+        road.addColorStop(.06,'#463062');
+        road.addColorStop(.36,'#101537');
+        road.addColorStop(1,'#02081c');
+        c.fillStyle=road;
+        c.fillRect(0,horizon,w,h);
+        const water=c.createRadialGradient(cx,horizon,0,cx,horizon,h*.48);
+        water.addColorStop(0,'#ffbf86d9');
+        water.addColorStop(.42,'#fe866728');
+        water.addColorStop(1,'#ff6f4500');
+        c.fillStyle=water;
+        c.fillRect(0,horizon,w,h);
+        const phase=calm ? 0 : distance;
+        const eye=position*.29;
+        const floor=.38*h;
+        // Project a strip at each depth. Tiles cross the near plane and recycle behind the pass.
+        for(let i=-10;i<=10;i++){
+            const ray=(i*.215-eye)*span;
+            line(c,cx+ray/18,horizon+floor/18,cx+ray*1.6,horizon+floor*1.6,
+                abs(i)===5 ? '#5df7ffcc':'#647eff4d',abs(i)===5 ? 2 : 1);
+        }
+        const step=.28;
+        const start=Math.floor(phase/step);
+        for(let i=48;i>=2;i--){
+            const row=start+i;
+            const z=row*step-phase;
+            const y=horizon+floor/z;
+            if(y>h) continue;
+            const side=span/z;
+            line(c,0,y,w,y,'rgba(119,133,255,'+min(.42,1/z)+')',min(1.6,1.55/z));
+            const sparkle=sin(row*137)*side*.09;
+            line(c,cx+sparkle-side*.13,y,cx+sparkle+side*.13,y,'#ffc79066',1);
+            for(const sign of [-1,1]){
+                const X=cx+(1.08*sign-eye)*side;
+                const Y=horizon+floor/(z+.11);
+                line(c,X,y,cx+(1.08*sign-eye)*span/(z+.11),Y,'#e1fbff',max(1,4/z));
+                if (i>35 || row%2) continue;
+                const x=cx+(1.27*sign-eye)*side;
+                const height=h*(.14+.09*cos(row*.62+sign))/z;
+                const color=sign===1?'#ff827d':'#70e6ff';
+                line(c,x,y,x,y-height,'#090d24',max(1,9/z));
+                line(c,x,y-height,x,y-height*.68,color,max(1,3/z));
+                glow(c,x,y-height,20/z,sign===1?'#ff464599':'#25e3ff9c');
+            }
+        }
+    }
+
+    return {resize, landscape};
 })();
