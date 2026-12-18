@@ -61,6 +61,16 @@ class SignalRun {
     const entries=[...document.querySelectorAll('.directory details')];
     const launcher=document.querySelector('#fly');
     const play=find('.fly'), halt=find('.flight-pause');
+    const audio=find('.flight-audio');
+    const soundtrack=document.querySelector('#sound');
+    function syncAudio(){
+        audio.hidden=soundtrack.hidden;
+        audio.setAttribute('aria-pressed',soundtrack.getAttribute('aria-pressed'));
+    }
+    audio.onclick=()=>{
+        soundtrack.click();
+        syncAudio();
+    };
     const message=find('.flight-feedback');
     const meter=find('.flight-meter');
     const calm=()=>document.documentElement.classList.contains('paused');
@@ -99,6 +109,7 @@ class SignalRun {
         const signal=run.tick(dt);
         if (signal) {
             score();
+            if (signal.hit) document.dispatchEvent(new CustomEvent('orbit:planet',{detail:run.next-1}));
             feedbackTime=run.time+1.4;
             message.textContent=signal.label+(signal.hit?' · Captured':' · Missed');
             message.style.color=signal.hit?'#86ffdf':'#ffd0bf';
@@ -118,6 +129,7 @@ class SignalRun {
     launcher.onclick=()=>{
         if (document.querySelector('dialog[open]')) return;
         run=new SignalRun(entries);
+        syncAudio();
         flight.showModal();
         stateTo('ready');
         resize();
@@ -125,6 +137,7 @@ class SignalRun {
     };
     play.onclick=()=>{
         if (flight.dataset.state==='playing') return;
+        if (!run.time) document.dispatchEvent(new Event('orbit:jump'));
         stateTo('playing');
         halt.focus({preventScroll:true});
         last=performance.now();

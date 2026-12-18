@@ -137,7 +137,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
                             <path d="M12 1L1 21l11-5 11 5zM11 19h2v4h-2z"/>
                         </svg>
-                        Play<span hidden> Signal Run</span>
+                        Play
                     </button>
                 </div>
             </div>
@@ -442,13 +442,20 @@
         <div class="flight-bar">
             <span class="micro flight-name">Signal Run</span>
             <div class="flight-meter" aria-hidden="true"></div>
+            <button class="flight-audio micro" hidden aria-pressed="false" aria-label="Flight sound">
+                <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true">
+                    <path d="M3 9h4l5-5v16l-5-5H3Z"/>
+                    <path class="muted" d="m16 9 6 6m0-6-6 6"/>
+                    <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+                </svg>
+            </button>
             <button class="flight-pause micro" hidden>Pause</button>
             <button class="flight-exit" aria-label="Exit flight" autofocus>×</button>
         </div>
         <div class="flight-intro">
             <p class="eyebrow">Orbital arcade</p>
             <h2>Signal Run</h2>
-            <p>Fly through 9 rings to collect my projects.<br>Use ← → or drag to steer.</p>
+            <p>Fly through 9 project rings.<br>Use ← → or drag to steer.</p>
             <button class="pill fly">Start flight <span>↗</span></button>
         </div>
         <div class="flight-end" hidden>

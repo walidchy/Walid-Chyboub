@@ -105,3 +105,23 @@
     .signals strong { font-size: 17px }
     .flight-end { padding-top: 20px; top: 70px }
 }
+
+.flight-audio { height: 44px; width: 32px; display: grid; place-items: center }
+.flight-audio[aria-pressed="true"] { color: var(--accent) }
+.flight-audio[aria-pressed="true"] .muted, .flight-audio[aria-pressed="false"] .audible { display: none }
+@media(max-width:650px) {
+    .flight-intro { text-align: left; left: 7%; right: 7% }
+    .flight-intro .pill { margin-left: 0 }
+    .flight-intro p:not(.eyebrow) { font-size: 14px }
+    .flight-bar { gap: 8px }
+    .flight-name { font-size: 9px }
+    .flight-meter i { width: clamp(6px,2vw,12px) }
+    .flight-exit { width: 36px; height: 36px }
+}
+@media(max-width:365px) {
+    #flight[data-state=playing] .flight-name { display: none }
+}
+@media(max-height:500px) {
+    .flight-intro { text-align: center; left: 0; right: 0 }
+    .flight-intro .pill { margin-inline: auto }
+}
