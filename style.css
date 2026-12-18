@@ -537,3 +537,11 @@ footer.hud::before { transform: rotate(180deg) }
     .map-guide { gap: 9px; font-size: 9px }
     .map-guide button { width: 37px; height: 37px }
 }
+
+.in-flight .worlds, .in-flight .destination, .in-flight .map-guide {
+    opacity: 0; pointer-events: none; transition: opacity .24s;
+}
+.in-flight #system canvas { mask-image: radial-gradient(ellipse, #000 44%, transparent 74%) }
+.map-close:hover { border-color: var(--accent); transform: rotate(90deg) }
+.map-close { transition: transform .4s, border-color .4s }
+.paused *, .paused *::before, .paused *::after { animation: none !important; transition: none !important }

@@ -7,7 +7,7 @@
     const info = map.querySelector('.coordinates');
     const thumbnail = map.querySelector('.destination img');
     const selection = { angle:-2.57, tilt:1, selected:0, time:0, flight:0 };
-    let chart, request, previous = 0;
+    let chart, request, previous = 0, departure = null;
     const buttons = projects.map((entry,index) => {
         const button = document.createElement('button');
         const label = document.createElement('span');
@@ -23,6 +23,7 @@
     });
 
     function select(index) {
+        if (departure !== null) return;
         selection.selected = (index+projects.length)%projects.length;
         const project = projects[selection.selected];
         buttons.forEach((button,i) => button.setAttribute('aria-pressed', i === selection.selected));
@@ -49,6 +50,14 @@
                 speed *= Math.exp(-dt*4.5);
             }
         }
+        if (departure !== null) {
+            const progress = Math.min(1,(now-departure)/760);
+            selection.flight = progress*progress*(3-2*progress);
+            if (progress >= 1) {
+                arrive();
+                return;
+            }
+        }
         chart.render(selection);
         if (!paused) update();
     }
@@ -62,7 +71,7 @@
     // Preserve normal button taps until a drag crosses the movement threshold.
     let drag, speed = 0, lastDrag = 0;
     stage.addEventListener('pointerdown', e => {
-        if (!e.isPrimary || e.button !== 0) return;
+        if (!e.isPrimary || e.button !== 0 || departure !== null) return;
         speed = 0;
         drag = { id:e.pointerId, x:e.clientX, y:e.clientY, angle:selection.angle,
             tilt:selection.tilt, time:e.timeStamp, moved:false };
@@ -126,11 +135,29 @@
         resize();
     }
 
-    map.querySelector('.launch').onclick = () => {
+    function resetFlight() {
+        departure = null;
+        selection.flight = 0;
+        map.classList.remove('in-flight');
+    }
+
+    function arrive() {
+        resetFlight();
+        chart.render(selection);
         projects[selection.selected].querySelector('summary').click();
+    }
+
+    map.querySelector('.launch').onclick = () => {
+        if (departure !== null) return;
+        if (paused) return arrive();
+        speed = 0;
+        departure = performance.now();
+        map.classList.add('in-flight');
+        update();
     };
     map.querySelector('.map-close').onclick = () => map.close();
     map.addEventListener('close', () => {
+        resetFlight();
         cancelAnimationFrame(request);
         request = null;
         drag = null;
