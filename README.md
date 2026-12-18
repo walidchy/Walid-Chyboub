@@ -21,5 +21,5 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 ## Explore
 
 - Use the search button or Ctrl/Command + K to find a project by name or technology.
-- Choose Play for Signal Run, a short optional flight through ten project gates. Move with the mouse, drag, tap the steering controls or press A/D or the arrow keys. Press P to pause and Escape to exit.
-- The flight log links to every project regardless of score. Only the best score is saved locally on the device.
+- Choose Play or open [Last Light](https://walidchyboub.com/#rescue). Bring four stranded people home across three orbital missions. Tap or drag to aim, or use the arrow keys with optional Shift for precision. Space launches, P pauses and Escape exits.
+- The dotted preview shows the exact flight path. Green reaches a target, white repositions the ship, and red warns of a crash, leaving the chart or missing the jump. The mission clock advances only during flight. Each launch ends at rest. The gravity and time model is tuned for play.

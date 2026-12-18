@@ -79,6 +79,7 @@ function drawStars() {
     const oy = cy + (height*.5-cy)*reach;
     // Lens excludes background stars from the black hole as the camera approaches.
     const warpPosition = paused ? active : journey;
+    const ground = Math.max(0,Math.min(1,(warpPosition-.48)*2,(3.-warpPosition)*1.5));
     const hole = warpPosition < .49 ? radius * (1 + warpPosition*warpPosition*16) : 0;
     for (let i=0; i<limit; i++) {
         const [sx, sy, seed, intensity] = stars[i];
@@ -89,8 +90,9 @@ function drawStars() {
         if (r2 < hole*hole) continue;
         const lens = pull*radius*radius/Math.max(r2, 1);
         const x = dx-dy*lens, y = dy+dx*lens;
+        if (oy+y>height*.72 && ground>.45) continue;
         const trail = .21*warp+.045*lens;
-        ctx.globalAlpha = Math.min(1, intensity*(.91-depth*.61)+warp*.48);
+        ctx.globalAlpha = (1-.7*ground)*Math.min(1, intensity*(.91-depth*.61)+warp*.48);
         ctx.lineWidth = .45+intensity*intensity*1.26;
         ctx.beginPath();
         ctx.moveTo(cx+x,oy+y);
@@ -145,54 +147,30 @@ function drawAccretion() {
 }
 
 // Moving glints in the distance, separate from the camera's scroll trails.
-// Project the survey craft onto an inclined orbit, hiding its far pass in shadow.
+// The habitat seen in Last Light crosses the disk on an inclined orbit.
+const timepieces = document.querySelectorAll('.clocks b');
+function updateClocks() {
+    const counter = seconds => [Math.floor(seconds/3600)%100,Math.floor(seconds/60)%60,Math.floor(seconds)%60]
+        .map(n=>String(n).padStart(2,'0')).join(':');
+    for (const [i,time] of [state.time*7+3759,state.probeTime+537].entries()) {
+        const value=counter(time);
+        if (timepieces[i].textContent!==value) timepieces[i].textContent=value;
+    }
+}
 function drawProbe() {
     const {cx,cy,radius,probeTime:t,journey,width} = state;
-    if (journey>.21 || !window.drawCosmos) return;
-    const a = .76+t*.135;
-    const z = Math.sin(a);
-    const scale = 1/(1-.17*z);
-    const u = Math.cos(a)*Math.min(2.42,width*.41/radius)*scale;
-    const v = .74*z*scale-.093*u;
-    if (z<0 && Math.hypot(u,v)<1.12) return;
-
+    if (journey>.21) return;
+    updateClocks();
+    if (!window.drawCosmos) return;
+    const a=.76+t*.117;
+    const depth=Math.sin(a);
+    const scale=1/(1-.17*depth);
+    const u=Math.cos(a)*Math.min(2.42,width*.40/radius)*scale;
+    const v=.74*depth*scale-.093*u;
+    if (depth<0 && Math.hypot(u,v)<1.13) return;
     ctx.save();
-    ctx.translate(cx+u*radius,cy+v*radius);
-    const size = Math.min(1.4,radius/155)*scale;
-    ctx.scale(size,size);
-    ctx.rotate(-.42+.34*Math.sin(a*2.3)+.18*state.x);
-    ctx.globalAlpha = (1-journey/.21)*Math.min(1,.81+.38*z);
-    const roll = .59+.34*Math.sin(t*.68+.52);
-    const sun = Math.cos(a)>0 ? -1 : 1;
-    const rect = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
-    rect(-19,-1,38,2,'#18151a');
-    rect(-19,-1,38,.6,'#dbad7a');
-    for (const side of [-1,1]) {
-        ctx.save();
-        ctx.scale(side,roll);
-        rect(8,-6,19,12,'#120f13');
-        rect(8,-6,19,.85,'#f4cf9a');
-        rect(8,-5,.7,10,'#aba6a1');
-        for (let i=0;i<4;i++) {
-            const x=9+i*4.5;
-            rect(x,-4.8,3.9,9.5,side===sun ? '#485463' : '#262637');
-            rect(x,-.4,4,.6,'#090912');
-        }
-        ctx.restore();
-    }
-    rect(-4,-8,8,17,'#0e0c11');
-    rect(-3,-9,6,2,'#ebd6bc');
-    rect(-5,-4,10,7,'#3b3027');
-    rect(-5,-4,10,1,'#fff6dc');
-    rect(sun<0?-5:3,-4,2,7,'#e89f5a');
-    rect(-2,4,4,4,'#514742');
-    rect(-.4,-16,.8,7,'#eddac3');
-    const blink = Math.pow(.5+.5*Math.cos(t*3.2),14);
-    ctx.shadowColor = '#ffa34a';
-    ctx.shadowBlur = 8+blink*12;
-    rect(-1,-16,2,2,blink>.3 ? '#fffce6' : '#d88752');
-    ctx.fillStyle = 'rgba(255,200,120,'+blink*.48+')';
-    ctx.fillRect(-9,-15.4,18,.8);
+    ctx.globalAlpha=(1-journey/.21)*Math.min(1,.81+.38*depth);
+    flightArt.station(ctx,cx+u*radius,cy+v*radius,Math.min(46,radius*.21)*scale,t*2,true);
     ctx.restore();
 }
 
