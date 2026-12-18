@@ -379,3 +379,29 @@ body { overflow-x: clip }
     #contact .intro > p:not(.eyebrow) { margin-bottom: .8em }
     #about .intro > p:not(.eyebrow) { margin-bottom: 1em }
 }
+
+.controls { gap: 14px }
+#sound, .wave { display: flex; align-items: center; gap: 10px }
+#sound { letter-spacing: inherit; text-transform: uppercase; min-height: 44px }
+.wave { height: 18px; gap: 3px }
+.wave i { background: var(--accent); width: 2px; height: 7px }
+.wave i:nth-child(2n) { height: 12px; animation-delay: -.25s }
+.wave i:nth-child(3) { height: 16px; animation-delay: -.5s }
+@keyframes frequency { from { transform: scaleY(.32) } to { transform: scaleY(1.38) } }
+:root:not(.paused) #sound[aria-pressed=true] .wave i {
+    animation-name: frequency; animation-iteration-count: infinite; animation-direction: alternate;
+    animation-duration: .45s; animation-timing-function: ease-in-out;
+}
+#sound[aria-pressed=true] { color: var(--accent) }
+#sound[aria-pressed=false] .wave i { background: var(--muted) }
+@media (max-width: 850px) {
+    .sound-label { display: none }
+    .controls { gap: 4px }
+    #sound { width: 32px; justify-content: center }
+}
+@media (max-width: 365px) {
+    :root { --gutter: 12px }
+    header nav { gap: 9px }
+    .brand svg { width: 34px }
+    .controls { gap: 0 }
+}
