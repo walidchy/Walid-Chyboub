@@ -89,6 +89,44 @@
             return light + pull*gold*.42*corona;
         }
 
+        // Low morning light on a tidal plain, then a pass over broken ice.
+        vec3 surfaceView(vec2 uv, float fog, float ice) {
+            float aspect=resolution.x/resolution.y;
+            float horizonY=.24+pointer.y*.018;
+            float y=uv.y-horizonY;
+            float x=(uv.x-.56-pointer.x*.025)*aspect;
+            float sunX=-.09*aspect;
+            float d=length(vec2(x-sunX,y-.022));
+            vec3 sun=mix(vec3(1.,.56,.27),vec3(.45,.83,1.),ice);
+            vec3 air=mix(vec3(.32,.48,.56),vec3(.11,.32,.5),ice);
+            vec3 sky=vec3(.012,.022,.047)+air*exp(-max(y,0.)*5.)*(.51+fog);
+            sky+=sun*(.026/(.014+d)+.58*exp(-d*9.));
+            sky+=vec3(3.)*(1.-smoothstep(.012,.016,d));
+            float azimuth=x+journey*.13;
+            for(int i=0;i<3;i++){
+                float f=float(i);
+                float ridge=cloud(vec2(azimuth*(4.+f*2.),f*7.1));
+                float peak=(.025+.31*ice)*pow(ridge,2.)*(1.-.18*f)-.012*f;
+                float high=peak+.009*(2.-f);
+                float rim=smoothstep(high-.018,high,y);
+                vec3 rock=air*(.38-.13*f+ridge*.2)+sun*rim*ice*.56;
+                sky=mix(sky,rock,1.-smoothstep(high-.002,high+.001,y));
+            }
+            if(y<0.){
+                float depth=max(.004,-y);
+                vec2 sea=vec2(x/depth,1./depth);
+                float ripples=noise(sea*vec2(.8,2.6)+vec2(t*.4,t*.67));
+                float swell=noise(sea*vec2(.43,.92)-vec2(.08*t,.42*t));
+                float reflection=exp(-abs(x-sunX+(ripples-.5)*depth*2.)/(.02+.33*depth));
+                float glitter=pow(max(.01,1.2*ripples+.7*swell),4.);
+                vec3 water=air*(.09+.68*swell*swell+.18*ripples);
+                water+=sun*reflection*(.4+1.36*glitter);
+                vec3 snow=air*(.32+.62*swell+.41*ripples);
+                sky=mix(water,snow,ice)*exp(-4.5*depth);
+            }
+            return sky*(.38+.53*smoothstep(.04,.62,uv.x))*(1.-.58*smoothstep(.58,.92,uv.y));
+        }
+
         vec3 planet(vec2 uv, vec3 sky, vec3 tint) {
             float finale = smoothstep(5.,6.,journey);
             vec2 origin = mix(vec2(.79,.55+.14*sin(3.14*journey+.9)),vec2(.48,-1.65),finale);
@@ -108,6 +146,16 @@
             float bloom = exp(-abs(1.-r)*9.)*dawn;
             vec3 air = tint*(4.*rim+1.5*bloom)*dawn;
             air += vec3(.72,.88,1.)*pow(dawn,3.)*exp(-abs(1.-r)*380.)*4.;
+            // Tilted belts pass in front of the third world's near hemisphere.
+            float beltWeight = max(0.,1.-abs(journey-3.)*1.5);
+            if(beltWeight>0.){
+                float band=p.y-.31*p.x;
+                float orbit=length(vec2(p.x,band*6.8));
+                float dust=noise(vec2(orbit*110.,t*.03));
+                float rings=smoothstep(1.26,1.29,orbit)*(1.-smoothstep(2.15,2.5,orbit));
+                rings*=.08+.92*abs(sin(orbit*14.))*(.24+dust);
+                if(r>1. || band<0.) air+=pearl*rings*beltWeight*.6;
+            }
             if(r>=1.) return sky+air;
             vec2 terrain = vec2(atan(normal.x,normal.z)+t*.043,asin(normal.y));
             float swirls = cloud(terrain*vec2(2.,9.)+journey*3.);
@@ -142,6 +190,12 @@
                 vec3 world = planet(uv,space,tint);
                 float dim = smoothstep(3.,4.,journey)*(1.-smoothstep(5.,6.,journey));
                 world *= mix(.36,1.,smoothstep(.18,.73,uv.x)+smoothstep(5.,6.,journey)*.4);
+                float landing=smoothstep(.46,.99,journey)*(1.-smoothstep(2.02,2.82,journey));
+                if(landing>0.){
+                    float ice=smoothstep(1.,2.,journey);
+                    vec3 ground=surfaceView(uv,fog,ice);
+                    world=mix(world,ground+world*.24*smoothstep(.36,.65,uv.y),landing);
+                }
                 c = mix(c,mix(world,space*.46,dim),exitLight);
             }
             c = 1.-exp(-c);
