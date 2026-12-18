@@ -68,7 +68,7 @@ const projectGalleries = {
         }
     }
 
-    function openProject(entry) {
+    function openProject(entry, start = 0) {
         const project = entry.querySelector('.report');
         const poster = project.querySelector('img');
         const group = project.dataset.gallery;
@@ -97,7 +97,7 @@ const projectGalleries = {
         get('.viewer-name').textContent = entry.querySelector('summary strong').textContent;
         viewer.showModal();
         get('.viewer-body').scrollTop = 0;
-        showFrame(0);
+        showFrame(start);
     }
 
     get('.previous').onclick = () => showFrame(current-1);
@@ -131,7 +131,7 @@ const projectGalleries = {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
             e.preventDefault();
             const entry = trigger.closest('details') || document.querySelector(trigger.hash);
-            openProject(entry);
+            openProject(entry, Number(trigger.dataset.frame) || 0);
         });
     });
 

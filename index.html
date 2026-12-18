@@ -69,6 +69,7 @@
     <script src="cosmos.js" defer></script>
     <script src="script.js" defer></script>
     <script src="gallery.js" defer></script>
+    <script src="work.js" defer></script>
 </head>
 
 <body>
@@ -164,8 +165,15 @@
 
         <section class="scene" id="archive" data-name="Project index">
             <div class="stage">
-                <p class="eyebrow">Selected projects <span>/</span> 09</p>
-                <h2>Project index</h2>
+                <p class="eyebrow">Projects <span>/</span> <b id="total" aria-live="polite">09</b></p>
+                <div class="index-head">
+                    <h2>Project index</h2>
+                    <div class="filters" role="group" aria-label="Filter projects" hidden>
+                        <button class="micro" data-filter="all" aria-pressed="true">All</button>
+                        <button class="micro" data-filter="live" aria-pressed="false">Live demos</button>
+                        <button class="micro" data-filter="ai" aria-pressed="false">AI &amp; security</button>
+                    </div>
+                </div>
                 <div class="directory">
                     <details id="info-devbrain-ai" data-type="ai">
                         <summary><span class="micro">01</span><strong>DevBrain AI</strong><span>Developer tools</span></summary>
@@ -312,6 +320,11 @@
                         </div>
                     </details>
                 </div>
+                <button class="index-preview" hidden>
+                    <span class="screen"></span>
+                    <span class="preview-label"><strong></strong> ↗</span>
+                    <span class="micro"></span>
+                </button>
             </div>
         </section>
 
