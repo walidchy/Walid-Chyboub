@@ -50,6 +50,10 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const image = attr(block,'data-full');
     assert.ok(fs.existsSync(path.join(root,image)),image);
     const gallery = attr(block,'data-gallery');
+    assert.equal(gallery,slug);
+    assert.ok(galleries[slug], 'Missing gallery for '+slug);
+    assert.equal(image,'images/galleries/'+slug+'/'+galleries[slug][0][0]+'.webp');
+    assert.ok(fs.existsSync(path.join(root,attr(block,'src'))),slug+' preview missing');
     const year = block.match(/data-year="(\d+)"/)?.[1];
     const intro = read(block,/<p>(.*?)<\/p>/);
     const links = read(block,/<div class="actions">(.*?)<\/div>/);
@@ -57,7 +61,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const href = '/projects/'+slug+'/';
     return { slug, name, topic, summary, tone, year, image, gallery, intro, links, tech, href };
 });
-assert.ok(projects.length, 'The project directory is empty');
+assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
 const shell = read(source,/<dialog id="viewer"[^>]*>([\s\S]*?)<\/dialog>/);
 const icons = read(source,/(<link rel="icon"[\s\S]*?<link rel="apple-touch-icon"[^>]+>)/);
