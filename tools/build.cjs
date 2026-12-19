@@ -23,6 +23,16 @@ function attr(block,key) {
     return read(block,new RegExp('\\b'+key+'="([^"]*)"'));
 }
 
+const galleries = require('../js/galleries.js');
+for (const [slug, frames] of Object.entries(galleries)) {
+    assert.ok(frames.length >= 4 && frames.length <= 6, slug+' needs four to six frames');
+    assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
+    for (const [key, caption] of frames) {
+        assert.match(key, /^[a-z0-9-]+$/);
+        assert.ok(caption.trim(), slug+'/'+key+' needs a caption');
+    }
+}
+
 const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)].map(([block]) => {
     const slug = attr(block,'id').replace(/^info-/,'');
     assert.match(slug,/^[\w-]+$/);
