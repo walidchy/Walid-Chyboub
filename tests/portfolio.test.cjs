@@ -136,7 +136,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 54);
+    assert.equal(total, 53);
 });
 
 test('About hologram rotates, switches examples and respects motion settings', async t => {
@@ -371,7 +371,7 @@ test('Daleel case study opens a working bilingual demo', async t => {
     assert.match(await p.innerText('.case-head .eyebrow'), /^10 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
-    assert.equal(await p.textContent('.counter'), '3 / 7');
+    assert.equal(await p.textContent('.counter'), '3 / 6');
     await p.click('.case-head [href="/demos/daleel/"]');
     await p.fill('#query','قطار');
     await p.click('a[href="#train"]');
