@@ -28,6 +28,13 @@ for (const [slug, frames] of Object.entries(galleries)) {
     assert.ok(frames.length >= 4 && frames.length <= 6, slug+' needs four to six frames');
     assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
     for (const [key, caption] of frames) {
+        for (const suffix of ['.webp','-thumb.webp']) {
+            const file = path.join(root,'images','galleries',slug,key+suffix);
+            const bytes = fs.readFileSync(file);
+            assert.equal(bytes.toString('ascii',0,4),'RIFF',file);
+            assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+            assert.equal(bytes.readUInt32LE(4)+8,bytes.length,file+' is truncated');
+        }
         assert.match(key, /^[a-z0-9-]+$/);
         assert.ok(caption.trim(), slug+'/'+key+' needs a caption');
     }
