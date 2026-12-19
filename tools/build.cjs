@@ -70,6 +70,7 @@ const tags = data => '<script type="application/ld+json">'+JSON.stringify(data).
 function render(p,i) {
     const next = projects[(i+1)%projects.length];
     const url = origin+p.href;
+    const alt = p.name+' — '+galleries[p.slug][0][1];
     const title = p.name+' | '+p.topic+' · Walid Chyboub';
     const category = [String(i+1).padStart(2,'0'), p.topic, p.year].filter(Boolean).join(' / ');
     const meta = {
@@ -89,7 +90,7 @@ function render(p,i) {
         .replace('<p class="summary"></p>','<p class="summary">'+p.summary+'</p>')
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
-        .replace('<img alt="">','<img src="/'+p.image+'" data-full="/'+p.image+'" alt="'+p.name+' screenshot">')
+        .replace('<img alt="">','<img src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
         .replace('</figure>', '</figure><noscript><ol class="screen-links">'+alternatives+'</ol></noscript>')
         .replace('<div class="report-copy"></div>',
             '<div class="report-copy"><section class="story"><h3>The project</h3><p>'+p.intro+
@@ -112,6 +113,9 @@ function render(p,i) {
     <meta property="og:url" content="${url}">
     <meta property="og:type" content="website">
     <meta property="og:image" content="${meta.image}">
+    <meta property="og:image:alt" content="${alt}">
+    <meta name="twitter:image" content="${meta.image}">
+    <meta name="twitter:image:alt" content="${alt}">
     <meta name="twitter:card" content="summary_large_image">
     ${tags(meta)}
     <link rel="stylesheet" href="/css/fonts.css">
