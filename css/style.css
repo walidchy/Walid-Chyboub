@@ -651,3 +651,15 @@ footer.hud::before { transform: rotate(180deg) }
 #startup span, #startup button { font: 11px/1.5 var(--mono); letter-spacing: .13em; color: #99dcff }
 #startup button { margin-top: 14px; min-height: 44px; padding-inline: 18px; color: white; border: 1px solid var(--line); border-radius: 30px }
 @media (prefers-reduced-motion: reduce) { #startup { display: none } }
+
+@media (prefers-reduced-motion: no-preference) {
+    #startup { transition: opacity .26s ease-out, visibility .26s }
+    #startup[hidden] { display: grid; opacity: 0; visibility: hidden; pointer-events: none }
+    #startup:not([hidden]) svg { animation: orbital-light 2.4s linear infinite }
+    #startup:not([hidden]) svg circle:first-child { stroke-dasharray: 60 20; stroke-width: 2 }
+}
+@keyframes orbital-light {
+    0% { transform: rotate(-35deg); opacity: .65 }
+    50% { opacity: 1 }
+    100% { transform: rotate(325deg); opacity: .65 }
+}
