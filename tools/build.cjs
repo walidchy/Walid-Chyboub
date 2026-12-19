@@ -5,7 +5,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname,'..');
-const out = path.join(root,'dist');
+const testing = process.argv.includes('--test-output');
+const out = testing ? process.cwd() : path.join(root,'dist');
+if (testing) assert.deepEqual(fs.readdirSync(out), [], 'Tests require an empty output directory');
 const origin = 'https://walidchyboub.com';
 const source = fs.readFileSync(path.join(root,'index.html'),'utf8');
 function write(file, body) {
@@ -142,16 +144,17 @@ for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.i
     '404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{recursive:true});
 }
-for (const file of ['index.html','404.html','thankyou.html',...['css','js','demos/daleel'].flatMap(folder =>
-    fs.readdirSync(path.join(root,folder)).map(name => path.join(folder,name)))]) {
-    assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
-}
 const list = {
     '@context':'https://schema.org', '@type':'ItemList', name:'Projects by Walid Chyboub',
     itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,url:origin+p.href,name:p.name}))
 };
 write('index.html',source.replace('</head>',tags(list)+'\n</head>'));
 projects.forEach((project,i) => write('projects/'+project.slug+'/index.html',render(project,i)));
+for (const file of ['index.html','404.html','thankyou.html',
+    ...projects.map(p => path.join('projects',p.slug,'index.html')),...['css','js','demos/daleel'].flatMap(folder =>
+    fs.readdirSync(path.join(root,folder)).map(name => path.join(folder,name)))]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
+}
 const urls = ['/', '/demos/daleel/', ...projects.map(p=>p.href)];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
     urls.map(url=>'  <url><loc>'+origin+url+'</loc></url>').join('\n')+'\n</urlset>\n');
