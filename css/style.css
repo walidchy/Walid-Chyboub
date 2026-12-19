@@ -113,7 +113,6 @@ h4 { margin: 2em 0 .65em }
     border-radius: 60px; border: 1px solid #fff7; padding: 13px 22px;
     background: #10152866; min-height: 48px; width: fit-content; gap: 14px;
 }
-.pill span { font-size: 16px; line-height: 1 }
 .pill:hover { background: white; color: #10111a }
 #archive .stage { max-width: 1120px }
 #archive h2 { font-size: clamp(44px, 5vw, 80px); margin-bottom: .5em }
@@ -167,7 +166,6 @@ input[type=hidden] { display: none }
     .readout b { margin-right: 0 }
     summary { gap: 15px; padding: 12px 0 }
     summary span:last-child { display: none }
-    summary::after { margin-left: auto }
     .report-text { padding-inline: 0 }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -357,8 +355,6 @@ summary strong { font-size: clamp(18px,1.5vw,29px) }
     .filters button { font-size: 10px; letter-spacing: .06em }
 }
 
-.pill span { transition: transform .35s }
-.pill:hover span { transform: translate(2px,-2px) }
 
 header nav a, .actions .micro, footer nav a { position: relative }
 header nav a::after, .actions .micro::after, footer nav a::after {

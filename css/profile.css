@@ -22,7 +22,6 @@
 .bio-links .pill { background: var(--accent); border-color: transparent; color: #061627 }
 .bio-links .pill:hover { background: white }
 .bio-links .micro { padding: 14px 0 }
-.bio-links .micro span { color: var(--accent); font-size: 16px }
 
 #skills { min-width: 0; width: min(100%,650px); margin: auto }
 #skills h3 { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .19em; color: var(--muted); margin: 0 }
@@ -101,7 +100,6 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     letter-spacing: -.02em; text-transform: none;
 }
 #contact .pill:hover { background: white }
-#contact .pill span { font-size: 20px }
 .sending:not(:empty) { display: block; margin-top: 10px; text-align: center; font-size: 14px }
 
 @media(max-width:1040px) {

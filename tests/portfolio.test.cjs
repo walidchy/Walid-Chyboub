@@ -139,7 +139,10 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
             const src = await p.locator('.lightbox img').getAttribute('src');
             assert.ok(!seen.has(src));
             seen.add(src);
-            assert.equal(await p.locator('figcaption').textContent(),await selected.getAttribute('alt'));
+            const description = await p.locator('figcaption').textContent();
+            assert.equal(await p.locator('.lightbox img').getAttribute('alt'),description);
+            assert.equal(await selected.evaluate(img=>img.parentElement.getAttribute('aria-label')),
+                (i+1)+' of '+count+' — '+description);
             total++;
         }
         await p.keyboard.press('Escape');
@@ -356,7 +359,7 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
     assert.equal(routes.length,10);
     const p = await visit(t);
     const entries = await p.locator('.directory details').evaluateAll(rows => rows.map(row => ({
-        slug:row.dataset.gallery, cover:row.querySelector('img[data-full]').dataset.full,
+        slug:row.querySelector('.report').dataset.gallery, cover:row.querySelector('img[data-full]').dataset.full,
         repo:row.querySelector('a[href^="https://github.com/"]').href
     })));
     assert.equal(new Set(entries.map(e=>e.repo)).size,10);

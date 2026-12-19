@@ -1,6 +1,6 @@
 // Cache only this guide, never the portfolio or government portal.
 const prefix = 'daleel-' + self.registration.scope + '-';
-const cacheName = prefix + 'v2';
+const cacheName = prefix + 'v3';
 const assets = ['./', './index.html', './style.css', './app.js', './mark.svg', './medina.svg']
   .map(file => new URL(file, self.registration.scope).href);
 

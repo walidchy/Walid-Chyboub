@@ -280,12 +280,11 @@ h1:focus { outline: none }
 .tile div { display: flex; align-items: center; gap: 10px; color: var(--green) }
 .tile svg { width: 40px; height: 40px; background: var(--mint); border-radius: 13px; padding: 9px }
 .tile:nth-child(3n+2) svg { background: #fff0db; color: var(--spice) }
-.tile div span { margin-inline-start: auto; font-size: 22px }
 .tile strong { display: block; margin: 14px 0 4px; font-size: 1.24rem }
 .tile p, #caution { color: var(--muted); font-size: .95rem }
 #caution { margin-top: 16px }
 .tile:hover, .tile:focus-visible { border-color: var(--green); box-shadow: 0 6px 18px #16352610 }
-[dir=rtl] #back span:first-child, [dir=rtl] .tile div span { transform: scaleX(-1) }
+[dir=rtl] #back span:first-child { transform: scaleX(-1) }
 @media (prefers-reduced-motion:no-preference) {
   .tile { transition: transform .22s, border-color .22s, box-shadow .22s }
   .tile:hover { transform: translateY(-3px) }
