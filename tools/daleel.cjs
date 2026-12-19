@@ -58,7 +58,6 @@ async function refresh(source) {
         await page.click('#all');
         await check(0);
         await check(2);
-        await capture('complete');
         await page.click('#back');
         await page.click('[href="#concours"]');
         await check(0);
