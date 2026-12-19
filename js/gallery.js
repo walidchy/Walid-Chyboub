@@ -1,4 +1,11 @@
 const projectGalleries = {
+    'books-library': [
+        ["home", "English landing page and subject filters"],
+        ["catalog", "Science results from Open Library"],
+        ["lists", "Reading lists with three saved books"],
+        ["favorites", "Favorite titles restored after navigation"],
+        ["ar", "Right-to-left Arabic home screen on mobile"],
+    ],
     'notebookcw': [
         ["source", "PDF added to a new study notebook"],
         ["question", "Draft question with two uploaded study sources"],
