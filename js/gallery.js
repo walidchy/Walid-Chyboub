@@ -235,13 +235,16 @@
             if (thumbs.contains(e.target)) thumbs.children[current].focus({preventScroll:true});
         }
     });
-    full.addEventListener('touchstart', e => { touch = e.touches[0]; }, { passive:true });
+    full.addEventListener('touchstart', e => {
+        touch = e.touches.length === 1 && zoom === 1 ? e.touches[0] : null;
+    }, { passive:true });
+    full.addEventListener('touchcancel', () => { touch = null; });
     full.addEventListener('touchend', e => {
-        if (!touch || zoom>1 || frames.length === 1) return;
+        if (!touch || zoom>1 || e.touches.length || frames.length === 1) return;
         const dx = e.changedTouches[0].clientX - touch.clientX;
         const dy = e.changedTouches[0].clientY - touch.clientY;
         if (Math.abs(dx) > Math.max(36, Math.abs(dy)*1.3)) {
-            e.preventDefault();
+            if (e.cancelable) e.preventDefault();
             showFrame(current + (dx<0 ? 1 : -1));
         }
         touch = null;
