@@ -10,7 +10,9 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 
 - The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its six public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
 - Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Run the build again after changes.
-- Maintain the screenshot order and workflow shortcuts in `js/gallery.js`. Full-size images live under `images/`, with smaller files in `images/previews/` and `images/galleries/`.
+- Maintain the four to six captioned frames per project in `js/galleries.js`. Store each pair as `images/galleries/<slug>/<key>.webp` and `<key>-thumb.webp` in that directory. The first frame must match `data-full` in the directory. Keep the smaller card image in `images/previews/`.
+- Update the zero-based workflow indices in `js/gallery.js` when changing the order. Shared links use one-based screen numbers. The build verifies image pairs before replacing the generated image directory. Run the browser tests to verify decoding, captions and navigation.
+- The first-visit overlay ends on the first rendered frame or the fallback timeout. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
 - The space scenes, project map and About hologram use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
 - Edit the About introduction and skill examples in `index.html`. In `#skills`, each heading is followed by the technology list and its case study link. The full text remains available without JavaScript.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
