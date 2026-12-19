@@ -89,7 +89,7 @@ test('motion, native scrolling, audio toggle and preview selection', async t => 
     const frame = Number(await preview.getAttribute('data-frame'));
     assert.ok(frame>0);
     await preview.click({position});
-    assert.equal(await p.locator('.counter').innerText(), (frame+1)+' / 7');
+    assert.equal(await p.locator('.counter').innerText(), (frame+1)+' / 6');
     await p.keyboard.press('Escape');
     await p.click('#motion');
     assert.equal(await p.locator('#motion').getAttribute('aria-label'), 'Play animations');
@@ -136,7 +136,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 48);
+    assert.equal(total, 47);
 });
 
 test('About hologram rotates, switches examples and respects motion settings', async t => {
@@ -229,7 +229,7 @@ test('keyboard map flight, screenshot inspection and return to the same planet',
     await p.locator('#viewer[open]').waitFor();
     assert.equal(await p.locator('#viewer-title').innerText(), 'Sentinel AI');
     await p.click('[data-screen="2"]');
-    assert.equal(await p.locator('.counter').innerText(), '3 / 7');
+    assert.equal(await p.locator('.counter').innerText(), '3 / 6');
     await p.click('.thumbnails-toggle');
     await p.click('.plus');
     assert.equal(await p.locator('.scale').textContent(), '150%');
@@ -360,7 +360,7 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
         assert.ok(await p.locator('.case-next').getAttribute('href'));
     }
     await p.goto(origin+'/projects/sentinel-ai/#screen/3');
-    assert.equal(await p.locator('.counter').textContent(),'3 / 7');
+    assert.equal(await p.locator('.counter').textContent(),'3 / 6');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     await p.locator('.case-next').click();
     assert.equal(await p.locator('h1').textContent(),'LifeOS');
