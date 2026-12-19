@@ -1,4 +1,11 @@
 const projectGalleries = {
+    'devbrain-ai': [
+        ["assistant", "Local Ollama answer with evidence from Orbit Ledger"],
+        ["source", "Orbit Ledger TypeScript source in the public demo"],
+        ["evidence", "Package evidence for the sample repository"],
+        ["storage", "Local storage boundary and runtime architecture"],
+        ["guide", "Mobile operating guide for setting up a workspace"],
+    ],
     daleel: [
         ['directory', 'Searchable directory of eight Moroccan services'],
         ['checklist', 'French checklist for a first passport application'],
