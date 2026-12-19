@@ -224,6 +224,7 @@
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
             showFrame(current+(e.key === 'ArrowLeft' ? -1 : 1));
+            if (thumbs.contains(e.target)) thumbs.children[current].focus({preventScroll:true});
         }
     });
     full.addEventListener('touchstart', e => { touch = e.touches[0]; }, { passive:true });
