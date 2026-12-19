@@ -1,0 +1,77 @@
+const projectGalleries = {
+    'books-library': [
+        ["home", "English landing page and subject filters"],
+        ["catalog", "Science results from Open Library"],
+        ["lists", "Reading lists with three saved books"],
+        ["favorites", "Favorite titles restored after navigation"],
+        ["ar", "Right-to-left Arabic home screen on mobile"],
+    ],
+    'notebookcw': [
+        ["source", "PDF added to a new study notebook"],
+        ["question", "Draft question with two uploaded study sources"],
+        ["image", "Draft illustration prompt in the image generator"],
+        ["mobile", "Chat workspace with two PDF sources on a phone"],
+    ],
+    'security-lab': [
+        ["react", "React sign-in form with a fictional username"],
+        ["angular", "Angular sign-in form for comparison"],
+        ["react-mobile", "React form at phone width"],
+        ["angular-mobile", "Angular form at phone width"],
+    ],
+    'moviesports': [
+        ["home", "Movie spotlight and fictional catalog"],
+        ["details", "Last Light synopsis and film details"],
+        ["football", "Football fixtures from the sample feed"],
+        ["basketball", "NBA schedule with fictional games"],
+        ["saved", "Saved movies and collection statistics on mobile"],
+    ],
+    'devbrain-ai': [
+        ["assistant", "Local Ollama answer with evidence from Orbit Ledger"],
+        ["source", "Orbit Ledger TypeScript source in the public demo"],
+        ["evidence", "Package evidence for the sample repository"],
+        ["storage", "Local storage boundary and runtime architecture"],
+        ["guide", "Mobile operating guide for setting up a workspace"],
+    ],
+    'daleel': [
+        ["directory", "Directory of eight Moroccan services"],
+        ["checklist", "First passport application in French"],
+        ["darija", "Passport renewal in Moroccan Darija"],
+        ["mobile", "Remaining documents on a phone"],
+        ["jobs", "Public sector application checklist"],
+        ["train", "Planning a rail journey in Darija"],
+    ],
+    'sentinel-ai': [
+        ["dashboard", "Event volume and severity in the synthetic demo"],
+        ["live-events", "Application events with synthetic telemetry"],
+        ["alert-investigation", "Evidence behind a detection"],
+        ["incident-timeline", "Investigation history in the incident timeline"],
+        ["model-comparison", "Experiment comparison in ML Studio"],
+        ["mobile-console", "Security overview on a phone"],
+    ],
+    'lifeos': [
+        ["dashboard", "Daily priorities and workspace overview"],
+        ["tasks", "Task management and progress"],
+        ["calendar", "Weekly planning in the calendar"],
+        ["finance", "Budget and spending overview"],
+        ["study", "Study objectives on mobile"],
+        ["notes", "Personal knowledge notes"],
+    ],
+    'autosphere': [
+        ["homepage", "Vehicle search and branch selection"],
+        ["catalog", "Rental catalog and vehicle filters"],
+        ["booking", "Rental quote and reservation review"],
+        ["customer", "Customer account and reservations"],
+        ["operations", "Owner operations dashboard"],
+        ["fleet", "Fleet inventory with vehicle search"],
+    ],
+    'food-relay': [
+        ["dashboard", "Coordinator dashboard with urgent pickups"],
+        ["pickups", "Confirmed collection window in the pickup planner"],
+        ["dispatch", "Site instructions and receipt deadlines"],
+        ["receipt-followups", "Follow-up for an overdue receipt"],
+        ["discrepancies", "Reconciliation of a partial delivery"],
+        ["mobile-receipt", "French receipt confirmation on a phone"],
+    ],
+};
+
+if (typeof module !== 'undefined') module.exports = projectGalleries;
