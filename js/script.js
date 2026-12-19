@@ -259,6 +259,10 @@ function frame(now) {
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
+    if (!state.painted) {
+        state.painted = true;
+        window.dispatchEvent(new Event('orbit:paint'));
+    }
     drawProbe();
     drawClock();
     drawMeteors();
