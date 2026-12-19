@@ -93,6 +93,7 @@ function render(p,i) {
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/cases.css">
+    <script defer src="/js/galleries.js"></script>
     <script defer src="/js/gallery.js"></script>
     <noscript><style>.gallery-controls,.thumbnails-toggle,.filmstrip{display:none}</style></noscript>
 </head>
