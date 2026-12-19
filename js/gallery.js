@@ -1,4 +1,10 @@
 const projectGalleries = {
+    'security-lab': [
+        ["react", "React sign-in form with a fictional username"],
+        ["angular", "Angular sign-in form for comparison"],
+        ["react-mobile", "React form at phone width"],
+        ["angular-mobile", "Angular form at phone width"],
+    ],
     'moviesports': [
         ["home", "Movie spotlight and fictional catalog"],
         ["details", "Last Light synopsis and film details"],
