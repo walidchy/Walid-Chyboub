@@ -128,9 +128,18 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Enter');
         await p.locator('#viewer[open]').waitFor();
         const count = await p.locator('.thumbs button').count();
-        for (let i=0; i<Math.max(1,count); i++) {
+        assert.ok(count >= 4 && count <= 6);
+        const seen = new Set();
+        for (let i=0; i<count; i++) {
             if (i) await p.keyboard.press('ArrowRight');
             await p.locator('.lightbox img').evaluate(img => img.decode());
+            const selected = p.locator('.thumbs [aria-pressed=true] img');
+            await selected.evaluate(img => img.decode());
+            assert.equal(await p.locator('.counter').textContent(), (i+1)+' / '+count);
+            const src = await p.locator('.lightbox img').getAttribute('src');
+            assert.ok(!seen.has(src));
+            seen.add(src);
+            assert.equal(await p.locator('figcaption').textContent(),await selected.getAttribute('alt'));
             total++;
         }
         await p.keyboard.press('Escape');
