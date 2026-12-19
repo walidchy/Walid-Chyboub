@@ -90,6 +90,7 @@ const projectGalleries = {
     let frames = [], current = 0, touch;
 
     const tours = {
+        'notebookcw': [["Draft a question", 1], ["Prepare an illustration", 2], ["View mobile chat", 3]],
         'security-lab': [["Compare Angular", 1], ["React on mobile", 2], ["Angular on mobile", 3]],
         'moviesports': [["Inspect a film", 1], ["Browse fixtures", 2], ["Open saved movies", 4]],
         'devbrain-ai': [["Read source", 1], ["Check package evidence", 2], ["Inspect storage", 3]],
