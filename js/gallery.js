@@ -23,13 +23,13 @@ const projectGalleries = {
         ["model-comparison", "Experiment comparison in ML Studio"],
         ["mobile-console", "Security overview on a phone"],
     ],
-    lifeos: [
-        ['dashboard', 'Workspace dashboard'],
-        ['tasks', 'Task management'],
-        ['calendar', 'Calendar and planning'],
-        ['finance', 'Budget and finance'],
-        ['study', 'Study objectives on mobile', null, true],
-        ['notes', 'Knowledge notes'],
+    'lifeos': [
+        ["dashboard", "Daily priorities and workspace overview"],
+        ["tasks", "Task management and progress"],
+        ["calendar", "Weekly planning in the calendar"],
+        ["finance", "Budget and spending overview"],
+        ["study", "Study objectives on mobile"],
+        ["notes", "Personal knowledge notes"],
     ],
     autosphere: [
         ['homepage', 'AutoSphere marketplace homepage', 'images/autosphere.jpg'],
