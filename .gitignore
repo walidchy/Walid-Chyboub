@@ -4,3 +4,11 @@
 .vscode/
 .DS_Store
 Thumbs.db
+
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+blob-report/
+*.trace.zip
