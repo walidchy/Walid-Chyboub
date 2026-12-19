@@ -1,6 +1,6 @@
 const projectGalleries = {
     'books-library': [
-        ["home", "English landing page and subject filters"],
+        ["home", "Interactive classics shelf and book search"],
         ["catalog", "Science results from Open Library"],
         ["lists", "Reading lists with three saved books"],
         ["favorites", "Favorite titles restored after navigation"],
@@ -19,10 +19,10 @@ const projectGalleries = {
         ["angular-mobile", "Angular form at phone width"],
     ],
     'moviesports': [
-        ["home", "Movie spotlight and fictional catalog"],
-        ["details", "Last Light synopsis and film details"],
-        ["football", "Football fixtures from the sample feed"],
-        ["basketball", "NBA schedule with fictional games"],
+        ["home", "Movie spotlight with Cinemeta artwork"],
+        ["details", "Film synopsis and cast"],
+        ["football", "Football fixtures by competition"],
+        ["basketball", "NBA schedule and local tip-off times"],
         ["saved", "Saved movies and collection statistics on mobile"],
     ],
     'devbrain-ai': [
