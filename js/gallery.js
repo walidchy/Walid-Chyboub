@@ -1,4 +1,10 @@
 const projectGalleries = {
+    'notebookcw': [
+        ["source", "PDF added to a new study notebook"],
+        ["question", "Draft question with two uploaded study sources"],
+        ["image", "Draft illustration prompt in the image generator"],
+        ["mobile", "Chat workspace with two PDF sources on a phone"],
+    ],
     'security-lab': [
         ["react", "React sign-in form with a fictional username"],
         ["angular", "Angular sign-in form for comparison"],
