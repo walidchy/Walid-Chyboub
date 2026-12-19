@@ -73,7 +73,7 @@
 .counter { color: var(--tone); white-space: nowrap }
 figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .thumbs { display: flex; gap: 6px; position: relative; overflow: auto; max-width: 52%; scrollbar-width: thin; padding-block: 4px }
-.thumbs button { flex: none; border: 1px solid transparent; opacity: .55; border-radius: 4px; overflow: hidden }
+.thumbs button { flex: none; border: 1px solid transparent; opacity: .72; border-radius: 4px; overflow: hidden }
 .thumbs button[aria-pressed=true], .thumbs button:hover { border-color: var(--tone); opacity: 1 }
 .thumbs img { display: block; width: 64px; height: 39px; object-fit: cover }
 .report-copy {
@@ -114,7 +114,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .case-head .actions { align-self: start }
     .showroom { padding: 28px 6vw }
     .gallery-controls { padding-inline: 1vw }
-    .gallery-controls button { width: 38px; font-size: 20px }
+    .gallery-controls button { width: 44px; font-size: 20px }
     .filmstrip { flex-wrap: wrap; gap: 8px 15px }
     figcaption { flex: 1 }
     .thumbs { min-width: 100% }
@@ -123,16 +123,16 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 @media (max-width:600px) {
     .viewer-bar { gap: 11px; height: 60px }
     .viewer-bar .micro { letter-spacing: .035em; font-size: 10px }
-    .viewer-bar .dismiss { font-size: 21px; width: 34px; height: 34px }
+    .viewer-bar .dismiss { font-size: 21px; width: 42px; height: 42px }
     .viewer-body { height: calc(100dvh - 60px) }
     .case-head h1, .case-head h2 { font-size: 12vw; margin-block: .2em }
     .case-head .pill { padding: 10px 16px; min-height: 40px }
     .showroom { padding: 22px 10px; border-radius: 12px }
-    .showroom:has(.gallery-controls:not([hidden])) { padding-bottom: 57px }
+    .showroom:has(.gallery-controls:not([hidden])) { padding-bottom: 63px }
     .lightbox img { border-radius: 5px; max-height: 37dvh }
     .gallery-controls { align-items: flex-end; justify-content: center; gap: 26px; padding-bottom: 9px }
     figcaption { font-size: 13px }
-    .thumbs img { width: 52px; height: 34px }
+    .thumbs img { width: 56px; height: 42px }
     .zoom-tools { gap: 6px }
     .case-next strong { font-size: 22px }
     .inspecting .lightbox { height: calc(100dvh - 195px) }
@@ -146,3 +146,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 
 .screen-links { padding-left: 1.8em; margin: 24px auto; max-width: 68ch }
 .screen-links a { display: block; padding: 12px 6px; color: var(--tone); text-decoration: underline; text-underline-offset: 4px }
+
+.thumbs button:focus-visible { outline: 2px solid white; outline-offset: -3px }
+.thumbs button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--tone) }
+.thumbs { overscroll-behavior-x: contain }
