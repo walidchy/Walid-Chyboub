@@ -350,6 +350,9 @@ function unlockForm() {
 contact.addEventListener('submit', () => {
     submit.disabled = true;
     statusMessage.textContent = 'Sending your message…';
-    resetForm = setTimeout(unlockForm, 12000);
+    resetForm = setTimeout(() => {
+        unlockForm();
+        statusMessage.textContent = 'Delivery is unconfirmed. Try again or use the email address above.';
+    }, 12000);
 });
 window.addEventListener('pageshow', unlockForm);
