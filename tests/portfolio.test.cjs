@@ -353,6 +353,11 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
     const routes = [...sitemap.matchAll(/<loc>https:\/\/walidchyboub.com(\/projects\/[^/]+\/)<\/loc>/g)];
     assert.equal(routes.length,10);
     const p = await visit(t);
+    const entries = await p.locator('.directory details').evaluateAll(rows => rows.map(row => ({
+        slug:row.dataset.gallery, cover:row.querySelector('img[data-full]').dataset.full,
+        repo:row.querySelector('a[href^="https://github.com/"]').href
+    })));
+    assert.equal(new Set(entries.map(e=>e.repo)).size,10);
     for (const [,route] of routes) {
         const html = fs.readFileSync(path.join(root,route,'index.html'),'utf8');
         assert.ok(html.includes('<h1 id="viewer-title">'));
@@ -360,6 +365,12 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
         const title = await p.locator('h1').textContent();
         const meta = JSON.parse(await p.locator('[type="application/ld+json"]').textContent());
         assert.equal(meta.name,title);
+        const entry = entries.find(e=>route === '/projects/'+e.slug+'/');
+        assert.equal(meta.codeRepository,entry.repo);
+        assert.equal(meta.image,'https://walidchyboub.com/'+entry.cover);
+        assert.equal(await p.locator('.thumbs button').count(),meta.associatedMedia.length);
+        assert.equal(await p.locator('.lightbox img').getAttribute('src'),entry.cover);
+        assert.ok(!html.includes(String.fromCodePoint(0x2197)));
         const setup = await p.locator('.setup-link').getAttribute('href');
         assert.ok(setup.startsWith(meta.codeRepository+'#'));
         assert.match(setup, /#[a-z-]+$/);
