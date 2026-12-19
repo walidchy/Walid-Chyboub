@@ -423,3 +423,18 @@ test('project search handles technologies, empty matches and keyboard selection'
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
+
+test('standalone keyboard navigation works before a click and tracks focus', async t => {
+    const p = await visit(t,{},'/projects/devbrain-ai/#screen/99');
+    const counter = () => p.locator('.counter').textContent();
+    assert.equal(await counter(),'1 / 5');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await counter(),'5 / 5');
+    await p.locator('.thumbs button').nth(1).click();
+    assert.equal(await counter(),'2 / 5');
+    for (const [key,n] of [['ArrowRight',3],['End',5],['Home',1]]) {
+        await p.keyboard.press(key);
+        assert.equal(await counter(),n+' / 5');
+        assert.ok(await p.locator('.thumbs [aria-pressed=true]').evaluate(el=>el===document.activeElement));
+    }
+});
