@@ -40,16 +40,12 @@ const projectGalleries = {
         ["fleet", "Fleet inventory with vehicle search"],
     ],
     'food-relay': [
-        ['dashboard', 'Coordinator dashboard with pickups and urgent work', 'images/food-relay.jpg'],
-        ['pickups', 'Pickup planner with a confirmed collection window'],
-        ['dispatch', 'Dispatch queue with site instructions and receipt deadline settings'],
-        ['receipt-followups', 'Late receipt and scheduled follow-up in the dispatch queue'],
-        ['discrepancies', 'Partial reconciliation of a delivery shortage'],
-        ['reports', 'Donation and receipt reports with CSV export'],
-        ['team', 'Partner organizations and operational contacts'],
-        ['mobile-receipt', 'Receiving site confirmation in French on mobile', null, true],
-        ['mobile-dashboard', 'Donation dashboard on mobile', null, true],
-        ['mobile-navigation', 'Workspace navigation and account controls on mobile', null, true],
+        ["dashboard", "Coordinator dashboard with urgent pickups"],
+        ["pickups", "Confirmed collection window in the pickup planner"],
+        ["dispatch", "Site instructions and receipt deadlines"],
+        ["receipt-followups", "Follow-up for an overdue receipt"],
+        ["discrepancies", "Reconciliation of a partial delivery"],
+        ["mobile-receipt", "French receipt confirmation on a phone"],
     ],
 };
 

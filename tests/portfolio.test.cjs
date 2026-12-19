@@ -136,7 +136,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 44);
+    assert.equal(total, 40);
 });
 
 test('About hologram rotates, switches examples and respects motion settings', async t => {
@@ -332,7 +332,7 @@ test('shared screenshot opens the intended workflow and can be copied', async t 
     const path = '/#food-relay/screen/3';
     const p = await visit(t,{},path);
     assert.equal(await p.locator('#viewer-title').innerText(), 'Food Relay');
-    assert.equal(await p.locator('.counter').textContent(), '3 / 10');
+    assert.equal(await p.locator('.counter').textContent(), '3 / 6');
     await p.evaluate(() => { navigator.clipboard.writeText = async value => window.link = value; });
     await p.click('.share-frame');
     assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
