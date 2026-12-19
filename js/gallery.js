@@ -163,8 +163,14 @@
         if (slides) frames.forEach((frame, index) => {
             const button = document.createElement('button');
             const thumbnail = new Image();
+            button.type = 'button';
+            button.setAttribute('aria-label', (index+1)+' of '+frames.length+' — '+frame.alt);
+            thumbnail.loading = 'lazy';
+            thumbnail.decoding = 'async';
+            thumbnail.width = 64;
+            thumbnail.height = 39;
             thumbnail.src = frame.thumb;
-            thumbnail.alt = frame.alt;
+            thumbnail.alt = '';
             button.append(thumbnail);
             button.onclick = () => showFrame(index);
             thumbs.append(button);
