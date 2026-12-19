@@ -146,6 +146,11 @@
         }
     }
 
+    function sharedFrame(value) {
+        const screen = Number(value);
+        return Number.isSafeInteger(screen) && screen >= 1 ? screen-1 : 0;
+    }
+
     function openProject(entry, start = 0) {
         const project = standalone ? viewer : entry.querySelector('.report');
         const poster = standalone ? image : project.querySelector('img');
@@ -211,7 +216,7 @@
         addTour(group);
         if (!standalone && !viewer.open) viewer.showModal();
         get('.viewer-body').scrollTop = 0;
-        showFrame(start);
+        showFrame(start < frames.length ? start : 0);
     }
 
     get('.previous').onclick = () => showFrame(current-1);
@@ -251,9 +256,9 @@
     });
 
     if (standalone) {
-        const start = () => Math.max(0,(Number(location.hash.split('/')[1]) || 1)-1);
+        const start = () => sharedFrame(location.hash.match(/^#screen\/(\d+)$/)?.[1]);
         openProject(viewer, start());
-        window.addEventListener('hashchange', () => showFrame(start()));
+        window.addEventListener('hashchange', () => showFrame(start() < frames.length ? start() : 0));
         window.addEventListener('keydown', e => {
             if (e.key === 'Escape' && viewer.classList.contains('inspecting')) inspect(false);
         });
@@ -275,8 +280,7 @@
         const [id, slide] = location.hash.slice(1).split('/screen/');
         const target = document.getElementById(id);
         if (target instanceof HTMLDetailsElement) {
-            const n = Number(slide);
-            openProject(target, Number.isSafeInteger(n) && n>0 ? n-1 : 0);
+            openProject(target, sharedFrame(slide));
         }
         else if (viewer.open) viewer.close();
     }
