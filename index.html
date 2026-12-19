@@ -596,10 +596,10 @@
             <button class="thumbnails-toggle micro">Expand</button>
             <div class="zoom-tools" hidden>
                 <button class="minus" aria-label="Zoom out">−</button>
-                <span class="scale micro">100%</span>
+                <span class="scale micro" aria-live="polite">100%</span>
                 <button class="plus" aria-label="Zoom in">+</button>
                 <button class="fit micro" aria-label="Return to project details">Details</button>
-                <a class="original micro" target="_blank" rel="noopener">Original</a>
+                <a class="original micro" aria-label="Open original screenshot in a new tab" target="_blank" rel="noopener">Original</a>
             </div>
             <button class="dismiss" aria-label="Close project" autofocus>×</button>
         </div>
@@ -625,7 +625,7 @@
                 <div class="filmstrip">
                     <span class="counter micro"></span>
                     <figcaption aria-live="polite"></figcaption>
-                    <div class="thumbs"></div>
+                    <div class="thumbs" role="group" aria-label="Choose screenshot"></div>
                 </div>
             </figure>
             <div class="report-copy"></div>
