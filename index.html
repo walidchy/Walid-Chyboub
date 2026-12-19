@@ -115,7 +115,8 @@
             panel.hidden = true;
         }
         panel.querySelector('button').addEventListener('click', finish, options);
-        window.addEventListener('DOMContentLoaded', finish, options);
+        window.addEventListener('orbit:paint', finish, options);
+        window.addEventListener('DOMContentLoaded', () => requestAnimationFrame(finish), options);
         window.addEventListener('scroll', finish, { ...options, passive:true });
         window.addEventListener('keydown', e => {
             if (e.key === 'Escape' || e.key === 'Tab') finish();
