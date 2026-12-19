@@ -129,11 +129,13 @@
         get('.original').href = src;
         full.href = src;
         image.alt = alt;
+        image.getAnimations().forEach(animation => animation.cancel());
+        image.decoding = 'async';
         image.src = src;
         if (!prefersStill()) image.animate([
             {opacity:.38, transform:'translateY(8px) scale(.98)'},
             {opacity:1, transform:'none'}
-        ], {duration:320,easing:'ease-out'});
+        ], {duration:190,easing:'ease-out'});
         caption.textContent = alt;
         copyLink.textContent = 'Copy link';
         report.querySelectorAll('[data-screen]').forEach(button =>
