@@ -31,16 +31,13 @@ const projectGalleries = {
         ["study", "Study objectives on mobile"],
         ["notes", "Personal knowledge notes"],
     ],
-    autosphere: [
-        ['homepage', 'AutoSphere marketplace homepage', 'images/autosphere.jpg'],
-        ['catalog', 'Rental catalog and vehicle filters'],
-        ['booking', 'Rental quote and reservation review'],
-        ['customer', 'Customer account and reservations'],
-        ['operations', 'Owner operations dashboard'],
-        ['fleet', 'Fleet inventory with vehicle search'],
-        ['editor', 'Vehicle editor with grouped listing details'],
-        ['finance', 'Financial reporting'],
-        ['mobile', 'Rental quote on mobile', null, true],
+    'autosphere': [
+        ["homepage", "Vehicle search and branch selection"],
+        ["catalog", "Rental catalog and vehicle filters"],
+        ["booking", "Rental quote and reservation review"],
+        ["customer", "Customer account and reservations"],
+        ["operations", "Owner operations dashboard"],
+        ["fleet", "Fleet inventory with vehicle search"],
     ],
     'food-relay': [
         ['dashboard', 'Coordinator dashboard with pickups and urgent work', 'images/food-relay.jpg'],
