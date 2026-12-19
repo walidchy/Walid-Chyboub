@@ -128,6 +128,10 @@ for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.i
     '404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{recursive:true});
 }
+for (const file of ['index.html','404.html','thankyou.html',...['css','js'].flatMap(folder =>
+    fs.readdirSync(path.join(root,folder)).map(name => path.join(folder,name)))]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
+}
 const list = {
     '@context':'https://schema.org', '@type':'ItemList', name:'Projects by Walid Chyboub',
     itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,url:origin+p.href,name:p.name}))
