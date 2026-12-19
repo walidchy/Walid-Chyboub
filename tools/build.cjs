@@ -132,6 +132,12 @@ function render(p,i) {
 </html>`;
 }
 
+// Only replace the generated image tree. Removed screenshots must not ship again.
+const imageOutput = path.join(out,'images');
+if (fs.existsSync(imageOutput)) {
+    assert.ok(!fs.lstatSync(out).isSymbolicLink() && !fs.lstatSync(imageOutput).isSymbolicLink());
+    fs.rmSync(imageOutput,{recursive:true});
+}
 for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.ico','favicon.png',
     '404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{recursive:true});
