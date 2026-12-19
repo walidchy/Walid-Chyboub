@@ -438,3 +438,21 @@ test('standalone keyboard navigation works before a click and tracks focus', asy
         assert.ok(await p.locator('.thumbs [aria-pressed=true]').evaluate(el=>el===document.activeElement));
     }
 });
+
+test('swipe changes slides only at normal scale', async t => {
+    const p = await visit(t,{hasTouch:true,viewport:{width:375,height:812}},'/projects/notebookcw/');
+    const swipe = () => p.locator('.lightbox').evaluate(el => {
+        const finger = x => new Touch({identifier:1,target:el,clientX:x,clientY:90});
+        el.dispatchEvent(new TouchEvent('touchstart',{touches:[finger(240)]}));
+        el.dispatchEvent(new TouchEvent('touchend',{changedTouches:[finger(35)],cancelable:true}));
+    });
+    await swipe();
+    assert.equal(await p.textContent('.counter'),'2 / 4');
+    await p.tap('.previous');
+    await p.tap('.previous');
+    assert.equal(await p.textContent('.counter'),'4 / 4');
+    await p.tap('.thumbnails-toggle');
+    await p.tap('.plus');
+    await swipe();
+    assert.equal(await p.textContent('.counter'),'4 / 4');
+});
