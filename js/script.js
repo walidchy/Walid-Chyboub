@@ -332,6 +332,13 @@ if (navigator.clipboard) {
 }
 
 const contact = document.querySelector('#contact form');
+for (const field of contact.querySelectorAll('[required]')) {
+    function validate() {
+        field.setCustomValidity(field.value && !field.value.trim() ? 'Enter text other than spaces.' : '');
+    }
+    field.addEventListener('input', validate);
+    field.addEventListener('change', validate);
+}
 const submit = contact.querySelector('button');
 const statusMessage = contact.querySelector('.sending');
 let resetForm;
