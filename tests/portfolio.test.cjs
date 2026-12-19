@@ -466,3 +466,14 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(1).click()]);
     assert.equal(reply.status(),200);
 });
+
+test('startup is bypassed for reduced motion and returning visitors', async t => {
+    const p = await visit(t);
+    assert.ok(await p.locator('#startup').isHidden());
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.reload();
+    await p.locator('#startup').waitFor({state:'hidden'});
+    assert.equal(await p.evaluate(()=>sessionStorage.getItem('orbit:visited')),'1');
+    await p.reload({waitUntil:'domcontentloaded'});
+    assert.ok(await p.locator('#startup').isHidden());
+});
