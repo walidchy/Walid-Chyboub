@@ -1,4 +1,11 @@
 const projectGalleries = {
+    'moviesports': [
+        ["home", "Movie spotlight and fictional catalog"],
+        ["details", "Last Light synopsis and film details"],
+        ["football", "Football fixtures from the sample feed"],
+        ["basketball", "NBA schedule with fictional games"],
+        ["saved", "Saved movies and collection statistics on mobile"],
+    ],
     'devbrain-ai': [
         ["assistant", "Local Ollama answer with evidence from Orbit Ledger"],
         ["source", "Orbit Ledger TypeScript source in the public demo"],
