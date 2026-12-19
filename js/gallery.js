@@ -125,7 +125,7 @@
     function showFrame(index) {
         current = Number.isSafeInteger(index) ? (index+frames.length)%frames.length : 0;
         const { src, alt } = frames[current];
-        setZoom(1);
+        if (zoom !== 1) setZoom(1);
         get('.original').href = src;
         full.href = src;
         image.alt = alt;
