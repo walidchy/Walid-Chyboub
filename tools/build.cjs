@@ -77,6 +77,7 @@ function render(p,i) {
         '@context':'https://schema.org', '@type':'SoftwareSourceCode',
         name:p.name, url, description:p.summary, image:origin+'/'+p.image,
         author:{'@type':'Person',name:'Walid Chyboub',url:origin+'/'},
+        associatedMedia:galleries[p.slug].map(([key]) => ({'@type':'ImageObject',contentUrl:origin+'/images/galleries/'+p.slug+'/'+key+'.webp'})),
         codeRepository:read(p.links,/href="(https:\/\/github.com\/[^"]+)"/)
     };
 
