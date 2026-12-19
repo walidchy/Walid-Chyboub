@@ -456,3 +456,13 @@ test('swipe changes slides only at normal scale', async t => {
     await swipe();
     assert.equal(await p.textContent('.counter'),'4 / 4');
 });
+
+test('without scripts the intro stays hidden and gallery links resolve', async t => {
+    const p = await visit(t,{javaScriptEnabled:false});
+    assert.ok(await p.locator('#startup').isHidden());
+    await p.goto(origin+'/projects/security-lab/');
+    const links = p.locator('.screen-links a');
+    assert.equal(await links.count(),4);
+    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(1).click()]);
+    assert.equal(reply.status(),200);
+});
