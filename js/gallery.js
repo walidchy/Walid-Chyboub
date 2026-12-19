@@ -239,7 +239,7 @@ const projectGalleries = {
             story.append(heading, content.querySelector('p'));
             content.className = 'build';
             report.replaceChildren(story,content);
-            get('.case-next strong').textContent = nextProject.querySelector('strong').textContent+' ↗';
+            get('.case-next strong').textContent = nextProject.querySelector('strong').textContent;
             get('.case-next').href = '/projects/'+nextProject.id.replace(/^info-/,'')+'/';
             get('.case-next').onclick = event => {
                 if (event.ctrlKey || event.metaKey) return;

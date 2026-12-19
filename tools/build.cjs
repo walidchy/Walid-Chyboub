@@ -71,7 +71,7 @@ function render(p,i) {
             '<div class="report-copy"><section class="story"><h3>The project</h3><p>'+p.intro+
             '</p></section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
         .replace('<a class="case-next">','<a class="case-next" href="'+next.href+'">')
-        .replace('<strong></strong>','<strong>'+next.name+' ↗</strong>');
+        .replace('<strong></strong>','<strong>'+next.name+'</strong>');
     assert.ok(body.includes('<h1 id="viewer-title">'+p.name+'</h1>') && body.includes(p.intro));
     return `<!doctype html>
 <html lang="en">
