@@ -202,6 +202,8 @@ test('phone navigation, skill controls, reduced motion and contact payload', asy
     assert.match(await p.locator('#skills p:visible').textContent(), /PostgreSQL/);
     await p.tap('header [href="#contact"]');
     assert.equal(await p.locator('form').evaluate(el => el.checkValidity()), false);
+    await p.fill('[name=name]', '   ');
+    assert.equal(await p.locator('[name=name]').evaluate(el=>el.checkValidity()),false);
     await p.fill('[name=name]', 'Local test');
     await p.fill('[name=email]', 'test@example.com');
     await p.fill('[name=message]', 'Local check');
