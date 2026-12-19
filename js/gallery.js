@@ -220,7 +220,15 @@
     viewer.addEventListener('click', e => {
         if (!standalone && e.target === viewer) viewer.close();
     });
-    viewer.addEventListener('keydown', e => {
+    const keyTarget = standalone ? document : viewer;
+    keyTarget.addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+        if (thumbs.contains(e.target) && (e.key === 'Home' || e.key === 'End')) {
+            e.preventDefault();
+            showFrame(e.key === 'Home' ? 0 : frames.length-1);
+            thumbs.children[current].focus({preventScroll:true});
+            return;
+        }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
             showFrame(current+(e.key === 'ArrowLeft' ? -1 : 1));
