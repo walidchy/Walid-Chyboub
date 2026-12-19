@@ -79,8 +79,11 @@
             [...counts.children].forEach((child,i) => child.classList.toggle('lit', i === index));
         }
         select(0);
-        link.addEventListener('pointermove', e => {
-            if (e.pointerType === 'touch' || !desktop.matches) return;
+        let scheduled = 0;
+        let pointer;
+        function previewAtPointer() {
+            scheduled = 0;
+            const e = pointer;
             const box = link.getBoundingClientRect();
             const x = Math.max(0, Math.min(.999, (e.clientX-box.left)/box.width));
             const y = (e.clientY-box.top)/box.height;
@@ -88,9 +91,16 @@
                 link.style.setProperty('--tilt', (x-.5)*12+'deg');
                 link.style.setProperty('--pitch', (.5-y)*10+'deg');
             }
-            select(Math.floor(x*slides.length));
+            if (slides.length) select(Math.floor(x*slides.length));
+        }
+        link.addEventListener('pointermove', e => {
+            if (e.pointerType === 'touch' || !desktop.matches) return;
+            pointer = e;
+            if (!scheduled) scheduled = requestAnimationFrame(previewAtPointer);
         });
         link.addEventListener('pointerleave', () => {
+            cancelAnimationFrame(scheduled);
+            scheduled = 0;
             link.style.removeProperty('--tilt');
             link.style.removeProperty('--pitch');
             select(0);
