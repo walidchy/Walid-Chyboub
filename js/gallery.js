@@ -53,6 +53,8 @@
         for (const [title,index] of tours[group]) {
             const button = document.createElement('button');
             button.dataset.screen = index;
+            button.dataset.position = String(index+1).padStart(2,'0');
+            button.setAttribute('aria-label',title+', screenshot '+(index+1));
             button.textContent = title;
             button.onclick = () => {
                 showFrame(index);
