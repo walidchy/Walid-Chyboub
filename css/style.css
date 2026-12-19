@@ -639,3 +639,15 @@ footer.hud::before { transform: rotate(180deg) }
     .hero [data-map] { gap: 6px }
     .map-count { display: none }
 }
+
+/* A first-visit transition while deferred scripts initialize. */
+#startup {
+    position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center;
+    align-content: center; gap: 12px; background: radial-gradient(circle at 50% 43%,#0b1930,#020411 55%);
+}
+#startup[hidden] { display: none }
+#startup svg { width: clamp(104px,16vmin,170px); color: var(--accent); filter: drop-shadow(0 0 8px #55caff80) }
+#startup strong { font-size: clamp(21px,4vw,38px); letter-spacing: .06em }
+#startup span, #startup button { font: 11px/1.5 var(--mono); letter-spacing: .13em; color: #99dcff }
+#startup button { margin-top: 14px; min-height: 44px; padding-inline: 18px; color: white; border: 1px solid var(--line); border-radius: 30px }
+@media (prefers-reduced-motion: reduce) { #startup { display: none } }

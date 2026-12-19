@@ -86,6 +86,34 @@
 </head>
 
 <body>
+    <div id="startup" hidden>
+        <svg viewBox="-60 -60 120 120" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle r="39" opacity=".4"/><circle r="31" stroke-dasharray="1 4"/>
+            <ellipse rx="55" ry="19" transform="rotate(-32)"/>
+            <ellipse rx="55" ry="19" transform="rotate(32)" stroke="#988bff"/>
+            <circle r="5" fill="white"/><circle cx="39" r="2" fill="currentColor"/>
+        </svg>
+        <strong>WALID CHYBOUB</strong>
+        <span role="status">INITIALIZING EVENT HORIZON</span>
+        <button type="button">Skip intro</button>
+    </div>
+    <script>
+    (() => {
+        const panel = document.getElementById('startup');
+        if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const events = new AbortController();
+        const options = { signal: events.signal };
+        const timeout = setTimeout(finish, 2400);
+        function finish() {
+            clearTimeout(timeout);
+            events.abort();
+            panel.hidden = true;
+        }
+        panel.querySelector('button').addEventListener('click', finish, options);
+        window.addEventListener('DOMContentLoaded', finish, options);
+        panel.hidden = false;
+    })();
+    </script>
     <a class="skip" href="#projects">Skip to projects</a>
     <header class="hud">
         <a class="brand" href="#home" aria-label="Walid Chyboub, home">
