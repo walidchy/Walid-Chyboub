@@ -5,17 +5,25 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
 const origin = 'https://portfolio.test';
-const root = path.resolve(__dirname, '../dist');
+const fs = require('node:fs');
+const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'orbit-test-'));
 let browser;
 
 before(async () => {
-    require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../tools/build.cjs')]);
+    // Exercise the same first build as CI, even after a previous local preview.
+    const build = path.resolve(__dirname,'../tools/build.cjs');
+    require('node:child_process').execFileSync(process.execPath,[build, '--test-output'], {
+        cwd: root
+    });
     browser = await chromium.launch({
         executablePath: process.env.CHROMIUM_PATH,
         args: ['--enable-unsafe-swiftshader']
     });
 });
-after(async () => browser?.close());
+after(async () => {
+    await browser?.close();
+    fs.rmSync(root,{recursive:true,force:true});
+});
 
 async function visit(t, options = {}, route = '/') {
     const page = await browser.newPage({
