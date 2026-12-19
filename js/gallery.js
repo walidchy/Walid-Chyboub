@@ -90,6 +90,7 @@ const projectGalleries = {
     let frames = [], current = 0, touch;
 
     const tours = {
+        'devbrain-ai': [["Read source", 1], ["Check package evidence", 2], ["Inspect storage", 3]],
         daleel: [['Prepare a renewal',2],['Find a job',4],['Plan a trip',5]],
         'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',4]],
         lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
