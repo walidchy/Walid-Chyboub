@@ -16,13 +16,12 @@ const projectGalleries = {
         ['train', 'Plan a rail journey in Darija'],
     ],
     'sentinel-ai': [
-        ['dashboard', 'Security dashboard with synthetic activity', 'images/sentinel-ai.png'],
-        ['live-events', 'Live event explorer with synthetic telemetry'],
-        ['alert-investigation', 'Alert investigation and detection evidence'],
-        ['incident-timeline', 'Incident timeline and investigation history'],
-        ['dataset-inspection', 'Dataset inspection and feature distributions'],
-        ['model-comparison', 'ML Studio experiment comparison'],
-        ['mobile-console', 'Security overview in light mode on mobile', null, true],
+        ["dashboard", "Event volume and severity in the synthetic demo"],
+        ["live-events", "Application events with synthetic telemetry"],
+        ["alert-investigation", "Evidence behind a detection"],
+        ["incident-timeline", "Investigation history in the incident timeline"],
+        ["model-comparison", "Experiment comparison in ML Studio"],
+        ["mobile-console", "Security overview on a phone"],
     ],
     lifeos: [
         ['dashboard', 'Workspace dashboard'],
@@ -74,7 +73,7 @@ const projectGalleries = {
 
     const tours = {
         daleel: [['Prepare a renewal',2],['Find a job',5],['Plan a trip',6]],
-        'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',5]],
+        'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',4]],
         lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
         autosphere: [['Browse vehicles',1],['Review a booking',2],['Manage the fleet',5]],
         'food-relay': [['Plan a pickup',1],['Dispatch a delivery',2],['Reconcile a shortage',4]]
