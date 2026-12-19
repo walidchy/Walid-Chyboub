@@ -79,6 +79,8 @@ function render(p,i) {
         codeRepository:read(p.links,/href="(https:\/\/github.com\/[^"]+)"/)
     };
 
+    const alternatives = galleries[p.slug].map(([key,caption]) =>
+        '<li><a href="/images/galleries/'+p.slug+'/'+key+'.webp">'+caption+'</a></li>').join('');
     const body = shell
         .replace('<span class="micro viewer-name"></span>', '<a class="micro viewer-name" href="/#archive">Walid Chyboub</a>')
         .replace(/<button class="dismiss".*?<\/button>/,'<a class="dismiss" href="/#archive" aria-label="Back to projects">←</a>')
@@ -88,6 +90,7 @@ function render(p,i) {
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
         .replace('<img alt="">','<img src="/'+p.image+'" data-full="/'+p.image+'" alt="'+p.name+' screenshot">')
+        .replace('</figure>', '</figure><noscript><ol class="screen-links">'+alternatives+'</ol></noscript>')
         .replace('<div class="report-copy"></div>',
             '<div class="report-copy"><section class="story"><h3>The project</h3><p>'+p.intro+
             '</p></section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
