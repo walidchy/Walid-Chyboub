@@ -286,22 +286,25 @@
                             </div>
                         </div>
                     </details>
-                    <details id="info-sentinel-ai" data-summary="From the first unusual event to the evidence behind it." data-tone="#66dfff" data-type="ai">
+                    <details id="info-sentinel-ai" data-summary="Investigate security alerts and compare detection models on the same data." data-tone="#66dfff" data-type="ai">
                         <summary><span class="micro">02</span><strong>Sentinel AI</strong><span>Cybersecurity</span></summary>
                         <div class="report" data-gallery="sentinel-ai">
                             <img loading="lazy" src="images/previews/sentinel-ai.webp" data-full="images/galleries/sentinel-ai/dashboard.webp" alt="Sentinel AI — Event volume and severity in the synthetic demo">
                             <div class="report-text">
                                 <h3>Sentinel AI</h3>
-                                <p>Follow a detection from the original application event to the incident report. Sentinel AI keeps the evidence alongside the investigation timeline so a reviewer can compare model behavior on the same synthetic activity.</p>
+                                <p>Analysts can trace an alert from the dashboard to the events behind it, document an incident and compare detectors in ML Studio. The dashboard uses synthetic application traffic.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/Sentinel-AI">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>React, TypeScript, Tailwind CSS, Python, FastAPI, PostgreSQL, SQLAlchemy, Scikit-learn, Pandas, NumPy, Joblib, Recharts, Playwright</p>
-                                <h4>Features</h4>
-                                <ul><li>Real-time application monitoring</li><li>Machine learning anomaly detection</li><li>Hybrid security detection engine</li><li>Security alerts and incident management</li><li>Dataset management and versioning</li><li>ML training and evaluation laboratory</li><li>Interactive model comparison</li><li>Model approval, activation and rollback</li><li>Model drift monitoring</li><li>Explainable detection evidence</li><li>PDF and CSV reports</li><li>English and French interfaces</li><li>Secure application integrations</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Use the seeded Windows demo to investigate a fictional alert. The network benchmark download is optional.</p>
+                                <p>React, FastAPI, Python, scikit-learn, PostgreSQL, TypeScript, SQLAlchemy, Recharts</p>
+                                <h4>Main features</h4>
+                                <ul><li>Inspect event volume, severity and detection evidence.</li><li>Record investigation steps on an incident timeline.</li><li>Compare model errors before approving a detector.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>FastAPI stores sanitized events in PostgreSQL. Rules and an approved model score time windows. React streams console updates. A separate CPU pipeline evaluates network flows offline.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Repeated traffic patterns can inflate evaluation scores. The revised experiment separated flow groups during training and validation, then froze the decision threshold before scoring the published test set.</p>
+                                <h4>Results</h4>
+                                <p>On 82,332 UNSW-NB15 test flows, Random Forest reached <strong>91.35% F1</strong> and 96.60% recall. The false-positive rate rose from 9.94% in validation to 18.25% on the test set. This retrospective benchmark leaves live detection performance unmeasured. <a class="evidence" href="https://github.com/walidchy/Sentinel-AI/blob/main/docs/FINAL_REPORT.md">Evaluation report</a></p>
                                 <a class="setup-link" href="https://github.com/walidchy/Sentinel-AI#install-on-windows">Setup guide on GitHub</a>
-                                <h4>Evaluation</h4><ul><li>51,000 synthetic application events</li><li>44 model registry records</li><li>91.35% Random Forest F1-score on the published UNSW-NB15 test partition</li><li>22 passing automated tests</li><li>CPU-based machine learning</li><li>Secure Windows startup launcher</li></ul><p>The application demo uses synthetic events. The UNSW-NB15 score comes from a retrospective academic benchmark. Real-world detection effectiveness remains unmeasured.</p>
                             </div>
                         </div>
                     </details>
