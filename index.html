@@ -455,20 +455,22 @@
                             </div>
                         </div>
                     </details>
-                    <details id="daleel" data-summary="Eight everyday guides for Morocco, with searchable French and Darija checklists." data-tone="#61debe" data-year="2026" data-type="live">
+                    <details id="daleel" data-summary="Find a Moroccan service and follow a checklist in French or Darija." data-tone="#61debe" data-year="2026" data-type="live">
                         <summary><span class="micro">10</span><strong>Daleel</strong><span>Civic tech</span></summary>
                         <div class="report" data-gallery="daleel">
                             <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/directory.webp" alt="Daleel — Directory of eight Moroccan services">
                             <div class="report-text">
                                 <h3>Daleel</h3>
-                                <p>Find a Moroccan public service in French or Darija and track the documents you still need. Changing language keeps checklist progress in the same browser. A service worker makes the guide available offline after the first visit. Official services handle submissions.</p>
+                                <p>People preparing paperwork or a journey can search eight guides, choose a situation and follow links to the official service. Daleel is an independent guide.</p>
                                 <div class="actions"><a class="pill" href="/demos/daleel/">Live demo</a><a class="pill" href="https://github.com/walidchy/Daleel">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>JavaScript, HTML, CSS, Web Storage</p>
-                                <h4>Features</h4>
-                                <ul><li>Bilingual search across documents, jobs, training, travel and public services</li><li>Eight passport scenarios based on the applicant and request type</li><li>French and right-to-left Moroccan Darija</li><li>Offline access after the first visit, with progress saved per situation</li><li>Print, text download and copy with official sources</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Search for “train” or “قطار”, check the first step and switch languages. Your place stays saved.</p>
+                                <p>JavaScript, HTML, CSS, Web Storage, Service Workers</p>
+                                <h4>Main features</h4>
+                                <ul><li>Search both languages for a service.</li><li>Select the applicant and request type for a passport.</li><li>Filter remaining steps, print a checklist or copy its contents.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>A static JavaScript app renders the guides. Local storage saves checklist progress, and a service worker caches the guide after an online visit.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Switching languages should preserve progress while changing the applicant should show a different list. Daleel stores selections by situation and renders the same state in either language.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/Daleel#try-it">Setup guide on GitHub</a>
                             </div>
                         </div>
