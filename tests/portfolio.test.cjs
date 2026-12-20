@@ -136,7 +136,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Enter');
         await p.locator('#viewer[open]').waitFor();
         const count = await p.locator('.thumbs button').count();
-        assert.ok(count >= 4 && count <= 6);
+        assert.ok(count >= 3 && count <= 6);
         const seen = new Set();
         for (let i=0; i<count; i++) {
             if (i) await p.keyboard.press('ArrowRight');
@@ -156,7 +156,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 54);
+    assert.equal(total, 52);
 });
 
 test('About hologram rotates, switches examples and respects motion settings', async t => {
@@ -475,9 +475,9 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     assert.ok(await p.locator('#startup').isHidden());
     await p.goto(origin+'/projects/security-lab/');
     const links = p.locator('.screen-links a');
-    assert.equal(await links.count(),5);
-    assert.match(await links.last().getAttribute('href'), /portal\.webp/);
-    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(1).click()]);
+    assert.equal(await links.count(),3);
+    assert.match(await links.first().getAttribute('href'), /portal\.webp/);
+    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(2).click()]);
     assert.equal(reply.status(),200);
 });
 

@@ -13,11 +13,9 @@ const projectGalleries = {
         ["mobile", "Chat workspace with two PDF sources on a phone"],
     ],
     'security-lab': [
+        ["portal", "Attacker Portal — static view of the isolated lab"],
         ["react", "React sign-in form with a fictional username"],
         ["angular", "Angular sign-in form for comparison"],
-        ["react-mobile", "React form at phone width"],
-        ["angular-mobile", "Angular form at phone width"],
-        ["portal", "Attacker Portal — static view of the isolated lab"],
     ],
     'moviesports': [
         ["home", "Movie spotlight with Cinemeta artwork"],

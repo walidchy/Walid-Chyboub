@@ -27,7 +27,7 @@ function attr(block,key) {
 
 const galleries = require('../js/galleries.js');
 for (const [slug, frames] of Object.entries(galleries)) {
-    assert.ok(frames.length >= 4 && frames.length <= 6, slug+' needs four to six frames');
+    assert.ok(frames.length >= 3 && frames.length <= 6, slug+' needs three to six frames');
     assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
     for (const [key, caption] of frames) {
         for (const suffix of ['.webp','-thumb.webp']) {
