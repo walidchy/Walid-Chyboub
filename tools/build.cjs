@@ -93,7 +93,7 @@ function render(p,i) {
         .replace('<p class="summary"></p>','<p class="summary">'+p.summary+'</p>')
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
-        .replace('<img alt="">','<img src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
+        .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
         .replace('</figure>', '</figure><noscript><ol class="screen-links">'+alternatives+'</ol></noscript>')
         .replace('<div class="report-copy"></div>',
             '<div class="report-copy"><section class="story"><h3>The project</h3><p>'+p.intro+
