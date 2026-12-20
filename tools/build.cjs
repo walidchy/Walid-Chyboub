@@ -66,7 +66,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const features = read(block,/(<h4>Main features<\/h4>\s*<ul>.*?<\/ul>)/);
     const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/).replace(features,'');
     const href = '/projects/'+slug+'/';
-    return { slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
+    return { types:attr(block,"data-type").split(" "), slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
 });
 assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
@@ -76,6 +76,7 @@ const tags = data => '<script type="application/ld+json">'+JSON.stringify(data).
 
 function render(p,i) {
     const next = projects[(i+1)%projects.length];
+    const previous = projects[(i+projects.length-1)%projects.length];
     const url = origin+p.href;
     const alt = p.name+' — '+galleries[p.slug][0][1];
     const title = p.name+' | '+p.topic+' · Walid Chyboub';
@@ -103,6 +104,8 @@ function render(p,i) {
         .replace('<div class="report-copy"></div>',
             '<div class="report-copy"><section class="story"><h3>Overview</h3><p>'+p.intro+
             '</p>'+p.features+'</section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
+        .replace('<a class="case-prev">','<a class="case-prev" href="'+previous.href+'">')
+        .replace('<strong></strong>','<strong>'+previous.name+'</strong>')
         .replace('<a class="case-next">','<a class="case-next" href="'+next.href+'">')
         .replace('<strong></strong>','<strong>'+next.name+'</strong>');
     assert.ok(body.includes('<h1 id="viewer-title">'+p.name+'</h1>') && body.includes(p.intro));
@@ -130,6 +133,7 @@ function render(p,i) {
     <meta name="twitter:description" content="${p.summary}">
     <meta name="twitter:card" content="summary_large_image">
     ${tags(meta)}
+    <script type="application/json" id="collection">${JSON.stringify(projects.map(({slug,name,types})=>({slug,name,types}))).replaceAll('<','\\u003c')}</script>
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/cases.css">

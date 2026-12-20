@@ -178,6 +178,45 @@
         return Number.isSafeInteger(screen) && screen >= 1 ? screen-1 : 0;
     }
 
+    const collection = standalone ? JSON.parse(document.getElementById('collection').textContent)
+        : [...document.querySelectorAll('.directory details')].map(entry => ({
+            entry, slug:entry.querySelector('.report').dataset.gallery,
+            name:entry.querySelector('strong').textContent, types:entry.dataset.type.split(' ')
+        }));
+    let originSlug;
+    function projectLinks(group) {
+        const params = new URLSearchParams(location.search);
+        const requested = params.get('filter');
+        const matches = collection.filter(item => item.types.includes(requested));
+        const filtered = matches.some(item => item.slug === group);
+        const items = filtered ? matches : collection;
+        const position = items.findIndex(item => item.slug === group);
+        if (standalone || !viewer.open) {
+            originSlug = standalone && items.some(item => item.slug === params.get('from')) ? params.get('from') : group;
+        }
+        const context = new URLSearchParams();
+        if (filtered) context.set('filter',requested);
+        if (standalone) {
+            const back = new URL('/',location.origin);
+            back.search = context;
+            back.hash = 'card-'+originSlug;
+            get('.dismiss').href = get('.viewer-name').href = back;
+        }
+        context.set('from',originSlug);
+        for (const [selector, step] of [['.case-prev',-1],['.case-next',1]]) {
+            const item = items[(position+step+items.length)%items.length];
+            const link = get(selector);
+            link.querySelector('strong').textContent = item.name;
+            link.href = '/projects/'+item.slug+'/?'+context;
+            if (!standalone) link.onclick = event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                openProject(item.entry);
+                get('.dismiss').focus();
+            };
+        }
+    }
+
     function openProject(entry, start = 0) {
         const project = standalone ? viewer : entry.querySelector('.report');
         const poster = standalone ? image : project.querySelector('img');
@@ -211,7 +250,6 @@
         if (!standalone) {
             const entries = [...document.querySelectorAll('.directory details')];
             const number = entries.indexOf(entry);
-            const nextProject = entries[(number+1)%entries.length];
             const content = project.querySelector('.report-text').cloneNode(true);
             const title = content.querySelector('h3');
             get('#viewer-title').textContent = title.textContent;
@@ -231,16 +269,10 @@
             story.append(heading, content.querySelector('p'), features.previousElementSibling, features);
             content.className = 'build';
             report.replaceChildren(story,content);
-            get('.case-next strong').textContent = nextProject.querySelector('strong').textContent;
-            get('.case-next').href = '/projects/'+nextProject.id.replace(/^info-/,'')+'/';
-            get('.case-next').onclick = event => {
-                if (event.ctrlKey || event.metaKey) return;
-                event.preventDefault();
-                openProject(nextProject);
-                get('.dismiss').focus();
-            };
+
         }
         projectId = standalone ? entry.dataset.slug : entry.id;
+        projectLinks(group);
         addTour(group);
         if (!standalone && !viewer.open) {
             returnHash = location.hash.split('/')[0] === '#'+entry.id ? '#archive' : location.hash;
@@ -288,14 +320,6 @@
 
     if (standalone) {
         const start = () => sharedFrame(location.hash.match(/^#screen\/(\d+)$/)?.[1]);
-        const params = new URLSearchParams(location.search);
-        const from = params.get('from');
-        const origin = Object.hasOwn(projectGalleries,from) ? from : viewer.dataset.slug;
-        const filter = params.get('filter');
-        const back = new URL('/',location.origin);
-        if (filter) back.searchParams.set('filter',filter);
-        back.hash = 'card-'+origin;
-        get('.dismiss').href = get('.viewer-name').href = back;
         openProject(viewer, start());
         window.addEventListener('hashchange', () => {
             const index = start();
