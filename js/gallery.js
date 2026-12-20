@@ -203,8 +203,9 @@
             const story = document.createElement('section');
             story.className = 'story';
             const heading = document.createElement('h3');
-            heading.textContent = 'The project';
-            story.append(heading, content.querySelector('p'));
+            heading.textContent = 'Overview';
+            const features = content.querySelector('ul');
+            story.append(heading, content.querySelector('p'), features.previousElementSibling, features);
             content.className = 'build';
             report.replaceChildren(story,content);
             get('.case-next strong').textContent = nextProject.querySelector('strong').textContent;

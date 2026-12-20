@@ -59,9 +59,10 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const year = block.match(/data-year="(\d+)"/)?.[1];
     const intro = read(block,/<p>(.*?)<\/p>/);
     const links = read(block,/<div class="actions">(.*?)<\/div>/);
-    const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/);
+    const features = read(block,/(<h4>Main features<\/h4>\s*<ul>.*?<\/ul>)/);
+    const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/).replace(features,'');
     const href = '/projects/'+slug+'/';
-    return { slug, name, topic, summary, tone, year, image, gallery, intro, links, tech, href };
+    return { slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
 });
 assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
@@ -96,8 +97,8 @@ function render(p,i) {
         .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
         .replace('</figure>', '</figure><noscript><ol class="screen-links">'+alternatives+'</ol></noscript>')
         .replace('<div class="report-copy"></div>',
-            '<div class="report-copy"><section class="story"><h3>The project</h3><p>'+p.intro+
-            '</p></section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
+            '<div class="report-copy"><section class="story"><h3>Overview</h3><p>'+p.intro+
+            '</p>'+p.features+'</section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
         .replace('<a class="case-next">','<a class="case-next" href="'+next.href+'">')
         .replace('<strong></strong>','<strong>'+next.name+'</strong>');
     assert.ok(body.includes('<h1 id="viewer-title">'+p.name+'</h1>') && body.includes(p.intro));

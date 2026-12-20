@@ -83,13 +83,20 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     grid-template-columns: 46% 46%; gap: 8%; color: #d1d4e0;
 }
 .report-copy h3 { font-size: clamp(33px,3.6vw,64px); color: #fff; margin: 0 0 .58em }
-.story > p { font-size: clamp(18px,1.48vw,25px); line-height: 1.54; text-wrap: pretty }
+.story > p:not(.micro) { font-size: clamp(18px,1.48vw,25px); line-height: 1.54; text-wrap: pretty }
 .report-copy h4, .tour p { color: var(--tone); letter-spacing: .12em; margin: 32px 0 14px }
 .report-copy .build h4:first-child { margin-top: 0 }
 .report-copy ul { padding-left: 1.1em; font-size: 16px }
 .report-copy li { margin-bottom: 9px }
 .report-copy li::marker { color: var(--tone) }
-.build > p:first-of-type { line-height: 1.8 }
+.build { border-left: 1px solid var(--line); padding-left: 8% }
+.build > p { max-width: 65ch; line-height: 1.7; text-wrap: pretty }
+.build > p:first-of-type { font: 14px/1.9 var(--mono); color: white }
+.evidence { color: var(--tone); text-decoration: underline; text-underline-offset: 4px }
+.report-copy h4 { font-size: 12px }
+.report-copy ul { line-height: 1.65 }
+.case-next { gap: 12px }
+.case-next strong { text-align: right }
 .tour button {
     width: 100%; border-bottom: 1px solid var(--line); padding: 12px 0;
     display: flex; align-items: center; justify-content: space-between; text-align: left;
@@ -120,6 +127,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .filmstrip { flex-wrap: wrap; gap: 8px 15px }
     figcaption { flex: 1 }
     .thumbs { min-width: 100% }
+    .build { border: 0; border-top: 1px solid var(--line); padding: 30px 0 0 }
     .report-copy { grid-template-columns: 1fr; gap: 42px }
 }
 @media (max-width:600px) {
