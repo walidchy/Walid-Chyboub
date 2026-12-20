@@ -17,6 +17,7 @@ const projectGalleries = {
         ["angular", "Angular sign-in form for comparison"],
         ["react-mobile", "React form at phone width"],
         ["angular-mobile", "Angular form at phone width"],
+        ["portal", "Attacker Portal — static view of the isolated lab"],
     ],
     'moviesports': [
         ["home", "Movie spotlight with Cinemeta artwork"],

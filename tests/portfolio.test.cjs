@@ -475,7 +475,7 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     assert.ok(await p.locator('#startup').isHidden());
     await p.goto(origin+'/projects/security-lab/');
     const links = p.locator('.screen-links a');
-    assert.equal(await links.count(),4);
+    assert.equal(await links.count(),5);
     const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(1).click()]);
     assert.equal(reply.status(),200);
 });
