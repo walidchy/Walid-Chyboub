@@ -27,7 +27,7 @@
     background: radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--tone) 9%,transparent),transparent 74%);
     padding: 0 var(--edge);
 }
-.case-head, .report-copy, .case-next, #viewer figure { width: min(100%,1400px); margin-inline: auto }
+.case-head, .report-copy, .case-navigation, #viewer figure { width: min(100%,1400px); margin-inline: auto }
 .case-head { justify-content: space-between; gap: 20px; padding: clamp(22px,3.6vh,62px) 0 24px }
 .case-head .eyebrow { color: var(--tone); letter-spacing: .16em }
 .case-head h2, .case-head h1 {
@@ -95,20 +95,21 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .evidence { color: var(--tone); text-decoration: underline; text-underline-offset: 4px }
 .report-copy h4 { font-size: 12px }
 .report-copy ul { line-height: 1.65 }
-.case-next { gap: 12px }
-.case-next strong { text-align: right }
+
 .tour button {
     width: 100%; border-bottom: 1px solid var(--line); padding: 12px 0;
     display: flex; align-items: center; justify-content: space-between; text-align: left;
 }
 .tour button[aria-pressed=true] { color: var(--tone) }
-.case-next { padding: 36px 0 54px; border-top: 1px solid var(--line); justify-content: space-between }
-.case-next strong { font-size: clamp(26px,4vw,76px); letter-spacing: -.055em }
+.case-navigation { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-top: 1px solid var(--line) }
+.case-navigation a { display: grid; gap: 8px; padding: 28px 0 44px; align-content: start }
+.case-next { text-align: right }
+.case-navigation strong { font-size: clamp(18px,3vw,44px); letter-spacing: -.04em; line-height: 1.15 }
 .zoom-tools { gap: 15px }
 .zoom-tools .minus, .zoom-tools .plus { width: 38px; font: 24px Arial }
 .zoom-tools button:disabled { color: #60657f }
 .original { color: var(--accent) }
-.inspecting :is(.case-head,.viewer-name,.share-frame,.report-copy,.case-next,.thumbs) { display: none }
+.inspecting :is(.case-head,.viewer-name,.share-frame,.report-copy,.case-navigation,.thumbs) { display: none }
 #viewer.inspecting .viewer-body { padding: 0 }
 #viewer.inspecting figure { width: 100% }
 .inspecting .showroom { padding: 0; background: #060610; border: 0; border-radius: 0 }
@@ -150,7 +151,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .zoom-tools .minus, .zoom-tools .plus { width: 40px; min-height: 44px }
     .zoom-tools .original { padding-block: 14px }
     .viewer-bar .micro { overflow-wrap: anywhere }
-    .case-next strong { font-size: 22px }
+    .case-navigation .micro { font-size: 10px }
     .inspecting .lightbox { height: max(110px, calc(100dvh - 218px)) }
 }
 
