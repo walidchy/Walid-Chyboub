@@ -10,8 +10,10 @@
         const name = entry.querySelector('strong').textContent;
         const type = entry.querySelector('summary span:last-child').textContent;
         const tools = entry.querySelector('h4+p').textContent;
-        const words = [name,type,tools,entry.dataset.summary,entry.id==='notebookcw'?'AI':'',
-            entry.dataset.type==='live'?'Live demo':''].join(' ').toLowerCase();
+        const tags = entry.dataset.type.split(' ');
+        const words = [name, type, tools, entry.dataset.summary, ...tags,
+            ...entry.querySelectorAll('.report li')].map(value => typeof value === 'string' ? value : value.textContent).join(' ').toLowerCase()
+            .replace(/\blive\b/g, 'live demo').replace(/\bai\b/g, 'ai artificial intelligence machine learning ml');
 
         const button = document.createElement('button');
         button.className = 'result';
