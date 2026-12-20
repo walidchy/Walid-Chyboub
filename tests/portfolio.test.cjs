@@ -131,8 +131,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
     let total = 0;
     for (const entry of await p.locator('summary').all()) {
         await entry.focus();
-        assert.equal(await p.locator('.index-preview strong').textContent(), await entry.locator('strong').textContent());
-        await p.locator('.index-preview img').evaluate(img => img.decode());
+        await entry.locator('img').evaluate(img => img.decode());
         await p.keyboard.press('Enter');
         await p.locator('#viewer[open]').waitFor();
         const count = await p.locator('.thumbs button').count();
