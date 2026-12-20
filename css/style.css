@@ -706,3 +706,28 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .project-card .stack { display: grid; grid-template-columns: auto auto; justify-content: start }
     .project-card .stack span { padding-inline: 5px; text-align: center }
 }
+
+@container (height < 425px) or (width < 860px) {
+    .world span::before { font-size: 12px }
+    .world[aria-pressed=true] { z-index: 2 }
+    .world[aria-pressed=true] span {
+        font-size: 12px; pointer-events: none; padding: 3px 6px;
+        border-radius: 5px; background: #050916ed; color: var(--accent);
+    }
+    .world[aria-pressed=true] span::before { content: none }
+}
+.map-guide button { width: 44px; height: 44px }
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:980px) {
+    .feature .stage { max-width: none; grid-template-columns: 44% 52%; gap: 4% }
+    .feature .display, #devbrain-ai .display { grid-area: 1/2 }
+    .feature .display img { width: 100%; max-height: 65svh }
+    .feature .intro { grid-area: 1/1 }
+    .feature .intro h2 { font-size: 5.5vw }
+    .feature .intro > p:not(.eyebrow) { font-size: 15px }
+    .feature .modules { display: none }
+}
+@media (max-width:475px) {
+    header #sound[aria-pressed=true] { display: flex }
+    header:has(#sound[aria-pressed=true]) .brand { display: none }
+    header:has(#sound[aria-pressed=true]) nav { gap: 4px }
+}
