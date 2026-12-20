@@ -179,3 +179,18 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 @media (min-width:901px) {
     #viewer:not(.inspecting) .showroom { max-width: min(100%, calc(100dvh + 160px)); margin-inline: auto }
 }
+
+#viewer:not(.inspecting) .lightbox.portrait { height: min(66dvh, 760px) }
+@media (max-width:600px) {
+    #viewer:not(.inspecting) .lightbox.portrait { height: min(52dvh, 118vw) }
+    .case-head .pill { min-height: 44px }
+    .thumbs { scroll-snap-type: x proximity }
+    .thumbs button { scroll-snap-align: center }
+}
+@media (orientation:landscape) and (max-height:520px) {
+    #viewer:not(.inspecting) .lightbox { height: 66dvh }
+    .viewer-bar { height: 48px }
+    .viewer-body { height: calc(100dvh - 48px) }
+    .showroom { padding-block: 10px }
+    .inspecting .lightbox { height: calc(100dvh - 116px) }
+}
