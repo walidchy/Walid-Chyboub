@@ -653,20 +653,20 @@ footer.hud::before { transform: rotate(180deg) }
 /* A first-visit transition while deferred scripts initialize. */
 #startup {
     position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center;
-    align-content: center; gap: 12px; background: radial-gradient(circle at 50% 43%,#0b1930,#020411 55%);
+    align-content: center; gap: 12px; background: radial-gradient(ellipse at 50% 40%,#123452 0%,#0b1430 24%,#040611 60%,#03040b);
 }
 #startup[hidden] { display: none }
-#startup svg { width: clamp(104px,16vmin,170px); color: var(--accent); filter: drop-shadow(0 0 8px #55caff80) }
+#startup svg { width: clamp(104px,16vmin,170px); color: var(--accent); filter: drop-shadow(0 0 10px #55caff80) drop-shadow(0 0 28px #7c74ed66) }
 #startup strong { font-size: clamp(21px,4vw,38px); letter-spacing: .06em }
 #startup span, #startup button { font: 11px/1.5 var(--mono); letter-spacing: .13em; color: #99dcff }
 #startup button { margin-top: 14px; min-height: 44px; padding-inline: 18px; color: white; border: 1px solid var(--line); border-radius: 30px }
 @media (prefers-reduced-motion: reduce) { #startup { display: none } }
 
 @media (prefers-reduced-motion: no-preference) {
-    #startup { transition: opacity .26s ease-out, visibility .26s }
+    #startup { transition: opacity .32s cubic-bezier(.4,0,.2,1), visibility .32s }
     #startup[hidden] { display: grid; opacity: 0; visibility: hidden; pointer-events: none }
-    #startup:not([hidden]) svg { animation: orbital-light 2.4s linear infinite }
-    #startup:not([hidden]) svg circle:first-child { stroke-dasharray: 60 20; stroke-width: 2 }
+    #startup svg { animation: orbital-light 2.4s linear infinite }
+    #startup svg circle:first-child { stroke-dasharray: 60 20; stroke-width: 2 }
 }
 @keyframes orbital-light {
     0% { transform: rotate(-35deg); opacity: .65 }

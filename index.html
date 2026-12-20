@@ -111,6 +111,7 @@
         const options = { signal: events.signal };
         const timeout = setTimeout(finish, 2400);
         function finish() {
+            if (events.signal.aborted) return;
             clearTimeout(timeout);
             events.abort();
             panel.hidden = true;
