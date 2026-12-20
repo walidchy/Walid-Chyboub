@@ -121,6 +121,8 @@ function render(p,i) {
     <meta property="og:image:alt" content="${alt}">
     <meta name="twitter:image" content="${meta.image}">
     <meta name="twitter:image:alt" content="${alt}">
+    <meta name="twitter:title" content="${title}">
+    <meta name="twitter:description" content="${p.summary}">
     <meta name="twitter:card" content="summary_large_image">
     ${tags(meta)}
     <link rel="stylesheet" href="/css/fonts.css">
