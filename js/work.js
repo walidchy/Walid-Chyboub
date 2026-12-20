@@ -1,51 +1,56 @@
 // Browse the project index without opening a dialog for each entry.
 (() => {
     const archive = document.querySelector('#archive');
-    const preview = document.querySelector('.index-preview');
     const rows = [...document.querySelectorAll('.directory details')];
     const filters = [...document.querySelectorAll('.filters button')];
     const counter = document.querySelector('#total');
     const desktop = matchMedia('(min-width: 981px)');
 
-    function highlight(row) {
-        if (row.classList.contains('selected')) return;
-        rows.forEach(item => item.classList.toggle('selected', item === row));
-        const source = row.querySelector('.report img');
-        const cover = new Image();
-        cover.alt = '';
-        cover.loading = 'lazy';
-        cover.src = source.src;
-        const stack = row.querySelector('h4 + p').textContent.split(', ').slice(0,4);
-        preview.querySelector('.screen').replaceChildren(cover);
-        preview.querySelector('strong').textContent = row.querySelector('strong').textContent;
-        preview.querySelector('.micro').textContent = stack.join('  /  ');
-        preview.setAttribute('aria-label', 'Open ' + row.querySelector('strong').textContent);
-        preview.onclick = () => row.querySelector('summary').click();
+    function stackFor(project) {
+        const stack = document.createElement('div');
+        stack.className = 'stack';
+        project.querySelector('h4 + p').textContent.split(', ').slice(0,4).forEach(name => {
+            const chip = document.createElement('span');
+            chip.textContent = name;
+            stack.append(chip);
+        });
+        return stack;
     }
 
     if (document.getElementById('viewer').showModal) {
         rows.forEach(row => {
-            const summary = row.querySelector('summary');
-            summary.addEventListener('pointerenter', () => highlight(row));
-            summary.addEventListener('focus', () => highlight(row));
-            const thumbnail = row.querySelector('img').cloneNode();
-            thumbnail.className = 'mini';
-            thumbnail.alt = '';
-            summary.prepend(thumbnail);
+            const card = document.createElement('article');
+            card.className = 'project-card';
+            card.style.setProperty('--tone', row.dataset.tone);
+            const report = row.querySelector('.report');
+            const name = row.querySelector('strong').textContent;
+            const image = report.querySelector('img').cloneNode();
+            image.alt = '';
+            image.decoding = 'async';
+            row.querySelector('summary').prepend(image);
+            const description = document.createElement('p');
+            description.textContent = row.dataset.summary;
+            const links = report.querySelector('.actions').cloneNode(true);
+            const study = document.createElement('a');
+            study.href = '/projects/' + report.dataset.gallery + '/';
+            study.textContent = 'Case study';
+            links.prepend(study);
+            for (const link of links.children) {
+                link.className = '';
+                link.setAttribute('aria-label', link.textContent + ' for ' + name);
+            }
+            row.before(card);
+            card.append(row, description, stackFor(report), links);
         });
         filters.forEach(button => button.addEventListener('click', () => {
             filters.forEach(item => item.setAttribute('aria-pressed', item === button));
             const type = button.dataset.filter;
-            rows.forEach(row => row.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type));
-            const visible = rows.filter(row => !row.hidden);
+            rows.forEach(row => row.parentElement.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type));
+            const visible = rows.filter(row => !row.parentElement.hidden);
             counter.textContent = String(visible.length).padStart(2,'0');
-            highlight(visible[0]);
         }));
         document.querySelector('.filters').hidden = false;
-        highlight(rows[0]);
         archive.classList.add('browse');
-        preview.hidden = !desktop.matches;
-        desktop.addEventListener('change', () => preview.hidden = !desktop.matches);
     }
 
     // Each horizontal segment on a featured screen matches one gallery frame.
@@ -61,14 +66,7 @@
         slides.forEach(() => counts.append(document.createElement('i')));
         link.append(counts);
         const intro = link.previousElementSibling;
-        const stack = document.createElement('div');
-        stack.className = 'stack';
-        project.querySelector('h4 + p').textContent.split(', ').slice(0,4).forEach(name => {
-            const chip = document.createElement('span');
-            chip.textContent = name;
-            stack.append(chip);
-        });
-        intro.querySelector('.actions').before(stack);
+        intro.querySelector('.actions').before(stackFor(project));
 
         function select(index) {
             if (link.dataset.frame === String(index)) return;
