@@ -509,3 +509,13 @@ test('a slow script cannot trap the visitor', async t => {
         await p.waitForLoadState();
     }
 });
+
+test('project pages share the home icon and serve the SVG', async t => {
+    const p = await visit(t);
+    const icon = () => p.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
+    const home = await icon();
+    assert.ok(home.startsWith('/favicon.svg'));
+    await p.goto(origin+'/projects/books-library/');
+    assert.equal(await icon(), home);
+    assert.ok(await p.evaluate(async url => (await (await fetch(url)).text()).includes('<svg'), home));
+});
