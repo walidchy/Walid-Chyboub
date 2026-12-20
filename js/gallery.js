@@ -78,6 +78,8 @@
         full.classList.toggle('magnified',zoom>1);
         full.scrollLeft = fx*full.scrollWidth-full.clientWidth/2;
         full.scrollTop = fy*full.scrollHeight-full.clientHeight/2;
+        full.setAttribute('aria-label', viewer.classList.contains('inspecting')
+            ? (zoom > 1 ? 'Reset zoom' : 'Zoom in') : 'Enlarge screenshot');
         get('.scale').textContent = Math.round(100*zoom)+'%';
         get('.minus').disabled = zoom===1;
         get('.plus').disabled = zoom===5;
@@ -127,7 +129,9 @@
     function showFrame(index) {
         current = Number.isSafeInteger(index) ? (index+frames.length)%frames.length : 0;
         const { src, alt } = frames[current];
+        pan = touch = null;
         if (zoom !== 1) setZoom(1);
+        full.scrollLeft = full.scrollTop = 0;
         get('.original').href = src;
         full.href = src;
         image.alt = alt;

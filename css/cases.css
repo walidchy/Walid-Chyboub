@@ -144,9 +144,14 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .gallery-controls { align-items: flex-end; justify-content: center; gap: 26px; padding-bottom: 9px }
     figcaption { font-size: 13px }
     .thumbs img { width: 56px; height: 42px }
-    .zoom-tools { gap: 6px }
+    .zoom-tools { gap: 4px; flex: 1; justify-content: space-evenly }
+    .inspecting .viewer-bar { padding-inline: 8px; gap: 4px }
+    .inspecting .viewer-bar .dismiss { flex: none }
+    .zoom-tools .minus, .zoom-tools .plus { width: 40px; min-height: 44px }
+    .zoom-tools .original { padding-block: 14px }
+    .viewer-bar .micro { overflow-wrap: anywhere }
     .case-next strong { font-size: 22px }
-    .inspecting .lightbox { height: calc(100dvh - 195px) }
+    .inspecting .lightbox { height: max(110px, calc(100dvh - 218px)) }
 }
 
 .setup-link {
