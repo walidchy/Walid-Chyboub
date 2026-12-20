@@ -28,7 +28,10 @@
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
             image.decoding = 'async';
-            row.querySelector('summary').prepend(image);
+            const summary = row.querySelector('summary');
+            summary.setAttribute('aria-label','Preview '+name+' gallery');
+            summary.title = 'Preview gallery';
+            summary.prepend(image);
             const description = document.createElement('p');
             description.textContent = row.dataset.summary;
             const links = report.querySelector('.actions').cloneNode(true);
