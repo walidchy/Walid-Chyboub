@@ -5,7 +5,7 @@
     const prefersStill = () => document.documentElement.classList.contains('paused') ||
         matchMedia('(prefers-reduced-motion: reduce)').matches;
     const get = selector => viewer.querySelector(selector);
-    const image = get('.lightbox img');
+    let image = get('.lightbox img');
     const full = get('.lightbox');
     const controls = get('.gallery-controls');
     const thumbs = get('.thumbs');
@@ -134,14 +134,27 @@
         full.scrollLeft = full.scrollTop = 0;
         get('.original').href = src;
         full.href = src;
-        image.alt = alt;
-        image.getAnimations().forEach(animation => animation.cancel());
-        image.decoding = 'async';
-        image.src = src;
-        if (!prefersStill()) image.animate([
-            {opacity:.72}, {opacity:1}
-        ], {duration:190,easing:'ease-out'});
-        caption.textContent = alt;
+        // Each request owns its node. A late decode cannot paint into another project.
+        const frame = new Image();
+        image = frame;
+        frame.alt = alt;
+        frame.decoding = 'async';
+        frame.src = src;
+        full.setAttribute('aria-busy','true');
+        full.replaceChildren(frame);
+        caption.textContent = 'Loading screenshot…';
+        frame.decode().then(() => {
+            if (image !== frame) return;
+            full.classList.toggle('portrait', frame.naturalHeight > frame.naturalWidth);
+            full.removeAttribute('aria-busy');
+            caption.textContent = alt;
+            if (!prefersStill()) frame.animate([{opacity:.72}, {opacity:1}], {duration:150});
+        }, () => {
+            if (image !== frame) return;
+            full.removeAttribute('aria-busy');
+            frame.hidden = true;
+            caption.textContent = 'Screenshot unavailable. Choose another frame.';
+        });
         copyLink.textContent = 'Copy link';
         report.querySelectorAll('[data-screen]').forEach(button =>
             button.setAttribute('aria-pressed', Number(button.dataset.screen) === current));
