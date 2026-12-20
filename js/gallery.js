@@ -183,19 +183,22 @@
             entry, slug:entry.querySelector('.report').dataset.gallery,
             name:entry.querySelector('strong').textContent, types:entry.dataset.type.split(' ')
         }));
-    let originSlug;
+    let originSlug, activeCollection;
     function projectLinks(group) {
         const params = new URLSearchParams(location.search);
         const requested = params.get('filter');
         const matches = collection.filter(item => item.types.includes(requested));
-        const filtered = matches.some(item => item.slug === group);
-        const items = filtered ? matches : collection;
+        const entering = standalone || !viewer.open || !activeCollection?.some(item => item.slug === group);
+        if (entering) {
+            activeCollection = matches.some(item => item.slug === group) ? matches : collection;
+        }
+        const items = activeCollection;
         const position = items.findIndex(item => item.slug === group);
-        if (standalone || !viewer.open) {
+        if (entering) {
             originSlug = standalone && items.some(item => item.slug === params.get('from')) ? params.get('from') : group;
         }
         const context = new URLSearchParams();
-        if (filtered) context.set('filter',requested);
+        if (items !== collection) context.set('filter',requested);
         if (standalone) {
             const back = new URL('/',location.origin);
             back.search = context;
@@ -277,17 +280,19 @@
         facts.replaceChildren(stack.join(' · '));
         const headings = [...report.querySelectorAll('.build h4')];
         const results = headings.find(h => h.textContent === 'Results');
-        const target = results || headings.find(h => h.textContent === 'Architecture');
-        const jump = document.createElement('button');
-        jump.textContent = results
-            ? 'UNSW-NB15 · '+results.nextElementSibling.querySelector('strong').textContent+' · See evaluation'
-            : 'Architecture';
-        jump.onclick = () => {
-            target.tabIndex = -1;
-            target.focus({preventScroll:true});
-            target.scrollIntoView({block:'center',behavior:prefersStill()?'instant':'smooth'});
-        };
-        facts.append(jump);
+        for (const target of [headings.find(h => h.textContent === 'Architecture'), results]) {
+            if (!target) continue;
+            const jump = document.createElement('button');
+            jump.textContent = target === results
+                ? 'UNSW-NB15 · '+target.nextElementSibling.querySelector('strong').textContent+' · See evaluation'
+                : 'Architecture';
+            jump.onclick = () => {
+                target.tabIndex = -1;
+                target.focus({preventScroll:true});
+                target.scrollIntoView({block:'center',behavior:prefersStill()?'instant':'smooth'});
+            };
+            facts.append(jump);
+        }
         projectLinks(group);
         addTour(group);
         if (!standalone && !viewer.open) {

@@ -53,7 +53,8 @@
                 card.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type);
                 const study = card.querySelector(':scope > .actions a');
                 const slug = row.querySelector('.report').dataset.gallery;
-                study.search = type === 'all' ? '' : '?filter='+type+'&from='+slug;
+                const query = type === 'all' ? '' : '?filter='+type+'&from='+slug;
+                study.href = '/projects/'+slug+'/'+query;
             }
             counter.textContent = String(rows.filter(row => !row.parentElement.hidden).length).padStart(2,'0');
         }

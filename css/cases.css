@@ -120,7 +120,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .inspecting .magnified:active { cursor: grabbing }
 .inspecting .filmstrip { padding-inline: 5vw }
 @media (max-width:900px) {
-    .case-head { flex-direction: column; align-items: start; gap: 18px }
+    .case-head { flex-direction: column; align-items: start; gap: 8px }
     .case-head .actions { align-self: start }
     .showroom { padding: 20px 60px }
     .gallery-controls { padding-inline: 1vw }
@@ -211,4 +211,12 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .case-head .eyebrow { margin: 0 }
     .viewer-bar { height: 54px }
     .viewer-body { height: calc(100dvh - 54px) }
+}
+
+@media (orientation:landscape) and (max-height:520px) and (min-width:670px) {
+    .case-head { flex-direction: row; padding: 10px 0 }
+    .case-head h1, .case-head h2 { font-size: 34px }
+    .case-head .eyebrow { margin: 0 }
+    .case-head .actions { max-width: 132px; align-self: center }
+    .case-facts { margin: 0 }
 }
