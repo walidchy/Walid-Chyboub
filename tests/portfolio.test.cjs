@@ -549,3 +549,33 @@ test('all cards keep working links, readable stacks and single-row actions', asy
     await p.fill('#finder input', 'ML');
     assert.equal(await p.locator('.result:visible').count(), 3);
 });
+
+test('case studies expose architecture and stable galleries at narrow widths', async t => {
+    const p = await visit(t, {hasTouch:true}, '/#archive');
+    const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(links => links.map(a => a.href));
+    assert.equal(paths.length, 10);
+    for (const url of paths) {
+        await p.goto(url);
+        assert.equal(await p.locator('.story li').count(), 3);
+        assert.deepEqual((await p.locator('.build h4').allTextContents()).slice(0,3),
+            ['Built with','Architecture','Technical challenge']);
+        for (const width of [320,768]) {
+            await p.setViewportSize({width,height:812});
+            await p.locator('.lightbox img').evaluate(img => img.decode());
+            const box = await p.locator('.showroom').boundingBox();
+            await p.locator('.thumbs button').last().click();
+            await p.locator('.lightbox img').evaluate(img => img.decode());
+            assert.equal((await p.locator('.showroom').boundingBox()).height, box.height);
+            assert.ok(await p.locator('.viewer-body').evaluate(el => el.scrollWidth <= el.clientWidth), url);
+            await p.click('.next');
+            assert.match(await p.locator('.counter').textContent(), /^1 /);
+        }
+    }
+    await p.setViewportSize({width:320,height:700});
+    await p.tap('.thumbnails-toggle');
+    await p.tap('.plus');
+    assert.equal(await p.locator('.scale').textContent(),'150%');
+    assert.ok(await p.locator('.viewer-bar').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await p.tap('.fit');
+    assert.ok(await p.locator('.case-head').isVisible());
+});
