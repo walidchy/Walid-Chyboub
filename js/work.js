@@ -36,7 +36,7 @@
         filters.forEach(button => button.addEventListener('click', () => {
             filters.forEach(item => item.setAttribute('aria-pressed', item === button));
             const type = button.dataset.filter;
-            rows.forEach(row => row.hidden = type !== 'all' && row.dataset.type !== type);
+            rows.forEach(row => row.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type));
             const visible = rows.filter(row => !row.hidden);
             counter.textContent = String(visible.length).padStart(2,'0');
             highlight(visible[0]);

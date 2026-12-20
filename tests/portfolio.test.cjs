@@ -124,7 +124,7 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
-    for (const [filter, count] of [['live',3], ['ai',4], ['all',10]]) {
+    for (const [filter, count] of [['live',3], ['ai',3], ['security',2], ['full-stack',7], ['frontend',2], ['all',10]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
     }
