@@ -1,6 +1,6 @@
 const projectGalleries = {
     'books-library': [
-        ["home", "Interactive classics shelf and book search"],
+        ["home", "Illustrated reading scene with title and author search"],
         ["catalog", "Science results from Open Library"],
         ["lists", "Reading lists with three saved books"],
         ["favorites", "Favorite titles restored after navigation"],
