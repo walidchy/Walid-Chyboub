@@ -139,8 +139,7 @@
         image.decoding = 'async';
         image.src = src;
         if (!prefersStill()) image.animate([
-            {opacity:.38, transform:'translateY(8px) scale(.98)'},
-            {opacity:1, transform:'none'}
+            {opacity:.72}, {opacity:1}
         ], {duration:190,easing:'ease-out'});
         caption.textContent = alt;
         copyLink.textContent = 'Copy link';

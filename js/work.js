@@ -85,14 +85,12 @@
             const box = link.getBoundingClientRect();
             const x = Math.max(0, Math.min(.999, (e.clientX-box.left)/box.width));
             const y = (e.clientY-box.top)/box.height;
-            if (!document.documentElement.classList.contains('paused')) {
-                link.style.setProperty('--tilt', (x-.5)*12+'deg');
-                link.style.setProperty('--pitch', (.5-y)*10+'deg');
-            }
+            link.style.setProperty('--tilt', (x-.5)*12+'deg');
+            link.style.setProperty('--pitch', (.5-y)*10+'deg');
             if (slides.length) select(Math.floor(x*slides.length));
         }
         link.addEventListener('pointermove', e => {
-            if (e.pointerType === 'touch' || !desktop.matches) return;
+            if (e.pointerType === 'touch' || !desktop.matches || document.documentElement.classList.contains('paused')) return;
             pointer = e;
             if (!scheduled) scheduled = requestAnimationFrame(previewAtPointer);
         });
