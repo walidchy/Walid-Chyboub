@@ -493,7 +493,7 @@ test('startup is bypassed for reduced motion and returning visitors', async t =>
 
 test('a slow script cannot trap the visitor', async t => {
     const p = await visit(t,{reducedMotion:'no-preference'});
-    for (const skip of [true,false]) {
+    for (const skip of ['button','escape',false]) {
         await p.evaluate(()=>sessionStorage.clear());
         let resume;
         const held = new Promise(resolve=>{resume=resolve;});
@@ -501,7 +501,8 @@ test('a slow script cannot trap the visitor', async t => {
         await p.reload({waitUntil:'commit'});
         try {
             await p.locator('#startup').waitFor({state:'visible'});
-            if (skip) await p.click('#startup button');
+            if (skip === 'button') await p.click('#startup button');
+            if (skip === 'escape') await p.keyboard.press('Escape');
             await p.locator('#startup').waitFor({state:'hidden',timeout:skip?1200:3600});
             assert.ok(await p.locator('h1').isVisible());
         } finally { resume(); }
@@ -535,8 +536,16 @@ test('all cards keep working links, readable stacks and single-row actions', asy
         await card.scrollIntoViewIfNeeded();
         await card.locator('summary img').evaluate(img => img.decode());
     }
-    for (const width of [320, 375, 768, 1280]) {
-        await p.setViewportSize({width, height: 850});
+    for (const [width,height] of [[320,640],[375,812],[390,844],[768,1024],[844,390],[1366,850],[1440,900]]) {
+        await p.setViewportSize({width, height});
+        assert.ok(await p.evaluate(() => {
+            const controls = [...document.querySelectorAll('header a, header button')].filter(el => el.offsetWidth);
+            const bounds = controls.map(el => el.getBoundingClientRect());
+            const readable = ['header nav a','.stack span','.filters button'].every(selector =>
+                parseFloat(getComputedStyle(document.querySelector(selector)).fontSize) >= 12);
+            return readable && bounds.every((box,i) => box.left >= 0 && box.right <= innerWidth &&
+                (!i || bounds[i-1].right <= box.left + 1));
+        }), 'Navigation at '+width);
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
         assert.ok(await cards.evaluateAll(items => items.every(card => {
             const links = Array.from(card.querySelectorAll(':scope > .actions a'));
@@ -646,4 +655,22 @@ test('collection navigation and return to the originating card', async t => {
     assert.equal(await p.locator('.project-card:visible').count(),2);
     await p.waitForFunction(() => document.activeElement.closest('#card-security-lab'));
     assert.ok(await p.locator('#card-security-lab').evaluate(el => el.getBoundingClientRect().top < innerHeight));
+});
+
+test('verified covers and technical evidence remain accessible', async t => {
+    const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
+    for (const [slug, key] of [['lifeos','dashboard'],['notebookcw','question']]) {
+        const img = p.locator('#card-'+slug+' summary img');
+        assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
+    }
+    await p.goto(origin+'/projects/sentinel-ai/');
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    assert.ok((await p.locator('.lightbox img').boundingBox()).width > 700);
+    assert.ok((await p.locator('.report-copy').boundingBox()).y < 895);
+    await p.getByRole('button',{name:/91.35% F1/}).click();
+    assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Results');
+    await p.goto(origin+'/projects/books-library/#screen/5');
+    await p.setViewportSize({width:375,height:812});
+    await p.locator('.lightbox.portrait img').waitFor();
+    assert.ok((await p.locator('.lightbox img').boundingBox()).width > 180);
 });
