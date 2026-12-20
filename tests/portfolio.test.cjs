@@ -518,3 +518,34 @@ test('project pages share the home icon and serve the SVG', async t => {
     assert.equal(await icon(), home);
     assert.ok(await p.evaluate(async url => (await (await fetch(url)).text()).includes('<svg'), home));
 });
+
+test('all cards keep working links, readable stacks and single-row actions', async t => {
+    const p = await visit(t, {}, '/#archive');
+    const cards = p.locator('.project-card');
+    assert.equal(await cards.count(), 10);
+    assert.equal(await cards.locator('.actions a:text-is("Live demo")').count(), 3);
+    for (const card of await cards.all()) {
+        const slug = await card.locator('.report').getAttribute('data-gallery');
+        const actions = card.locator(':scope > .actions');
+        assert.equal(await actions.locator('a').first().getAttribute('href'), '/projects/'+slug+'/');
+        assert.equal(await actions.locator('a').last().getAttribute('href'),
+            await card.locator('.report .actions a').last().getAttribute('href'));
+        assert.equal(await card.locator('.stack span').count(), 4);
+        assert.equal(await card.locator(':scope > p').textContent(), await card.locator('details').getAttribute('data-summary'));
+        await card.locator('summary img').evaluate(img => img.decode());
+    }
+    for (const width of [320, 375, 768, 1280]) {
+        await p.setViewportSize({width, height: 850});
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+        assert.ok(await cards.evaluateAll(items => items.every(card => {
+            const links = Array.from(card.querySelectorAll(':scope > .actions a'));
+            return card.scrollWidth <= card.clientWidth && links.every(a =>
+                a.offsetHeight >= 44 && a.offsetTop === links[0].offsetTop);
+        })), 'Card actions at '+width);
+    }
+    await p.keyboard.press('Control+k');
+    await p.fill('#finder input', 'full stack security');
+    assert.equal(await p.locator('.result:visible strong').textContent(), 'Sentinel AI');
+    await p.fill('#finder input', 'ML');
+    assert.equal(await p.locator('.result:visible').count(), 3);
+});
