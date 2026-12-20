@@ -392,20 +392,22 @@
                             </div>
                         </div>
                     </details>
-                    <details id="security-lab" data-summary="A local workspace for comparing web security controls." data-tone="#dec194" data-type="ai">
+                    <details id="security-lab" data-summary="Compare two sign-in interfaces in an isolated security lab." data-tone="#dec194" data-type="ai">
                         <summary><span class="micro">07</span><strong>Security Lab</strong><span>Security education</span></summary>
                         <div class="report" data-gallery="security-lab">
                             <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/portal.webp" alt="Security Lab — Attacker Portal — static view of the isolated lab">
                             <div class="report-text">
                                 <h3>Security Lab</h3>
-                                <p>Start with the Attacker Portal, then compare the React and Angular sign-in screens. Only static images are published here. The backend is intentionally vulnerable and must stay offline. Use fictional records and never deploy the lab as a public service.</p>
+                                <p>Students examine how a sign-in screen presents validation and where the server must enforce access rules. This gallery contains static screenshots only.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/security-lab">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>Python, Flask, React, Angular, MySQL</p>
-                                <h4>Features</h4>
-                                <ul><li>Local test setup</li><li>Isolated sign-in interface tests</li><li>React and Angular client applications</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Run the signed-out UI checks in isolation. The teaching backend is intentionally vulnerable and should stay offline.</p>
+                                <h4>Main features</h4>
+                                <ul><li>Review the Attacker Portal as a static teaching example.</li><li>Compare labels and keyboard focus across the two clients.</li><li>Discuss input validation, output escaping and authorization.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>React and Angular provide separate interfaces for a Flask and MySQL teaching backend. The backend is intentionally vulnerable and must stay offline with fictional data.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Interface checks cannot establish backend security. Separate client tests exercise the signed-out state without credentials or a database connection. Never deploy the lab as a public service.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/security-lab#review-the-interfaces-safely">Setup guide on GitHub</a>
 
                             </div>
