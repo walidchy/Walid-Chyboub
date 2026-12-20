@@ -27,7 +27,11 @@ function attr(block,key) {
 
 const galleries = require('../js/galleries.js');
 for (const [slug, frames] of Object.entries(galleries)) {
-    assert.ok(frames.length >= 3 && frames.length <= 6, slug+' needs three to six frames');
+    if (slug === 'security-lab') {
+        assert.deepEqual(frames.map(([key]) => key), ['portal','react','angular']);
+    } else {
+        assert.ok(frames.length >= 4 && frames.length <= 6, slug+' needs four to six frames');
+    }
     assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
     for (const [key, caption] of frames) {
         for (const suffix of ['.webp','-thumb.webp']) {
@@ -147,7 +151,20 @@ if (fs.existsSync(imageOutput)) {
 }
 for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.ico','favicon.png',
     '404.html','thankyou.html','robots.txt']) {
-    fs.cpSync(path.join(root,file),path.join(out,file),{recursive:true});
+    fs.cpSync(path.join(root,file),path.join(out,file),{
+        recursive:true,
+        filter: source => source !== path.join(root,'images','galleries')
+    });
+}
+for (const [slug, frames] of Object.entries(galleries)) {
+    const folder = path.join('images','galleries',slug);
+    fs.mkdirSync(path.join(out,folder), {recursive:true});
+    for (const [key] of frames) {
+        for (const suffix of ['.webp','-thumb.webp']) {
+            const file = path.join(folder,key+suffix);
+            fs.copyFileSync(path.join(root,file), path.join(out,file));
+        }
+    }
 }
 const list = {
     '@context':'https://schema.org', '@type':'ItemList', name:'Projects by Walid Chyboub',
