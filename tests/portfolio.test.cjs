@@ -156,7 +156,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 53);
+    assert.equal(total, 54);
 });
 
 test('About hologram rotates, switches examples and respects motion settings', async t => {
