@@ -7,8 +7,8 @@ const projectGalleries = {
         ["ar", "Right-to-left Arabic home screen on mobile"],
     ],
     'notebookcw': [
-        ["source", "Study notebook with one PDF in the source list"],
         ["question", "Draft question about two PDFs before submission"],
+        ["source", "Study notebook with one PDF in the source list"],
         ["image", "Draft illustration prompt in the image generator"],
         ["mobile", "Chat workspace with two PDF sources on a phone"],
     ],
