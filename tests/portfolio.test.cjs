@@ -608,3 +608,36 @@ test('slow project changes hide the old screenshot and ignore late responses', a
     assert.match(await p.getAttribute('.lightbox img','src'),/notebookcw/);
     assert.equal(await p.textContent('figcaption'),await p.getAttribute('.lightbox img','alt'));
 });
+
+test('slide history survives refresh and avoids repeated selections', async t => {
+    const p = await visit(t,{},'/projects/sentinel-ai/#screen/3');
+    await p.click('.next');
+    assert.equal(new URL(p.url()).hash,'#screen/4');
+    await p.reload();
+    assert.equal(await p.textContent('.counter'),'4 / 6');
+    await p.locator('.thumbs button').nth(3).click();
+    await p.goBack();
+    await p.waitForFunction(() => document.querySelector('.counter').textContent === '3 / 6');
+    await p.goForward();
+    await p.waitForFunction(() => document.querySelector('.counter').textContent === '4 / 6');
+});
+
+test('collection navigation and return to the originating card', async t => {
+    const p = await visit(t,{},'/#archive');
+    await p.click('[data-filter=live]');
+    await p.click('#moviesports summary');
+    await p.click('.case-next');
+    assert.equal(await p.textContent('#viewer-title'),'Books Library');
+    await p.click('.case-prev');
+    await p.click('.case-prev');
+    assert.equal(await p.textContent('#viewer-title'),'Daleel');
+    await p.keyboard.press('Escape');
+    await p.click('[data-filter=security]');
+    await p.click('#card-security-lab > .actions a:first-child');
+    await p.click('.case-next');
+    assert.equal(await p.textContent('h1'),'Sentinel AI');
+    await p.click('.dismiss');
+    assert.equal(await p.locator('.project-card:visible').count(),2);
+    await p.waitForFunction(() => document.activeElement.closest('#card-security-lab'));
+    assert.ok(await p.locator('#card-security-lab').evaluate(el => el.getBoundingClientRect().top < innerHeight));
+});
