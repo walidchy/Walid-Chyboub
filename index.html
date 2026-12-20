@@ -413,20 +413,22 @@
                             </div>
                         </div>
                     </details>
-                    <details id="notebookcw" data-summary="Turn a PDF into a conversation, a briefing or a quiz." data-tone="#8fb4ff" data-type="ai">
+                    <details id="notebookcw" data-summary="Collect PDF sources and draft study questions in one notebook." data-tone="#8fb4ff" data-type="ai">
                         <summary><span class="micro">08</span><strong>NotebookCW</strong><span>Document AI</span></summary>
                         <div class="report" data-gallery="notebookcw">
                             <img loading="lazy" src="images/previews/notebookcw.webp" data-full="images/galleries/notebookcw/source.webp" alt="NotebookCW — PDF added to a new study notebook">
                             <div class="report-text">
                                 <h3>NotebookCW</h3>
-                                <p>Upload a PDF and draft a question against the sources in the current notebook. Express keeps documents in memory and isolates each notebook by its ID. Generated briefings and quizzes require a server-side Groq key. The gallery shows local uploads and drafts.</p>
+                                <p>Students can add text-based PDFs and prepare questions across sources. The gallery shows draft prompts. Generated answers, briefings, quizzes and images were not verified.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/NotebookCW">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>React, Node.js, Express, Groq</p>
-                                <h4>Features</h4>
-                                <ul><li>PDF upload and document questions</li><li>Summaries, quizzes and briefings</li><li>Text-to-image generation</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Try PDF uploads without a key. Configure Groq on the server to enable chat, briefings and quizzes.</p>
+                                <p>React, Node.js, Express, Groq, pdf-parse</p>
+                                <h4>Main features</h4>
+                                <ul><li>Add up to eight PDF sources per notebook.</li><li>Review the source list and draft a question.</li><li>Choose a briefing or quiz with a configured inference service.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>React keeps a notebook ID in tab storage. Express extracts text with pdf-parse and holds sources in memory. Text generation sends context to Groq. Idle notebooks expire after an hour.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Long documents can exceed the input budget. The server caps combined context at 20,000 characters, so later passages may be omitted.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/NotebookCW#run-locally">Setup guide on GitHub</a>
 
                             </div>
