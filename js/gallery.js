@@ -288,6 +288,14 @@
 
     if (standalone) {
         const start = () => sharedFrame(location.hash.match(/^#screen\/(\d+)$/)?.[1]);
+        const params = new URLSearchParams(location.search);
+        const from = params.get('from');
+        const origin = Object.hasOwn(projectGalleries,from) ? from : viewer.dataset.slug;
+        const filter = params.get('filter');
+        const back = new URL('/',location.origin);
+        if (filter) back.searchParams.set('filter',filter);
+        back.hash = 'card-'+origin;
+        get('.dismiss').href = get('.viewer-name').href = back;
         openProject(viewer, start());
         window.addEventListener('hashchange', () => {
             const index = start();
