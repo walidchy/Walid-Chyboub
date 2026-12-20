@@ -105,6 +105,8 @@ function render(p,i) {
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="theme-color" content="#05060d">
+    <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <base href="/">
     <title>${title}</title>
