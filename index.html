@@ -371,20 +371,22 @@
                             </div>
                         </div>
                     </details>
-                    <details id="moviesports" data-summary="Browse sports schedules and search a movie catalog in one React app." data-tone="#e993ff" data-year="2024" data-type="live">
+                    <details id="moviesports" data-summary="Find a film, save favorites and check football or NBA schedules." data-tone="#e993ff" data-year="2024" data-type="live">
                         <summary><span class="micro">06</span><strong>MovieSports</strong><span>Entertainment</span></summary>
                         <div class="report" data-gallery="moviesports">
                             <img loading="lazy" src="images/previews/moviesports.webp" data-full="images/galleries/moviesports/home.webp" alt="MovieSports — Movie spotlight with Cinemeta artwork">
                             <div class="report-text">
                                 <h3>MovieSports</h3>
-                                <p>Search films, save favorites and check fixtures by date. A server-side catalog handler keeps provider credentials out of the React client. Cinemeta supplies movie details and ESPN supplies football and NBA schedules by default. Formula 1 schedules require an internet connection.</p>
+                                <p>Movie and sports fans can browse a film spotlight, open cast details and check fixtures without creating an account.</p>
                                 <div class="actions"><a class="pill" href="https://movie-sports.vercel.app/">Live demo</a><a class="pill" href="https://github.com/walidchy/MovieSports">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>React, REST APIs, CSS3, HTML5</p>
-                                <h4>Features</h4>
-                                <ul><li>Football and basketball schedules</li><li>Movie database with search</li><li>Responsive React UI</li><li>Multiple REST API integration</li><li>Dynamic content rendering</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Search for Dune and save a film to your favorites. Movie and sports provider keys are optional and stay on the server.</p>
+                                <p>React, JavaScript, Vite, Tailwind CSS</p>
+                                <h4>Main features</h4>
+                                <ul><li>Search films and review cast information.</li><li>Browse football competitions and NBA games.</li><li>Revisit saved titles in the same browser.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>A React client calls a server-side catalog endpoint. Cinemeta supplies film metadata and ESPN supplies schedules by default. Favorites persist in local storage.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Games can cross midnight for viewers abroad. The app preserves the provider’s schedule date when grouping fixtures and displays the start time in the viewer’s time zone.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/MovieSports#start-with-no-keys">Setup guide on GitHub</a>
 
                             </div>
