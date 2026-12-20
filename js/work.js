@@ -21,6 +21,7 @@
         rows.forEach(row => {
             const card = document.createElement('article');
             card.className = 'project-card';
+            card.id = 'card-' + row.querySelector('.report').dataset.gallery;
             card.style.setProperty('--tone', row.dataset.tone);
             const report = row.querySelector('.report');
             const name = row.querySelector('strong').textContent;
@@ -42,13 +43,39 @@
             row.before(card);
             card.append(row, description, stackFor(report), links);
         });
+        function applyFilter(type) {
+            filters.forEach(item => item.setAttribute('aria-pressed', item.dataset.filter === type));
+            for (const row of rows) {
+                const card = row.parentElement;
+                card.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type);
+                const study = card.querySelector(':scope > .actions a');
+                const slug = row.querySelector('.report').dataset.gallery;
+                study.search = type === 'all' ? '' : '?filter='+type+'&from='+slug;
+            }
+            counter.textContent = String(rows.filter(row => !row.parentElement.hidden).length).padStart(2,'0');
+        }
+        function restoreIndex() {
+            const requested = new URLSearchParams(location.search).get('filter');
+            applyFilter(filters.some(item => item.dataset.filter === requested) ? requested : 'all');
+            const card = document.getElementById(location.hash.slice(1));
+            if (card?.classList.contains('project-card') && !card.hidden) {
+                requestAnimationFrame(() => {
+                    card.scrollIntoView({block:'center',behavior:'instant'});
+                    card.querySelector('summary').focus({preventScroll:true});
+                });
+            }
+        }
         filters.forEach(button => button.addEventListener('click', () => {
-            filters.forEach(item => item.setAttribute('aria-pressed', item === button));
             const type = button.dataset.filter;
-            rows.forEach(row => row.parentElement.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type));
-            const visible = rows.filter(row => !row.parentElement.hidden);
-            counter.textContent = String(visible.length).padStart(2,'0');
+            const url = new URL(location.href);
+            if (type === 'all') url.searchParams.delete('filter');
+            else url.searchParams.set('filter',type);
+            url.hash = 'archive';
+            history.replaceState(history.state, '', url);
+            applyFilter(type);
         }));
+        restoreIndex();
+        window.addEventListener('popstate', restoreIndex);
         document.querySelector('.filters').hidden = false;
         archive.classList.add('browse');
     }
