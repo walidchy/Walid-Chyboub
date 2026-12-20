@@ -329,20 +329,22 @@
                             </div>
                         </div>
                     </details>
-                    <details id="autosphere" data-summary="Vehicle rentals and sales across multiple branches." data-tone="#ff8864" data-year="2026" data-type="other">
+                    <details id="autosphere" data-summary="Search branch inventory, request a rental and manage the fleet." data-tone="#ff8864" data-year="2026" data-type="other">
                         <summary><span class="micro">04</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
                         <div class="report" data-gallery="autosphere">
                             <img loading="lazy" src="images/previews/autosphere.webp" data-full="images/galleries/autosphere/homepage.webp" alt="AutoSphere — Vehicle search and branch selection">
                             <div class="report-text">
                                 <h3>AutoSphere</h3>
-                                <p>Customers search by branch and dates, review a quote and reserve a vehicle. Staff manage inventory in a branch-specific workspace. PostgreSQL exclusion constraints and transaction locks protect availability when booking requests overlap.</p>
+                                <p>Customers compare cars for rent or sale, review quotes and track bookings. Branch staff coordinate vehicles from checkout through return.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/AutoSphere">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>React, TypeScript, Laravel, PostgreSQL, Vite, PHPUnit, Playwright</p>
-                                <h4>Features</h4>
-                                <ul><li>Rental and sales catalog with search, comparison and favorites</li><li>One-way and vehicle-class reservations with PostgreSQL double-booking protection</li><li>Branch hours, fleet transfers, checkout, return inspections and rental invoices</li><li>Sales inquiries, quotations, deposits, settlement and receipts</li><li>Role-scoped staff dashboard, financial reporting and audit search</li><li>English, French and Arabic customer flows with RTL support</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Start the seeded PostgreSQL demo. Sign in as a customer to request a car, then as a rental agent to review it.</p>
+                                <p>React, TypeScript, Laravel, PostgreSQL, Vite</p>
+                                <h4>Main features</h4>
+                                <ul><li>Filter vehicles by branch and rental dates.</li><li>Review a quote and manage reservations in the customer portal.</li><li>Inspect fleet availability and manage transfers and returns.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>React and TypeScript power the marketplace and staff console. Laravel applies branch permissions and writes bookings and vehicle allocations to PostgreSQL.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Two customers can request the same vehicle simultaneously. A PostgreSQL exclusion constraint rejects overlapping allocation intervals for that vehicle while allowing back-to-back bookings.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/AutoSphere#quick-start">Setup guide on GitHub</a>
 
                             </div>
