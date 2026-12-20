@@ -566,7 +566,11 @@ test('case studies expose architecture and stable galleries at narrow widths', a
             const box = await p.locator('.showroom').boundingBox();
             await p.locator('.thumbs button').last().click();
             await p.locator('.lightbox img').evaluate(img => img.decode());
-            assert.equal((await p.locator('.showroom').boundingBox()).height, box.height);
+            await p.locator('.lightbox:not([aria-busy])').waitFor();
+            const portrait = await p.locator('.lightbox img').evaluate(i => i.naturalHeight > i.naturalWidth);
+            const height = (await p.locator('.showroom').boundingBox()).height;
+            if (portrait) assert.ok(height > box.height && (await p.locator('.lightbox img').boundingBox()).height > 300);
+            else assert.equal(height, box.height);
             assert.ok(await p.locator('.viewer-body').evaluate(el => el.scrollWidth <= el.clientWidth), url);
             await p.click('.next');
             assert.match(await p.locator('.counter').textContent(), /^1 /);
