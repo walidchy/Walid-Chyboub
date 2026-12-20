@@ -523,7 +523,7 @@ test('all cards keep working links, readable stacks and single-row actions', asy
     const p = await visit(t, {}, '/#archive');
     const cards = p.locator('.project-card');
     assert.equal(await cards.count(), 10);
-    assert.equal(await cards.locator('.actions a:text-is("Live demo")').count(), 3);
+    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 3);
     for (const card of await cards.all()) {
         const slug = await card.locator('.report').getAttribute('data-gallery');
         const actions = card.locator(':scope > .actions');
@@ -532,6 +532,7 @@ test('all cards keep working links, readable stacks and single-row actions', asy
             await card.locator('.report .actions a').last().getAttribute('href'));
         assert.equal(await card.locator('.stack span').count(), 4);
         assert.equal(await card.locator(':scope > p').textContent(), await card.locator('details').getAttribute('data-summary'));
+        await card.scrollIntoViewIfNeeded();
         await card.locator('summary img').evaluate(img => img.decode());
     }
     for (const width of [320, 375, 768, 1280]) {
