@@ -9,8 +9,8 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 ## Edit the portfolio
 
 - The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its six public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
-- Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Run the build again after changes.
-- Maintain the three to six captioned frames per project in `js/galleries.js`. Store each pair as `images/galleries/<slug>/<key>.webp` and `<key>-thumb.webp` in that directory. The first frame must match `data-full` in the directory. Keep the smaller card image in `images/previews/`.
+- Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Use space-separated disciplines in `data-type` and include `live` only for verified demos. The first four technologies appear on cards. Keep the overview, Main features list, Architecture and Technical challenge in each entry. Link measured results to the corresponding evaluation. Run the build again after changes.
+- Maintain four to six captioned frames per project in `js/galleries.js`. Security Lab keeps three distinct views in order (portal, React, Angular). The build publishes only listed gallery files. Store each pair as `images/galleries/<slug>/<key>.webp` and `<key>-thumb.webp` in that directory. The first frame must match `data-full` in the directory. Keep the smaller card image in `images/previews/`.
 - Update the zero-based workflow indices in `js/gallery.js` when changing the order. Shared links use one-based screen numbers. The build verifies image pairs before replacing the generated image directory. Run the browser tests to verify decoding, captions and navigation.
 - The first-visit overlay ends on the first rendered frame or the fallback timeout. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
 - The space scenes, project map and About hologram use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
@@ -32,6 +32,7 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 
 ## Explore
 
-- Use the search button or Ctrl/Command + K to find a project by name or technology.
+- Use the search button or Ctrl/Command + K to find a project by name, discipline, feature or technology.
+- Select a card image to open its gallery in place, or use Case study for the standalone page.
 - Explore work opens the first case study section. Star map lets visitors move between all ten projects.
 - In About, drag the hologram or use the left and right arrows while focused to rotate it. Click, tap, or press Enter or Space to cycle through the four skill categories. The site’s pause control and reduced-motion preference stop automatic movement.
