@@ -18,12 +18,12 @@
         'notebookcw': [["Inspect the first source", 1], ["Prepare an illustration", 2], ["View mobile chat", 3]],
         'security-lab': [["React sign-in", 1], ["Angular sign-in", 2]],
         'moviesports': [["Inspect a film", 1], ["Browse fixtures", 2], ["Open saved movies", 4]],
-        'devbrain-ai': [["Read source", 1], ["Check package evidence", 2], ["Inspect storage", 3]],
-        daleel: [['Prepare a renewal',2],['Find a job',4],['Plan a trip',5]],
+        'devbrain-ai': [["Inspect the answer", 0], ["Read source", 1], ["Check package evidence", 2], ["Inspect storage", 3]],
+        daleel: [['Read in French',1],['Switch to Darija',2],['Review on mobile',3],['Plan a trip',5]],
         'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',4]],
         lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
-        autosphere: [['Browse vehicles',1],['Review a booking',2],['Manage the fleet',5]],
-        'food-relay': [['Plan a pickup',1],['Dispatch a delivery',2],['Reconcile a shortage',4]]
+        autosphere: [['Browse vehicles',1],['Review the quote',2],['Track a reservation',3],['Manage the fleet',5]],
+        'food-relay': [['Review urgent pickups',0],['Plan a pickup',1],['Dispatch a delivery',2],['Reconcile a shortage',4]]
     };
 
     const copyLink = get('.share-frame');
@@ -272,6 +272,22 @@
 
         }
         projectId = standalone ? entry.dataset.slug : entry.id;
+        const facts = get('.case-facts');
+        const stack = report.querySelector('.build p').textContent.split(', ').slice(0,4);
+        facts.replaceChildren(stack.join(' · '));
+        const headings = [...report.querySelectorAll('.build h4')];
+        const results = headings.find(h => h.textContent === 'Results');
+        const target = results || headings.find(h => h.textContent === 'Architecture');
+        const jump = document.createElement('button');
+        jump.textContent = results
+            ? 'UNSW-NB15 · '+results.nextElementSibling.querySelector('strong').textContent+' · See evaluation'
+            : 'Architecture';
+        jump.onclick = () => {
+            target.tabIndex = -1;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:'center',behavior:prefersStill()?'instant':'smooth'});
+        };
+        facts.append(jump);
         projectLinks(group);
         addTour(group);
         if (!standalone && !viewer.open) {
