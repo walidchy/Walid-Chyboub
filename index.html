@@ -265,20 +265,22 @@
                     </div>
                 </div>
                 <div class="directory">
-                    <details id="info-devbrain-ai" data-summary="Local code search with answers you can trace to their source." data-tone="#ac97ff" data-type="ai">
+                    <details id="info-devbrain-ai" data-summary="Search a Git checkout and trace local AI answers to source lines." data-tone="#ac97ff" data-type="ai">
                         <summary><span class="micro">01</span><strong>DevBrain AI</strong><span>Developer tools</span></summary>
                         <div class="report" data-gallery="devbrain-ai">
                             <img loading="lazy" src="images/previews/devbrain-ai.webp" data-full="images/galleries/devbrain-ai/assistant.webp" alt="DevBrain AI — Local Ollama answer with evidence from Orbit Ledger">
                             <div class="report-text">
                                 <h3>DevBrain AI</h3>
-                                <p>Import a local Git working tree and trace a symbol back to its definition. DevBrain AI connects Python, JavaScript and TypeScript files through direct imports. Keyword search works offline without a model. Optional Ollama answers include file paths and line references.</p>
+                                <p>Developers exploring unfamiliar code can inspect imports and check the evidence behind an answer. The bundled Orbit Ledger example works without a private checkout.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/DevBrain-AI">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>Next.js, TypeScript, Spring Boot, Python, PostgreSQL, Ollama</p>
-                                <h4>Features</h4>
-                                <ul><li>Read-only local Git repository indexing</li><li>AST-based symbol navigation with line-numbered source</li><li>Direct dependency evidence</li><li>Keyword and embedding retrieval for local Ollama chat</li><li>Source-range links and saved conversations</li></ul>
-                                <h4>Try it yourself</h4>
-                                <p>Use the Windows launcher and import a local Git folder. Code search works before you install a model.</p>
+                                <p>Next.js, Spring Boot, PostgreSQL, Ollama, TypeScript, Python</p>
+                                <h4>Main features</h4>
+                                <ul><li>Scan a working tree without executing project code.</li><li>Jump to symbols and follow direct dependencies.</li><li>Ask a local model a question and reopen cited lines.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>Next.js forwards requests to Spring Boot. Workers use the Python AST and TypeScript compiler to index symbols. PostgreSQL holds scans, embeddings and conversations.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Keyword search can miss related code with different names. The optional Ollama integration combines text matches with embedding similarity and links passages to file ranges. Answers currently arrive in one response.</p>
                                 <a class="setup-link" href="https://github.com/walidchy/DevBrain-AI#getting-started">Setup guide on GitHub</a>
 
                             </div>
