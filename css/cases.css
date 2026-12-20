@@ -194,3 +194,21 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .showroom { padding-block: 10px }
     .inspecting .lightbox { height: calc(100dvh - 116px) }
 }
+
+.case-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; font: 13px/1.5 var(--mono); color: #dce5fc }
+.case-facts button { min-height: 44px; color: var(--tone); text-decoration: underline; text-underline-offset: 4px }
+.case-facts button:hover { color: white }
+.case-facts:empty { display: none }
+.case-head { padding-block: 12px }
+.case-head .summary { font-size: clamp(16px,1.26vw,21px) }
+.case-head .actions { flex-wrap: wrap }
+@media (max-width:900px) {
+    .case-head { gap: 8px; padding-block: 18px }
+    .case-facts { margin-top: 10px; font-size: 12px }
+}
+@media (min-width:901px) {
+    .case-head h1, .case-head h2 { font-size: clamp(42px,3.8vw,68px); line-height: 1 }
+    .case-head .eyebrow { margin: 0 }
+    .viewer-bar { height: 54px }
+    .viewer-body { height: calc(100dvh - 54px) }
+}
