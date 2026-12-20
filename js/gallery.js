@@ -133,7 +133,7 @@
         if (location.hash !== hash && (navigating || !standalone || location.hash.startsWith('#screen/'))) {
             // Modal sessions remain one entry. Standalone slide changes are traversable.
             const method = standalone && navigating ? 'pushState' : 'replaceState';
-            history[method](history.state, '', hash);
+            history[method](history.state, '', new URL(hash, location.href));
         }
         const { src, alt } = frames[current];
         pan = touch = null;

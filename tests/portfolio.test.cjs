@@ -616,8 +616,9 @@ test('slow project changes hide the old screenshot and ignore late responses', a
 test('slide history survives refresh and avoids repeated selections', async t => {
     const p = await visit(t,{},'/projects/sentinel-ai/#screen/3');
     await p.click('.next');
-    assert.equal(new URL(p.url()).hash,'#screen/4');
+    assert.equal(p.url(),origin+'/projects/sentinel-ai/#screen/4');
     await p.reload();
+    await p.locator('.thumbs button').first().waitFor();
     assert.equal(await p.textContent('.counter'),'4 / 6');
     await p.locator('.thumbs button').nth(3).click();
     await p.goBack();
@@ -641,6 +642,7 @@ test('collection navigation and return to the originating card', async t => {
     await p.click('.case-next');
     assert.equal(await p.textContent('h1'),'Sentinel AI');
     await p.click('.dismiss');
+    await p.locator('#card-security-lab').waitFor();
     assert.equal(await p.locator('.project-card:visible').count(),2);
     await p.waitForFunction(() => document.activeElement.closest('#card-security-lab'));
     assert.ok(await p.locator('#card-security-lab').evaluate(el => el.getBoundingClientRect().top < innerHeight));
