@@ -126,8 +126,15 @@
         full.scrollTop = pan.top-dy;
     });
 
-    function showFrame(index) {
+    let returnHash = '';
+    function showFrame(index, navigating = true) {
         current = Number.isSafeInteger(index) ? (index+frames.length)%frames.length : 0;
+        const hash = standalone ? '#screen/'+(current+1) : '#'+projectId+'/screen/'+(current+1);
+        if (location.hash !== hash && (navigating || !standalone || location.hash.startsWith('#screen/'))) {
+            // Modal sessions remain one entry. Standalone slide changes are traversable.
+            const method = standalone && navigating ? 'pushState' : 'replaceState';
+            history[method](history.state, '', hash);
+        }
         const { src, alt } = frames[current];
         pan = touch = null;
         if (zoom !== 1) setZoom(1);
@@ -235,9 +242,12 @@
         }
         projectId = standalone ? entry.dataset.slug : entry.id;
         addTour(group);
-        if (!standalone && !viewer.open) viewer.showModal();
+        if (!standalone && !viewer.open) {
+            returnHash = location.hash.split('/')[0] === '#'+entry.id ? '#archive' : location.hash;
+            viewer.showModal();
+        }
         get('.viewer-body').scrollTop = 0;
-        showFrame(start < frames.length ? start : 0);
+        showFrame(start < frames.length ? start : 0, false);
     }
 
     get('.previous').onclick = () => showFrame(current-1);
@@ -279,7 +289,10 @@
     if (standalone) {
         const start = () => sharedFrame(location.hash.match(/^#screen\/(\d+)$/)?.[1]);
         openProject(viewer, start());
-        window.addEventListener('hashchange', () => showFrame(start() < frames.length ? start() : 0));
+        window.addEventListener('hashchange', () => {
+            const index = start();
+            showFrame(index < frames.length ? index : 0, false);
+        });
         window.addEventListener('keydown', e => {
             if (e.key === 'Escape' && viewer.classList.contains('inspecting')) inspect(false);
         });
@@ -295,6 +308,12 @@
             const entry = trigger.closest('details') || document.getElementById(trigger.dataset.entry || trigger.hash.slice(1));
             openProject(entry, Number(trigger.dataset.frame) || 0);
         });
+    });
+
+    viewer.addEventListener('close', () => {
+        if (!viewer.open && location.hash.startsWith('#'+projectId+'/screen/')) {
+            history.replaceState(history.state, '', location.pathname+location.search+returnHash);
+        }
     });
 
     function revealEntry() {
