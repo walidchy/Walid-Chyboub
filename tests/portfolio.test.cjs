@@ -580,3 +580,31 @@ test('case studies expose architecture and stable galleries at narrow widths', a
     await p.tap('.fit');
     assert.ok(await p.locator('.case-head').isVisible());
 });
+
+test('slow project changes hide the old screenshot and ignore late responses', async t => {
+    const p = await visit(t,{},'/#archive');
+    const gate = Promise.withResolvers();
+    const pending = Promise.withResolvers();
+    await p.route('**/security-lab/portal.webp', async route => {
+        pending.resolve();
+        await gate.promise;
+        await route.fallback();
+    });
+    await p.click('#moviesports summary');
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    await p.click('.case-next');
+    try {
+        await pending.promise;
+        assert.equal(await p.textContent('#viewer-title'),'Security Lab');
+        assert.equal(await p.locator('.lightbox img').isVisible(),false);
+        assert.match(await p.textContent('figcaption'),/Loading/);
+        await p.click('.case-next');
+        await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    } finally {
+        gate.resolve();
+    }
+    await p.waitForLoadState('networkidle');
+    assert.equal(await p.textContent('#viewer-title'),'NotebookCW');
+    assert.match(await p.getAttribute('.lightbox img','src'),/notebookcw/);
+    assert.equal(await p.textContent('figcaption'),await p.getAttribute('.lightbox img','alt'));
+});
