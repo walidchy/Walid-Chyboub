@@ -11,9 +11,12 @@
         const type = entry.querySelector('summary span:last-child').textContent;
         const tools = entry.querySelector('h4+p').textContent;
         const tags = entry.dataset.type.split(' ');
-        const words = [name, type, tools, entry.dataset.summary, ...tags,
-            ...entry.querySelectorAll('.report li')].map(value => typeof value === 'string' ? value : value.textContent).join(' ').toLowerCase()
-            .replace(/\blive\b/g, 'live demo').replace(/\bai\b/g, 'ai artificial intelligence machine learning ml');
+        const features = [...entry.querySelectorAll('.report li')].map(item => item.textContent);
+        const words = [name, type, tools, entry.dataset.summary, ...tags, ...features,
+            tags.includes('ai') ? 'artificial intelligence machine learning ml' : '',
+            tags.includes('live') ? 'live demo' : '',
+            tags.includes('security') ? 'cybersecurity' : ''
+        ].join(' ').toLowerCase();
 
         const button = document.createElement('button');
         button.className = 'result';
@@ -37,19 +40,21 @@
         if (!visible.length) return;
         activeIndex = (index+visible.length)%visible.length;
         visible.forEach((item,i) => item.button.classList.toggle('highlight',i===activeIndex));
+        dialog.querySelector('.result-count').textContent =
+            visible[activeIndex].button.querySelector('strong').textContent + ' · ' + (activeIndex+1) + ' / ' + visible.length;
         visible[activeIndex].button.scrollIntoView({block:'nearest',behavior:'instant'});
     }
     function filter() {
-        const terms = input.value.toLowerCase().trim().split(/\s+/);
+        const terms = input.value.toLowerCase().replace(/full[ -]?stack/g,'full-stack').trim().split(/\s+/);
         visible = projects.filter(item => {
-            const contains = (text,term) => term==='ai' ? /\bai\b/.test(text) : text.includes(term);
+            const contains = (text,term) => ['ai','ml'].includes(term) ? text.split(/\W+/).includes(term) : text.includes(term);
             item.button.hidden = !terms.every(term=>contains(item.words,term));
             const matches = item.tools.split(', ').filter(tool=>terms.some(t=>t && contains(tool.toLowerCase(),t)));
             item.detail.textContent = item.type+(matches.length?' · '+matches.join(', '):'');
             return !item.button.hidden;
         });
         empty.hidden = visible.length!==0;
-        dialog.querySelector('.result-count').textContent = visible.length+' / '+projects.length;
+        if (!visible.length) dialog.querySelector('.result-count').textContent = 'No matches';
         mark(0);
     }
     open.hidden = false;
