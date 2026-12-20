@@ -171,3 +171,6 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .tour button::after { content: attr(data-position); font: 11px var(--mono); color: var(--muted) }
 .tour button[aria-pressed=true]::after { color: inherit }
 .filmstrip figcaption { line-height: 1.45; text-wrap: pretty }
+
+.lightbox[aria-busy] img { visibility: hidden }
+.lightbox[aria-busy] { background: #090e1a66; cursor: progress }
