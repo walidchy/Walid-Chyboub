@@ -65,10 +65,10 @@ const projectGalleries = {
     ],
     'food-relay': [
         ["dashboard", "Coordinator dashboard with urgent pickups"],
-        ["pickups", "Pickup planner with the confirmed collection window"],
+        ["pickups", "Pickup planner showing a confirmed collection time"],
         ["dispatch", "Site instructions and receipt deadlines"],
-        ["receipt-followups", "Follow-up for an overdue receipt"],
-        ["discrepancies", "Reconciliation of a partial delivery"],
+        ["receipt-followups", "Dispatch queue with a scheduled receipt follow-up"],
+        ["discrepancies", "Partial delivery with the remaining discrepancy highlighted"],
         ["mobile-receipt", "French receipt confirmation on a phone"],
     ],
 };
