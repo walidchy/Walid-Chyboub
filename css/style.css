@@ -44,7 +44,7 @@ a:hover, button:hover, summary:hover, a[aria-current] { color: var(--accent) }
 .hud a, .hud button { pointer-events: auto; padding-block: 12px }
 header { top: 0; background: linear-gradient(#0304109e, transparent) }
 footer { bottom: 0; background: linear-gradient(transparent, #030410ef) }
-.brand svg { display: block; width: 66px }
+.brand img { display: block; width: 56px; height: auto }
 nav, .actions, .controls, .enter, .pill { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 52px) }
 header nav { position: absolute; left: 50%; transform: translateX(-50%) }
 .readout { color: var(--muted) }
@@ -151,14 +151,14 @@ input[type=hidden] { display: none }
     .display img { width: auto; max-width: 100%; max-height: 33svh; margin: auto; transform: rotateY(-5deg) }
     form { justify-self: start }
     .intro > p:not(.eyebrow) { max-width: 50ch }
-    .brand svg { width: 49px }
+    .brand img { width: 49px }
 }
 @media (max-width: 650px) {
     :root { --clearance: 70px }
     .hud { font-size: clamp(9px, 2.5vw, 11px); letter-spacing: .06em }
     header nav { position: static; transform: none }
     nav { gap: clamp(10px, 3.4vw, 22px) }
-    .brand svg { width: 40px }
+    .brand img { width: 40px }
     .hero { padding-inline: 0; padding-bottom: max(12svh, 78px) }
     h1 { font-size: min(16.5vw, 9svh); line-height: .91; margin: 2.4svh 0 3.6svh; text-wrap: balance }
     h2 { font-size: 12.5vw }
@@ -426,7 +426,7 @@ body { overflow-x: clip }
 @media (max-width: 365px) {
     :root { --gutter: 12px }
     header nav { gap: 9px }
-    .brand svg { width: 34px }
+    .brand img { width: 34px }
     .controls { gap: 0 }
 }
 
@@ -620,7 +620,7 @@ footer.hud::before { transform: rotate(180deg) }
     .result { padding-inline: 8px; gap: 10px }
 }
 @media(max-width:355px) {
-    .brand svg { width: 27px }
+    .brand img { width: 27px }
     header nav { gap: 7px }
 }
 
@@ -685,7 +685,7 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .hero .identity { padding-inline: 10px }
 }
 @media (max-width:475px) {
-    header .brand svg { width: 30px }
+    header .brand img { width: 30px }
     header #sound { display: none }
 }
 @media (max-width:355px) {
