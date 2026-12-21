@@ -21,7 +21,7 @@
     const tours = {
         "books-library": [["Browse science","catalog"],["Compare lists","lists"],["View favorites","favorites"]],
         "notebookcw": [["Inspect the first source","source"],["Prepare an illustration","image"],["View mobile chat","mobile"]],
-        "security-lab": [["React sign-in","react"],["Angular sign-in","angular"]],
+        "security-lab": [["View the static lab portal","portal"],["Compare the React form","react"],["Compare the Angular form","angular"]],
         "moviesports": [["Browse the film spotlight","home"],["Read the synopsis and cast","details"],["Check football fixtures","football"],["Find NBA tip-off times","basketball"],["View saved films on mobile","saved"]],
         "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],
         "daleel": [["Read in French","checklist"],["Switch to Darija","darija"],["Review on mobile","mobile"],["Plan a trip","train"]],
