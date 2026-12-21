@@ -101,7 +101,9 @@ function render(p,i) {
     const alternatives = galleries[p.slug].map(([key,caption]) =>
         '<li><a href="/images/galleries/'+p.slug+'/'+key+'.webp">'+caption+'</a></li>').join('');
     const body = shell
-        .replace('<span class="micro viewer-name"></span>', '<a class="micro viewer-name" href="/#archive">Walid Chyboub</a>')
+        .replace('<span class="micro viewer-name"></span>', '<a class="micro viewer-name" href="/#archive" aria-label="Walid Chyboub, project index">' +
+            '<picture><source media="(max-width:600px)" srcset="/brand/wc.svg">' +
+            '<img src="/brand/horizontal.svg" alt="Walid Chyboub"></picture></a>')
         .replace(/<button class="dismiss".*?<\/button>/,'<a class="dismiss" href="/#archive" aria-label="Back to projects">←</a>')
         .replace('<p class="eyebrow"></p>','<p class="eyebrow">'+category+'</p>')
         .replace('<h2 id="viewer-title"></h2>', '<h1 id="viewer-title">'+p.name+'</h1>')

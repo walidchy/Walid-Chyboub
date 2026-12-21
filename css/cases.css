@@ -19,6 +19,8 @@
 .viewer-bar .dismiss { order: -1; font: 24px Arial; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50% }
 .viewer-bar .dismiss:focus:not(:focus-visible) { outline: none }
 .viewer-name { margin-right: auto; color: var(--muted) }
+.viewer-name img { display: block; height: 28px; max-width: 100%; object-fit: contain }
+a.viewer-name { display: grid; align-items: center; min-height: 44px }
 .viewer-bar .thumbnails-toggle { color: var(--accent) }
 .viewer-bar button:not(.dismiss) { padding-block: 12px }
 .viewer-bar .dismiss { display: grid; place-items: center }
