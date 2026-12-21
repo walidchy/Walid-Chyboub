@@ -765,3 +765,13 @@ test('magnified arrow keys pan and Escape restores the expand control', async t 
     await p.keyboard.press('Escape');
     assert.ok(await p.locator('.thumbnails-toggle').evaluate(el=>document.activeElement===el));
 });
+
+test('invalid slide links normalize without losing case or filter', async t => {
+    const p = await visit(t,{},'/projects/sentinel-ai/?filter=security#screen/-1');
+    for (const hash of ['#screen/0','#screen/03','#screen/1e2','#screen/99999999999999999999']) {
+        await p.evaluate(value => { location.hash = value; },hash);
+        await p.waitForFunction(()=>location.hash === '#screen/1');
+        assert.equal(await p.textContent('.counter'),'1 / 6');
+        assert.equal(new URL(p.url()).search,'?filter=security');
+    }
+});
