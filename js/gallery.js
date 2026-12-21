@@ -23,7 +23,7 @@
         "notebookcw": [["Inspect the first source","source"],["Prepare an illustration","image"],["View mobile chat","mobile"]],
         "security-lab": [["React sign-in","react"],["Angular sign-in","angular"]],
         "moviesports": [["Inspect a film","details"],["Browse fixtures","football"],["Open saved movies","saved"]],
-        "devbrain-ai": [["Inspect the answer","assistant"],["Read source","source"],["Check package evidence","evidence"],["Inspect storage","storage"]],
+        "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],
         "daleel": [["Read in French","checklist"],["Switch to Darija","darija"],["Review on mobile","mobile"],["Plan a trip","train"]],
         "sentinel-ai": [["Trace an alert","alert-investigation"],["Inspect the timeline","incident-timeline"],["Compare models","model-comparison"]],
         "lifeos": [["Plan a week","calendar"],["Review a budget","finance"],["Open study goals","study"]],
