@@ -4,6 +4,15 @@
 
 [walidchyboub.com](https://walidchyboub.com/) is a static portfolio for full-stack development, software engineering and AI.
 
+## WC identity
+
+Open [the visual guide](brand/guide.html) locally or at `/brand/guide.html` after building. It shows the primary and daylight marks, single-color options, spacing, minimum widths and palette. The name is drawn as paths in [the wordmark](brand/wordmark.svg). Use [the horizontal signature](brand/horizontal.svg) when space allows.
+
+- Start from [the WC symbol](brand/wc.svg) for a dark navbar, loader or hero. The separate [favicon drawing](favicon.svg) has heavier strokes and hides the point below 28 px.
+- The [avatar](brand/avatar.svg), [repository banner](brand/github.svg) and [social preview](brand/social.svg) are standalone drawings. Keep the shared paths in sync when changing the symbol.
+- With the browser test dependencies installed, run `node tools/brand.cjs` to regenerate the checked-in PNG, ICO and JPEG files. Review the 16 px and 32 px icons at native size before committing.
+- Run `node tools/brand.cjs ../WC-Brand-Kit` to also export the guide as a PDF and PNG, transparent artwork, social assets and an offline copy of the guide. Choose a new or empty output directory. The normal site build uses the committed artwork directly.
+
 ## Preview
 
 Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directory locally with `python -m http.server 4173 --bind 127.0.0.1 --directory dist` and open [localhost:4173](http://localhost:4173). Vercel runs the same build and publishes only `dist/`.
