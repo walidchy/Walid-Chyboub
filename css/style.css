@@ -666,7 +666,8 @@ footer.hud::before { transform: rotate(180deg) }
 @media (prefers-reduced-motion: no-preference) {
     #startup { transition: opacity .32s cubic-bezier(.4,0,.2,1), visibility .32s }
     #startup[hidden] { display: grid; opacity: 0; visibility: hidden; pointer-events: none }
-    #startup:not([hidden]) svg { animation: orbital-light 2.4s linear infinite }
+    #startup svg { animation: orbital-light 2.4s linear infinite }
+    #startup[hidden] svg { animation-play-state: paused }
     #startup svg circle:first-child { stroke-dasharray: 60 20; stroke-width: 2 }
 }
 @keyframes orbital-light {
