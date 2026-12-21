@@ -218,6 +218,7 @@
         if (entering) {
             originSlug = standalone && items.some(item => item.slug === params.get('from')) ? params.get('from') : group;
         }
+        if (!standalone) get('.viewer-name').textContent = 'Project '+(position+1)+' / '+items.length;
         const context = new URLSearchParams();
         if (items !== collection) context.set('filter',requested);
         if (standalone) {
@@ -280,7 +281,6 @@
             get('.case-head .summary').textContent = entry.dataset.summary;
             get('.case-head .eyebrow').textContent = [String(number+1).padStart(2,'0'),entry.querySelector('summary span:last-child').textContent,entry.dataset.year].filter(Boolean).join('  /  ');
             viewer.style.setProperty('--tone', entry.dataset.tone);
-            get('.viewer-name').textContent = 'Project '+(number+1)+' / '+entries.length;
             const links = content.querySelector('.actions');
             get('.case-head .actions').replaceChildren(...links.children);
             links.remove();
