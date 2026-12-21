@@ -314,7 +314,10 @@
         projectId = standalone ? entry.dataset.slug : entry.id;
         const facts = get('.case-facts');
         const stack = report.querySelector('.build p').textContent.split(', ').slice(0,4);
-        facts.replaceChildren(stack.join(' · '));
+        const technologies = document.createElement('span');
+        technologies.className = 'case-stack';
+        technologies.textContent = stack.map(name => name.replaceAll(' ', '\u00a0')).join(' · ');
+        facts.replaceChildren(technologies);
         const headings = [...report.querySelectorAll('.build h4')];
         const results = headings.find(h => h.textContent === 'Results');
         for (const target of [headings.find(h => h.textContent === 'Architecture'), results]) {

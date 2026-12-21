@@ -254,3 +254,8 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .thumbs button[aria-pressed=true], .tour button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -3px }
     .showroom::before, .showroom::after { display: none }
 }
+
+.case-stack { text-wrap: balance; overflow-wrap: anywhere }
+@media (max-width:600px) {
+    .case-stack { width: 100%; line-height: 1.7 }
+}
