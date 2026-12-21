@@ -57,11 +57,11 @@ const projectGalleries = {
     ],
     'autosphere': [
         ["homepage", "Vehicle search and branch selection"],
-        ["catalog", "Rental catalog and vehicle filters"],
-        ["booking", "Rental quote and reservation review"],
+        ["catalog", "Available vehicles with rental filters and daily rates"],
+        ["booking", "Reservation review with rental details and a price breakdown"],
         ["customer", "Customer account and reservations"],
         ["operations", "Owner operations dashboard"],
-        ["fleet", "Fleet inventory with vehicle search"],
+        ["fleet", "Fleet inventory with vehicle filters and branch information"],
     ],
     'food-relay': [
         ["dashboard", "Coordinator dashboard with urgent pickups"],
