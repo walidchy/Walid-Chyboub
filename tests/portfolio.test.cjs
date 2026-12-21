@@ -753,3 +753,15 @@ test('reselecting the current frame preserves the decoded image', async t => {
     });
     assert.ok(same);
 });
+
+test('magnified arrow keys pan and Escape restores the expand control', async t => {
+    const p = await visit(t,{},'/projects/food-relay/');
+    await p.click('.thumbnails-toggle');
+    await p.click('.plus');
+    const x = await p.locator('.lightbox').evaluate(el=>el.scrollLeft);
+    await p.keyboard.press('ArrowRight');
+    assert.ok(await p.locator('.lightbox').evaluate(el=>el.scrollLeft)>x);
+    assert.equal(await p.textContent('.counter'),'1 / 6');
+    await p.keyboard.press('Escape');
+    assert.ok(await p.locator('.thumbnails-toggle').evaluate(el=>document.activeElement===el));
+});
