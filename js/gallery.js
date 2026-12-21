@@ -19,7 +19,7 @@
     let frames = [], current = 0, touch;
 
     const tours = {
-        "books-library": [["Browse science","catalog"],["Compare lists","lists"],["View favorites","favorites"]],
+        "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],
         "notebookcw": [["Review a two-source draft","question"],["Inspect a single PDF","source"],["Read the illustration prompt","image"],["View mobile chat","mobile"]],
         "security-lab": [["View the static lab portal","portal"],["Compare the React form","react"],["Compare the Angular form","angular"]],
         "moviesports": [["Browse the film spotlight","home"],["Read the synopsis and cast","details"],["Check football fixtures","football"],["Find NBA tip-off times","basketball"],["View saved films on mobile","saved"]],
