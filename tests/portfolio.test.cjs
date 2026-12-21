@@ -688,3 +688,15 @@ test('filtered search respects the selected collection', async t => {
     await p.click('.case-next');
     assert.equal(await p.textContent('#viewer-title'),'Books Library');
 });
+
+test('filter history restores the selected category and count', async t => {
+    const p = await visit(t,{},'/#archive');
+    await p.click('[data-filter=security]');
+    await p.click('[data-filter=frontend]');
+    await p.goBack();
+    await p.locator('[data-filter=security][aria-pressed=true]').waitFor();
+    assert.equal(await p.textContent('#total'),'02');
+    await p.goForward();
+    await p.locator('[data-filter=frontend][aria-pressed=true]').waitFor();
+    assert.ok(await p.locator('#card-daleel').isVisible());
+});
