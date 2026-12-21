@@ -259,6 +259,13 @@ function frame(now) {
     state.cx = state.width*(.5+state.x*.023);
     state.cy = centerHeight()-state.height*state.y*.012;
     if (paused && target < .5) state.cy -= scrollY;
+    // The sky is fixed to the viewport while the portal scrolls with the document.
+    portal.style.setProperty('--core-opacity', paused ? 1 : Math.max(0, 1 - target / .15));
+    if (!paused && target < .15) {
+        const dx = state.cx - state.width / 2;
+        const dy = state.cy - centerHeight() + scrollY;
+        portal.style.setProperty('--core-offset', `translate(${dx}px, ${dy}px)`);
+    }
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
     drawStars();
