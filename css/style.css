@@ -441,6 +441,7 @@ body { overflow-x: clip }
     min-height: 100svh; text-align: center; display: grid; align-items: end;
     padding: 8vh var(--gutter); background: #04050b url("../images/horizon.jpg") center / cover;
 }
+.notice-logo { width: min(232px,80vw); height: auto; margin-bottom: 14px }
 .notice main { text-shadow: 0 2px 18px #04050b }
 .notice h1 { font-size: clamp(38px,7vw,96px); text-shadow: none; margin-bottom: 0 }
 .notice .actions { justify-content: center; flex-wrap: wrap; margin-top: 32px }
