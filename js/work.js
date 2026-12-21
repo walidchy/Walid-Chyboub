@@ -105,12 +105,26 @@
         const intro = link.previousElementSibling;
         intro.querySelector('.actions').before(stackFor(project));
 
+        let previewRequest = 0;
         function select(index) {
             if (link.dataset.frame === String(index)) return;
             const slide = slides[index];
             link.dataset.frame = index;
-            original.src = index ? slide[2] || 'images/galleries/'+group+'/'+slide[0]+'.webp' : poster.src;
-            original.alt = index ? slide[1] : poster.alt;
+            const request = ++previewRequest;
+            const src = index ? slide[2] || 'images/galleries/'+group+'/'+slide[0]+'.webp' : poster.src;
+            function display() {
+                if (request !== previewRequest) return;
+                original.src = src;
+                original.alt = index ? slide[1] : poster.alt;
+            }
+            if (!index) display();
+            else {
+                const candidate = new Image();
+                candidate.src = src;
+                candidate.decode().then(display, () => {
+                    if (request === previewRequest) select(0);
+                });
+            }
             [...counts.children].forEach((child,i) => child.classList.toggle('lit', i === index));
         }
         select(0);
