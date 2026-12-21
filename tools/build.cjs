@@ -46,9 +46,13 @@ for (const [slug, frames] of Object.entries(galleries)) {
     }
 }
 
+const filters = new Set([...source.matchAll(/data-filter="([^"]+)"/g)].map(match => match[1]));
 const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)].map(([block]) => {
     const slug = attr(block,'id').replace(/^info-/,'');
     assert.match(slug,/^[\w-]+$/);
+    const types = attr(block,'data-type').split(' ');
+    assert.equal(new Set(types).size, types.length, slug+' repeats a filter');
+    assert.ok(types.every(type => type !== 'all' && filters.has(type)),slug+' unknown filter');
     const name = read(block,/<strong>(.*?)<\/strong>/);
     const topic = read(block,/<span>([^<]*)<\/span><\/summary>/);
     const summary = attr(block,'data-summary');
@@ -66,7 +70,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const features = read(block,/(<h4>Main features<\/h4>\s*<ul>.*?<\/ul>)/);
     const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/).replace(features,'');
     const href = '/projects/'+slug+'/';
-    return { types:attr(block,"data-type").split(" "), slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
+    return { types, slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
 });
 assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
