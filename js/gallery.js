@@ -344,10 +344,14 @@
     if (standalone) {
         const start = () => sharedFrame(location.hash.match(/^#screen\/(\d+)$/)?.[1]);
         openProject(viewer, start());
-        window.addEventListener('hashchange', () => {
-            const index = start();
-            showFrame(index < frames.length ? index : 0, false);
-        });
+        function restoreSlide() {
+            const requested = start();
+            const index = requested < frames.length ? requested : 0;
+            if (index !== current || (location.hash.startsWith('#screen/') &&
+                location.hash !== '#screen/'+(index+1))) showFrame(index, false);
+        }
+        window.addEventListener('popstate', restoreSlide);
+        window.addEventListener('hashchange', restoreSlide);
         window.addEventListener('keydown', e => {
             if (e.key === 'Escape' && viewer.classList.contains('inspecting')) inspect(false);
         });
