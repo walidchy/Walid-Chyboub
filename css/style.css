@@ -202,7 +202,7 @@ input[type=hidden] { display: none }
         radial-gradient(circle, #060b19 25%, #061128ed 47%, transparent 70%);
     opacity: var(--core-opacity, 1);
 }
-:root:not(.static-sky, .paused) .portal::after { transform: var(--core-offset, none) }
+:root:not(.static-sky) .portal::after { transform: var(--core-offset, none) }
 .portal:focus-visible span { opacity: 1; transform: none }
 .portal span { opacity: 0; transform: translateY(8px); transition: .35s; position: absolute; top: 78%; padding: 7px 12px; border-radius: 20px; background: #071628ed; white-space: nowrap }
 @media (hover: hover) {
