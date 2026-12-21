@@ -89,13 +89,15 @@
 
 <body>
     <div id="startup" hidden>
-        <svg viewBox="-60 -60 120 120" aria-hidden="true" fill="none" stroke="currentColor">
-            <circle r="39" opacity=".4"/><circle r="31" stroke-dasharray="1 4"/>
-            <ellipse rx="55" ry="19" transform="rotate(-32)"/>
-            <ellipse rx="55" ry="19" transform="rotate(32)" stroke="#988bff"/>
-            <circle r="5" fill="white"/><circle cx="39" r="2" fill="currentColor"/>
-        </svg>
-        <strong>WALID CHYBOUB</strong>
+        <div class="startup-mark" aria-hidden="true">
+            <img src="brand/wc.svg" width="165" height="106" alt="">
+            <svg viewBox="-60 -60 120 120" fill="none" stroke="currentColor">
+                <circle r="50" opacity=".3"/>
+                <circle r="55" stroke-dasharray="82 264" stroke-width="1.6"/>
+                <circle cx="55" r="2.6" fill="currentColor"/>
+            </svg>
+        </div>
+        <img class="startup-name" src="brand/wordmark.svg" width="208" height="20" alt="Walid Chyboub">
         <span role="status">INITIALIZING EVENT HORIZON</span>
         <button type="button">Skip intro</button>
     </div>
