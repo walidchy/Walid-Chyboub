@@ -716,3 +716,17 @@ test('conflicting card and filter URLs resolve to a visible card', async t => {
     assert.equal(await p.getAttribute('[data-filter=all]','aria-pressed'),'true');
     assert.equal(new URL(p.url()).search,'');
 });
+
+test('failed downloads can be retried without changing slides', async t => {
+    const p = await visit(t,{},'/projects/sentinel-ai/');
+    await p.route('**/sentinel-ai/live-events.webp',r=>r.abort(),{times:1});
+    await p.click('.next');
+    await p.locator('.retry-frame').waitFor();
+    assert.ok(await p.locator('.thumbnails-toggle').isDisabled());
+    const url = p.url();
+    await p.click('.retry-frame');
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    assert.equal(p.url(),url);
+    assert.equal(await p.textContent('.counter'),'2 / 6');
+    assert.ok(await p.locator('.thumbnails-toggle').isEnabled());
+});
