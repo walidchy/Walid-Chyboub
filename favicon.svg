@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="ring" x2="1" y2="1">
-      <stop stop-color="#85faff"/><stop offset=".5" stop-color="#659cff"/><stop offset="1" stop-color="#bf78ff"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="17" fill="#06091a"/>
-  <circle cx="32" cy="32" r="26" fill="#101535" stroke="url(#ring)" stroke-width="5"/>
-  <path d="M14 23L22 43L32 25L41 43L49 23" stroke="#fff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
-  <path fill="#94fbff" d="M51 0Q52 11 63 12Q52 13 51 24Q50 13 39 12Q50 11 51 0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="WC">
+<rect width="16" height="16" rx="3.5" fill="#060B19"/>
+<path fill="#F4F8FF" d="M.8 5H2.6L3 8.5 4.6 5H6L6.5 8.8 5.7 11H5.1L4.8 8 3.5 11H1.8Z"/>
+<path fill="#60DEFF" d="M5.1 11 7.8 5.6C9.2 2.8 13 2.5 15.2 5.2L13.8 6.4C12.6 4.8 10.3 4.8 9.4 6.6L7.1 11ZM9.3 8.4C9.9 10.9 12.5 11.3 13.9 9.6L15.3 10.8C13.2 13.5 9.6 13 8.4 10.3Z"/>
+<style>@media (max-width: 27px) { circle { display: none } }</style>
+<circle cx="14" cy="8" r=".8" fill="#60DEFF"/>
 </svg>
