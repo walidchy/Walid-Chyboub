@@ -323,9 +323,10 @@
         for (const target of [headings.find(h => h.textContent === 'Architecture'), results]) {
             if (!target) continue;
             const jump = document.createElement('button');
-            jump.textContent = target === results
-                ? 'UNSW-NB15 · '+target.nextElementSibling.querySelector('strong').textContent+' · See evaluation'
-                : 'Architecture';
+            const metric = target.nextElementSibling?.querySelector('strong[data-metric]');
+            jump.textContent = metric
+                ? target.dataset.jump+' · '+metric.textContent+' · See evaluation'
+                : target.dataset.jump || target.textContent;
             jump.onclick = () => {
                 target.tabIndex = -1;
                 target.focus({preventScroll:true});

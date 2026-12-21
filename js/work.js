@@ -27,11 +27,16 @@
             const name = row.querySelector('strong').textContent;
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
+            if (image.dataset.detail && !navigator.connection?.saveData) image.src = image.dataset.full;
             image.decoding = 'async';
             const summary = row.querySelector('summary');
             summary.setAttribute('aria-label','Preview '+name+' gallery');
             summary.title = 'Preview gallery';
-            summary.prepend(image);
+            const cover = document.createElement('span');
+            cover.className = 'cover';
+            cover.append(image);
+            summary.prepend(cover);
+            summary.dataset.screens = projectGalleries[report.dataset.gallery].length;
             const description = document.createElement('p');
             description.textContent = row.dataset.summary;
             const links = report.querySelector('.actions').cloneNode(true);
