@@ -28,7 +28,7 @@
         "sentinel-ai": [["Review event volume","dashboard"],["Read the event stream","live-events"],["Trace an alert","alert-investigation"],["Inspect the incident timeline","incident-timeline"],["Compare model scores","model-comparison"],["Check the mobile console","mobile-console"]],
         "lifeos": [["Review today’s priorities","dashboard"],["Check task progress","tasks"],["Plan a week","calendar"],["Compare spending","finance"],["Review study goals","study"],["Open knowledge notes","notes"]],
         "autosphere": [["Choose pickup dates","homepage"],["Filter vehicles","catalog"],["Review the rental quote","booking"],["Find a customer reservation","customer"],["Review branch operations","operations"],["Manage the fleet","fleet"]],
-        "food-relay": [["Review urgent pickups","dashboard"],["Plan a pickup","pickups"],["Dispatch a delivery","dispatch"],["Reconcile a shortage","discrepancies"]]
+        "food-relay": [["Review urgent pickups","dashboard"],["Confirm a collection window","pickups"],["Read dispatch instructions","dispatch"],["Follow up on an overdue receipt","receipt-followups"],["Reconcile a shortage","discrepancies"],["Confirm receipt in French","mobile-receipt"]]
     };
 
     const copyLink = get('.share-frame');
