@@ -742,3 +742,14 @@ test('rapid slide changes keep only the newest decoded frame', async t => {
     assert.equal(await p.innerText('figcaption'),await p.getAttribute('.lightbox img','alt'));
     assert.equal(new URL(p.url()).hash,'#screen/4');
 });
+
+test('reselecting the current frame preserves the decoded image', async t => {
+    const p = await visit(t,{},'/projects/devbrain-ai/');
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    const same = await p.evaluate(() => {
+        const before = document.querySelector('.lightbox img');
+        document.querySelector('.thumbs button').click();
+        return before === document.querySelector('.lightbox img');
+    });
+    assert.ok(same);
+});
