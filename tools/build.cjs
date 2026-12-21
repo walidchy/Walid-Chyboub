@@ -67,6 +67,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const year = block.match(/data-year="(\d+)"/)?.[1];
     const intro = read(block,/<p>(.*?)<\/p>/);
     const links = read(block,/<div class="actions">(.*?)<\/div>/);
+    assert.equal(types.includes('live'),links.includes('>Live demo</a>'),slug+' demo link mismatch');
     const features = read(block,/(<h4>Main features<\/h4>\s*<ul>.*?<\/ul>)/);
     const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/).replace(features,'');
     const href = '/projects/'+slug+'/';
