@@ -700,3 +700,12 @@ test('filter history restores the selected category and count', async t => {
     await p.locator('[data-filter=frontend][aria-pressed=true]').waitFor();
     assert.ok(await p.locator('#card-daleel').isVisible());
 });
+
+test('a deep-linked preview returns keyboard focus to its card', async t => {
+    const p = await visit(t,{},'/?filter=live#moviesports/screen/2');
+    assert.equal(await p.innerText('.counter'),'2 / 5');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => document.activeElement.matches('#moviesports summary'));
+    assert.equal(new URL(p.url()).hash,'#card-moviesports');
+    assert.equal(await p.locator('.project-card:visible').count(),3);
+});
