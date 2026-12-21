@@ -24,7 +24,7 @@
         "security-lab": [["View the static lab portal","portal"],["Compare the React form","react"],["Compare the Angular form","angular"]],
         "moviesports": [["Browse the film spotlight","home"],["Read the synopsis and cast","details"],["Check football fixtures","football"],["Find NBA tip-off times","basketball"],["View saved films on mobile","saved"]],
         "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],
-        "daleel": [["Read in French","checklist"],["Switch to Darija","darija"],["Review on mobile","mobile"],["Plan a trip","train"]],
+        "daleel": [["Browse eight services","directory"],["Read the French checklist","checklist"],["Review renewal in Darija","darija"],["Check remaining steps on mobile","mobile"],["Prepare a public job application","jobs"],["Plan a train trip in Darija","train"]],
         "sentinel-ai": [["Review event volume","dashboard"],["Read the event stream","live-events"],["Trace an alert","alert-investigation"],["Inspect the incident timeline","incident-timeline"],["Compare model scores","model-comparison"],["Check the mobile console","mobile-console"]],
         "lifeos": [["Review today’s priorities","dashboard"],["Check task progress","tasks"],["Plan a week","calendar"],["Compare spending","finance"],["Review study goals","study"],["Open knowledge notes","notes"]],
         "autosphere": [["Choose pickup dates","homepage"],["Filter vehicles","catalog"],["Review the rental quote","booking"],["Find a customer reservation","customer"],["Review branch operations","operations"],["Manage the fleet","fleet"]],
