@@ -226,3 +226,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     content: 'Loading…'; position: absolute; inset: 45% 0 auto;
     font: 14px var(--mono); color: white; pointer-events: none;
 }
+
+.guide-links { display: flex; flex-wrap: wrap; gap: 4px 22px; border-top: 1px solid var(--line); padding-top: 12px }
+.guide-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px }
+.guide-links a:hover { color: white }
