@@ -81,7 +81,7 @@
             if (type === 'all') url.searchParams.delete('filter');
             else url.searchParams.set('filter',type);
             url.hash = 'archive';
-            history.replaceState(history.state, '', url);
+            if (url.href !== location.href) history.pushState(history.state, '', url);
             applyFilter(type);
         }));
         restoreIndex();
