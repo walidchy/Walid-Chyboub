@@ -135,7 +135,7 @@
         full.scrollTop = pan.top-dy;
     });
 
-    let returnHash = '';
+    let returnHash = '', returnToCard = false;
     function showFrame(index, navigating = true) {
         current = Number.isSafeInteger(index) ? (index+frames.length)%frames.length : 0;
         const hash = standalone ? '#screen/'+(current+1) : '#'+projectId+'/screen/'+(current+1);
@@ -317,7 +317,8 @@
         projectLinks(group);
         addTour(group);
         if (!standalone && !viewer.open) {
-            returnHash = location.hash.split('/')[0] === '#'+entry.id ? '#archive' : location.hash;
+            returnToCard = location.hash.split('/')[0] === '#'+entry.id;
+            returnHash = returnToCard ? '#card-'+group : location.hash;
             viewer.showModal();
         }
         get('.viewer-body').scrollTop = 0;
@@ -397,6 +398,11 @@
     viewer.addEventListener('close', () => {
         if (!viewer.open && location.hash.startsWith('#'+projectId+'/screen/')) {
             history.replaceState(history.state, '', location.pathname+location.search+returnHash);
+            if (returnToCard) {
+                const card = document.getElementById(returnHash.slice(1));
+                card?.scrollIntoView({block:'center',behavior:'instant'});
+                card?.querySelector('summary').focus({preventScroll:true});
+            }
         }
     });
 
