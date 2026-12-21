@@ -174,6 +174,15 @@
             full.classList.toggle('portrait', frame.naturalHeight > frame.naturalWidth);
             full.removeAttribute('aria-busy');
             caption.textContent = alt;
+            if (navigating && full.classList.contains('portrait') && !viewer.classList.contains('inspecting')) {
+                const body = get('.viewer-body');
+                const stage = get('.showroom').getBoundingClientRect();
+                const viewport = body.getBoundingClientRect();
+                if (stage.top < viewport.bottom && stage.bottom > viewport.bottom) {
+                    const overflow = get('.filmstrip').getBoundingClientRect().bottom - viewport.bottom;
+                    body.scrollTop += Math.min(overflow + 8, Math.max(0,stage.top - viewport.top));
+                }
+            }
             if (!prefersStill()) frame.animate([{opacity:.72}, {opacity:1}], {duration:150});
         }, () => {
             if (image !== frame) return;
