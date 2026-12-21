@@ -136,6 +136,7 @@
             history[method](history.state, '', new URL(hash, location.href));
         }
         const { src, alt } = frames[current];
+        if (navigating && !image.hidden && image.getAttribute('src') === src) return;
         pan = touch = null;
         if (zoom !== 1) setZoom(1);
         full.scrollLeft = full.scrollTop = 0;
