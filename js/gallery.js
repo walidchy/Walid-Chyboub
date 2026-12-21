@@ -175,6 +175,7 @@
     }
 
     function sharedFrame(value) {
+        if (!/^[1-9]\d*$/.test(value)) return 0;
         const screen = Number(value);
         return Number.isSafeInteger(screen) && screen >= 1 ? screen-1 : 0;
     }
