@@ -60,6 +60,11 @@
     open.hidden = false;
     open.onclick = () => {
         if(document.querySelector('dialog[open]')) return;
+        const selected = document.querySelector('.filters button[aria-pressed=true]');
+        const scoped = selected && selected.dataset.filter !== 'all';
+        input.placeholder = scoped ? 'Search '+selected.textContent : 'Search projects or tech…';
+        empty.textContent = scoped ? 'No matches in '+selected.textContent+'. Choose All in the index to search every project.'
+            : 'No matching projects. Try React, Python or AI.';
         input.value = '';
         dialog.showModal();
         filter();
