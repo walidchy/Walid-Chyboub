@@ -775,3 +775,21 @@ test('invalid slide links normalize without losing case or filter', async t => {
         assert.equal(new URL(p.url()).search,'?filter=security');
     }
 });
+
+test('every workflow button and image caption matches its case metadata', async t => {
+    const p = await visit(t,{},'/#archive');
+    const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(a=>a.map(link=>link.href));
+    assert.equal(paths.length,10);
+    for (const path of paths) {
+        await p.goto(path);
+        const media = JSON.parse(await p.textContent('[type="application/ld+json"]')).associatedMedia;
+        const tour = p.locator('.tour button');
+        assert.equal(await tour.count(),media.length);
+        for (const [i,frame] of media.entries()) {
+            await tour.nth(i).click();
+            await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+            assert.equal(await p.textContent('figcaption'),frame.caption);
+            assert.equal('/'+await p.getAttribute('.lightbox img','src'),new URL(frame.contentUrl).pathname);
+        }
+    }
+});
