@@ -133,7 +133,9 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 }
 @media (max-width:600px) {
     .viewer-bar { gap: 11px; height: 60px }
-    .viewer-bar .micro { letter-spacing: .035em; font-size: 10px }
+    .viewer-bar .micro { letter-spacing: 0; font-size: 11px }
+    .viewer-bar .viewer-name { font-size: 10px }
+    .viewer-bar button:not(.dismiss) { min-height: 44px }
     .viewer-bar .dismiss { font-size: 21px; width: 42px; height: 42px }
     .viewer-body { height: calc(100dvh - 60px) }
     .case-head h1, .case-head h2 { font-size: 12vw; margin-block: .2em }
@@ -144,7 +146,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .showroom:has(.portrait) { padding-top: 9px }
     .lightbox img { border-radius: 5px }
     .gallery-controls { align-items: flex-end; justify-content: center; gap: 26px; padding-bottom: 9px }
-    figcaption { font-size: 13px }
+    figcaption { font-size: 14px }
     .thumbs { gap: 4px }
     .thumbs img { width: clamp(42px,calc((88vw - 40px) / 6),64px); height: 42px }
     .zoom-tools { gap: 4px; flex: 1; justify-content: space-evenly }
@@ -153,7 +155,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .zoom-tools .minus, .zoom-tools .plus { width: 40px; min-height: 44px }
     .zoom-tools .original { padding-block: 14px }
     .viewer-bar .micro { overflow-wrap: anywhere }
-    .case-navigation .micro { font-size: 10px }
+    .case-navigation .micro { font-size: 12px; letter-spacing: .015em }
     .inspecting .lightbox { height: max(110px, calc(100dvh - 208px)) }
 }
 
