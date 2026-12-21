@@ -33,7 +33,7 @@
             entry.querySelector('summary').click();
         };
         output.append(button);
-        return {button,detail,words,tools,type};
+        return {entry,button,detail,words,tools,type};
     });
     let activeIndex, visible;
     function mark(index) {
@@ -48,7 +48,7 @@
         const terms = input.value.toLowerCase().replace(/full[ -]?stack/g,'full-stack').trim().split(/\s+/);
         visible = projects.filter(item => {
             const contains = (text,term) => ['ai','ml'].includes(term) ? text.split(/\W+/).includes(term) : text.includes(term);
-            item.button.hidden = !terms.every(term=>contains(item.words,term));
+            item.button.hidden = item.entry.parentElement.hidden || !terms.every(term=>contains(item.words,term));
             const matches = item.tools.split(', ').filter(tool=>terms.some(t=>t && contains(tool.toLowerCase(),t)));
             item.detail.textContent = item.type+(matches.length?' · '+matches.join(', '):'');
             return !item.button.hidden;
