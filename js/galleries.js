@@ -8,9 +8,9 @@ const projectGalleries = {
     ],
     'notebookcw': [
         ["question", "Draft question about two PDFs before submission"],
-        ["source", "Study notebook with one PDF in the source list"],
-        ["image", "Draft illustration prompt in the image generator"],
-        ["mobile", "Chat workspace with two PDF sources on a phone"],
+        ["source", "Notebook source list after adding one PDF"],
+        ["image", "Illustration request drafted in the image generator before submission"],
+        ["mobile", "Mobile notebook showing the two attached study sources"],
     ],
     'security-lab': [
         ["portal", "Attacker Portal — static view of the isolated lab"],
