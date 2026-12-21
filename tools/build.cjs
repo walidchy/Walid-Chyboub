@@ -74,8 +74,9 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     assert.equal(types.includes('live'),links.includes('>Live demo</a>'),slug+' demo link mismatch');
     const features = read(block,/(<h4>Main features<\/h4>\s*<ul>.*?<\/ul>)/);
     const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/).replace(features,'');
+    const stack = read(tech,/<p>(.*?)<\/p>/);
     const href = '/projects/'+slug+'/';
-    return { preview, types, slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
+    return { preview, types, slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, stack, href };
 });
 assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
@@ -109,7 +110,7 @@ function render(p,i) {
         .replace('<h2 id="viewer-title"></h2>', '<h1 id="viewer-title">'+p.name+'</h1>')
         .replace('<p class="summary"></p>','<p class="summary">'+p.summary+'</p>')
         .replace('<div class="case-facts"></div>', '<div class="case-facts">'+
-            read(p.tech,/<p>(.*?)<\/p>/).split(', ').slice(0,4).join(' · ')+'</div>')
+            p.stack.split(', ').slice(0,4).join(' · ')+'</div>')
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
         .replace('aria-label="Enlarge screenshot"', 'aria-label="Open full screenshot"')
@@ -147,12 +148,13 @@ function render(p,i) {
     <meta name="twitter:description" content="${p.summary}">
     <meta name="twitter:card" content="summary_large_image">
     ${tags(meta)}
-    <script type="application/json" id="collection">${JSON.stringify(projects.map(({slug,name,types})=>({slug,name,types}))).replaceAll('<','\\u003c')}</script>
+    <script type="application/json" id="collection">${JSON.stringify(projects.map(({slug,name,types,stack})=>({slug,name,types,stack}))).replaceAll('<','\\u003c')}</script>
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/cases.css">
     <script defer src="/js/galleries.js"></script>
     <script defer src="/js/gallery.js"></script>
+    <script defer src="/js/console.js" fetchpriority="low"></script>
     <noscript><style>.gallery-controls,.thumbnails-toggle,.filmstrip{display:none}</style></noscript>
 </head>
 <body>

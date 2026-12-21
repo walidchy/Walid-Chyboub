@@ -886,3 +886,35 @@ test('dashboard detail covers open the original uncropped gallery', async t => {
         await p.click('#viewer .dismiss');
     }
 });
+
+test('DevTools discovery works across the index, viewer and standalone studies', async t => {
+    const p = await visit(t);
+    const messages = [];
+    p.on('console', message => {
+        if (['log','info'].includes(message.type())) messages.push(message.text());
+    });
+    await p.reload();
+    assert.equal(messages.filter(line => line.includes('wc.help()')).length, 1);
+    await p.evaluate(() => wc.find());
+    const index = messages.at(-1);
+    assert.equal(index.split('\n').length, 10);
+    await p.evaluate(() => wc.find('Spring Boot'));
+    assert.match(messages.at(-1), /DevBrain AI/);
+    await p.evaluate(() => wc.find('no_such_stack'));
+    assert.match(messages.at(-1), /No matches/);
+    const before = p.url();
+    await p.evaluate(() => { wc.signal(); wc.signal(' orbit '); });
+    assert.match(messages.at(-2), /Morse/);
+    assert.match(messages.at(-1), /reactor\.js/);
+    assert.equal(p.url(), before);
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    await p.click('header [href="#archive"]');
+    await p.click('#card-lifeos summary');
+    await p.evaluate(() => wc.source());
+    assert.equal(messages.at(-1),'https://github.com/walidchy/lifeos');
+    await p.goto(origin+'/projects/sentinel-ai/');
+    await p.evaluate(() => { wc.find(); wc.find('Spring Boot'); wc.source(); });
+    assert.equal(messages.at(-3),index);
+    assert.match(messages.at(-2), /DevBrain AI/);
+    assert.equal(messages.at(-1),'https://github.com/walidchy/Sentinel-AI');
+});
