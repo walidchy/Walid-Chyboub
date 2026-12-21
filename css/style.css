@@ -546,7 +546,7 @@ footer.hud::before { transform: rotate(180deg) }
     .world span::before { content: attr(data-number); font-size: 10px }
 }
 @media(max-width:480px) {
-    .map-guide { gap: 9px; font-size: 9px }
+    .map-guide { gap: 8px; font-size: 11px; letter-spacing: 0 }
     .map-guide button { width: 37px; height: 37px }
 }
 
@@ -711,8 +711,9 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 }
 
 @container (height < 425px) or (width < 860px) {
-    .world span::before { font-size: 12px }
+    .world span::before { font-size: 12px; background: #050916cc; border-radius: 4px; padding: 2px 3px }
     .world[aria-pressed=true] { z-index: 2 }
+    .world span { pointer-events: none }
     .world[aria-pressed=true] span {
         font-size: 12px; pointer-events: none; padding: 3px 6px;
         border-radius: 5px; background: #050916ed; color: var(--accent);
