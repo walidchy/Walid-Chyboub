@@ -61,10 +61,8 @@
             button.textContent = title;
             button.onclick = () => {
                 showFrame(index);
-                if (get('.lightbox').getBoundingClientRect().top < viewer.getBoundingClientRect().top) {
-                    get('.viewer-body').scrollTo({top:0,behavior:prefersStill()?'instant':'smooth'});
-                    full.focus({preventScroll:true});
-                }
+                full.focus({preventScroll:true});
+                get('.showroom').scrollIntoView({block:'center',behavior:prefersStill()?'instant':'smooth'});
             };
             tour.append(button);
         }
