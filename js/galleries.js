@@ -41,9 +41,9 @@ const projectGalleries = {
     ],
     'sentinel-ai': [
         ["dashboard", "Event volume and severity in the synthetic demo"],
-        ["live-events", "Application events with synthetic telemetry"],
-        ["alert-investigation", "Evidence behind a detection"],
-        ["incident-timeline", "Investigation history in the incident timeline"],
+        ["live-events", "Event explorer with timestamps and synthetic application activity"],
+        ["alert-investigation", "Alert details and evidence for an elevated server error ratio"],
+        ["incident-timeline", "Incident history with investigation notes in the side panel"],
         ["model-comparison", "Compare model scores in ML Studio on synthetic data"],
         ["mobile-console", "Security overview on a phone"],
     ],

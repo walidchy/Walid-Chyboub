@@ -25,7 +25,7 @@
         "moviesports": [["Inspect a film","details"],["Browse fixtures","football"],["Open saved movies","saved"]],
         "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],
         "daleel": [["Read in French","checklist"],["Switch to Darija","darija"],["Review on mobile","mobile"],["Plan a trip","train"]],
-        "sentinel-ai": [["Trace an alert","alert-investigation"],["Inspect the timeline","incident-timeline"],["Compare models","model-comparison"]],
+        "sentinel-ai": [["Review event volume","dashboard"],["Read the event stream","live-events"],["Trace an alert","alert-investigation"],["Inspect the incident timeline","incident-timeline"],["Compare model scores","model-comparison"],["Check the mobile console","mobile-console"]],
         "lifeos": [["Plan a week","calendar"],["Review a budget","finance"],["Open study goals","study"]],
         "autosphere": [["Browse vehicles","catalog"],["Review the quote","booking"],["Track a reservation","customer"],["Manage the fleet","fleet"]],
         "food-relay": [["Review urgent pickups","dashboard"],["Plan a pickup","pickups"],["Dispatch a delivery","dispatch"],["Reconcile a shortage","discrepancies"]]
