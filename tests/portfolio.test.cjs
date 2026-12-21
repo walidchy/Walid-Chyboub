@@ -857,3 +857,32 @@ test('WC stays visible across mobile audio and project navigation', async t => {
         }, origin+'/brand/'+file);
     }
 });
+
+test('featured studies link directly to the reported evidence', async t => {
+    const p = await visit(t,{viewport:{width:375,height:812}});
+    for (const [slug,label] of [['devbrain-ai','Citation check'],['sentinel-ai','91.35% F1'],['lifeos','Browser and API checks']]) {
+        await p.goto(origin+'/projects/'+slug+'/');
+        await p.locator('.case-facts button').filter({hasText:label}).click();
+        assert.equal(await p.evaluate(() => document.activeElement.textContent),'Results');
+        const report = p.locator('.build [data-jump] + p a.evidence');
+        assert.match(await report.getAttribute('href'), /^https:\/\/github\.com\/walidchy\//);
+        assert.equal(await p.evaluate(() => document.querySelector('.viewer-body').scrollWidth <= innerWidth),true);
+    }
+});
+
+test('dashboard detail covers open the original uncropped gallery', async t => {
+    const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
+    const covers = p.locator('summary .cover img[data-detail]');
+    assert.equal(await covers.count(),4);
+    for (const cover of await covers.all()) {
+        await cover.scrollIntoViewIfNeeded();
+        await cover.evaluate(img => img.decode());
+        const src = await cover.getAttribute('data-full');
+        const count = await cover.evaluate(img => img.closest('summary').dataset.screens);
+        await cover.click();
+        await p.locator('#viewer .lightbox:not([aria-busy]) img').waitFor();
+        assert.equal(await p.locator('#viewer .lightbox img').getAttribute('src'),src);
+        assert.equal(await p.locator('.counter').innerText(),'1 / '+count);
+        await p.click('#viewer .dismiss');
+    }
+});

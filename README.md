@@ -1,6 +1,6 @@
 # Walid Chyboub
 
-![Walid Chyboub — Full-stack developer, software engineer and AI](brand/github.svg)
+![Walid Chyboub — Full-Stack Developer, Software & AI Engineer](brand/github.svg)
 
 [walidchyboub.com](https://walidchyboub.com/) is a static portfolio for full-stack development, software engineering and AI.
 
@@ -19,6 +19,8 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 
 ## Edit the portfolio
 
+- A featured study can include a Results heading with a `data-jump` label. The case viewer uses that label for the shortcut to the evidence. Keep benchmark descriptions and source links together.
+- Dashboard cards with a `data-detail` value use a closer crop in the index. Check its framing in `css/style.css` when changing the first screenshot. The gallery always uses the complete image.
 - The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its six public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
 - Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Use space-separated disciplines in `data-type` and include `live` only for verified demos. The first four technologies appear on cards. Keep the overview, Main features list, Architecture and Technical challenge in each entry. Link measured results to the corresponding evaluation. Run the build again after changes.
 - Maintain four to six captioned frames per project in `js/galleries.js`. Security Lab keeps three distinct views in order (portal, React, Angular). The build publishes only listed gallery files. Store each pair as `images/galleries/<slug>/<key>.webp` and `<key>-thumb.webp` in that directory. The first frame must match `data-full` in the directory. Use a matching preview in `images/previews/` or reuse the original first frame for small files. The production build excludes unused previews.
