@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>WC | Walid Chyboub visual identity</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #060b19; color: #f4f8ff; font: 17px/1.5 "Space Grotesk", Arial, sans-serif }
+main { margin: auto; max-width: 1100px; padding: 0 48px }
+header, footer { display: flex; justify-content: space-between; align-items: center; gap: 14px }
+header, footer { padding: 27px 0; color: #9bb1d0 }
+header, footer, h2, code { font: 500 13px/1.55 "JetBrains Mono", monospace }
+header, h2 { text-transform: uppercase; letter-spacing: .12em }
+h1 { margin: 0 0 24px; font-size: 58px; line-height: 1.03; font-weight: 500; letter-spacing: -.055em }
+h2 { margin: 0 0 21px; color: #60deff }
+p { margin: 10px 0 0; color: #b8c8df; max-width: 46ch }
+a { color: inherit; text-decoration-color: #4581ab; text-underline-offset: 5px }
+a:hover { color: #60deff }
+img { display: block; max-width: 100% }
+section, footer { border-top: 1px solid #273550 }
+section { padding: 30px 0 }
+.hero, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center }
+.pair { align-items: start }
+.hero { padding: 0; gap: 0 }
+.hero a { width: 100%; display: block; overflow: hidden }
+.hero img { width: 100%; margin-block: -6% }
+.hero p { font-size: 19px }
+.panel { background: #0e192f; height: 134px; display: grid; place-items: center; padding: 20px }
+.light { background: #f4f8ff; color: #060b19 }
+.panel img { width: min(100%, 368px) }
+.icons { display: grid; grid-template-columns: 1fr 1fr }
+.icons img { width: 112px }
+a.panel:hover img { opacity: .88 }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+.space { height: 160px; display: grid; place-items: center }
+.space div { border: 1px dashed #60deff; padding: 15px; background: #60deff14; position: relative }
+.space img { width: 165px; max-width: none; background: #0e192f; margin: -8px }
+.space div::after { content: '1x'; position: absolute; left: 100%; top: 50%; transform: translate(12px,-50%); color: #60deff; font: 13px monospace }
+.sizes { height: 160px; display: flex; align-items: center; justify-content: space-evenly; background: #cfdbee; color: #060b19 }
+.sizes a { display: grid; place-items: center; gap: 8px; font: 13px "JetBrains Mono",monospace; text-decoration: none }
+.sizes a:hover { color: #0063b8 }
+.palette { display: grid; grid-template-columns: repeat(6,1fr); gap: 8px }
+.swatch { font-weight: 500; font-size: 16px }
+.swatch::before { content: ""; display: block; background: var(--tone); border: 1px solid #ffffff20; height: 56px; margin-bottom: 10px }
+code { color: #b8c8df; display: block }
+footer { flex-wrap: wrap }
+@media screen and (max-width: 760px) {
+    main { padding: 0 20px }
+    header,footer { font-size: 11px }
+    .pair, .hero, .split { grid-template-columns: 1fr }
+    .hero { padding: 32px 0 0; gap: 20px }
+    .hero img { margin: auto; max-width: 380px }
+    h1 { font-size: 44px }
+    .palette { grid-template-columns: repeat(3,1fr); row-gap: 20px }
+    .swatch { font-size: 14px }
+    p { font-size: 16px }
+}
+@media print {
+    body { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+    a { text-decoration: none }
+}
+</style>
+</head>
+<body>
+<main>
+    <header><span>Walid Chyboub</span><span>Visual identity / WC</span></header>
+    <section class="hero">
+        <div>
+            <h2>01 &nbsp; The monogram</h2>
+            <h1>One shared<br>diagonal.</h1>
+            <p>The last stroke of the W sweeps into the C. A single point in the opening marks the orbit.</p>
+        </div>
+        <a href="avatar.svg"><img src="avatar.svg" alt="WC orbital avatar"></a>
+    </section>
+    <section>
+        <h2>02 &nbsp; Name and symbol</h2>
+        <div class="pair">
+            <a href="horizontal.svg" class="panel"><img src="horizontal.svg" alt="Walid Chyboub on dark"></a>
+            <a href="horizontal-light.svg" class="panel light"><img src="horizontal-light.svg" alt="Walid Chyboub on light"></a>
+            <div class="icons">
+                <a href="wc.svg" class="panel"><img src="wc.svg" alt="Primary WC"></a>
+                <a href="wc-light.svg" class="panel light"><img src="wc-light.svg" alt="Daylight WC"></a>
+            </div>
+            <div class="icons">
+                <a href="wc-white.svg" class="panel"><img src="wc-white.svg" alt="White WC"></a>
+                <a href="wc-ink.svg" class="panel light"><img src="wc-ink.svg" alt="Ink WC"></a>
+            </div>
+        </div>
+        <div class="pair">
+            <p>Use the full name at 210 px wide or larger. Choose the symbol alone for compact navigation and profile images.</p>
+            <p>Use solid white or ink for one-color printing and watermarks. Keep the letters upright and the C open.</p>
+        </div>
+    </section>
+    <section class="split">
+        <div>
+            <h2>03 &nbsp; Clear space</h2>
+            <div class="panel space"><div><img src="wc.svg" alt="Clear margin equal to the point diameter"></div></div>
+            <p>Leave at least one point diameter (1x) on every side. This equals one sixth of the symbol’s visible height.</p>
+        </div>
+        <div>
+            <h2>04 &nbsp; Small sizes</h2>
+            <div class="sizes">
+                <a href="favicon-16.png"><img src="favicon-16.png" width="16" height="16" alt="WC">16 px</a>
+                <a href="favicon-32.png"><img src="favicon-32.png" width="32" height="32" alt="WC">32 px</a>
+                <a href="favicon-48.png"><img src="favicon-48.png" width="48" height="48" alt="WC">48 px</a>
+                <a href="avatar.png"><img src="avatar.png" width="80" height="80" alt="WC profile">80 px</a>
+            </div>
+            <p>Use the dedicated favicon for browser tabs. Its heavier strokes hold at 16 px. The point returns at 32 px. Keep the full symbol at least 28 px wide.</p>
+        </div>
+    </section>
+    <section>
+        <h2>05 &nbsp; Color</h2>
+        <div class="palette">
+            <div class="swatch" style="--tone:#060B19">Navy<code>#060B19</code></div>
+            <div class="swatch" style="--tone:#F4F8FF">Ice<code>#F4F8FF</code></div>
+            <div class="swatch" style="--tone:#60DEFF">Cyan<code>#60DEFF</code></div>
+            <div class="swatch" style="--tone:#0063B8">Azure<code>#0063B8</code></div>
+            <div class="swatch" style="--tone:#317BFF">Electric blue<code>#317BFF</code></div>
+            <div class="swatch" style="--tone:#9682FF">Violet<code>#9682FF</code></div>
+        </div>
+    </section>
+    <section class="split">
+        <div>
+            <h2>06 &nbsp; Type</h2>
+            <p>Set headings in Space Grotesk Medium and labels in JetBrains Mono. Use the supplied <a href="wordmark.svg">outlined name</a> for the signature.</p>
+        </div>
+        <div>
+            <h2>07 &nbsp; Motion and depth</h2>
+            <p>Keep the WC shape still as the ring turns. Reserve blue and violet light for the surrounding field. Use a static mark when motion is reduced.</p>
+        </div>
+    </section>
+    <footer>
+        <a href="https://walidchyboub.com/">walidchyboub.com</a>
+        <a href="github.svg">GitHub banner</a>
+        <a href="social.svg">Social preview</a>
+    </footer>
+</main>
+</body>
+</html>
