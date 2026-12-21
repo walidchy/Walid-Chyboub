@@ -793,3 +793,14 @@ test('every workflow button and image caption matches its case metadata', async 
         }
     }
 });
+
+test('phone portrait navigation stays reachable after a thumbnail jump', async t => {
+    const p = await visit(t,{hasTouch:true,viewport:{width:375,height:812}},'/projects/books-library/');
+    await p.locator('.thumbs button').last().tap();
+    await p.locator('.lightbox.portrait img').waitFor();
+    const control = await p.locator('.next').boundingBox();
+    assert.ok(control.y >= 60 && control.y + control.height <= 812);
+    await p.tap('.next');
+    assert.equal(await p.innerText('.counter'),'1 / 5');
+    assert.match(await p.textContent('.case-stack'),/Tailwind\u00a0CSS/);
+});
