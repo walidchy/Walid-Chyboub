@@ -19,9 +19,9 @@ const projectGalleries = {
     ],
     'moviesports': [
         ["home", "Movie spotlight with artwork and saved-film controls"],
-        ["details", "Film synopsis and cast"],
-        ["football", "Football fixtures by competition"],
-        ["basketball", "NBA schedule and local tip-off times"],
+        ["details", "Movie details with synopsis and cast over the catalog"],
+        ["football", "Football schedule with a date selector and competition filters"],
+        ["basketball", "NBA matchups with start times in the viewer’s time zone"],
         ["saved", "Saved movies and collection statistics on mobile"],
     ],
     'devbrain-ai': [
