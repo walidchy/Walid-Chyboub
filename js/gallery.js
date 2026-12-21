@@ -87,12 +87,14 @@
         get('.minus').disabled = zoom===1;
         get('.plus').disabled = zoom===5;
     }
+    let inspectTrigger;
     function inspect(enabled) {
+        if (enabled) inspectTrigger = document.activeElement;
         viewer.classList.toggle('inspecting', enabled);
         tools.hidden = !enabled;
         get('.thumbnails-toggle').hidden = enabled;
-        const target = enabled ? get('.fit') : full;
-        target.focus({preventScroll:true});
+        const target = enabled ? get('.fit') : inspectTrigger === get('.thumbnails-toggle') ? inspectTrigger : full;
+        if (standalone || viewer.open) target.focus({preventScroll:true});
         get('.viewer-body').scrollTop = 0;
         setZoom(1);
     }
