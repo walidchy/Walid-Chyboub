@@ -1,4 +1,4 @@
-// A console-only branching story. One transmission per choice, no timers or storage.
+// Event Horizon Easter egg. Everything happens in the console.
 (() => {
     if ('wc' in window) return;
 
@@ -19,31 +19,36 @@
         '         ▀ ▀ ▀▀ ▀ ▀         '
     ].join('\n');
 
-    const endings = {
-        open: [
-            '03:17:14   OUTER HATCH OPEN',
-            '03:17:15   An empty suit drifts in.',
-            '03:17:16   Your reflection fills its visor.',
-            '03:17:17   IT BLINKS FIRST.'
-        ],
-        seal: [
-            '03:17:14   OUTER HATCH SEALED',
-            '03:17:15   [ two more knocks ]',
-            '03:17:16   Locating sound source . . .',
-            '03:17:17   INSIDE YOUR HELMET.'
-        ]
-    };
-    let choice;
-    function hatch(action) {
-        if (choice) {
-            const echo = choice === action ? 'You already did.' : 'Too late.';
-            console.log('%c 03:17:17 %c  ' + echo + ' The clock stopped.\nTry wc.signal() to find the first recording.', label, '');
+    // Fictional radar telemetry. Delays are relative to the preceding line.
+    function scan() {
+        const frames = [
+            [0,   label, ' WC  /  EVENT HORIZON  /  DEEP SPACE RADAR '],
+            [350, bone,  '> horizon.track(0x07)  // unknown signal'],
+            [600, bone,  ' [██········]   20%    384,400 km '],
+            [420, bone,  ' [████······]   40%      1,082 km '],
+            [320, bone,  ' [██████····]   60%        4.6 km '],
+            [250, red,   ' [████████··]   80%         12 m  '],
+            [700, red,   ' [██████████]  100%        0.8 m  '],
+            [450, bone,  '> resolving bearing ...'],
+            [1400, red,  skull]
+        ];
+        const reveal = ' 180°  /  DIRECTLY BEHIND YOU. ';
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            console.log('%c' + frames.map(([, , line]) => line).join('\n') + '\n%c' + reveal, red, label);
             return;
         }
-        choice = action;
-        const [status, first, second, last] = endings[action];
-        console.log('%c' + status + '%c\n' + first + '\n' + second + '\n%c' + last +
-            '%c\nA second recording predates the knocks.  wc.signal()', red, '', label, '');
+
+        function play(index) {
+            const [, style, line] = frames[index];
+            const next = frames[index + 1];
+            if (!next) {
+                console.log('%c' + line + '\n\n%c' + reveal, style, label);
+                return;
+            }
+            console.log('%c' + line, style);
+            setTimeout(() => play(index + 1), next[0]);
+        }
+        play(0);
     }
 
     function catalog() {
@@ -85,30 +90,10 @@
                 label, '');
             return;
         }
-        console.log('%c 03:17:00   ORIGINAL RECORDING %c\n' +
-            'WALID   “I came back alone.”\n' +
-            '        “I took my helmet off an hour ago.”\n' +
-            '%c        “Who’s breathing in it?”%c\n\n' +
-            'Event Horizon  /  The code behind the rings\n' +
-            'https://github.com/walidchy/Walid-Chyboub/blob/main/js/reactor.js', label, '', red, '');
+        console.log('%c SIGNAL DECODED %c\nEvent Horizon  /  The code behind the rings\n' +
+            'https://github.com/walidchy/Walid-Chyboub/blob/main/js/reactor.js', label, '');
     }
 
-    function help() {
-        console.log([
-            'wc.open()  /  wc.seal()   Choose once per page load',
-            'wc.signal()               Decode the lost recording',
-            'wc.find()                 Browse all projects',
-            'wc.find("python")         Search by name, stack or category',
-            'wc.source()               Get the GitHub link for this project'
-        ].join('\n'));
-    }
-
-    const commands = {open:() => hatch('open'), seal:() => hatch('seal'), signal, help, find, source};
-    Object.defineProperty(window, 'wc', {value:Object.freeze(commands), configurable:true});
-    console.log('%c WC  /  EVENT HORIZON  /  BLACK BOX 07 %c\n\n' + skull +
-        '%c\n03:17:06   WALID   “If you hear me outside, keep it shut.”' +
-        '\n03:17:12           [ two knocks on the outer hatch ]' +
-        '%c\n03:17:13   WALID   “Please. It’s me. Let me in.”%c\n\n' +
-        '%c wc.open() %c   or   %c wc.seal() %c     wc.help()',
-        label, red, '', red, '', bone, '', bone, '');
+    Object.defineProperty(window, 'wc', {value:Object.freeze({signal, find, source}), configurable:true});
+    scan();
 })();
