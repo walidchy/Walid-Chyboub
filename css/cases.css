@@ -75,7 +75,7 @@
 .counter { color: var(--tone); white-space: nowrap }
 figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .thumbs { display: flex; gap: 6px; position: relative; overflow: auto; max-width: 52%; scrollbar-width: thin; padding: 4px }
-.thumbs button { min-height: 44px; flex: none; border: 1px solid #ffffff50; opacity: .94; border-radius: 4px; overflow: hidden }
+.thumbs button { min-height: 44px; flex: none; background: #0b1020; border: 1px solid #ffffff75; opacity: 1; border-radius: 4px; overflow: hidden }
 .thumbs button[aria-pressed=true], .thumbs button:hover { border-color: var(--tone); opacity: 1 }
 .thumbs img { display: block; width: 72px; height: 44px; object-fit: contain }
 .report-copy {
@@ -144,7 +144,8 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .lightbox img { border-radius: 5px }
     .gallery-controls { align-items: flex-end; justify-content: center; gap: 26px; padding-bottom: 9px }
     figcaption { font-size: 13px }
-    .thumbs img { width: 56px; height: 42px }
+    .thumbs { gap: 4px }
+    .thumbs img { width: clamp(42px,calc((88vw - 40px) / 6),64px); height: 42px }
     .zoom-tools { gap: 4px; flex: 1; justify-content: space-evenly }
     .inspecting .viewer-bar { padding-inline: 8px; gap: 4px }
     .inspecting .viewer-bar .dismiss { flex: none }
