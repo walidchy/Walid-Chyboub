@@ -730,3 +730,15 @@ test('failed downloads can be retried without changing slides', async t => {
     assert.equal(await p.textContent('.counter'),'2 / 6');
     assert.ok(await p.locator('.thumbnails-toggle').isEnabled());
 });
+
+test('rapid slide changes keep only the newest decoded frame', async t => {
+    const p = await visit(t,{},'/projects/lifeos/');
+    await p.evaluate(() => {
+        const buttons = document.querySelectorAll('.thumbs button');
+        for (const n of [4,2,0,5,1,3]) buttons[n].click();
+    });
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    assert.match(await p.getAttribute('.lightbox img','src'),/finance\.webp$/);
+    assert.equal(await p.innerText('figcaption'),await p.getAttribute('.lightbox img','alt'));
+    assert.equal(new URL(p.url()).hash,'#screen/4');
+});
