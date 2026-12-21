@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 208 20" role="img" aria-label="Walid Chyboub">
+<g stroke="#F4F8FF" stroke-width="2.15" stroke-linejoin="round" fill="none">
+  <path transform="translate(0.0 0)" d="M0 0l4 14 5-12 5 12 4-14"/>
+  <path transform="translate(23.0 0)" d="M0 14 6.2 0h1.6L14 14M3 9h8"/>
+  <path transform="translate(42.0 0)" d="M0 0v14h10"/>
+  <path transform="translate(57.0 0)" d="M0 0v14"/>
+  <path transform="translate(62.0 0)" d="M0 0h5a7 7 0 0 1 0 14H0Z"/>
+
+  <path transform="translate(88.0 0)" d="M12.4 2.55a7 7 0 1 0 0 8.9"/>
+  <path transform="translate(105.4 0)" d="M0 0v14M0 7h11M11 0v14"/>
+  <path transform="translate(121.4 0)" d="M0 0l6.5 8.2L13 0M6.5 8.2V14"/>
+  <path transform="translate(139.4 0)" d="M0 0h7a3.5 3.5 0 0 1 0 7H0m7 0h.5a3.5 3.5 0 0 1 0 7H0V0"/>
+  <path transform="translate(155.4 0)" d="M0 7a7 7 0 1 0 14 0A7 7 0 0 0 0 7Z"/>
+  <path transform="translate(174.4 0)" d="M0 0v8.5a5.5 5.5 0 0 0 11 0V0"/>
+  <path transform="translate(190.4 0)" d="M0 0h7a3.5 3.5 0 0 1 0 7H0m7 0h.5a3.5 3.5 0 0 1 0 7H0V0"/>
+</g>
+</svg>
