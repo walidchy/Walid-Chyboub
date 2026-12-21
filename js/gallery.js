@@ -14,16 +14,16 @@
     let frames = [], current = 0, touch;
 
     const tours = {
-        'books-library': [["Browse science", 1], ["Compare lists", 2], ["View favorites", 3]],
-        'notebookcw': [["Inspect the first source", 1], ["Prepare an illustration", 2], ["View mobile chat", 3]],
-        'security-lab': [["React sign-in", 1], ["Angular sign-in", 2]],
-        'moviesports': [["Inspect a film", 1], ["Browse fixtures", 2], ["Open saved movies", 4]],
-        'devbrain-ai': [["Inspect the answer", 0], ["Read source", 1], ["Check package evidence", 2], ["Inspect storage", 3]],
-        daleel: [['Read in French',1],['Switch to Darija',2],['Review on mobile',3],['Plan a trip',5]],
-        'sentinel-ai': [['Trace an alert',2],['Inspect the timeline',3],['Compare models',4]],
-        lifeos: [['Plan a week',2],['Review a budget',3],['Open study goals',4]],
-        autosphere: [['Browse vehicles',1],['Review the quote',2],['Track a reservation',3],['Manage the fleet',5]],
-        'food-relay': [['Review urgent pickups',0],['Plan a pickup',1],['Dispatch a delivery',2],['Reconcile a shortage',4]]
+        "books-library": [["Browse science","catalog"],["Compare lists","lists"],["View favorites","favorites"]],
+        "notebookcw": [["Inspect the first source","source"],["Prepare an illustration","image"],["View mobile chat","mobile"]],
+        "security-lab": [["React sign-in","react"],["Angular sign-in","angular"]],
+        "moviesports": [["Inspect a film","details"],["Browse fixtures","football"],["Open saved movies","saved"]],
+        "devbrain-ai": [["Inspect the answer","assistant"],["Read source","source"],["Check package evidence","evidence"],["Inspect storage","storage"]],
+        "daleel": [["Read in French","checklist"],["Switch to Darija","darija"],["Review on mobile","mobile"],["Plan a trip","train"]],
+        "sentinel-ai": [["Trace an alert","alert-investigation"],["Inspect the timeline","incident-timeline"],["Compare models","model-comparison"]],
+        "lifeos": [["Plan a week","calendar"],["Review a budget","finance"],["Open study goals","study"]],
+        "autosphere": [["Browse vehicles","catalog"],["Review the quote","booking"],["Track a reservation","customer"],["Manage the fleet","fleet"]],
+        "food-relay": [["Review urgent pickups","dashboard"],["Plan a pickup","pickups"],["Dispatch a delivery","dispatch"],["Reconcile a shortage","discrepancies"]]
     };
 
     const copyLink = get('.share-frame');
@@ -53,7 +53,9 @@
         label.className = 'micro';
         label.textContent = 'Explore the workflow';
         tour.append(label);
-        for (const [title,index] of tours[group]) {
+        for (const [title,key] of tours[group]) {
+            const index = projectGalleries[group].findIndex(([file]) => file === key);
+            if (index < 0) continue;
             const button = document.createElement('button');
             button.dataset.screen = index;
             button.dataset.position = String(index+1).padStart(2,'0');
