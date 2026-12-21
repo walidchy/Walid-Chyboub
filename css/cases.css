@@ -141,6 +141,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     #viewer:not(.inspecting) .lightbox { height: min(37dvh, 56vw) }
     .showroom { padding: 16px 10px; border-radius: 12px }
     .showroom:has(.gallery-controls:not([hidden])) { padding-bottom: 63px }
+    .showroom:has(.portrait) { padding-top: 9px }
     .lightbox img { border-radius: 5px }
     .gallery-controls { align-items: flex-end; justify-content: center; gap: 26px; padding-bottom: 9px }
     figcaption { font-size: 13px }
@@ -153,7 +154,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .zoom-tools .original { padding-block: 14px }
     .viewer-bar .micro { overflow-wrap: anywhere }
     .case-navigation .micro { font-size: 10px }
-    .inspecting .lightbox { height: max(110px, calc(100dvh - 218px)) }
+    .inspecting .lightbox { height: max(110px, calc(100dvh - 208px)) }
 }
 
 .setup-link {
@@ -183,7 +184,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 
 #viewer:not(.inspecting) .lightbox.portrait { height: min(66dvh, 760px) }
 @media (max-width:600px) {
-    #viewer:not(.inspecting) .lightbox.portrait { height: min(52dvh, 118vw) }
+    #viewer:not(.inspecting) .lightbox.portrait { height: min(55dvh, 118vw) }
     .case-head .pill { min-height: 44px }
     .thumbs { scroll-snap-type: x proximity }
     .thumbs button { scroll-snap-align: center }
