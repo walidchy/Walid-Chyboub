@@ -33,9 +33,9 @@ const projectGalleries = {
     ],
     'daleel': [
         ["directory", "Eight Moroccan services with bilingual search"],
-        ["checklist", "First passport application in French"],
-        ["darija", "Passport renewal in Moroccan Darija"],
-        ["mobile", "Remaining documents on a phone"],
+        ["checklist", "French checklist for a first Moroccan passport application"],
+        ["darija", "Right-to-left passport renewal checklist in Moroccan Darija"],
+        ["mobile", "Mobile view filtered to the remaining passport documents"],
         ["jobs", "Public sector application checklist"],
         ["train", "Planning a rail journey in Darija"],
     ],
