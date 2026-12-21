@@ -1,5 +1,7 @@
 # Walid Chyboub
 
+![Walid Chyboub — Full-stack developer, software engineer and AI](brand/github.svg)
+
 [walidchyboub.com](https://walidchyboub.com/) is a static portfolio for full-stack development, software engineering and AI.
 
 ## Preview
