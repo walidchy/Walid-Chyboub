@@ -110,8 +110,9 @@ function render(p,i) {
             read(p.tech,/<p>(.*?)<\/p>/).split(', ').slice(0,4).join(' · ')+'</div>')
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
+        .replace('aria-label="Enlarge screenshot"', 'aria-label="Open full screenshot"')
         .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
-        .replace('</figure>', '</figure><noscript><ol class="screen-links">'+alternatives+'</ol></noscript>')
+        .replace('</figure>', '</figure><noscript><p>'+alt+'</p><ol class="screen-links">'+alternatives+'</ol></noscript>')
         .replace('<div class="report-copy"></div>',
             '<div class="report-copy"><section class="story"><h3>Overview</h3><p>'+p.intro+
             '</p>'+p.features+'</section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
