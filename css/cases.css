@@ -220,3 +220,9 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .case-head .actions { max-width: 132px; align-self: center }
     .case-facts { margin: 0 }
 }
+
+.retry-frame { min-height: 44px; padding-inline: 8px; color: var(--tone); text-decoration: underline }
+.lightbox[aria-busy]::after {
+    content: 'Loading…'; position: absolute; inset: 45% 0 auto;
+    font: 14px var(--mono); color: white; pointer-events: none;
+}
