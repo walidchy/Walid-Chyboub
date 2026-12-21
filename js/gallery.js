@@ -164,7 +164,14 @@
             if (image !== frame) return;
             full.removeAttribute('aria-busy');
             frame.hidden = true;
-            caption.textContent = 'Screenshot unavailable. Choose another frame.';
+            const retry = document.createElement('button');
+            retry.className = 'retry-frame';
+            retry.textContent = 'Retry screenshot';
+            retry.onclick = () => {
+                full.focus({preventScroll:true});
+                showFrame(current, false);
+            };
+            caption.replaceChildren('Screenshot unavailable. ', retry);
         });
         clearTimeout(resetCopy);
         copyLink.textContent = 'Copy link';
