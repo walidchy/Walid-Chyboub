@@ -106,7 +106,12 @@
             inspect(false);
         }
     });
-    viewer.addEventListener('close', () => inspect(false));
+    viewer.addEventListener('close', () => {
+        if (viewer.open) return;
+        clearTimeout(resetCopy);
+        image = null;
+        inspect(false);
+    });
     full.onclick = e => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
@@ -139,7 +144,7 @@
             history[method](history.state, '', new URL(hash, location.href));
         }
         const { src, alt } = frames[current];
-        if (navigating && !image.hidden && image.getAttribute('src') === src) return;
+        if (navigating && image && !image.hidden && image.getAttribute('src') === src) return;
         pan = touch = null;
         if (zoom !== 1) setZoom(1);
         full.scrollLeft = full.scrollTop = 0;
