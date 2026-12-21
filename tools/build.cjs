@@ -166,7 +166,7 @@ if (fs.existsSync(imageOutput)) {
     fs.rmSync(imageOutput,{recursive:true});
 }
 const previews = new Set(projects.map(p => path.join(root,p.preview)));
-for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.ico','favicon.png',
+for (const file of ['css','js','images','fonts','demos','brand','favicon.svg','favicon.ico','favicon.png',
     '404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{
         recursive:true,
