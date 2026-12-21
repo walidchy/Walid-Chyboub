@@ -114,6 +114,13 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
     const end = await p.evaluate(() => [state.time, state.probeTime]);
     assert.ok(end[1]-start[1] < (end[0]-start[0])*.25);
     await p.click('#motion');
+    await p.waitForFunction(() => {
+        const portal = document.querySelector('.portal');
+        const rect = portal.getBoundingClientRect();
+        const offset = new DOMMatrix(getComputedStyle(portal,'::after').transform);
+        return Math.abs(rect.left + rect.width/2 + offset.e - state.cx) < 1 &&
+            Math.abs(rect.top + rect.height/2 + offset.f - state.cy) < 1;
+    });
     const frozen = await p.evaluate(() => state.probeTime);
     await p.focus('.portal');
     await p.keyboard.press('Enter');
@@ -836,9 +843,9 @@ test('WC stays visible across mobile audio and project navigation', async t => {
         }), 'Audio on at '+width);
     }
     await p.click('#sound');
-    await p.evaluate(() => Promise.all(Array.from(document.querySelectorAll(
-        '.brand img, #startup img, .signature'
-    ), img => img.decode())));
+    await p.locator('.signature').scrollIntoViewIfNeeded();
+    await p.waitForFunction(() => ['.brand img','.startup-mark img','.startup-name','.signature']
+        .every(selector => document.querySelector(selector)?.naturalWidth > 0));
     assert.ok(await p.locator('.portal').evaluate(el =>
         getComputedStyle(el,'::after').backgroundImage.includes('/brand/wc.svg')));
     await p.goto(origin+'/projects/security-lab/');
