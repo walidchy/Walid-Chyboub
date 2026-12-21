@@ -106,6 +106,8 @@ function render(p,i) {
         .replace('<p class="eyebrow"></p>','<p class="eyebrow">'+category+'</p>')
         .replace('<h2 id="viewer-title"></h2>', '<h1 id="viewer-title">'+p.name+'</h1>')
         .replace('<p class="summary"></p>','<p class="summary">'+p.summary+'</p>')
+        .replace('<div class="case-facts"></div>', '<div class="case-facts">'+
+            read(p.tech,/<p>(.*?)<\/p>/).split(', ').slice(0,4).join(' · ')+'</div>')
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
         .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
