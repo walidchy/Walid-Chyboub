@@ -26,9 +26,9 @@ const projectGalleries = {
     ],
     'devbrain-ai': [
         ["assistant", "Local Ollama answer with evidence from Orbit Ledger"],
-        ["source", "TypeScript source in the bundled Orbit Ledger example"],
-        ["evidence", "Package evidence for the sample repository"],
-        ["storage", "Local storage boundary and runtime architecture"],
+        ["source", "Orbit Ledger source code in the TypeScript viewer"],
+        ["evidence", "Package list from the Orbit Ledger example"],
+        ["storage", "Runtime diagram with the local storage boundary selected"],
         ["guide", "Mobile operating guide for setting up a workspace"],
     ],
     'daleel': [
