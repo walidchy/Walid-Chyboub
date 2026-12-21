@@ -49,9 +49,9 @@ const projectGalleries = {
     ],
     'lifeos': [
         ["dashboard", "Daily priorities and habit check-ins on the dashboard"],
-        ["tasks", "Task management and progress"],
-        ["calendar", "Weekly planning in the calendar"],
-        ["finance", "Budget and spending overview"],
+        ["tasks", "Task list with completion indicators and status filters"],
+        ["calendar", "Weekly calendar with scheduled activities arranged by day"],
+        ["finance", "Finance dashboard with expense totals and a spending chart"],
         ["study", "Study objectives on mobile"],
         ["notes", "Personal knowledge notes"],
     ],
