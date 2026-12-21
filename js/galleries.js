@@ -1,10 +1,10 @@
 const projectGalleries = {
     'books-library': [
         ["home", "Illustrated reading scene with title and author search"],
-        ["catalog", "Science results from Open Library"],
-        ["lists", "Reading lists grouped by reading status"],
+        ["catalog", "Science catalog results with cover art from Open Library"],
+        ["lists", "Saved books grouped into reading lists by status"],
         ["favorites", "Favorite titles restored after navigation"],
-        ["ar", "Right-to-left Arabic home screen on mobile"],
+        ["ar", "Arabic home screen with right-to-left search controls on mobile"],
     ],
     'notebookcw': [
         ["question", "Draft question about two PDFs before submission"],
