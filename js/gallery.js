@@ -115,6 +115,7 @@
     full.onclick = e => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
+        if (!image || image.hidden || full.hasAttribute('aria-busy')) return;
         if (!viewer.classList.contains('inspecting')) inspect(true);
         else if (!pan?.moved) setZoom(zoom === 1 ? 2 : 1);
         pan = null;
@@ -156,11 +157,13 @@
         frame.alt = alt;
         frame.decoding = 'async';
         frame.src = src;
+        get('.thumbnails-toggle').disabled = get('.plus').disabled = true;
         full.setAttribute('aria-busy','true');
         full.replaceChildren(frame);
         caption.textContent = 'Loading screenshot…';
         frame.decode().then(() => {
             if (image !== frame) return;
+            get('.thumbnails-toggle').disabled = get('.plus').disabled = false;
             full.classList.toggle('portrait', frame.naturalHeight > frame.naturalWidth);
             full.removeAttribute('aria-busy');
             caption.textContent = alt;
