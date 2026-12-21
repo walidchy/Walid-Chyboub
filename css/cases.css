@@ -40,7 +40,7 @@
 .case-head .pill:hover { color: #050813; background: var(--tone) }
 #viewer figure { margin-block: 0; text-align: center }
 .showroom {
-    isolation: isolate; position: relative; padding: 12px max(72px,5vw);
+    isolation: isolate; position: relative; padding: 8px 68px;
     overflow: hidden; border-radius: 18px; border: 1px solid #ffffff1f;
     background: radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tone) 60%,#090d18),transparent 76%),
         linear-gradient(135deg,#0d1425,color-mix(in srgb,var(--tone) 22%,#07091a));
@@ -59,13 +59,13 @@
     transform: rotate(-23deg) scaleY(.45);
 }
 .lightbox { display: grid; place-items: center; margin-inline: auto; cursor: zoom-in; touch-action: pan-y pinch-zoom }
-#viewer:not(.inspecting) .lightbox { height: min(58dvh, 52vw); grid-template-rows: minmax(0,1fr) }
+#viewer:not(.inspecting) .lightbox { height: min(61dvh, 52vw); grid-template-rows: minmax(0,1fr) }
 #viewer:not(.inspecting) .lightbox img { max-height: 100% }
 .lightbox img {
     display: block; width: auto; height: auto; max-width: 100%; max-height: 48dvh;
     border-radius: 10px; box-shadow: 0 20px 50px #0007,0 0 0 1px #fff4; user-select: none;
 }
-.gallery-controls { position: absolute; inset: 0; padding: 0 2vw; pointer-events: none; justify-content: space-between }
+.gallery-controls { position: absolute; inset: 0; padding: 0 12px; pointer-events: none; justify-content: space-between }
 .gallery-controls button {
     pointer-events: auto; width: 46px; aspect-ratio: 1; font: 24px Arial; border-radius: 50%;
     border: 1px solid #fff6; background: #0609159e; transition: background .23s, transform .23s;
@@ -177,7 +177,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .lightbox[aria-busy] { background: #090e1a66; cursor: progress }
 
 @media (min-width:901px) {
-    #viewer:not(.inspecting) .showroom { max-width: min(100%, calc(100dvh + 160px)); margin-inline: auto }
+    #viewer:not(.inspecting) .showroom { max-width: min(100%, calc(98dvh + 144px)); margin-inline: auto }
 }
 
 #viewer:not(.inspecting) .lightbox.portrait { height: min(66dvh, 760px) }
