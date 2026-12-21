@@ -822,3 +822,31 @@ test('WC icons preserve native sizes and simplify the smallest frame', async t =
         assert.equal(await p.locator('path:visible').count(),2);
     }
 });
+
+test('WC stays visible across mobile audio and project navigation', async t => {
+    const p = await visit(t);
+    await p.click('#sound');
+    assert.equal(await p.getAttribute('#sound','aria-pressed'),'true');
+    for (const width of [320,355,356,375,480]) {
+        await p.setViewportSize({width,height:720});
+        assert.ok(await p.locator('header .brand img').isVisible());
+        assert.ok(await p.evaluate(() => {
+            const boxes = Array.from(document.querySelectorAll('header a,header button'), el => el.getBoundingClientRect());
+            return boxes.every((box,i) => box.width && box.right <= innerWidth && (!i || box.left >= boxes[i-1].right));
+        }), 'Audio on at '+width);
+    }
+    await p.click('#sound');
+    await p.evaluate(() => Promise.all(Array.from(document.querySelectorAll(
+        '.brand img, #startup img, .signature'
+    ), img => img.decode())));
+    assert.ok(await p.locator('.portal').evaluate(el =>
+        getComputedStyle(el,'::after').backgroundImage.includes('/brand/wc.svg')));
+    await p.goto(origin+'/projects/security-lab/');
+    for (const [width,file] of [[320,'wc.svg'],[960,'horizontal.svg']]) {
+        await p.setViewportSize({width,height:720});
+        await p.waitForFunction(src => {
+            const img = document.querySelector('.viewer-name img');
+            return img.currentSrc === src && img.complete && img.naturalWidth > 0;
+        }, origin+'/brand/'+file);
+    }
+});
