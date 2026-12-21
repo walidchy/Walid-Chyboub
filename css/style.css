@@ -689,8 +689,7 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     header #sound { display: none }
 }
 @media (max-width:355px) {
-    header .brand { display: none }
-    header nav { gap: 8px }
+    header nav { gap: 5px }
 }
 
 .filters button { font-size: 12px; min-width: 44px }
@@ -733,6 +732,8 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 }
 @media (max-width:475px) {
     header #sound[aria-pressed=true] { display: flex }
-    header:has(#sound[aria-pressed=true]) .brand { display: none }
     header:has(#sound[aria-pressed=true]) nav { gap: 4px }
+}
+@media (max-width:355px) {
+    header:has(#sound[aria-pressed=true]) :is(#search, #motion) { width: 32px }
 }
