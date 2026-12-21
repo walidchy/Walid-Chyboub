@@ -62,7 +62,13 @@
             const requested = new URLSearchParams(location.search).get('filter');
             applyFilter(filters.some(item => item.dataset.filter === requested) ? requested : 'all');
             const card = document.getElementById(location.hash.slice(1));
-            if (card?.classList.contains('project-card') && !card.hidden) {
+            if (card?.classList.contains('project-card')) {
+                if (card.hidden) {
+                    const url = new URL(location.href);
+                    url.searchParams.delete('filter');
+                    history.replaceState(history.state,'',url);
+                    applyFilter('all');
+                }
                 requestAnimationFrame(() => {
                     card.scrollIntoView({block:'center',behavior:'instant'});
                     card.querySelector('summary').focus({preventScroll:true});
