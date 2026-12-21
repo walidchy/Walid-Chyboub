@@ -79,7 +79,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .thumbs button[aria-pressed=true], .thumbs button:hover { border-color: var(--tone); opacity: 1 }
 .thumbs img { display: block; width: 72px; height: 44px; object-fit: contain }
 .report-copy {
-    margin-block: clamp(24px,3vh,50px); display: grid;
+    margin-block: clamp(18px,2.4vh,40px); display: grid;
     grid-template-columns: 46% 46%; gap: 8%; color: #d1d4e0;
 }
 .report-copy h3 { font-size: clamp(33px,3.6vw,64px); color: #fff; margin: 0 0 .58em }
@@ -199,7 +199,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .case-facts button { min-height: 44px; color: var(--tone); text-decoration: underline; text-underline-offset: 4px }
 .case-facts button:hover { color: white }
 .case-facts:empty { display: none }
-.case-head { padding-block: 12px }
+.case-head { padding-block: 10px 4px }
 .case-head .summary { font-size: clamp(16px,1.26vw,21px) }
 .case-head .actions { flex-wrap: wrap }
 @media (max-width:900px) {
@@ -209,6 +209,9 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 @media (min-width:901px) {
     .case-head h1, .case-head h2 { font-size: clamp(42px,3.8vw,68px); line-height: 1 }
     .case-head .eyebrow { margin: 0 }
+    .case-head .summary { line-height: 1.35 }
+    .case-head .actions { justify-content: end; gap: 8px }
+    .case-head .pill { font-size: 12px; padding-inline: 18px }
     .viewer-bar { height: 54px }
     .viewer-body { height: calc(100dvh - 54px) }
 }
@@ -217,6 +220,9 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .case-head { flex-direction: row; padding: 10px 0 }
     .case-head h1, .case-head h2 { font-size: 34px }
     .case-head .eyebrow { margin: 0 }
+    .case-head .summary { line-height: 1.35 }
+    .case-head .actions { justify-content: end; gap: 8px }
+    .case-head .pill { font-size: 12px; padding-inline: 18px }
     .case-head .actions { max-width: 132px; align-self: center }
     .case-facts { margin: 0 }
 }
