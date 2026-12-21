@@ -894,7 +894,9 @@ test('DevTools discovery works across the index, viewer and standalone studies',
         if (['log','info'].includes(message.type())) messages.push(message.text());
     });
     await p.reload();
-    assert.equal(messages.filter(line => line.includes('wc.help()')).length, 1);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /DEEP SPACE RADAR[\s\S]+DIRECTLY BEHIND YOU/);
+    assert.doesNotMatch(messages[0], /03:17|wc\.|knocks|hatch/i);
     await p.evaluate(() => wc.find());
     const index = messages.at(-1);
     assert.equal(index.split('\n').length, 10);
@@ -919,29 +921,25 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     assert.equal(messages.at(-1),'https://github.com/walidchy/Sentinel-AI');
 });
 
-test('black box choices have distinct endings and reset on reload', async t => {
+test('the console radar runs once without input and ends at the skull', async t => {
     const p = await visit(t);
     const logs = [];
     p.on('console', message => {
         if (message.type() === 'log') logs.push(message.text());
     });
-    for (const [choice, ending] of [['open','IT BLINKS FIRST'], ['seal','INSIDE YOUR HELMET']]) {
-        logs.length = 0;
-        await p.reload();
-        assert.equal(logs.length, 1);
-        assert.match(logs[0], /BLACK BOX 07/);
-        assert.match(logs[0], /wc\.open\(\).*wc\.seal\(\)/);
-        await p.evaluate(action => {
-            wc[action]();
-            wc[action]();
-            wc[action === 'open' ? 'seal' : 'open']();
-            wc.signal('ORBIT');
-        }, choice);
-        assert.ok(logs[1].includes(ending));
-        assert.match(logs[2], /already did/);
-        assert.match(logs[3], /Too late/);
-        assert.match(logs[4], /ORIGINAL RECORDING/);
-        assert.equal(p.url(), origin+'/');
-        assert.equal(await p.locator('dialog[open]').count(), 0);
-    }
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    const finished = p.waitForEvent('console', message => message.text().includes('DIRECTLY BEHIND YOU'));
+    await p.goto(origin+'/projects/lifeos/');
+    await finished;
+    assert.equal(logs.length, 9);
+    assert.match(logs[0], /DEEP SPACE RADAR/);
+    assert.match(logs[1], /horizon\.track/);
+    assert.deepEqual(logs.slice(2,7).map(line => line.match(/\d+%/)[0]),
+        ['20%', '40%', '60%', '80%', '100%']);
+    assert.match(logs[6], /0\.8 m/);
+    assert.match(logs[7], /resolving bearing/);
+    assert.match(logs[8], /██[\s\S]+180°/);
+    assert.doesNotMatch(logs.join('\n'), /03:17|wc\.|knocks|hatch/i);
+    assert.equal(p.url(), origin+'/projects/lifeos/');
+    assert.equal(await p.locator('dialog[open]').count(),0);
 });
