@@ -66,7 +66,8 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     assert.equal(gallery,slug);
     assert.ok(galleries[slug], 'Missing gallery for '+slug);
     assert.equal(image,'images/galleries/'+slug+'/'+galleries[slug][0][0]+'.webp');
-    assert.ok(fs.existsSync(path.join(root,attr(block,'src'))),slug+' preview missing');
+    const preview = attr(block,'src');
+    assert.ok(fs.existsSync(path.join(root,preview)),slug+' preview missing');
     const year = block.match(/data-year="(\d+)"/)?.[1];
     const intro = read(block,/<p>(.*?)<\/p>/);
     const links = read(block,/<div class="actions">(.*?)<\/div>/);
@@ -74,7 +75,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     const features = read(block,/(<h4>Main features<\/h4>\s*<ul>.*?<\/ul>)/);
     const tech = read(block,/<h4>Built with<\/h4>([\s\S]*?)<\/div>/).replace(features,'');
     const href = '/projects/'+slug+'/';
-    return { types, slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
+    return { preview, types, slug, name, topic, summary, tone, year, image, gallery, intro, links, features, tech, href };
 });
 assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
@@ -161,11 +162,13 @@ if (fs.existsSync(imageOutput)) {
     assert.ok(!fs.lstatSync(out).isSymbolicLink() && !fs.lstatSync(imageOutput).isSymbolicLink());
     fs.rmSync(imageOutput,{recursive:true});
 }
+const previews = new Set(projects.map(p => path.join(root,p.preview)));
 for (const file of ['css','js','images','fonts','demos','favicon.svg','favicon.ico','favicon.png',
     '404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{
         recursive:true,
-        filter: source => source !== path.join(root,'images','galleries')
+        filter: source => source !== path.join(root,'images','galleries') &&
+            (path.dirname(source) !== path.join(root,'images','previews') || previews.has(source))
     });
 }
 for (const [slug, frames] of Object.entries(galleries)) {
