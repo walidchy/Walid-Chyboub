@@ -30,12 +30,15 @@
     let projectId, resetCopy;
     copyLink.hidden = !navigator.clipboard;
     copyLink.onclick = async () => {
+        const copiedFrame = image;
         const url = new URL('/projects/'+projectId.replace(/^info-/,'')+'/', document.querySelector('link[rel=canonical]').href);
         url.hash = 'screen/'+(current+1);
         try {
             await navigator.clipboard.writeText(url.href);
+            if (copiedFrame !== image) return;
             copyLink.textContent = 'Link copied';
         } catch {
+            if (copiedFrame !== image) return;
             copyLink.textContent = 'Copy unavailable';
         }
         clearTimeout(resetCopy);
@@ -163,6 +166,7 @@
             frame.hidden = true;
             caption.textContent = 'Screenshot unavailable. Choose another frame.';
         });
+        clearTimeout(resetCopy);
         copyLink.textContent = 'Copy link';
         report.querySelectorAll('[data-screen]').forEach(button =>
             button.setAttribute('aria-pressed', Number(button.dataset.screen) === current));
