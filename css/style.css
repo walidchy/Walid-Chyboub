@@ -706,8 +706,8 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 .project-card .actions a:first-child { text-decoration: underline; text-underline-offset: 5px }
 .project-card .actions a:focus-visible { outline-offset: 1px }
 @media (max-width:400px) {
-    .project-card .stack { display: grid; grid-template-columns: max-content max-content; justify-content: start }
-    .project-card .stack span { padding-inline: 5px; text-align: center }
+    .project-card .stack { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100% }
+    .project-card .stack span { padding-inline: 3px; text-align: center; white-space: normal; overflow-wrap: anywhere }
 }
 
 @container (height < 425px) or (width < 860px) {
