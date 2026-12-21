@@ -339,6 +339,12 @@
             thumbs.children[current].focus({preventScroll:true});
             return;
         }
+        if (zoom > 1 && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+            e.preventDefault();
+            full.scrollBy({left: e.key === 'ArrowLeft' ? -60 : e.key === 'ArrowRight' ? 60 : 0,
+                top: e.key === 'ArrowUp' ? -60 : e.key === 'ArrowDown' ? 60 : 0});
+            return;
+        }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
             showFrame(current+(e.key === 'ArrowLeft' ? -1 : 1));
