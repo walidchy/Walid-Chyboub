@@ -388,7 +388,7 @@
     document.querySelectorAll('.directory summary, .feature a[data-entry]').forEach(trigger => {
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.addEventListener('click', e => {
-            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (trigger.matches('a') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
             e.preventDefault();
             const entry = trigger.closest('details') || document.getElementById(trigger.dataset.entry || trigger.hash.slice(1));
             openProject(entry, Number(trigger.dataset.frame) || 0);
