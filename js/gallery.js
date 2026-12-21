@@ -22,7 +22,7 @@
         "books-library": [["Browse science","catalog"],["Compare lists","lists"],["View favorites","favorites"]],
         "notebookcw": [["Inspect the first source","source"],["Prepare an illustration","image"],["View mobile chat","mobile"]],
         "security-lab": [["React sign-in","react"],["Angular sign-in","angular"]],
-        "moviesports": [["Inspect a film","details"],["Browse fixtures","football"],["Open saved movies","saved"]],
+        "moviesports": [["Browse the film spotlight","home"],["Read the synopsis and cast","details"],["Check football fixtures","football"],["Find NBA tip-off times","basketball"],["View saved films on mobile","saved"]],
         "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],
         "daleel": [["Read in French","checklist"],["Switch to Darija","darija"],["Review on mobile","mobile"],["Plan a trip","train"]],
         "sentinel-ai": [["Review event volume","dashboard"],["Read the event stream","live-events"],["Trace an alert","alert-investigation"],["Inspect the incident timeline","incident-timeline"],["Compare model scores","model-comparison"],["Check the mobile console","mobile-console"]],
