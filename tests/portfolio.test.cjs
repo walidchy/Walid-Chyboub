@@ -804,3 +804,21 @@ test('phone portrait navigation stays reachable after a thumbnail jump', async t
     assert.equal(await p.innerText('.counter'),'1 / 5');
     assert.match(await p.textContent('.case-stack'),/Tailwind\u00a0CSS/);
 });
+
+test('WC icons preserve native sizes and simplify the smallest frame', async t => {
+    const ico = fs.readFileSync(path.join(root, 'favicon.ico'));
+    assert.equal(ico.readUInt16LE(4), 3);
+    for (const [index, size] of [16,32,48].entries()) {
+        const pos = 6 + 16 * index;
+        const png = fs.readFileSync(path.join(root, 'brand', 'favicon-'+size+'.png'));
+        assert.deepEqual([ico[pos],ico[pos+1],png.readUInt32BE(16),png.readUInt32BE(20)],Array(4).fill(size));
+        const start = ico.readUInt32LE(pos+12);
+        assert.ok(ico.subarray(start,start+ico.readUInt32LE(pos+8)).equals(png));
+    }
+    const p = await visit(t, {}, '/favicon.svg');
+    for (const size of [16,32]) {
+        await p.setViewportSize({width:size,height:size});
+        assert.equal(await p.locator('circle').isVisible(),size === 32);
+        assert.equal(await p.locator('path:visible').count(),2);
+    }
+});
