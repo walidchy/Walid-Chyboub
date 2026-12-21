@@ -22,6 +22,46 @@ function ico(entries) {
     return Buffer.concat([header, ...entries.map(entry => entry.bytes)]);
 }
 
+// Optional standalone handoff. Use a new or empty folder to protect prior exports.
+async function makeKit(page, render, destination) {
+    const folder = path.resolve(destination);
+    fs.mkdirSync(folder, {recursive:true});
+    if (fs.readdirSync(folder).length) throw Error('Choose an empty folder for the WC kit');
+    const output = file => path.join(folder, file);
+    for (const file of ['brand', 'fonts', 'css/fonts.css', 'favicon.svg', 'favicon.ico', 'favicon.png']) {
+        fs.cpSync(path.join(root, file), output(file), {recursive:true});
+    }
+    fs.copyFileSync(path.join(root, 'images/event-horizon.jpg'), output('social.jpg'));
+    fs.mkdirSync(output('png'));
+    for (const [asset, width, height] of [
+        ['wc', 1650, 1060], ['wc-light', 1650, 1060],
+        ['wc-ink', 1650, 1060], ['wc-white', 1650, 1060],
+        ['horizontal', 2430, 360], ['horizontal-light', 2430, 360],
+        ['wordmark', 2080, 200], ['github', 2400, 676]
+    ]) {
+        const bytes = await render('brand/'+asset+'.svg', width, height);
+        fs.writeFileSync(output('png/'+asset+'.png'), bytes);
+    }
+    await page.setViewportSize({width:1100, height:900});
+    const guide = require('node:url').pathToFileURL(output('brand/guide.html'));
+    await page.goto(guide.href);
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(Array.from(document.images, img => img.decode()));
+    });
+    await page.screenshot({path:output('WC-guide.png'), fullPage:true});
+    // Do not embed local file paths in the portable PDF.
+    await page.evaluate(() => {
+        for (const link of document.querySelectorAll('a[href]')) {
+            if (link.protocol === 'file:') link.removeAttribute('href');
+        }
+    });
+    await page.emulateMedia({media:'print'});
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.pdf({path:output('WC-guide.pdf'), width:'1100px', height:(height+2)+'px',
+        printBackground:true, tagged:true});
+}
+
 async function exportBrand() {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
     try {
@@ -47,6 +87,7 @@ async function exportBrand() {
         write('favicon.png', await render('brand/avatar.svg', 180));
         write('brand/avatar.png', await render('brand/avatar.svg', 512));
         write('images/event-horizon.jpg', await render('brand/social.svg', 1200, 630, true));
+        if (process.argv[2]) await makeKit(page, render, process.argv[2]);
     } finally {
         await browser.close();
     }
