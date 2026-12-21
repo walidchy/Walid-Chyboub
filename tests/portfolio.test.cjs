@@ -709,3 +709,10 @@ test('a deep-linked preview returns keyboard focus to its card', async t => {
     assert.equal(new URL(p.url()).hash,'#card-moviesports');
     assert.equal(await p.locator('.project-card:visible').count(),3);
 });
+
+test('conflicting card and filter URLs resolve to a visible card', async t => {
+    const p = await visit(t,{},'/?filter=security#card-daleel');
+    await p.locator('#card-daleel').waitFor();
+    assert.equal(await p.getAttribute('[data-filter=all]','aria-pressed'),'true');
+    assert.equal(new URL(p.url()).search,'');
+});
