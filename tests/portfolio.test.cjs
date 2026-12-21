@@ -674,3 +674,17 @@ test('verified covers and technical evidence remain accessible', async t => {
     await p.locator('.lightbox.portrait img').waitFor();
     assert.ok((await p.locator('.lightbox img').boundingBox()).width > 180);
 });
+
+test('filtered search respects the selected collection', async t => {
+    const p = await visit(t,{},'/#archive');
+    await p.click('[data-filter=live]');
+    await p.click('#search');
+    assert.equal(await p.locator('.result:visible').count(),3);
+    await p.fill('#finder input','Sentinel');
+    assert.match(await p.innerText('.no-results'),/Live demos/);
+    await p.fill('#finder input','moviesports');
+    await p.keyboard.press('Enter');
+    assert.equal(await p.textContent('.viewer-name'),'Project 1 / 3');
+    await p.click('.case-next');
+    assert.equal(await p.textContent('#viewer-title'),'Books Library');
+});
