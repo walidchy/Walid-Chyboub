@@ -8,6 +8,11 @@
     let image = get('.lightbox img');
     const full = get('.lightbox');
     const controls = get('.gallery-controls');
+    controls.setAttribute('role','group');
+    controls.setAttribute('aria-label','Screenshot navigation');
+    get('.previous').setAttribute('aria-keyshortcuts','ArrowLeft');
+    get('.next').setAttribute('aria-keyshortcuts','ArrowRight');
+    thumbs.setAttribute('aria-keyshortcuts','Home End');
     const thumbs = get('.thumbs');
     const caption = get('figcaption');
     const report = get('.report-copy');
