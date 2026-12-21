@@ -918,3 +918,30 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     assert.match(messages.at(-2), /DevBrain AI/);
     assert.equal(messages.at(-1),'https://github.com/walidchy/Sentinel-AI');
 });
+
+test('black box choices have distinct endings and reset on reload', async t => {
+    const p = await visit(t);
+    const logs = [];
+    p.on('console', message => {
+        if (message.type() === 'log') logs.push(message.text());
+    });
+    for (const [choice, ending] of [['open','IT BLINKS FIRST'], ['seal','INSIDE YOUR HELMET']]) {
+        logs.length = 0;
+        await p.reload();
+        assert.equal(logs.length, 1);
+        assert.match(logs[0], /BLACK BOX 07/);
+        assert.match(logs[0], /wc\.open\(\).*wc\.seal\(\)/);
+        await p.evaluate(action => {
+            wc[action]();
+            wc[action]();
+            wc[action === 'open' ? 'seal' : 'open']();
+            wc.signal('ORBIT');
+        }, choice);
+        assert.ok(logs[1].includes(ending));
+        assert.match(logs[2], /already did/);
+        assert.match(logs[3], /Too late/);
+        assert.match(logs[4], /ORIGINAL RECORDING/);
+        assert.equal(p.url(), origin+'/');
+        assert.equal(await p.locator('dialog[open]').count(), 0);
+    }
+});

@@ -1,16 +1,50 @@
-// A single greeting for curious visitors. Commands only print to DevTools.
+// A console-only branching story. One transmission per choice, no timers or storage.
 (() => {
     if ('wc' in window) return;
 
-    const cyan = 'color:#60deff;background:#060b19';
-    const label = cyan + ';font:600 12px monospace;padding:4px 8px';
-    const mark = [
-        '  ██    ██    ██   ▄█████▄  ',
-        '  ██   ████  ██   ██    ▀   ',
-        '   ██ ██  ████   ██     ●   ',
-        '   ████   ███    ▀██    ▄   ',
-        '    ██    ██       ▀█████▀  '
+    const ink = 'background:#10060b;font:12px/1.2 monospace;';
+    const red = ink + 'color:#ff405c;font-weight:bold';
+    const bone = ink + 'color:#ffe1d9';
+    const label = 'background:#ac1231;color:white;font:bold 12px monospace;padding:3px 6px';
+    const skull = [
+        '  ·     ▄▄▄██████▄▄▄     ·  ',
+        '     ▄████████████████▄     ',
+        '  + ▐██████████████████▌ +  ',
+        '    ███▀▀▀████████▀▀▀███    ',
+        ' ── ▐█      ▀██▀      █▌ ── ',
+        '    ▐██  ▪   ██   ▪  ██▌    ',
+        '  ·  ▀██▄▄▄█▀  ▀█▄▄▄██▀  ·  ',
+        '       ▀▀███▄  ▄███▀▀       ',
+        '   +     █▀██████▀█     +   ',
+        '         ▀ ▀ ▀▀ ▀ ▀         '
     ].join('\n');
+
+    const endings = {
+        open: [
+            '03:17:14   OUTER HATCH OPEN',
+            '03:17:15   An empty suit drifts in.',
+            '03:17:16   Your reflection fills its visor.',
+            '03:17:17   IT BLINKS FIRST.'
+        ],
+        seal: [
+            '03:17:14   OUTER HATCH SEALED',
+            '03:17:15   [ two more knocks ]',
+            '03:17:16   Locating sound source . . .',
+            '03:17:17   INSIDE YOUR HELMET.'
+        ]
+    };
+    let choice;
+    function hatch(action) {
+        if (choice) {
+            const echo = choice === action ? 'You already did.' : 'Too late.';
+            console.log('%c 03:17:17 %c  ' + echo + ' The clock stopped.\nTry wc.signal() to find the first recording.', label, '');
+            return;
+        }
+        choice = action;
+        const [status, first, second, last] = endings[action];
+        console.log('%c' + status + '%c\n' + first + '\n' + second + '\n%c' + last +
+            '%c\nA second recording predates the knocks.  wc.signal()', red, '', label, '');
+    }
 
     function catalog() {
         const data = document.getElementById('collection');
@@ -51,23 +85,30 @@
                 label, '');
             return;
         }
-        console.log('%c   ✦    .    ◎ ──── ●    .    ✦   %c\n' +
-            'Signal received. You found the project you’re standing inside.\n' +
-            'I built this sky with WebGL. Here’s how the rings move.\n' +
-            'https://github.com/walidchy/Walid-Chyboub/blob/main/js/reactor.js\n' +
-            'Thanks for looking under the hood. — Walid', label, '');
+        console.log('%c 03:17:00   ORIGINAL RECORDING %c\n' +
+            'WALID   “I came back alone.”\n' +
+            '        “I took my helmet off an hour ago.”\n' +
+            '%c        “Who’s breathing in it?”%c\n\n' +
+            'Event Horizon  /  The code behind the rings\n' +
+            'https://github.com/walidchy/Walid-Chyboub/blob/main/js/reactor.js', label, '', red, '');
     }
 
     function help() {
         console.log([
-            'wc.find()           Browse all projects',
-            'wc.find("python")   Search by name, stack or category',
-            'wc.source()         Get the GitHub link for this project',
-            'wc.signal()         Listen for a hidden transmission'
+            'wc.open()  /  wc.seal()   Choose once per page load',
+            'wc.signal()               Decode the lost recording',
+            'wc.find()                 Browse all projects',
+            'wc.find("python")         Search by name, stack or category',
+            'wc.source()               Get the GitHub link for this project'
         ].join('\n'));
     }
 
-    Object.defineProperty(window, 'wc', {value:Object.freeze({help, find, source, signal}), configurable:true});
-    console.log('%c' + mark + '%c\nLooking for something? You found Walid’s flight deck.\n%c wc.help() %c  Browse projects   ·   wc.signal()  Decode a message',
-        cyan + ';font:12px/1 monospace', '', label, '');
+    const commands = {open:() => hatch('open'), seal:() => hatch('seal'), signal, help, find, source};
+    Object.defineProperty(window, 'wc', {value:Object.freeze(commands), configurable:true});
+    console.log('%c WC  /  EVENT HORIZON  /  BLACK BOX 07 %c\n\n' + skull +
+        '%c\n03:17:06   WALID   “If you hear me outside, keep it shut.”' +
+        '\n03:17:12           [ two knocks on the outer hatch ]' +
+        '%c\n03:17:13   WALID   “Please. It’s me. Let me in.”%c\n\n' +
+        '%c wc.open() %c   or   %c wc.seal() %c     wc.help()',
+        label, red, '', red, '', bone, '', bone, '');
 })();
