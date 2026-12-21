@@ -195,6 +195,9 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .viewer-body { height: calc(100dvh - 48px) }
     .showroom { padding-block: 10px }
     .inspecting .lightbox { height: calc(100dvh - 116px) }
+    .inspecting .showroom { padding-inline: 60px }
+    .inspecting .showroom:has(.magnified) { padding-inline: 0 }
+    .inspecting .filmstrip { margin-top: 0; min-height: 48px }
 }
 
 .case-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; font: 13px/1.5 var(--mono); color: #dce5fc }
