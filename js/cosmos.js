@@ -202,10 +202,6 @@ function startSky() {
                 gl.deleteShader(shader);
             }
             gl.linkProgram(result);
-            if (!gl.getProgramParameter(result,gl.LINK_STATUS)) {
-                const logs = gl.getAttachedShaders(result).map(shader => gl.getShaderInfoLog(shader));
-                throw new Error([gl.getProgramInfoLog(result), ...logs].filter(Boolean).join('\n'));
-            }
             return result;
         } catch (error) {
             gl.deleteProgram(result);
@@ -213,25 +209,50 @@ function startSky() {
         }
     }
 
-    let program, core;
+    let program, core, ready = false;
     const uniforms = {};
     function initialize() {
-        try {
-            program = link(vertex,fragment);
-            core = window.createReactor(gl,link);
+        const parallel = gl.getExtension('KHR_parallel_shader_compile');
+        const pending = [];
+        function submit(vs, fs) {
+            const result = link(vs, fs);
+            pending.push(result);
+            return result;
+        }
+        function failed(error) {
+            pending.forEach(result => gl.deleteProgram(result));
+            program = core = null;
+            fallback(true);
+            console.warn('Using static sky',error);
+        }
+        function finish() {
+            if (gl.isContextLost()) return;
+            if (parallel && pending.some(result => !gl.getProgramParameter(result,parallel.COMPLETION_STATUS_KHR))) {
+                requestAnimationFrame(finish);
+                return;
+            }
+            for (const result of pending) {
+                if (!gl.getProgramParameter(result,gl.LINK_STATUS)) {
+                    const logs = gl.getAttachedShaders(result).map(shader => gl.getShaderInfoLog(shader));
+                    return failed(new Error([gl.getProgramInfoLog(result), ...logs].filter(Boolean).join('\n')));
+                }
+            }
             core.bind();
             for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection','approach']) {
                 uniforms[key] = gl.getUniformLocation(program,key);
             }
+            ready = true;
+            window.dispatchEvent(new Event('orbit:ready'));
+        }
+        try {
+            program = submit(vertex,fragment);
+            core = window.createReactor(gl,submit);
+            requestAnimationFrame(finish);
         } catch (error) {
-            if (program) gl.deleteProgram(program);
-            program = null;
-            fallback(true);
-            console.warn('Using static sky',error);
+            failed(error);
         }
     }
     initialize();
-    window.dispatchEvent(new Event('orbit:ready'));
     window.addEventListener('pagehide', event => {
         if (!event.persisted && program) {
             core.dispose();
@@ -241,6 +262,7 @@ function startSky() {
     });
     canvas.addEventListener('webglcontextlost', event => {
         event.preventDefault();
+        ready = false;
         canvas.style.visibility = 'hidden';
         fallback(true);
     });
@@ -252,7 +274,7 @@ function startSky() {
     // Keep the shader workload bounded on high-density phones and large displays.
     window.drawCosmos = state => {
         const { width, height, x, y, cx, cy, radius, time, journey, pull, budget } = state;
-        if (!program || gl.isContextLost()) return;
+        if (!ready || gl.isContextLost()) return;
         gl.useProgram(program);
         gl.uniform1f(uniforms.activation,state.activation);
         gl.uniform1f(uniforms.selection,state.selection);
