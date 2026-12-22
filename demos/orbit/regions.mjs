@@ -11,6 +11,23 @@ const directions=[[.72,-.58,.38],[.05,-.98,-.18],[.04,.97,-.22],[.92,.32,.05],[-
 const counts=[58,52,54,48,46,42];
 export const DISTANCE=2.05;
 
+const dist=(a,i,b,j)=>hypot(a[i*3]-b[j*3],a[i*3+1]-b[j*3+1],a[i*3+2]-b[j*3+2]);
+// Link every neuron to its nearest neighbours, which reads as a triangulated mesh.
+function mesh(base,n){
+    const seen=new Set(),links=[];
+    for(let i=0;i<n;i++){
+        const near=[];
+        for(let j=0;j<n;j++)if(j!==i)near.push([dist(base,i,base,j),j]);
+        near.sort((a,b)=>a[0]-b[0]);
+        for(const [,j] of near.slice(0,3)){
+            const key=i<j?i*512+j:j*512+i;
+            if(seen.has(key))continue;
+            seen.add(key);links.push(i,j);
+        }
+    }
+    return Uint16Array.from(links);
+}
+
 export function makeRegions(rand){
     const regions=directions.map((dir,i)=>{
         const n=counts[i];
@@ -27,9 +44,20 @@ export function makeRegions(rand){
             phase[j]=rand()*Math.PI*2;
             weight[j]=rand();
         }
-        return {dir,center,color:tones[i],n,base,phase,weight,
+        return {dir,center,color:tones[i],n,base,phase,weight,links:mesh(base,n),
             at:new Float32Array(n*4),hub:new Float32Array(4),lit:0};
     });
+    // Bridges: the three closest neuron pairs between neighbouring regions.
+    const bridges=[];
+    for(let a=0;a<regions.length;a++)for(let b=a+1;b<regions.length;b++){
+        const A=regions[a],B=regions[b];
+        if(A.dir[0]*B.dir[0]+A.dir[1]*B.dir[1]+A.dir[2]*B.dir[2]<-.15)continue;
+        const pairs=[];
+        for(let i=0;i<A.n;i++)for(let j=0;j<B.n;j++)
+            pairs.push([dist(A.base,i,B.base,j),i,j]);
+        pairs.sort((x,y)=>x[0]-y[0]);
+        for(const [,i,j] of pairs.slice(0,3))bridges.push([A,i,B,j]);
+    }
 
     // Project every node for this frame. The clusters breathe gently.
     function update(cam,time,selected){
@@ -50,11 +78,26 @@ export function makeRegions(rand){
 
     function draw(c,cam,time,energy,grow,selected){
         c.globalCompositeOperation='lighter';
+        c.lineWidth=.7;
+        for(const [A,i,B,j] of bridges){
+            c.strokeStyle=A.color;
+            c.globalAlpha=.1*grow*fade((A.at[i*4+3]+B.at[j*4+3])/2);
+            c.beginPath();c.moveTo(A.at[i*4],A.at[i*4+1]);c.lineTo(B.at[j*4],B.at[j*4+1]);c.stroke();
+        }
         for(const r of regions){
             const tone=shade(r,selected)*grow;
+            const {links,at}=r;
+            c.strokeStyle=r.color;
+            c.globalAlpha=(.2+.22*r.lit)*tone*fade(r.hub[3]);
+            c.lineWidth=.6+.5*r.lit;
+            c.beginPath();
+            for(let l=0;l<links.length;l+=2){
+                const a=links[l]*4,b=links[l+1]*4;
+                c.moveTo(at[a],at[a+1]);c.lineTo(at[b],at[b+1]);
+            }
+            c.stroke();
             const [hx,hy,hk,hz]=r.hub;
             glow(c,hx,hy,cam.scale*cam.zoom*hk*.95,r.color,(.11+.08*r.lit)*tone*fade(hz));
-            const at=r.at;
             for(let j=0;j<r.n;j++){
                 const k=at[j*4+2],z=at[j*4+3];
                 glow(c,at[j*4],at[j*4+1],(4+r.weight[j]*6)*k*cam.zoom,r.color,.75*tone*fade(z));
