@@ -1054,3 +1054,17 @@ test('expanded portrait navigation survives small screens and rotation', async t
     await p.keyboard.press('Escape');
     assert.ok(await p.locator('.thumbnails-toggle:focus').count());
 });
+
+test('NotebookCW separates the source cover from the four full screenshots', async t => {
+    const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
+    const cover = p.locator('#card-notebookcw summary img');
+    await cover.scrollIntoViewIfNeeded();
+    await cover.evaluate(img => img.decode());
+    assert.equal(await cover.evaluate(img => img.naturalWidth),412);
+    await cover.click();
+    for (const key of ['question','source','image','mobile']) {
+        await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+        assert.equal(await p.getAttribute('.lightbox img','src'),'images/galleries/notebookcw/'+key+'.webp');
+        if (key !== 'mobile') await p.click('.next');
+    }
+});
