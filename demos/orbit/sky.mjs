@@ -1,6 +1,6 @@
 import {makeCore} from './core.mjs';
 import {makeCamera} from './camera.mjs';
-import {makeBackdrop} from './backdrop.mjs';
+import {makeBackdrop,makeDust} from './backdrop.mjs';
 import {makeRegions} from './regions.mjs';
 import {makeFibers} from './fibers.mjs';
 import {tones} from './palette.mjs';
@@ -20,6 +20,7 @@ export function galaxy(host,nodes){
     const core=makeCore(rand);
     const brain=makeRegions(rand);
     const strands=makeFibers(rand,brain.regions);
+    const dust=makeDust(rand);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,boot=0,started=0,slow=0;
     // Pointer parallax, eased toward the pointer position.
@@ -54,11 +55,13 @@ export function galaxy(host,nodes){
         const grow=boot*boot*(3-2*boot);
         brain.update(cam,t,selected);
         strands.update(cam,t,energy);
+        dust.update(cam,t);
         // Draw what lies behind the nucleus, the nucleus, then what is in front.
         const r=core.radius(cam,grow)*.96;
         back.x=front.x=cam.cx;back.y=front.y=cam.cy;back.r2=r*r;
         for(const pass of [back,null,front]){
             if(!pass){core.draw(c,cam,t,energy,grow);continue}
+            dust.draw(c,pass,grow,t);
             strands.draw(c,pass,grow,selected,tones,t,energy);
             brain.draw(c,pass,cam,t,energy,grow,selected);
         }

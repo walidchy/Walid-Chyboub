@@ -44,3 +44,37 @@ export function makeBackdrop(rand){
     }
     return {render,draw};
 }
+
+// Dust drifting through the volume around the brain map, on slow orbits.
+// Motes behind the nucleus are drawn in the back pass and hidden by it.
+export function makeDust(rand){
+    const motes=Array.from({length:280},()=>{
+        const y=rand()*2-1,a=rand()*Math.PI*2,s=Math.sqrt(1-y*y),d=1.25+rand()**.7*3;
+        return [s*Math.cos(a)*d,y*d*.8,s*Math.sin(a)*d,rand(),.02+rand()*.05];
+    });
+    const at=new Float32Array(motes.length*4);
+    function update(cam,time){
+        motes.forEach(([x,y,z,,speed],i)=>{
+            const a=time*speed,ca=Math.cos(a),sa=Math.sin(a);
+            cam.project(x*ca-z*sa,y,x*sa+z*ca,at,i*4);
+        });
+    }
+    function draw(c,pass,grow,time){
+        c.globalCompositeOperation='lighter';
+        c.fillStyle='#bfe3ff';
+        for(let tier=0;tier<2;tier++){
+            c.globalAlpha=(tier?.55:.22)*grow;
+            c.beginPath();
+            motes.forEach(([,,,l],i)=>{
+                if((l>.7)!==!!tier)return;
+                const x=at[i*4],y=at[i*4+1],k=at[i*4+2];
+                if(!pass.shows(x,y,at[i*4+3]))return;
+                const s=(.7+l*1.4)*k*(1+.25*Math.sin(time*1.3+l*40));
+                c.rect(x-s/2,y-s/2,s,s);
+            });
+            c.fill();
+        }
+        c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    }
+    return {update,draw};
+}
