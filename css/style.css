@@ -685,10 +685,10 @@ footer.hud::before { transform: rotate(180deg) }
 @media (prefers-reduced-motion: reduce) { #startup { display: none } }
 
 @media (prefers-reduced-motion: no-preference) {
-    #startup { transition: opacity .32s cubic-bezier(.4,0,.2,1), visibility .32s }
-    #startup[hidden] { display: grid; opacity: 0; visibility: hidden; pointer-events: none }
+    #startup { transition: opacity .32s cubic-bezier(.4,0,.2,1) }
+    #startup.leaving { opacity: 0; pointer-events: none }
     #startup svg { animation: orbital-light 2.4s linear infinite }
-    #startup[hidden] svg { animation-play-state: paused }
+    #startup.leaving svg { animation-play-state: paused }
 }
 @keyframes orbital-light {
     0% { transform: rotate(-35deg); opacity: .65 }

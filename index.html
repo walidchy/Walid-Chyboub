@@ -120,7 +120,14 @@
             if (events.signal.aborted) return;
             clearTimeout(timeout);
             events.abort();
-            panel.hidden = true;
+            panel.inert = true;
+            panel.classList.add('leaving');
+            const hide = () => { panel.hidden = true; };
+            panel.addEventListener('transitionend', event => {
+                if (event.target === panel && event.propertyName === 'opacity') hide();
+            });
+            // Also release the layer when a transition is suppressed or interrupted.
+            setTimeout(hide, 400);
         }
         panel.querySelector('button').addEventListener('click', finish, options);
         window.addEventListener('orbit:paint', finish, options);
