@@ -674,7 +674,7 @@ test('collection navigation and return to the originating card', async t => {
 
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
-    for (const [slug, key] of [['lifeos','dashboard'],['notebookcw','question']]) {
+    for (const [slug, key] of [['lifeos','dashboard'],['notebookcw','mobile']]) {
         const img = p.locator('#card-'+slug+' summary img');
         assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
     }
