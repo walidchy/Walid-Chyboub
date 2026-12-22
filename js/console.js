@@ -19,20 +19,20 @@
         '         ▀ ▀ ▀▀ ▀ ▀         '
     ].join('\n');
 
-    // Fictional radar telemetry. Delays are relative to the preceding line.
-    function scan() {
+    // Fictional sci-fi takeover. No files, accounts or network access. Delays are relative to the preceding line.
+    function playTakeover() {
         const frames = [
-            [0,   label, ' WC  /  EVENT HORIZON  /  DEEP SPACE RADAR '],
-            [350, bone,  '> horizon.track(0x07)  // unknown signal'],
-            [600, bone,  ' [██········]   20%    384,400 km '],
-            [420, bone,  ' [████······]   40%      1,082 km '],
-            [320, bone,  ' [██████····]   60%        4.6 km '],
-            [250, red,   ' [████████··]   80%         12 m  '],
-            [700, red,   ' [██████████]  100%        0.8 m  '],
-            [450, bone,  '> resolving bearing ...'],
-            [1400, red,  skull]
+            [0,   label, ' WC  /  EVENT HORIZON   •   SIMULATION '],
+            [420, bone,  '> station://airlock-07  •  session WC-07'],
+            [580, bone,  ' [██········]   20%   opening /crew/manifest '],
+            [390, bone,  ' [████······]   40%   crew count ........ 1 '],
+            [320, red,   ' [██████····]   60%   active pilots ..... 2 '],
+            [480, red,   ' [████████··]   80%   copying /crew/voice   '],
+            [780, red,   ' [██████████]  100%   voice clone ready     '],
+            [420, bone,  '> session owner   YOU  →  UNKNOWN'],
+            [1250, red,  skull]
         ];
-        const reveal = ' 180°  /  DIRECTLY BEHIND YOU. ';
+        const reveal = ' SESSION WC-07 TAKEN   /   IT SPEAKS WITH YOUR VOICE. ';
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
             console.log('%c' + frames.map(([, , line]) => line).join('\n') + '\n%c' + reveal, red, label);
             return;
@@ -95,5 +95,5 @@
     }
 
     Object.defineProperty(window, 'wc', {value:Object.freeze({signal, find, source}), configurable:true});
-    scan();
+    playTakeover();
 })();
