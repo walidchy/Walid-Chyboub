@@ -82,6 +82,20 @@ async function sample() {
 async function main() {
     const runs = [];
     for (let i=0;i<Number(process.argv[2] || 5);i++) runs.push(await sample());
-    console.log(JSON.stringify({runs},null,2));
+    const median = values => {
+        const sorted = values.sort((a,b) => a-b);
+        const mid = Math.floor(sorted.length/2);
+        return (sorted[mid] + sorted[sorted.length-1-mid])/2;
+    };
+    const summary = {};
+    for (const run of runs) {
+        run.longest = Math.max(0,...run.tasks.map(t => t.duration));
+        run.firstDraw = run.reactor?.start;
+    }
+    for (const key of ['fcp','dcl','clear','orbit','firstDraw','longest','cls']) {
+        const values = runs.map(run => run[key]);
+        summary[key] = values.length && values.every(Number.isFinite) ? median(values) : null;
+    }
+    console.log(JSON.stringify({summary,runs},null,2));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
