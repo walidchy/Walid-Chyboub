@@ -92,6 +92,7 @@
         get('.minus').disabled = zoom===1;
         get('.plus').disabled = zoom===5;
     }
+    const mobile = matchMedia('(max-width:600px)');
     const fitModes = get('.portrait-fit');
     function chooseFit(width) {
         full.classList.toggle('fit-width', width);
@@ -104,10 +105,13 @@
     get('.whole-mode').onclick = () => chooseFit(false);
     function fitPortrait() {
         const portrait = viewer.classList.contains('inspecting') &&
-            full.classList.contains('portrait') && matchMedia('(max-width:600px)').matches;
+            full.classList.contains('portrait') && mobile.matches;
         fitModes.hidden = !portrait;
         chooseFit(portrait && image.naturalHeight > image.naturalWidth * 2);
     }
+    mobile.addEventListener('change', () => {
+        if (viewer.classList.contains('inspecting') && full.classList.contains('portrait')) fitPortrait();
+    });
     let inspectTrigger;
     function inspect(enabled) {
         if (enabled) inspectTrigger = document.activeElement;
