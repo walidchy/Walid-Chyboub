@@ -144,3 +144,13 @@ body.tour #content a{font-size:13px}
  body.tour #panel{height:141px;padding:9px 11px}
  body.tour #content a{margin-top:3px}
 }
+
+/* The HUD assembles itself after the core ignites. */
+@media(prefers-reduced-motion:no-preference){
+ header,aside{animation:hud-drop .8s .55s cubic-bezier(.2,.7,.2,1) both}
+ .console{animation:hud-rise .8s .75s cubic-bezier(.2,.7,.2,1) both}
+ main:before,main:after{animation:hud-frame 1.2s .35s ease-out both}
+ @keyframes hud-drop{from{opacity:0;transform:translateY(-10px)}}
+ @keyframes hud-rise{from{opacity:0;transform:translate(-50%,14px)}}
+ @keyframes hud-frame{from{opacity:0;inset:120px 8vw 60px}}
+}
