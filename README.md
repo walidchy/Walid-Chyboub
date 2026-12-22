@@ -28,7 +28,7 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 - On phones up to 600 px wide, expanded portraits offer Fit Width and Fit Whole. Captures taller than twice their width start in Fit Width. Verify the bottom of Daleel screen 4 at 390 px, then switch to the landscape screen and check keyboard navigation.
 - On first visit, the WC overlay fades once the static hero is parsed and its mark is ready. A timeout releases it if the image stalls. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
 - The space scenes and project map use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
-- Edit the About introduction and the three static case study links in `index.html`. Replace `Walid-Chyboub.pdf` when updating the project résumé.
+- Edit the About introduction and the three case study links in `index.html`. Drag the circuit stack to rotate it. Its projection uses the main animation clock in `js/stack.js`. Replace `Walid-Chyboub.pdf` when updating the project résumé.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
 
 ## Event Horizon rendering

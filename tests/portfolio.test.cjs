@@ -165,9 +165,9 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
     assert.equal(total, 52);
 });
 
-test('About shows three project decisions without a canvas', async t => {
+test('About mounts a 3D stack and keeps the three project links', async t => {
     const p = await visit(t, {}, '/#about');
-    assert.equal(await p.locator('#skills canvas').count(),0);
+    assert.equal(await p.locator('#skills canvas').count(),1);
     assert.equal(await p.locator('#skills a:visible').count(),3);
     assert.equal(await p.locator('.bio [download]').getAttribute('href'),'Walid-Chyboub.pdf');
 });

@@ -123,3 +123,26 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     #about, #contact { padding-block: calc(var(--clearance) + 14px) 44px }
     header.hud { background: linear-gradient(#040510 10%,#040510e6 70%,transparent) }
 }
+
+#skills canvas {
+    display: block; width: min(100%, 66svh, 620px); height: auto;
+    margin: auto; cursor: grab; touch-action: pan-y pinch-zoom;
+}
+#skills canvas:active { cursor: grabbing }
+#skills.stack-ready {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 8px; text-align: center;
+}
+#skills canvas, #skills.stack-ready h3 { grid-column: 1/-1 }
+#skills.stack-ready h3 { margin: 0 0 10px }
+#skills.stack-ready a {
+    padding: 14px 0; border-radius: 8px;
+    border: 1px solid #7bdcff40; background: #11244566;
+}
+#skills.stack-ready a:is(:hover,:focus-visible) { border-color: var(--accent); background: #123751 }
+#skills.stack-ready a::after, #skills.stack-ready .decision, #skills.stack-ready small { display: none }
+#skills.stack-ready span { margin: 0; font-size: clamp(10px,1vw,14px) }
+#skills.stack-ready:not(:has(canvas))::before {
+    content: ''; grid-column: 1/-1; width: min(100%, 66svh, 620px);
+    aspect-ratio: 14/11; margin: auto;
+}
