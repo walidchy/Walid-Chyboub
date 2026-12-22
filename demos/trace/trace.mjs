@@ -3,6 +3,7 @@ import {cases} from './cases.mjs';
 import {inspect} from './engine.mjs';
 const get=id=>document.getElementById(id);
 let current=0;
+const attempts=new Map();
 const choices=[...get('choices').children];
 const tabs=cases.map((item,i)=>{
     const tab=document.createElement('button');
@@ -42,11 +43,19 @@ for(const button of choices) button.onclick=()=>{
     const item=cases[current];
     const title=document.createElement('b');
     title.textContent=button.value===item.verdict?'Correct':'Look again';
-    get('result').replaceChildren(title,item.why);
+    if(!attempts.has(current)) attempts.set(current,button.value===item.verdict);
+    const progress=document.createElement('p');
+    const correct=[...attempts.values()].filter(Boolean).length;
+    progress.textContent=attempts.size===cases.length
+        ? 'First try · '+correct+' of '+cases.length+' correct'
+        : attempts.size+' of '+cases.length+' reviewed';
+    get('result').replaceChildren(title,item.why,progress);
+    get('next').textContent=attempts.size===cases.length?'Play again':'Next question →';
     get('next').hidden=false;
 };
 get('next').onclick=()=>{
-    show((current+1)%cases.length);
+    if(attempts.size===cases.length) attempts.clear();
+    show(cases.findIndex((_,i)=>!attempts.has(i)));
     tabs[current].focus();
 };
 show(0);
