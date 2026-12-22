@@ -69,6 +69,8 @@
 
     <meta name="theme-color" content="#05060d">
 
+    <link rel="preload" as="font" href="fonts/space-grotesk.woff2" type="font/woff2" crossorigin>
+    <link rel="preload" as="font" href="fonts/jetbrains-mono.woff2" type="font/woff2" crossorigin>
     <link rel="preload" as="image" href="brand/wc.svg">
     <link rel="preload" as="image" href="images/reactor.jpg">
     <link rel="stylesheet" href="css/fonts.css">
@@ -82,10 +84,10 @@
     <script src="js/galleries.js" defer></script>
     <script src="js/gallery.js" defer></script>
     <script src="js/work.js" defer></script>
-    <script src="js/skills.js" defer></script>
+    <script src="js/skills.js" defer fetchpriority="low"></script>
     <script src="js/sound.js" defer></script>
-    <script src="js/planets.js" defer></script>
-    <script src="js/map.js" defer></script>
+    <script src="js/planets.js" defer fetchpriority="low"></script>
+    <script src="js/map.js" defer fetchpriority="low"></script>
     <script src="js/finder.js" defer></script>
     <script src="js/console.js" defer fetchpriority="low"></script>
 </head>
