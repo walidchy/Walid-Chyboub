@@ -130,7 +130,7 @@ function drawProbe() {
     const {cx,cy,radius,probeTime:t,journey,width} = state;
     if (journey>.21) return;
     updateClocks();
-    if (!window.drawCosmos || !state.heroVisible) return;
+    if (!state.skyReady || !state.heroVisible) return;
     const a=.76+t*.117;
     const depth=Math.sin(a);
     const scale=1/(1-.17*depth);
@@ -225,7 +225,7 @@ function frame(now) {
     const dt = Math.min(.1, (now-last)/1000);
     last = now;
     // Step down resolution if the device consistently misses its frame budget.
-    slow = dt > .042 && !paused ? slow+1 : Math.max(0, slow-1);
+    slow = state.skyReady && dt > .042 && !paused ? slow+1 : Math.max(0, slow-1);
     if (slow >= 15 && state.budget > 340000) {
         state.budget = Math.round(state.budget*.62);
         slow = 0;
@@ -304,7 +304,11 @@ window.addEventListener('pointerout', event => {
     if (!event.relatedTarget) mx = my = 0;
 });
 window.addEventListener('resize', measure);
-window.addEventListener('orbit:ready', schedule);
+window.addEventListener('orbit:lost', () => { state.skyReady = false; schedule(); });
+window.addEventListener('orbit:ready', () => {
+    state.skyReady = true;
+    schedule();
+});
 window.addEventListener('scroll', schedule, { passive: true });
 document.addEventListener('visibilitychange', schedule);
 document.addEventListener('close', schedule, true);

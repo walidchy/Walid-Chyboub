@@ -266,6 +266,7 @@ function startSky() {
         event.preventDefault();
         cancelAnimationFrame(polling);
         ready = false;
+        window.dispatchEvent(new Event('orbit:lost'));
         canvas.style.visibility = 'hidden';
         fallback(true);
     });
