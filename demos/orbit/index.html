@@ -10,7 +10,8 @@
 <body>
 <header>
 <button id="exit" aria-label="Return to portfolio">← <span>Portfolio</span></button>
-<div class="brand">O.R.B.I.T. <small>WALID CHYBOUB</small></div>
+<div class="brand">O.R.B.I.T. <small>WALID CHYBOUB · PORTFOLIO INTELLIGENCE</small></div>
+<div class="beacon" aria-hidden="true"><i></i><span id="state">STANDBY</span></div>
 <div class="tools">
 <button id="view" aria-label="Play spoken briefing">▷ Briefing</button>
 <button id="sound" aria-pressed="false">Voice off</button>
@@ -20,19 +21,19 @@
 <main>
 <div id="sky"><canvas aria-hidden="true"></canvas><nav aria-label="Topics"></nav></div>
 <aside>
-<div class="tag">01 &nbsp; / &nbsp; IDENTITY</div>
-<h1>Walid<br>Chyboub</h1>
+<div class="tag">IDENTITY</div>
+<h1>Walid Chyboub</h1>
 <p>Full-Stack Developer<br>Software &amp; AI Engineer</p>
 <div class="facts"><span>PROJECTS <b>10</b></span><span>INTERNSHIPS <b>02</b></span></div>
 <button id="stats">GitHub activity →</button>
 </aside>
-<div class="beacon"><i></i><span id="state">STANDBY</span></div>
 <div id="cards"></div>
-<div class="console">
 <section id="panel" hidden>
+<div class="tag">RESPONSE</div>
 <button id="close" aria-label="Close answer">×</button>
 <div aria-live="polite" id="content"></div>
 </section>
+<div class="console">
 <canvas id="wave" width="320" height="48" hidden aria-hidden="true"></canvas>
 <div id="status" role="status">Ask about Walid or select a topic</div>
 <form><button id="mic" type="button" aria-label="Start voice input" title="Browser speech recognition may send audio to its provider"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg></button>
