@@ -1,7 +1,8 @@
-// AI Mode takes over the whole viewport in one step. An iris opens from the button,
-// Orbit fades in once its page has loaded, and the same iris closes on exit before
-// the portfolio returns exactly where the visitor left it. The homepage animation
-// loop already stands still while any dialog is open.
+// AI Mode goes full screen in one step. Orbit fades in once its page has loaded,
+// an iris closes on exit, and the portfolio returns exactly where the visitor left
+// it. Where full screen is refused, the dialog fills the viewport instead and the
+// iris also opens from the button. The homepage animation loop already stands
+// still while any dialog is open.
 (() => {
     const button=document.getElementById('open-orbit');
     const modal=document.getElementById('assistant');
@@ -9,6 +10,20 @@
     button.hidden=false;
     const still=matchMedia('(prefers-reduced-motion: reduce)');
     let frame,closing=false,scroll=0;
+    const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+
+    // Full screen straight from the click, while the gesture still counts. iPhone
+    // Safari and some embedded views refuse; the open dialog already covers them.
+    function enterFullscreen(){
+        const request=frame.requestFullscreen||frame.webkitRequestFullscreen;
+        if(!request) return;
+        try{Promise.resolve(request.call(frame,{navigationUI:'hide'})).catch(()=>{})}catch{}
+    }
+    function leaveFullscreen(){
+        if(!fullscreen()) return;
+        const exit=document.exitFullscreen||document.webkitExitFullscreen;
+        try{Promise.resolve(exit.call(document)).catch(()=>{})}catch{}
+    }
 
     function settle(element,name,done){
         // Finish even if the animation is skipped, interrupted or never starts.
@@ -36,6 +51,7 @@
         modal.classList.remove('leaving');
         modal.classList.toggle('entering',!still.matches);
         modal.showModal();
+        enterFullscreen();
         frame.focus();
         if(!still.matches) settle(modal,'iris-open',()=>modal.classList.remove('entering'));
     }
@@ -43,6 +59,7 @@
     function close(){
         if(!modal.open||closing) return;
         closing=true;
+        leaveFullscreen();
         if(still.matches) return modal.close();
         modal.classList.remove('entering');
         modal.classList.add('leaving');
