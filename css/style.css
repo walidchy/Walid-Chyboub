@@ -343,7 +343,7 @@ html:has(dialog[open]) { overflow: hidden }
 /* Focus dense dashboard covers on one task. Galleries always open the complete frame. */
 .cover img[data-cover="mobile"] { object-fit: cover; object-position: center 2.5% }
 .cover img[data-detail] { object-fit: cover; object-position: left top; transform-origin: left top }
-.cover [data-detail="devbrain-ai"] { transform: translate(-60%, -63%) scale(1.78) }
+.cover [data-detail="devbrain-ai"] { transform: translate(-103%, -159%) scale(3) }
 .cover [data-detail="sentinel-ai"] { transform: translate(-33%, -69.5%) scale(1.94) }
 .cover [data-detail="lifeos"] { transform: translate(-34%, -14%) scale(2.13) }
 .cover [data-detail="food-relay"] { transform: translate(-49%, -29%) scale(2.46) }
