@@ -230,9 +230,6 @@ input[type=hidden] { display: none }
 #motion::before { content: ''; width: 4px; height: 12px; border-inline: 2px solid }
 .paused #motion::before { width: 0; height: 0; border: 7px solid transparent; border-left: 10px solid; transform: translateX(4px) }
 .paused { scroll-behavior: auto }
-@keyframes arrive { from { opacity: .12; transform: translateY(12px); clip-path: inset(0 0 70%) } to { clip-path: inset(0) } }
-.arriving :is(h1,.identity) { animation: arrive .62s .25s backwards cubic-bezier(.2,.7,.2,1) }
-.arriving h1 { animation-delay: .34s }
 .hero h1 { letter-spacing: -.054em; line-height: .98; padding-bottom: .04em }
 .hero .identity { text-wrap: balance; color: #b4e6fc }
 @media (max-width: 650px) {

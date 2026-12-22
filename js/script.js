@@ -285,7 +285,6 @@ function frame(now) {
 function syncMotion() {
     if (paused) {
         state.activation = 1;
-        headline.classList.remove('arriving');
     }
     document.documentElement.classList.toggle('paused', Boolean(paused));
     pause.setAttribute('aria-label', paused ? 'Play animations' : 'Pause animations');
@@ -312,8 +311,6 @@ const observer = new ResizeObserver(measure);
 scenes.forEach(scene => observer.observe(scene));
 if (!paused && !location.hash && !scrollY) {
     state.activation = 0;
-    headline.classList.add('arriving');
-    headline.addEventListener('animationend', () => headline.classList.remove('arriving'), {once:true});
 }
 if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
