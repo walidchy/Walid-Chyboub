@@ -8,7 +8,8 @@
     const thumbnail = map.querySelector('.destination img');
     const selection = { angle:-2.57, tilt:1, selected:0, time:0, flight:0 };
     let chart, request, previous = 0, departure = null;
-    const buttons = projects.map((entry,index) => {
+    let buttons;
+    function makeButton(entry,index) {
         const button = document.createElement('button');
         const label = document.createElement('span');
         const title = entry.querySelector('strong').textContent;
@@ -20,7 +21,7 @@
         button.onclick = () => select(index);
         map.querySelector('.worlds').append(button);
         return button;
-    });
+    }
 
     function select(index) {
         if (departure !== null) return;
@@ -130,6 +131,7 @@
 
     function open() {
         if (map.open || viewer.open) return;
+        buttons ??= projects.map(makeButton);
         map.showModal();
         chart ??= createChart(stage.querySelector('canvas'), buttons);
         select(active>=1 && active<=3 ? active-1 : selection.selected);
