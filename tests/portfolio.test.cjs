@@ -895,7 +895,7 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     });
     await p.reload();
     assert.equal(messages.length, 1);
-    assert.match(messages[0], /DEEP SPACE RADAR[\s\S]+DIRECTLY BEHIND YOU/);
+    assert.match(messages[0], /SIMULATION[\s\S]+SESSION WC-07 TAKEN/);
     assert.doesNotMatch(messages[0], /03:17|wc\.|knocks|hatch/i);
     await p.evaluate(() => wc.find());
     const index = messages.at(-1);
@@ -921,24 +921,24 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     assert.equal(messages.at(-1),'https://github.com/walidchy/Sentinel-AI');
 });
 
-test('the console radar runs once without input and ends at the skull', async t => {
+test('the console takeover simulation runs once without input and ends at the skull', async t => {
     const p = await visit(t);
     const logs = [];
     p.on('console', message => {
         if (message.type() === 'log') logs.push(message.text());
     });
     await p.emulateMedia({reducedMotion:'no-preference'});
-    const finished = p.waitForEvent('console', message => message.text().includes('DIRECTLY BEHIND YOU'));
+    const finished = p.waitForEvent('console', message => message.text().includes('SESSION WC-07 TAKEN'));
     await p.goto(origin+'/projects/lifeos/');
     await finished;
     assert.equal(logs.length, 9);
-    assert.match(logs[0], /DEEP SPACE RADAR/);
-    assert.match(logs[1], /horizon\.track/);
+    assert.match(logs[0], /SIMULATION/);
+    assert.match(logs[1], /airlock-07/);
     assert.deepEqual(logs.slice(2,7).map(line => line.match(/\d+%/)[0]),
         ['20%', '40%', '60%', '80%', '100%']);
-    assert.match(logs[6], /0\.8 m/);
-    assert.match(logs[7], /resolving bearing/);
-    assert.match(logs[8], /██[\s\S]+180°/);
+    assert.match(logs[6], /voice clone ready/);
+    assert.match(logs[7], /session owner.*UNKNOWN/);
+    assert.match(logs[8], /██[\s\S]+IT SPEAKS WITH YOUR VOICE/);
     assert.doesNotMatch(logs.join('\n'), /03:17|wc\.|knocks|hatch/i);
     assert.equal(p.url(), origin+'/projects/lifeos/');
     assert.equal(await p.locator('dialog[open]').count(),0);
