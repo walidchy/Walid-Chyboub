@@ -52,3 +52,7 @@ details {font-size:14px}
     #prompt {margin-top:16px}
     #result {scroll-margin-bottom:20px}
 }
+#probe {margin:20px auto; max-width:480px; padding:10px 15px 18px; border:1px solid var(--line); border-radius:16px; background:#0b172d}
+legend {padding:0 12px; color:var(--ice); font:14px var(--mono)}
+#inputs {display:flex; justify-content:center; gap:8px}
+output {display:block; margin-top:16px; color:#a2ffe1; font:15px var(--mono)}

@@ -18,6 +18,19 @@ function show(i) {
     const item=cases[i];
     const {file,ranking,cited}=inspect(item);
     tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
+    get('probe').hidden=true;
+    get('input-label').textContent=file.label;
+    get('inputs').replaceChildren(...file.values.map(value=>{
+        const button=document.createElement('button');
+        button.textContent=value;
+        button.onclick=()=>{
+            for(const option of get('inputs').children)
+                option.setAttribute('aria-pressed',String(option===button));
+            get('outcome').textContent=file.run(value);
+            signal(i);
+        };
+        return button;
+    }));
     get('query').textContent=item.query;
     get('reply').textContent=item.answer;
     get('citation').textContent=cited?'Source · '+file.name+' #'+item.line:'No source attached';
@@ -51,6 +64,8 @@ for(const button of choices) button.onclick=()=>{
         : attempts.size+' of '+cases.length+' reviewed';
     get('result').replaceChildren(title,item.why,progress);
     get('next').textContent=attempts.size===cases.length?'Play again':'Next question →';
+    get('probe').hidden=false;
+    get('inputs').children[1].click();
     get('next').hidden=false;
     get("next").scrollIntoView({block:"nearest"});
 };
