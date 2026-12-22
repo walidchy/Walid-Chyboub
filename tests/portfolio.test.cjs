@@ -1084,3 +1084,20 @@ test('the DevBrain feature opens the full assistant and source evidence', async 
     assert.deepEqual(await img.evaluate(el => [el.naturalWidth,el.naturalHeight,
         getComputedStyle(el).objectViewBox]),[1440,900,'none']);
 });
+
+test('the first project actions are fully reachable on arrival at 320px', async t => {
+    const p = await visit(t,{viewport:{width:320,height:640},hasTouch:true});
+    for (const [width,height] of [[320,640],[320,568],[375,667]]) {
+        await p.setViewportSize({width,height});
+        await p.locator('.brand').tap();
+        await p.locator('.hero .enter').tap();
+        await p.waitForFunction(() => document.body.dataset.scene === 'devbrain-ai');
+        assert.ok(await p.locator('#devbrain-ai .actions a').evaluateAll(links => links.every(el => {
+            const box = el.getBoundingClientRect();
+            return box.height >= 44 && box.bottom <= innerHeight-6 &&
+                document.elementFromPoint(box.x+box.width/2, box.y+box.height/2).closest('a') === el;
+        })),width+' by '+height);
+    }
+    await p.tap('#devbrain-ai .actions .pill');
+    assert.equal(await p.innerText('#viewer-title'),'DevBrain AI');
+});
