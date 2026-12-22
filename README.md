@@ -27,13 +27,13 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 - Each workflow shortcut in `js/gallery.js` references a key in `js/galleries.js`. Keep those keys stable. Shared links use one-based screen numbers, so review published links before reordering images. The build verifies image pairs before replacing the generated image directory. Run the browser tests to verify decoding, captions and navigation.
 - On phones up to 600 px wide, expanded portraits offer Fit Width and Fit Whole. Captures taller than twice their width start in Fit Width. Verify the bottom of Daleel screen 4 at 390 px, then switch to the landscape screen and check keyboard navigation.
 - On first visit, the WC overlay fades once the static hero is parsed and its mark is ready. A timeout releases it if the image stalls. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
-- The space scenes, project map and About hologram use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
-- Edit the About introduction and skill examples in `index.html`. In `#skills`, each heading is followed by the technology list and its case study link. The full text remains available without JavaScript.
+- The space scenes and project map use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
+- Edit the About introduction and the three static case study links in `index.html`. Replace `Walid-Chyboub.pdf` when updating the project résumé.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
 
 ## Event Horizon rendering
 
-The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The previous accretion disk and its particle pass were replaced by the reactor. The three featured previews link to the same project details used by the gallery. Star map opens Project orbit. The About hologram remains independent of the hero.
+The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The previous accretion disk and its particle pass were replaced by the reactor. The three featured previews link to the same project details used by the gallery. Star map opens Project orbit.
 
 - `js/script.js` measures the hero against its text, tracks native scroll progress and pointer proximity, and pauses work when the document is hidden or a dialog is open.
 - `js/cosmos.js` owns the WebGL context, lighting, scene transitions and context recovery. The static reactor stays behind the WC mark until the first WebGL draw. The two shader programs link in parallel where supported. See the [startup measurements](tests/startup.md) for the local profiling procedure.
@@ -50,4 +50,3 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 - Select a card image to open its gallery in place, or use Case study for the standalone page. Previous and Next follow the selected collection. The return arrow restores the starting card.
 - In the gallery, use the arrow keys to change frames. When magnified, the arrows pan the image. Escape exits inspection. Retry screenshot repeats a failed download without changing the link.
 - Explore work opens the first case study section. Star map lets visitors move between all ten projects.
-- In About, drag the hologram or use the left and right arrows while focused to rotate it. Click, tap, or press Enter or Space to cycle through the four skill categories. The site’s pause control and reduced-motion preference stop automatic movement.

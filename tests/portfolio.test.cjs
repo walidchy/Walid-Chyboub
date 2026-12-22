@@ -165,58 +165,21 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
     assert.equal(total, 52);
 });
 
-test('About hologram rotates, switches examples and respects motion settings', async t => {
+test('About shows three project decisions without a canvas', async t => {
     const p = await visit(t, {}, '/#about');
-    const globe = p.locator('#skills canvas');
-    await globe.scrollIntoViewIfNeeded();
-    const picture = () => globe.evaluate(el => el.toDataURL());
-    const selected = () => p.locator('#skills a:visible').getAttribute('href');
-    const waitFrame = () => p.evaluate(() => new Promise(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    await waitFrame();
-    const still = await picture();
-    await waitFrame();
-    assert.ok(still === await picture());
-    const box = await globe.boundingBox();
-    await p.mouse.move(box.x+80,box.y+90);
-    await p.mouse.down();
-    await p.mouse.move(box.x+200,box.y+110,{steps:4});
-    await p.mouse.up();
-    await waitFrame();
-    assert.ok(still !== await picture());
-    assert.equal(await selected(), '/projects/lifeos/');
-    await globe.focus();
-    await p.keyboard.press('Enter');
-    assert.equal(await selected(), '/projects/food-relay/');
-    const before = await picture();
-    await p.keyboard.press('ArrowLeft');
-    await waitFrame();
-    assert.ok(before !== await picture());
-    await globe.click();
-    assert.equal(await selected(), '/projects/autosphere/');
-    await p.click('.choices button:last-child');
-    assert.equal(await selected(), '/projects/sentinel-ai/');
-    await p.click('#motion');
-    await waitFrame();
-    const playing = await picture();
-    await waitFrame();
-    assert.ok(playing !== await picture());
-    await p.click('#motion');
-    await waitFrame();
-    const frozen = await picture();
-    await waitFrame();
-    assert.ok(frozen === await picture());
+    assert.equal(await p.locator('#skills canvas').count(),0);
+    assert.equal(await p.locator('#skills a:visible').count(),3);
+    assert.equal(await p.locator('.bio [download]').getAttribute('href'),'Walid-Chyboub.pdf');
 });
 
-test('phone navigation, skill controls, reduced motion and contact payload', async t => {
+test('phone navigation, project links, reduced motion and contact payload', async t => {
     const p = await visit(t, {hasTouch:true, viewport:{width:360,height:740}});
     assert.ok(await p.locator('html.paused').count());
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     assert.equal(await p.locator('#fly, #flight').count(),0);
     assert.equal(await p.locator('.hero .enter').getAttribute('href'),'#projects');
     await p.tap('header [href="#about"]');
-    await p.tap('.choices button:nth-child(3)');
-    assert.match(await p.locator('#skills p:visible').textContent(), /PostgreSQL/);
+    assert.match(await p.locator('#skills a:last-child').textContent(), /PostgreSQL/);
     await p.tap('header [href="#contact"]');
     assert.equal(await p.locator('form').evaluate(el => el.checkValidity()), false);
     await p.fill('[name=name]', '   ');
@@ -582,7 +545,9 @@ test('case studies expose architecture and stable galleries at narrow widths', a
     for (const url of paths) {
         await p.goto(url);
         assert.equal(await p.locator('.story li').count(), 3);
-        assert.deepEqual((await p.locator('.build h4').allTextContents()).slice(0,3),
+        assert.equal(await p.locator('.story h2').first().textContent(), 'Overview');
+        assert.equal(await p.locator('.report-copy h3, .report-copy h4').count(), 0);
+        assert.deepEqual((await p.locator('.build h2.topic').allTextContents()).slice(0,3),
             ['Built with','Architecture','Technical challenge']);
         for (const width of [320,768]) {
             await p.setViewportSize({width,height:812});
@@ -954,7 +919,7 @@ test('the console takeover simulation runs once without input and ends at the sk
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
 
-test('the home route defers project and skill controls until needed', async t => {
+test('the home route defers map rendering and keeps About links static', async t => {
     const p = await visit(t);
     assert.equal(await p.locator('.world, #skills canvas').count(),0);
     for (let i=0;i<2;i++) {
@@ -963,10 +928,10 @@ test('the home route defers project and skill controls until needed', async t =>
         await p.keyboard.press('Escape');
     }
     await p.click('header [href="#about"]');
-    await p.locator('#skills canvas').waitFor();
+    await p.locator('#skills a:first-of-type').waitFor();
     await p.click('header [href="#projects"]');
     await p.click('header [href="#about"]');
-    assert.equal(await p.locator('#skills .choices button').count(),4);
+    assert.equal(await p.locator('#skills a').count(),3);
 });
 
 test('the WC hero is usable before the first WebGL frame', async t => {

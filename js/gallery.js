@@ -343,7 +343,7 @@
         technologies.className = 'case-stack';
         technologies.textContent = stack.map(name => name.replaceAll(' ', '\u00a0')).join(' · ');
         facts.replaceChildren(technologies);
-        const headings = [...report.querySelectorAll('.build h4')];
+        const headings = [...report.querySelectorAll('.build h4, .build .topic')];
         const results = headings.find(h => h.textContent === 'Results');
         for (const target of [headings.find(h => h.textContent === 'Architecture'), results]) {
             if (!target) continue;

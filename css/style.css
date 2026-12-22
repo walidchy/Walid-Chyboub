@@ -786,3 +786,19 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     header:has(#sound[aria-pressed=true]) nav a { min-width: 37px }
     header:has(#sound[aria-pressed=true]) #motion { width: 32px }
 }
+
+.hero a[href*="filter=live"] { min-height: 44px; display: inline-flex; align-items: center }
+@media(max-width:440px) {
+    .hero .launchers { gap: 12px; white-space: nowrap }
+    .hero .launchers .micro { font-size: 10px; letter-spacing: .02em }
+    .hero .launchers [data-map] svg, .hero .enter .down { display: none }
+    .hero .launchers .enter { padding-inline: 12px }
+}
+@media(max-width:600px) {
+    #devbrain-ai .display[data-frame="0"]::after {
+        content: 'No citation found · Inspect source';
+        position: absolute; inset: auto 0 0; padding: 8px 10px;
+        font: 12px/1.4 var(--mono); color: #ffdc97; background: #101627f5;
+        pointer-events: none;
+    }
+}

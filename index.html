@@ -84,7 +84,6 @@
     <script src="js/galleries.js" defer></script>
     <script src="js/gallery.js" defer></script>
     <script src="js/work.js" defer></script>
-    <script src="js/skills.js" defer fetchpriority="low"></script>
     <script src="js/sound.js" defer></script>
     <script src="js/planets.js" defer fetchpriority="low"></script>
     <script src="js/map.js" defer fetchpriority="low"></script>
@@ -191,12 +190,13 @@
                 <span>Ship time <b>00:00:00</b></span>
             </div>
             <div class="stage">
-                <p class="eyebrow identity">Full-Stack Developer <span>|</span> Software &amp; AI Engineer</p>
+                <p class="eyebrow identity">Full-stack developer <span>·</span> AI tools you can verify</p>
                 <h1>Walid Chyboub</h1>
                 <div class="launchers">
                     <a class="enter micro" href="#projects">
                         <span class="down" aria-hidden="true">↓</span> Explore work
                     </a>
+                    <a class="micro" href="?filter=live#archive">Live demos</a>
                     <button class="micro" type="button" data-map aria-keyshortcuts="m" title="Star map (M)" aria-haspopup="dialog" hidden>
                         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">
                             <circle cx="16" cy="16" r="10"/>
@@ -232,7 +232,7 @@
                         <h2>DevBrain AI</h2>
                         <p>Ask a local AI about a Git repository. Open the source lines it found and see when an answer is missing a citation.</p>
                         <div class="actions">
-                            <a class="pill" data-entry="info-devbrain-ai" href="projects/devbrain-ai/">Case study</a>
+                            <a class="pill" data-entry="info-devbrain-ai" href="projects/devbrain-ai/">Walkthrough</a>
                             <a class="micro" href="https://github.com/walidchy/DevBrain-AI">GitHub</a>
                         </div>
                     </div>
@@ -248,7 +248,7 @@
                         <h2>Sentinel AI</h2>
                         <p>Trace alerts back to events. In an offline test on 82,332 network flows, the model reached <strong>91.35% F1</strong> with an 18.25% false-positive rate.</p>
                         <div class="actions">
-                            <a class="pill" data-entry="info-sentinel-ai" href="projects/sentinel-ai/">Case study</a>
+                            <a class="pill" data-entry="info-sentinel-ai" href="projects/sentinel-ai/">Walkthrough</a>
                             <a class="micro" href="https://github.com/walidchy/Sentinel-AI">GitHub</a>
                         </div>
                     </div>
@@ -264,7 +264,7 @@
                         <h2>LifeOS</h2>
                         <p>Plan a semester, schedule study time and track a budget in one private workspace. The app caches its offline page and excludes private API responses.</p>
                         <div class="actions">
-                            <a class="pill" data-entry="info-lifeos" href="projects/lifeos/">Case study</a>
+                            <a class="pill" data-entry="info-lifeos" href="projects/lifeos/">Walkthrough</a>
                             <a class="micro" href="https://github.com/walidchy/lifeos">GitHub</a>
                         </div>
                     </div>
@@ -330,7 +330,7 @@
                                 <h4>Technical challenge</h4>
                                 <p>Repeated traffic patterns can inflate evaluation scores. The revised experiment separated flow groups during training and validation, then froze the decision threshold before scoring the published test set.</p>
                                 <h4 data-jump="UNSW-NB15">Results</h4>
-                                <p>On 82,332 UNSW-NB15 test flows, Random Forest reached <strong data-metric>91.35% F1</strong> and 96.60% recall. The false-positive rate rose from 9.94% in validation to 18.25% on the test set. Compared with the baseline, the revised model raised 6,360 fewer false alarms but missed 1,382 more intrusions. This test does not measure live performance. <a class="evidence" href="https://github.com/walidchy/Sentinel-AI/blob/main/docs/FINAL_REPORT.md">Evaluation report</a></p>
+                                <p>On 82,332 UNSW-NB15 test flows, Random Forest reached <strong data-metric>91.35% F1</strong> and 96.60% recall. About 18 of every 100 benign test flows triggered an alert. The false-positive rate rose from 9.94% in validation to 18.25% on the test set. Compared with the baseline, the revised model raised 6,360 fewer false alarms but missed 1,382 more intrusions. This test does not measure live performance. <a class="evidence" href="https://github.com/walidchy/Sentinel-AI/blob/main/docs/FINAL_REPORT.md">Evaluation report</a></p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/Sentinel-AI#follow-a-detection">Follow a detection</a> <a class="setup-link" href="https://github.com/walidchy/Sentinel-AI#install-on-windows">Install Sentinel on Windows</a></p>
                             </div>
                         </div>
@@ -521,28 +521,19 @@
                 <div class="bio">
                     <p class="eyebrow">About me</p>
                     <h2 id="about-title">Walid<br><em>Chyboub.</em></h2>
-                    <p class="bio-lead">I build tools that let people check the answers they get.</p>
-                    <p>In over three years I’ve worked on 20+ projects, from booking systems to local AI tools. I like following a feature from the first sketch to the database rule that keeps it working.</p>
-                    <p>In <a href="projects/devbrain-ai/">DevBrain AI</a>, I asked a local model about a function. It answered without citing a source. The interface flagged it and let me inspect the code myself. I want to build more tools that give people that choice.</p>
+                    <p class="bio-lead">I like building software that shows its work.</p>
+                    <p>When I asked a local AI model about a function, it gave me an answer without a source. I built a citation check into DevBrain AI for exactly that moment. You can see the warning, open the code and decide for yourself.</p>
+                    <p>Over three years and 20+ projects, I’ve worked across interfaces, APIs and databases. I’m available for full-stack and applied AI roles.</p>
                     <div class="bio-links">
-                        <a href="#contact" class="pill">Get in touch</a>
-                        <a href="https://github.com/walidchy" class="micro">GitHub</a>
+                        <a href="Walid-Chyboub.pdf" download class="pill">Download CV</a>
+                        <a href="#contact" class="micro">Get in touch</a>
                     </div>
                 </div>
                 <div id="skills">
-                    <h3>Skills in practice</h3>
-                    <h4>Frontend</h4>
-                    <p>React, Next.js, TypeScript, Angular, Vue, Tailwind CSS, Bootstrap, JavaScript, HTML, CSS</p>
-                    <a href="/projects/lifeos/">LifeOS · Planning a week in one view</a>
-                    <h4>Backend</h4>
-                    <p>Laravel, PHP, Node.js, Express, Python, Java, Spring Boot, REST APIs</p>
-                    <a href="/projects/food-relay/">Food Relay · Dispatching a donation</a>
-                    <h4>Data</h4>
-                    <p>PostgreSQL, MySQL, MongoDB, Redis, Oracle</p>
-                    <a href="/projects/autosphere/">AutoSphere · Tracking fleet availability</a>
-                    <h4>DevOps &amp; AI</h4>
-                    <p>Docker, Jenkins, SonarQube, Git, GitHub, Ollama, Machine learning</p>
-                    <a href="/projects/sentinel-ai/">Sentinel AI · Comparing detection models</a>
+                    <h3>Engineering decisions</h3>
+                    <a href="/projects/devbrain-ai/"><span>01 / DevBrain AI</span>Flag answers without a citation<small>Next.js · Spring Boot · Ollama</small></a>
+                    <a href="/projects/sentinel-ai/"><span>02 / Sentinel AI</span>Measure the cost of fewer alerts<small>Python · FastAPI · scikit-learn</small></a>
+                    <a href="/projects/lifeos/"><span>03 / LifeOS</span>Keep private data out of offline storage<small>React · Laravel · PostgreSQL</small></a>
                 </div>
             </div>
         </section>
@@ -565,6 +556,7 @@
                     <img class="signature" src="brand/horizontal.svg" width="810" height="120" alt="Walid Chyboub" loading="lazy">
                 </div>
                 <form action="https://formsubmit.co/chyboubwalid@gmail.com" method="post">
+                    <input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">
                     <input type="hidden" name="_captcha" value="false">
                     <input type="hidden" name="_subject" value="New Portfolio Inquiry">
                     <input type="hidden" name="_next" value="https://walidchyboub.com/thankyou.html">
@@ -581,6 +573,7 @@
                     <label>Message<textarea name="message" placeholder="A little about the project, goals or timeline…" rows="4" required></textarea></label>
                     <button class="pill">Send message</button>
                     <span role="status" class="sending"></span>
+                    <small>FormSubmit processes your message. If delivery fails, email me directly.</small>
                 </form>
                 <nav class="mobile-links micro" aria-label="Contact links">
                     <a href="https://github.com/walidchy">GitHub</a>
