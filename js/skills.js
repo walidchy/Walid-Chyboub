@@ -1,6 +1,5 @@
 // The four categories and their project links are readable without JavaScript.
-(() => {
-    const skills = document.getElementById('skills');
+function initializeSkills(skills) {
     const choices = document.createElement('div');
     choices.className = 'choices';
     choices.setAttribute('role', 'group');
@@ -216,4 +215,17 @@
         rings.forEach((ring,i)=>orbit(ring,i,true));
         pen.restore();
     };
-})();
+}
+{
+    const skills = document.getElementById('skills');
+    if (!('IntersectionObserver' in window) || location.hash === '#about') {
+        initializeSkills(skills);
+    } else {
+        const nearby = new IntersectionObserver(entries => {
+            if (!entries.some(entry => entry.isIntersecting)) return;
+            nearby.disconnect();
+            initializeSkills(skills);
+        }, {rootMargin:'100% 0px'});
+        nearby.observe(skills);
+    }
+}
