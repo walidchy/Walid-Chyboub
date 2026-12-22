@@ -115,19 +115,25 @@
         } catch { /* Storage may be disabled. */ }
         const events = new AbortController();
         const options = { signal: events.signal };
-        const timeout = setTimeout(finish, 2400);
+        const timeout = setTimeout(finish, 1200);
+        matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', finish, options);
         function finish() {
             if (events.signal.aborted) return;
             clearTimeout(timeout);
             events.abort();
             panel.inert = true;
             panel.classList.add('leaving');
-            const hide = () => { panel.hidden = true; };
-            panel.addEventListener('transitionend', event => {
+            const hide = () => {
+                clearTimeout(backup);
+                panel.hidden = true;
+                panel.removeEventListener('transitionend', ended);
+            };
+            function ended(event) {
                 if (event.target === panel && event.propertyName === 'opacity') hide();
-            });
-            // Also release the layer when a transition is suppressed or interrupted.
-            setTimeout(hide, 400);
+            }
+            // A preference change can cancel a transition without firing transitionend.
+            const backup = setTimeout(hide, 400);
+            panel.addEventListener('transitionend', ended);
         }
         panel.querySelector('button').addEventListener('click', finish, options);
         window.addEventListener('orbit:hero', () => {
