@@ -209,7 +209,7 @@ function startSky() {
         }
     }
 
-    let program, core, ready = false;
+    let program, core, polling, ready = false;
     const uniforms = {};
     function initialize() {
         const parallel = gl.getExtension('KHR_parallel_shader_compile');
@@ -228,7 +228,7 @@ function startSky() {
         function finish() {
             if (gl.isContextLost()) return;
             if (parallel && pending.some(result => !gl.getProgramParameter(result,parallel.COMPLETION_STATUS_KHR))) {
-                requestAnimationFrame(finish);
+                polling = requestAnimationFrame(finish);
                 return;
             }
             for (const result of pending) {
@@ -247,7 +247,7 @@ function startSky() {
         try {
             program = submit(vertex,fragment);
             core = window.createReactor(gl,submit);
-            requestAnimationFrame(finish);
+            polling = requestAnimationFrame(finish);
         } catch (error) {
             failed(error);
         }
@@ -255,6 +255,8 @@ function startSky() {
     initialize();
     window.addEventListener('pagehide', event => {
         if (!event.persisted && program) {
+            cancelAnimationFrame(polling);
+            ready = false;
             core.dispose();
             gl.deleteProgram(program);
             program = null;
@@ -262,13 +264,13 @@ function startSky() {
     });
     canvas.addEventListener('webglcontextlost', event => {
         event.preventDefault();
+        cancelAnimationFrame(polling);
         ready = false;
         canvas.style.visibility = 'hidden';
         fallback(true);
     });
     canvas.addEventListener('webglcontextrestored', () => {
         initialize();
-        window.dispatchEvent(new Event('resize'));
     });
 
     // Keep the shader workload bounded on high-density phones and large displays.
