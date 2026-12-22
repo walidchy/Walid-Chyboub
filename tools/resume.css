@@ -13,12 +13,12 @@ li {padding-left:2px;margin-bottom:2px}
 
 /* The public French CV has one text column, with dates at the line end. */
 @page french { size:A4; margin:11mm 14mm }
-body.fr {page:french; color:#191b1d; border:0; padding:0; font:10pt/1.29 Arial,sans-serif}
+body.fr {page:french; color:#191b1d; border:0; padding:0; font:10pt/1.33 Arial,sans-serif}
 .fr h1 {font-size:28pt;letter-spacing:-.85pt;color:#101112}
 .fr .role {font-size:12pt;color:#202325;line-height:1.3;margin:2pt 0 4pt}
 .fr a,.fr strong {color:inherit}
-.fr header {font-size:9.35pt}
-.fr h2 {color:#131619;font-size:10.6pt;letter-spacing:.45pt;margin:9pt 0 3pt;border-color:#72767b;padding-bottom:2pt}
+.fr header {font-size:9.35pt;text-align:center}
+.fr h2 {color:#131619;font-size:10.6pt;letter-spacing:.45pt;margin:10pt 0 3pt;border-color:#72767b;padding-bottom:2pt}
 .fr h3 {display:flex;align-items:baseline;justify-content:space-between;font-size:10.15pt;margin:6pt 0 0;line-height:1.2;gap:5pt}
 .fr h3 span,.fr small {font-weight:normal;color:#35383b;font-size:9.25pt;white-space:nowrap}
 .fr p {margin:1.35pt 0}
