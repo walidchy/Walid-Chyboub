@@ -162,7 +162,6 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .zoom-tools .original { padding-block: 14px }
     .viewer-bar .micro { overflow-wrap: anywhere }
     .case-navigation .micro { font-size: 12px; letter-spacing: .015em }
-    .inspecting .lightbox { height: max(110px, calc(100dvh - 208px)) }
 }
 
 .setup-link {
@@ -274,3 +273,16 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 }
 .portrait-fit button[aria-pressed=true] { background: var(--accent); color: #060811 }
 .gallery-controls:has(.portrait-fit:not([hidden])) { gap: clamp(4px,2vw,12px) }
+
+@media (max-width:600px) {
+    #viewer.inspecting figure {
+        display: grid; height: 100%; grid-template-rows: minmax(0,1fr) auto;
+    }
+    #viewer.inspecting .showroom {
+        display: grid; grid-template-rows: minmax(0,1fr) auto;
+        padding: 0;
+    }
+    .inspecting .gallery-controls { position: static; align-items: center; padding: 8px 4px }
+    .inspecting .lightbox { height: 100%; width: 100%; min-height: 0 }
+    .inspecting .filmstrip { margin-top: 0; padding-block: 4px 8px }
+}
