@@ -567,11 +567,11 @@
                         </svg>
                     </div>
                     <div class="form-pair">
-                        <label>Name<input type="text" name="name" placeholder="Your name" autocomplete="name" required></label>
+                        <label>Name<input type="text" name="name" maxlength="120" placeholder="Your name" autocomplete="name" required></label>
                         <label>Email<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required></label>
                     </div>
-                    <label>Subject <span>Optional</span><input type="text" name="subject" placeholder="What’s this about?"></label>
-                    <label>Message<textarea name="message" placeholder="A little about the project, goals or timeline…" rows="4" required></textarea></label>
+                    <label>Subject <span>Optional</span><input type="text" name="subject" maxlength="150" placeholder="Role, project or collaboration"></label>
+                    <label>Message<textarea name="message" maxlength="5000" placeholder="A little about the project, goals or timeline…" rows="4" required></textarea></label>
                     <button class="pill">Send message</button>
                     <span role="status" class="sending"></span>
                     <small>FormSubmit processes your message. If delivery fails, email me directly.</small>
