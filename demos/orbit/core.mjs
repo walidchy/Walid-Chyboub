@@ -50,6 +50,17 @@ export function makeCore(rand){
     const shellAt=new Float32Array(shell.length*2);
     const shellTier=new Int8Array(shell.length);
     const shellTones=['#3fa6ff','#8ff2ff','#ffffff'];
+    // A soft ring sprite for the bright rim, baked once.
+    const ring=document.createElement('canvas');
+    ring.width=ring.height=256;
+    {
+        const r=ring.getContext('2d');
+        const grad=r.createRadialGradient(128,128,0,128,128,128);
+        for(const [f,color] of [[0,'#2fd8ff00'],[.68,'#2fd8ff00'],[.79,'#4fe6ff40'],[.84,'#c8ffffd0'],[.88,'#4fd4ff55'],[1,'#1a8cff00']])grad.addColorStop(f,color);
+        r.fillStyle=grad;r.fillRect(0,0,256,256);
+    }
+    // The speech-reactive waveform around the nucleus.
+    const wave=new Float32Array(160);
 
     // Radius of the nucleus on screen.
     const radius=(cam,grow)=>R*cam.scale*cam.zoom*(.55+.45*grow);
@@ -101,6 +112,34 @@ export function makeCore(rand){
                 c.fill();
             }
         }
+        // Bright rim and the original limb glow on the cyan side.
+        const rr=r*breath*(1.05/.84);
+        c.globalAlpha=(.5+.12*sin(time*1.4)+energy*.4)*grow;
+        c.drawImage(ring,cx-rr,cy-rr,rr*2,rr*2);
+        glow(c,cx-r*.82,cy-r*.2,r*1.05,'#0970ff',(.55+.2*sin(time*2))*grow);
+        glow(c,cx-r*.95,cy-r*.12,r*.45,'#44ffff',(.35+energy*.5)*grow);
+        // Speech flares the limb outward.
+        if(energy>.01){
+            c.save();
+            c.translate(cx-r*1.02,cy);c.scale(.42,1);
+            glow(c,0,0,r*2.1,'#32ffff',energy);
+            glow(c,0,0,r*1.5,'#ffffff',energy*.8);
+            c.restore();
+        }
+        // Circular waveform: a quiet ripple, driven by speech or the microphone.
+        const amp=.012+energy*.17;
+        for(let i=0;i<wave.length;i++){
+            const a=i/wave.length*PI*2;
+            const target=amp*(sin(a*6+time*3.1)*.5+sin(a*11-time*4.3)*.3+sin(a*17+time*7)*.2)*(.6+.4*sin(time*2+i));
+            wave[i]+=(target-wave[i])*.3;
+        }
+        c.beginPath();
+        for(let i=0;i<=wave.length;i++){
+            const a=i/wave.length*PI*2,w=r*(1.3+wave[i%wave.length]);
+            if(i)c.lineTo(cx+cos(a)*w,cy+sin(a)*w);else c.moveTo(cx+cos(a)*w,cy+sin(a)*w);
+        }
+        c.strokeStyle='#5ff6ff';c.lineWidth=1+energy*1.6;
+        c.globalAlpha=(.16+energy*.6)*grow;c.stroke();
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
     return {draw,radius};
