@@ -22,6 +22,22 @@ function observe() {
             }
         }).observe({type:'long-animation-frame',buffered:true});
     }
+    function timeFirst(proto, method, key, match = () => true) {
+        const original = proto[method];
+        proto[method] = function (...args) {
+            if (!match(...args)) return original.apply(this,args);
+            proto[method] = original;
+            const start = performance.now();
+            const result = original.apply(this,args);
+            data[key] = {start, duration:performance.now()-start};
+            return result;
+        };
+    }
+    timeFirst(HTMLCanvasElement.prototype,'getContext','context',type => type === 'webgl2');
+    const gl = WebGL2RenderingContext.prototype;
+    timeFirst(gl,'getShaderParameter','shaderCheck');
+    timeFirst(gl,'getProgramParameter','programCheck');
+    timeFirst(gl,'drawArraysInstanced','reactor');
     addEventListener('orbit:paint', () => data.orbit = performance.now(), {once:true});
 }
 
