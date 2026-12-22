@@ -213,7 +213,8 @@ el('stats').onclick=async()=>{
         if(!voice)status('Source · GitHub API');
     }catch{if(request===id)status('Live stats unavailable · Use the GitHub link')}
 };
-el('full').hidden=!document.fullscreenEnabled;
+// AI Mode is already full screen; the toggle only helps the standalone page.
+el('full').hidden=!document.fullscreenEnabled||parent!==window;
 el('full').onclick=async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
     catch{status('Full screen is unavailable')}
