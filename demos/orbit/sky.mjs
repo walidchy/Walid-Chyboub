@@ -4,6 +4,7 @@ import {makeBackdrop,makeDust} from './backdrop.mjs';
 import {makeRegions} from './regions.mjs';
 import {makeFibers} from './fibers.mjs';
 import {tones} from './palette.mjs';
+import {makeLabels} from './labels.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // One animation loop renders Orbit's 3D scene: deep space, the topic regions
@@ -21,12 +22,13 @@ export function galaxy(host,nodes){
     const brain=makeRegions(rand);
     const strands=makeFibers(rand,brain.regions);
     const dust=makeDust(rand);
+    const labels=makeLabels(host,nodes,brain);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,boot=0,started=0,slow=0,closing=0,closed=null;
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
-    let focus=0;
+    let focus=0,nodesHidden=true;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
     const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
@@ -37,6 +39,7 @@ export function galaxy(host,nodes){
         dpr=min(budget,devicePixelRatio||1);
         canvas.width=round(W*dpr);canvas.height=round(H*dpr);
         backdrop.render(W,H,dpr);
+        labels.invalidate();
         paint();
     }
     function frame(){
@@ -70,6 +73,8 @@ export function galaxy(host,nodes){
             strands.draw(c,pass,grow,selected,tones,t,energy,reach);
             brain.draw(c,pass,cam,t,energy,appear,selected);
         }
+        labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
+        if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
     }
     function tick(now){
         raf=requestAnimationFrame(tick);
@@ -165,7 +170,9 @@ export function galaxy(host,nodes){
             selected=i;
             if(i>=0){const [x,y,z]=brain.regions[i].dir;cam.face(x,y,z,-.62)}
             else cam.release();
-            if(paused){focus=i>=0?1:0;cam.snap();paint()}
+            labels.invalidate();
+            // A paused scene repaints once more after the answer panel settles.
+            if(paused){focus=i>=0?1:0;cam.snap();paint();requestAnimationFrame(()=>{if(paused){labels.invalidate();paint()}})}
         },
         // Collapse the scene before leaving AI Mode. Paused scenes leave at once.
         shutdown(){

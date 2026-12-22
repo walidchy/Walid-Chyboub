@@ -16,20 +16,15 @@ main{height:max(550px,100dvh);position:relative;overflow:hidden;background:radia
 #sky{position:absolute;inset:0;touch-action:pan-y;cursor:grab}
 #sky:active{cursor:grabbing}
 canvas{width:100%;height:100%;display:block}
-aside,.rail{position:absolute;top:33%;width:clamp(175px,16vw,250px);font:12px var(--mono)}
-aside{left:4%}
-.rail{right:4%}
+aside{position:absolute;top:33%;left:4%;width:clamp(175px,16vw,250px);font:12px var(--mono)}
 .tag,#status,.beacon{font:11px var(--mono);letter-spacing:.14em;color:#8ddfff}
 .tag{border-bottom:1px solid #659dda55;padding-bottom:10px}
 h1{margin:18px 0 0;font:500 clamp(30px,3vw,52px)/1 'Space Grotesk',sans-serif;letter-spacing:-.045em}
-.facts span,nav button{display:flex;align-items:center;border-bottom:1px solid #507eb640;min-height:34px;width:100%}
+.facts span{display:flex;align-items:center;border-bottom:1px solid #507eb640;min-height:34px;width:100%}
 .facts span{justify-content:space-between;color:#accbe5;font-size:11px}
 .facts b{font-weight:400;color:#fff}
 #stats{padding:0;color:#74ecff;min-height:42px}
-nav button{min-height:44px;text-align:left;gap:13px;color:#e0edff;font-size:13px;padding:0 9px}
-nav button:before,.beacon i{content:'';width:5px;height:5px;background:var(--tone,#6cfffb);box-shadow:0 0 9px var(--tone,#6cfffb);border-radius:50%}
-nav button:after{content:'+';margin-left:auto;color:var(--tone)}
-nav button[aria-pressed=true],nav button:hover{color:var(--tone);background:#122646ac}
+.beacon i{content:'';width:5px;height:5px;background:var(--tone,#6cfffb);box-shadow:0 0 9px var(--tone,#6cfffb);border-radius:50%}
 .beacon{position:absolute;top:11%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#04152eb0;border:1px solid #558eb966;padding:8px 16px;border-radius:3px}
 .quick{display:none}
 .quick>*{padding:0 12px;min-height:40px}
@@ -50,22 +45,18 @@ p{color:#d0d8e5;line-height:1.5;margin:8px 0}
 #mic.active,#sound[aria-pressed=true]{color:#75f4fe;background:#0a3445}
 #wave{width:160px;height:24px;margin:0 auto 6px}
 @media(max-width:920px){
- aside,.brand,.rail .tag{display:none}
+ aside,.brand{display:none}
  header{padding:10px;gap:5px;font-size:11px}
  header button{padding:0 8px}
  .tools{gap:4px}
  #full,#motion{width:34px}
- .rail{width:96%;left:2%;right:auto;top:auto;bottom:calc(3% + 105px)}
- nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
- nav button{background:#071427bf;border:1px solid #9ccfff30;border-radius:6px;justify-content:center;font-size:12px;gap:6px;padding:0}
- nav button:after{display:none}
  .console{bottom:3%}
  #status{font-size:10px;letter-spacing:0}
  #panel{padding:15px 17px}
  input{padding:4px}
  .beacon{top:12%}
  .quick{display:none}
- main:has(#panel:not([hidden])) .rail,main:has(#wave:not([hidden])) .rail{visibility:hidden}
+ main:has(#panel:not([hidden])) nav,main:has(#wave:not([hidden])) nav{visibility:hidden}
 }
 @media(min-width:921px){
  .quick{display:flex}
@@ -73,7 +64,7 @@ p{color:#d0d8e5;line-height:1.5;margin:8px 0}
  .quick>*{font:12px var(--mono);color:#acbfd7}
 }
 @media(max-width:380px){#full{display:none}}
-@media(max-height:740px) and (min-width:921px){aside,.rail{top:25%}}
+@media(max-height:740px) and (min-width:921px){aside{top:25%}}
 [hidden]{display:none!important}
 
 /* Map controls and anchored callouts */
@@ -136,3 +127,12 @@ body[data-state=speaking] .beacon,body[data-state=listening] .beacon{border-colo
 }
 #cards .reading{background:#0f9cd135;color:white}
 #cards .reading b{color:#86f5ff;text-shadow:0 0 9px #7af4ff88}
+
+/* Topic tags float beside their regions; phones dock them in a grid. */
+#sky nav{position:absolute;inset:0;pointer-events:none;opacity:var(--appear,1)}
+#sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1cc4;backdrop-filter:blur(6px);font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#eaf6ff;text-align:left;white-space:nowrap;will-change:transform}
+#sky nav button:after{content:attr(data-stats);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#8fb3d6}
+#sky nav button:hover,#sky nav button[aria-pressed=true]{color:var(--tone);background:#07162ee8;box-shadow:0 0 22px color-mix(in srgb,var(--tone) 32%,transparent)}
+#sky nav.docked{inset:auto 2% calc(3% + 105px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#sky nav.docked button{position:static;text-align:center;padding:9px 2px;font-size:10px;letter-spacing:.06em;border-radius:6px;background:#071427d0}
+#sky nav.docked button:after{display:none}

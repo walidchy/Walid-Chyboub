@@ -24,7 +24,7 @@ export function makeLabels(host,nodes,brain){
             panel=p&&!p.hidden?p.getBoundingClientRect():null;
         }
         if(panel&&panel.left>W*.45)right=min(right,panel.left-14);
-        return {left:18,top:84,right,bottom:H-176};
+        return {left:18,top:84,right,bottom:H-196};
     }
     function stats(now){
         if(now-lastStats<600)return;
