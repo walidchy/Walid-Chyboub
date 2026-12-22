@@ -1,7 +1,7 @@
 (() => {
     const map = document.getElementById('atlas');
     const viewer = document.getElementById('viewer');
-    if (!map.showModal || !window.createChart) return;
+    if (!map.showModal) return;
     const stage = map.querySelector('#system');
     const projects = [...document.querySelectorAll('.directory details')];
     const info = map.querySelector('.coordinates');
@@ -9,7 +9,14 @@
     const selection = { angle:-2.57, tilt:1, selected:0, time:0, flight:0 };
     let chart, request, previous = 0, departure = null, follow = false;
     const assistant = document.getElementById('assistant');
-    let buttons;
+    let buttons, opening, trigger;
+    // The project viewer stays usable if loading the sky ever fails.
+    const launch=map.querySelector('.launch');
+    function orient(){
+        if (!chart) return;
+        follow=true;
+        if (paused) selection.angle = nearest(chart.front(selection.selected,selection.time));
+    }
     function makeButton(entry,index) {
         const button = document.createElement('button');
         const label = document.createElement('span');
@@ -27,7 +34,6 @@
     function select(index) {
         if (departure !== null) return;
         selection.selected = (index+projects.length)%projects.length;
-        document.dispatchEvent(new CustomEvent('orbit:planet',{ detail:selection.selected }));
         const project = projects[selection.selected];
         buttons.forEach((button,i) => button.setAttribute('aria-pressed', i === selection.selected));
         thumbnail.src = project.querySelector('.report img').src;
@@ -36,8 +42,7 @@
         info.querySelector('h3').textContent = project.querySelector('strong').textContent;
         info.querySelector('p').textContent = project.querySelector('h4 + p').textContent.split(', ').slice(0,4).join(' · ');
         // The camera glides round to bring the chosen world to the front.
-        follow = true;
-        if (paused && chart) selection.angle = nearest(chart.front(selection.selected,selection.time));
+        orient();
         update();
     }
 
@@ -46,11 +51,13 @@
     }
 
     function update() {
-        if (!request && map.open && !viewer.open && !document.hidden) request = requestAnimationFrame(draw);
+        if (chart && !request && map.open && !viewer.open && !document.hidden) request = requestAnimationFrame(draw);
     }
 
     function draw(now) {
         request = null;
+        if (!map.open || viewer.open || document.hidden) return;
+        if (!paused && !drag && departure===null && now-previous<(stage.clientWidth<650?30:14)) return update();
         const dt = Math.min(.05,(now-previous)/1000);
         previous = now;
         if (!paused) {
@@ -141,17 +148,34 @@
         else open();
     });
 
-    function open() {
+    async function open(event) {
         if (map.open || viewer.open || assistant?.open) return;
+        trigger=event?.currentTarget||document.activeElement;
         buttons ??= projects.map(makeButton);
         map.showModal();
-        if (!chart) {
-            chart = createChart(stage.querySelector('canvas'), buttons);
-            new ResizeObserver(resize).observe(stage);
-            viewer.addEventListener('close', update);
-            document.addEventListener('visibilitychange', update);
-        }
         select(active>=1 && active<=3 ? active-1 : selection.selected);
+        if (!chart) {
+            const token=opening={};
+            stage.setAttribute('aria-busy','true');
+            try {
+                const {createChart}=await import('./planets.js');
+                if (!map.open || opening!==token) return;
+                chart=createChart(stage.querySelector('canvas'),buttons);
+                new ResizeObserver(resize).observe(stage);
+                viewer.addEventListener('close',update);
+                document.addEventListener('visibilitychange',update);
+            } catch {
+                if (opening!==token) return;
+                stage.querySelector('.worlds').hidden=true;
+                map.querySelector('.map-guide span').textContent='Map unavailable · Browse with the arrows';
+                return;
+            } finally {
+                if (opening===token) stage.removeAttribute('aria-busy');
+            }
+            stage.querySelector('.worlds').hidden=false;
+            map.querySelector('.map-guide span').textContent='Drag to rotate · Select a planet';
+            orient();
+        }
         resize();
     }
 
@@ -163,14 +187,13 @@
 
     function arrive() {
         resetFlight();
-        chart.render(selection);
+        chart?.render(selection);
         projects[selection.selected].querySelector('summary').click();
     }
 
-    map.querySelector('.launch').onclick = () => {
+    launch.onclick = () => {
         if (departure !== null) return;
-        document.dispatchEvent(new Event('orbit:jump'));
-        if (paused) return arrive();
+        if (paused || !chart) return arrive();
         speed = 0;
         departure = performance.now();
         map.classList.add('in-flight');
@@ -180,6 +203,10 @@
     map.addEventListener('close', () => {
         resetFlight();
         follow = false;
+        opening=null;
+        stage.removeAttribute('aria-busy');
+        trigger?.focus({preventScroll:true});
+        previous=0;
         cancelAnimationFrame(request);
         request = null;
         drag = null;

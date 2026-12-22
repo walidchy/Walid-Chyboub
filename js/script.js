@@ -102,7 +102,6 @@ function indicate(index) {
             link.removeAttribute('aria-current');
         }
     });
-    document.dispatchEvent(new CustomEvent('orbit:change', { detail: index }));
 }
 
 function drawStars() {

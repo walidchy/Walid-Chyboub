@@ -4,6 +4,11 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/demos/trace/:path*",
+      "destination": "/projects/devbrain-ai/",
+      "permanent": true
+    },
+    {
       "source": "/index.html",
       "destination": "https://walidchyboub.com/",
       "permanent": true

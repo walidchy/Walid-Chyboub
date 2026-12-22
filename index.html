@@ -85,9 +85,6 @@
     <script src="js/galleries.js" defer></script>
     <script src="js/gallery.js" defer></script>
     <script src="js/work.js" defer></script>
-    <script src="js/sound.js" defer></script>
-    <script src="js/singularity.js" defer fetchpriority="low"></script>
-    <script src="js/planets.js" defer fetchpriority="low"></script>
     <script src="js/map.js" defer fetchpriority="low"></script>
     <script src="js/finder.js" defer></script>
     <script src="js/console.js" defer fetchpriority="low"></script>
@@ -120,23 +117,32 @@
         const options = { signal: events.signal };
         const timeout = setTimeout(finish, 1200);
         matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', finish, options);
-        function finish() {
+        function finish(event) {
             if (events.signal.aborted) return;
             clearTimeout(timeout);
             events.abort();
             panel.inert = true;
+            if (event?.type === 'click' || event?.type === 'keydown' || event?.type === 'change') {
+                panel.hidden = true;
+                return;
+            }
+            // Cached logos can finish before the overlay's first style update.
+            // Resolve its starting opacity so even that path gets a transition.
+            getComputedStyle(panel).opacity;
             panel.classList.add('leaving');
             const hide = () => {
                 clearTimeout(backup);
                 panel.hidden = true;
                 panel.removeEventListener('transitionend', ended);
+                panel.removeEventListener('transitioncancel', ended);
             };
             function ended(event) {
                 if (event.target === panel && event.propertyName === 'opacity') hide();
             }
             // A preference change can cancel a transition without firing transitionend.
-            const backup = setTimeout(hide, 400);
+            const backup = setTimeout(hide, 720);
             panel.addEventListener('transitionend', ended);
+            panel.addEventListener('transitioncancel', ended);
         }
         panel.querySelector('button').addEventListener('click', finish, options);
         window.addEventListener('orbit:hero', () => {
@@ -167,10 +173,6 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/>
                 </svg>
-            </button>
-            <button id="sound" type="button" aria-pressed="false" aria-label="Ambient sound" hidden>
-                <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                <span class="sound-label">Sound off</span>
             </button>
             <button id="motion" type="button" hidden></button>
         </div>
@@ -311,7 +313,7 @@
                                 <p>Keyword search can miss related code with different names. The optional Ollama integration combines text matches with embedding similarity and links passages to file ranges. Answers currently arrive in one response.</p>
                                 <h4 data-jump="Citation check">Results</h4>
                                 <p>When I asked Ollama about <code>report.ts</code> in the Orbit Ledger demo, it returned an answer without a citation. DevBrain marked it <strong>unverified</strong> and kept the retrieved code available for inspection. Finding a relevant file alone doesn’t prove the answer is correct. <a class="evidence" href="https://github.com/walidchy/DevBrain-AI/blob/main/PROGRESS.md">Read the test notes</a></p>
-                                <p class="guide-links"><a class="evidence" href="/demos/trace/">Try the citation lab</a> <a class="evidence" href="https://github.com/walidchy/DevBrain-AI#first-scan">Walk through a first scan</a> <a class="setup-link" href="https://github.com/walidchy/DevBrain-AI#getting-started">Set up the local workbench</a></p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/DevBrain-AI#first-scan">Walk through a first scan</a> <a class="setup-link" href="https://github.com/walidchy/DevBrain-AI#getting-started">Set up the local workbench</a></p>
 
                             </div>
                         </div>
@@ -526,7 +528,7 @@
                     <h2 id="about-title">Walid<br><em>Chyboub.</em></h2>
                     <p class="bio-lead">What happens when the AI gets it wrong?</p>
                     <p>I asked a local model about a function. It answered confidently and gave me no source. In DevBrain AI, I built a way to flag that gap and open the exact lines the model had access to.</p>
-                    <p>In 3+ years and 20+ projects, I’ve taken features from Figma to working APIs and PostgreSQL. I’m open to full-stack, software engineering and AI work.</p>
+                    <p>I’m studying software engineering and artificial intelligence at ENSIAS. I build web and mobile apps, from the first Figma sketch to the APIs and database behind them.</p>
                     <div class="bio-links">
                         <a href="Walid-Chyboub-fr.pdf" download class="pill" hreflang="fr" lang="fr" aria-label="Télécharger le CV en français">CV</a>
                     </div>
@@ -605,7 +607,13 @@
                     <p class="eyebrow">Walid Chyboub <span>/</span> 10 projects</p>
                     <h2 id="atlas-title">Project orbit</h2>
                 </div>
-                <button type="button" class="map-close" aria-label="Close map" autofocus>×</button>
+                <button type="button" class="map-close" aria-label="Close map" autofocus>
+                    <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" aria-hidden="true">
+                        <circle cx="20" cy="20" r="18" opacity=".28"/>
+                        <path class="rim" d="M2 20A18 18 0 0 1 20 2M38 20A18 18 0 0 1 20 38"/>
+                        <path stroke-width="1.7" stroke-linecap="round" d="m14 14 12 12m0-12L14 26"/>
+                    </svg>
+                </button>
             </div>
             <div id="system">
                 <canvas aria-hidden="true"></canvas>

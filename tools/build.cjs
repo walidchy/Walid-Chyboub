@@ -172,6 +172,8 @@ if (fs.existsSync(imageOutput)) {
     assert.ok(!fs.lstatSync(out).isSymbolicLink() && !fs.lstatSync(imageOutput).isSymbolicLink());
     fs.rmSync(imageOutput,{recursive:true});
 }
+// Only the generated production directory can be replaced. Never clean a test caller's cwd.
+if (!testing) fs.rmSync(out,{recursive:true,force:true});
 const previews = new Set(projects.map(p => path.join(root,p.preview)));
 for (const file of ['css','js','images','fonts','demos','brand','favicon.svg','favicon.ico','favicon.png',
     'Walid-Chyboub-fr.pdf','404.html','thankyou.html','robots.txt']) {
@@ -202,7 +204,7 @@ for (const file of ['index.html','404.html','thankyou.html',
     fs.readdirSync(path.join(root,folder)).map(name => path.join(folder,name)))]) {
     assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
 }
-const urls = ['/', '/demos/daleel/', '/demos/trace/', ...projects.map(p=>p.href)];
+const urls = ['/', '/demos/daleel/', ...projects.map(p=>p.href)];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
     urls.map(url=>'  <url><loc>'+origin+url+'</loc></url>').join('\n')+'\n</urlset>\n');
 console.log('Built '+projects.length+' project pages and the homepage in dist/.');

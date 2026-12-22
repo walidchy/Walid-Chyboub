@@ -1,3 +1,5 @@
+import {createSingularity} from './singularity.js';
+
 // Generate each planet once. The renderer rotates its illuminated limb toward the
 // accretion disk at the centre of the map.
 function createPlanet(index) {
@@ -143,7 +145,7 @@ function paintPlanet(ctx, planet, x, y, radius, angle, picked, time = 0, refresh
 
 // The plotting plane is tilted toward the viewer, with perspective foreshortening.
 // Planet buttons and orbit traces share this projection, including while dragging.
-function createChart(canvas, buttons) {
+export function createChart(canvas, buttons) {
     const pen = canvas.getContext('2d');
     const tau = Math.PI*2;
     const planets = buttons.map((button,i) => ({...createPlanet(i), button, i}));
@@ -158,7 +160,7 @@ function createChart(canvas, buttons) {
         w = canvas.clientWidth;
         h = canvas.clientHeight;
         portrait = w<h*1.18;
-        const ratio = Math.min(devicePixelRatio,2);
+        const ratio = Math.min(devicePixelRatio,2,Math.sqrt(2800000/(w*h)));
         canvas.width = w*ratio;
         canvas.height = h*ratio;
         pen.setTransform(ratio,0,0,ratio,0,0);
@@ -198,7 +200,9 @@ function createChart(canvas, buttons) {
         pen.fillRect(-k*7,-k*7,k*14,k*14);
         pen.scale(k,k);
         const opening = Math.max(0,Math.min(.3,(ratio(projection)-.135)*.55));
-        singularity(pen,time,-.05+.03*Math.sin(time*.21),.07+.05*Math.sin(time*.63),opening);
+        // The disk precesses in the viewing plane as the camera tilts.
+        const roll=-.08+.055*Math.sin(time*.21)+(projection-.95)*.32;
+        singularity(pen,time,roll,.07+.05*Math.sin(time*.63),opening);
         pen.restore();
     }
 
@@ -262,13 +266,15 @@ function createChart(canvas, buttons) {
         const ring = shadow()*2.3;
         const drift = angle*.035+time*.0035;
         pen.fillStyle = 'rgb(207,222,255)';
-        for (const [u,v,r,f] of dust) {
+        const stars=portrait?500:dust.length;
+        for (let i=0;i<stars;i++) {
+            const [u,v,r,f]=dust[i];
             const x = ((u+drift*(.4+r*.6))%1+1)%1*w;
             lensed(x,v*h,r*1.35,.4+r*.32+.16*Math.sin(f*50+time),ring);
         }
         pen.globalAlpha = 1;
         lanes.forEach((lane,i) => trace(lane,projection,laneIndex(selected)===i));
-        for (let i=0; i<350; i++) {
+        for (let i=0; i<(portrait?210:350); i++) {
             const p = point(i*2.4+time*.025,.84+.042*Math.sin(i*i),projection);
             pen.fillStyle = i%6 ? '#cbdeff42' : '#f5c3939c';
             pen.fillRect(p.x,p.y,1.3,1.3);
@@ -307,7 +313,11 @@ function createChart(canvas, buttons) {
                 }
             }
             button.style.transform = 'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)';
-            button.style.setProperty('--diameter', Math.round(2*r+13)+'px');
+            const diameter=Math.round(2*r+13);
+            if(planet.diameter!==diameter){
+                planet.diameter=diameter;
+                button.style.setProperty('--diameter', diameter+'px');
+            }
         }
         if (!drawnHole) hole(time,projection);
         pen.restore();

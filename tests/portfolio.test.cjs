@@ -75,13 +75,9 @@ test('current social artwork, navigation and hero clearance across breakpoints',
     }
 });
 
-test('motion, native scrolling, audio toggle and preview selection', async t => {
+test('motion, native scrolling, silent homepage and preview selection', async t => {
     const p = await visit(t, {reducedMotion: 'no-preference'});
     await p.locator('#cosmos').waitFor({ state: 'visible' });
-    assert.equal(await p.locator('#sound').getAttribute('aria-pressed'), 'false');
-    await p.click('#sound');
-    assert.equal(await p.locator('#sound').getAttribute('aria-pressed'), 'true');
-    await p.click('#sound');
     await p.mouse.move(600, 300);
     await p.mouse.wheel(0,120);
     await p.waitForFunction(() => scrollY > 0);
@@ -811,19 +807,17 @@ test('WC icons preserve native sizes and simplify the smallest frame', async t =
     }
 });
 
-test('WC stays visible across mobile audio and project navigation', async t => {
+test('WC stays visible across mobile and project navigation', async t => {
     const p = await visit(t);
-    await p.click('#sound');
-    assert.equal(await p.getAttribute('#sound','aria-pressed'),'true');
+    assert.equal(await p.locator('#sound, audio, script[src*=sound]').count(),0);
     for (const width of [320,355,356,375,480]) {
         await p.setViewportSize({width,height:720});
         assert.ok(await p.locator('header .brand img').isVisible());
         assert.ok(await p.evaluate(() => {
             const boxes = Array.from(document.querySelectorAll('header a,header button'), el => el.getBoundingClientRect());
             return boxes.every((box,i) => box.width && box.right <= innerWidth && (!i || box.left >= boxes[i-1].right));
-        }), 'Audio on at '+width);
+        }), 'Mobile navigation at '+width);
     }
-    await p.click('#sound');
     await p.locator('.signature').scrollIntoViewIfNeeded();
     await p.waitForFunction(() => ['.brand img','.startup-mark img','.startup-name','.signature']
         .every(selector => document.querySelector(selector)?.naturalWidth > 0));
@@ -1109,24 +1103,15 @@ test('synchronous WebGL status checks leave the intro free to fade', async t => 
     assert.deepEqual(await p.evaluate(() => window.linkChecks),[true,true]);
 });
 
-test('citation lab scores first attempts, skips completed questions and resets', async t => {
-    const p = await visit(t,{viewport:{width:320,height:700}},'/demos/trace/');
-    await p.click('[value=supported]');
-    await p.click('[value=conflict]');
-    assert.match(await p.innerText('#result'),/Correct/);
-    assert.equal(await p.innerText('#outcome'),'Refund allowed');
-    await p.getByRole('button',{name:'31',exact:true}).click();
-    assert.equal(await p.innerText('#outcome'),'Refund denied');
-    await p.click('#next');
-    assert.equal(await p.innerText('#filename'),'fees.ts');
-    await p.click('[value=supported]');
-    await p.click('#next');
-    await p.click('[value=missing]');
-    assert.match(await p.innerText('#result'), /2 of 3 correct/);
-    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
-    await p.click('#next');
-    assert.equal(await p.innerText('#filename'),'orders.ts');
-    assert.equal(await p.innerText('#result'),'');
+test('retired demo is absent from the build and redirects to DevBrain',()=>{
+    const from='/demos/trace/';
+    assert.equal(fs.existsSync(path.join(root,from)),false);
+    for(const file of ['sitemap.xml','index.html','projects/devbrain-ai/index.html']){
+        assert.equal(fs.readFileSync(path.join(root,file),'utf8').includes(from),false);
+    }
+    const route=require('../vercel.json').redirects.find(r=>r.source.startsWith(from));
+    assert.equal(route.destination,'/projects/devbrain-ai/');
+    assert.ok(fs.existsSync(path.join(root,route.destination,'index.html')));
 });
 
 test('offline contact keeps the draft and explains how to retry', async t => {

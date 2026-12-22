@@ -433,23 +433,8 @@ header nav a[aria-current]::after, nav a:hover::after, .actions .micro:hover::af
 body { overflow-x: clip }
 
 .controls { gap: 14px }
-#sound, .wave { display: flex; align-items: center; gap: 10px }
-#sound { letter-spacing: inherit; text-transform: uppercase; min-height: 44px }
-.wave { height: 18px; gap: 3px }
-.wave i { background: var(--accent); width: 2px; height: 7px }
-.wave i:nth-child(2n) { height: 12px; animation-delay: -.25s }
-.wave i:nth-child(3) { height: 16px; animation-delay: -.5s }
-@keyframes frequency { from { transform: scaleY(.32) } to { transform: scaleY(1.38) } }
-:root:not(.paused) #sound[aria-pressed=true] .wave i {
-    animation-name: frequency; animation-iteration-count: infinite; animation-direction: alternate;
-    animation-duration: .45s; animation-timing-function: ease-in-out;
-}
-#sound[aria-pressed=true] { color: var(--accent) }
-#sound[aria-pressed=false] .wave i { background: var(--muted) }
 @media (max-width: 850px) {
-    .sound-label { display: none }
     .controls { gap: 4px }
-    #sound { width: 32px; justify-content: center }
 }
 @media (max-width: 365px) {
     :root { --gutter: 12px }
@@ -520,7 +505,16 @@ footer.hud::before { transform: rotate(180deg) }
 }
 .map-head, .destination { display: flex; align-items: center; justify-content: space-between; gap: 22px }
 .map-head h2 { font-size: clamp(32px,3.7vw,64px); margin: 5px 0 0 }
-.map-close { font: 26px Arial; width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50% }
+.map-close {
+    display:grid; place-items:center; flex:none; width:44px; height:44px;
+    padding:0; color:#e0f6ff; background:#080f22cc; border-radius:50%;
+    transition:color .22s, box-shadow .25s;
+}
+.map-close .rim { color:var(--accent); transform-origin:center; transition:transform .35s ease-out }
+.map-close:is(:hover,:focus-visible) { color:white; box-shadow:0 0 16px #71daff33 }
+@media(prefers-reduced-motion:no-preference) {
+    .map-close:is(:hover,:focus-visible) .rim { transform:rotate(45deg) }
+}
 #system { position: relative; touch-action: none; user-select: none }
 #system canvas, .worlds { position: absolute; inset: 0; width: 100%; height: 100% }
 .world {
@@ -587,8 +581,6 @@ footer.hud::before { transform: rotate(180deg) }
     opacity: 0; pointer-events: none; transition: opacity .24s;
 }
 .in-flight #system canvas { mask-image: radial-gradient(ellipse, #000 44%, transparent 74%) }
-.map-close:hover { border-color: var(--accent); transform: rotate(90deg) }
-.map-close { transition: transform .4s, border-color .4s }
 .paused *, .paused *::before, .paused *::after { animation: none !important; transition: none !important }
 
 
@@ -720,7 +712,6 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 }
 @media (max-width:475px) {
     header .brand img { width: 30px }
-    header #sound { display: none }
 }
 @media (max-width:400px) {
     header.hud { padding-inline: 4px }
@@ -775,17 +766,7 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .feature .intro > p:not(.eyebrow) { font-size: 15px }
     .feature .modules { display: none }
 }
-@media (max-width:475px) {
-    header #sound[aria-pressed=true] { display: flex }
-    header:has(#sound[aria-pressed=true]) nav { gap: 4px }
-}
-@media (max-width:365px) {
-    header.hud:has(#sound[aria-pressed=true]) { padding-inline: 2px }
-    header:has(#sound[aria-pressed=true]) .brand { min-width: 38px }
-    header:has(#sound[aria-pressed=true]) nav { gap: 2px }
-    header:has(#sound[aria-pressed=true]) nav a { min-width: 37px }
-    header:has(#sound[aria-pressed=true]) #motion { width: 32px }
-}
+
 
 .hero a[href*="filter=live"] { min-height: 44px; display: inline-flex; align-items: center }
 @media(max-width:440px) {
@@ -831,3 +812,4 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .hero .launchers:has(#open-orbit:not([hidden])) a[href*="filter=live"] {display:none}
     #open-orbit {padding-inline:11px}
 }
+#system[aria-busy] .worlds { visibility:hidden }

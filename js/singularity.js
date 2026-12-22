@@ -28,7 +28,7 @@ function singularitySprite(c,x,y,r,color,alpha=1){
     c.drawImage(sprite,x-r,y-r,2*r,2*r);
 }
 
-function createSingularity() {
+export function createSingularity() {
     const {sin,cos,PI,pow}=Math;
     const tau=2*PI;
     let seed=1921;
@@ -79,7 +79,10 @@ function createSingularity() {
     singularityGlow(g,-1,0,1.48,'#ff902b',.84);
     singularityGlow(g,-1,0,.66,'#fff3bb');
     singularityGlow(g,-.84,-.56,.91,'#219aff',.74);
-    const currents=Array.from({length:560},()=>[1.04+rand()**1.8*2.8,rand()*tau,(rand()-.5)*.16,rand()]);
+    const currents=Array.from({length:560},()=>{
+        const radius=1.04+rand()**1.8*2.8;
+        return [radius,rand()*tau,(rand()-.5)*.16,rand(),1.4/radius**1.5];
+    });
     // Brightness tiers let the hot spots share four strokes instead of 560.
     const tiers=[0,1,2,3].map(k=>currents.filter(([,,,l])=>Math.min(3,Math.floor(l*4))===k));
     // The 1680 px bake is resampled once per size, not on every frame.
@@ -88,7 +91,7 @@ function createSingularity() {
         const m=c.getTransform();
         const px=Math.round(Math.hypot(m.a,m.b)*1680/180);
         if(px>=1680)return layer;
-        if(Math.abs(px-scaledSize)>2){
+        if(!scaled||Math.abs(px-scaledSize)>2){
             scaled??=document.createElement('canvas');
             scaled.width=Math.max(2,px);scaled.height=Math.max(2,Math.round(px*880/1680));
             const g=scaled.getContext('2d');
@@ -109,8 +112,8 @@ function createSingularity() {
             c.globalAlpha=.12+.52*l;
             c.lineWidth=.005+.014*l;
             c.beginPath();
-            for(const [r,phase,off] of group){
-                const a=phase+1.4*t/r**1.5;
+            for(const [r,phase,off,,speed] of group){
+                const a=phase+speed*t;
                 for(let j=0;j<7;j++){
                     const u=a-j*.022;
                     const s=sin(u);
