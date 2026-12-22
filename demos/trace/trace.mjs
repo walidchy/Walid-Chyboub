@@ -1,0 +1,51 @@
+import {cases} from './cases.mjs';
+import {inspect} from './engine.mjs';
+const get=id=>document.getElementById(id);
+let current=0;
+const choices=[...get('choices').children];
+const tabs=cases.map((item,i)=>{
+    const tab=document.createElement('button');
+    tab.textContent=item.label;
+    tab.onclick=()=>show(i);
+    document.querySelector('nav').append(tab);
+    return tab;
+});
+function show(i) {
+    current=i;
+    const item=cases[i];
+    const {file,ranking,cited}=inspect(item);
+    tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
+    get('query').textContent=item.query;
+    get('reply').textContent=item.answer;
+    get('citation').textContent=cited?'Source · '+file.name+' #'+item.line:'No source attached';
+    get('filename').textContent=file.name;
+    get('source').replaceChildren(...file.lines.map((line,j)=>{
+        const li=document.createElement('li');
+        li.textContent=line;
+        if(cited && j+1===item.line) li.className='cited';
+        return li;
+    }));
+    get('ranking').replaceChildren(...ranking.map(({file,matches})=>{
+        const row=document.createElement('p');
+        row.textContent=file.name+' · '+matches.length+' '+matches.join(', ');
+        return row;
+    }));
+    document.querySelector('details').open=false;
+    get('result').replaceChildren();
+    get('next').hidden=true;
+    choices.forEach(button=>button.setAttribute('aria-pressed','false'));
+}
+for(const button of choices) button.onclick=()=>{
+    choices.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    const item=cases[current];
+    const title=document.createElement('b');
+    title.textContent=button.value===item.verdict?'Correct':'Look again';
+    get('result').replaceChildren(title,item.why);
+    get('next').hidden=false;
+};
+get('next').onclick=()=>{
+    show((current+1)%cases.length);
+    tabs[current].focus();
+};
+show(0);
+get('lab').hidden=false;
