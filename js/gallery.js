@@ -92,11 +92,21 @@
         get('.minus').disabled = zoom===1;
         get('.plus').disabled = zoom===5;
     }
+    const fitModes = get('.portrait-fit');
+    function chooseFit(width) {
+        full.classList.toggle('fit-width', width);
+        get('.width-mode').setAttribute('aria-pressed',width);
+        get('.whole-mode').setAttribute('aria-pressed',!width);
+        if (zoom !== 1) setZoom(1);
+        full.scrollLeft = full.scrollTop = 0;
+    }
+    get('.width-mode').onclick = () => chooseFit(true);
+    get('.whole-mode').onclick = () => chooseFit(false);
     function fitPortrait() {
         const portrait = viewer.classList.contains('inspecting') &&
             full.classList.contains('portrait') && matchMedia('(max-width:600px)').matches;
-        full.classList.toggle('fit-width', portrait && image.naturalHeight > image.naturalWidth * 2);
-        full.scrollLeft = full.scrollTop = 0;
+        fitModes.hidden = !portrait;
+        chooseFit(portrait && image.naturalHeight > image.naturalWidth * 2);
     }
     let inspectTrigger;
     function inspect(enabled) {

@@ -266,3 +266,11 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .inspecting .lightbox.fit-width img { height: auto; border-radius: 0 }
     .inspecting .lightbox.fit-width { overscroll-behavior: contain }
 }
+
+.portrait-fit { display: flex; gap: 4px }
+.portrait-fit button {
+    width: auto; aspect-ratio: auto; min-height: 44px; padding: 0 10px;
+    border-radius: 10px; font: 600 14px "Space Grotesk", sans-serif;
+}
+.portrait-fit button[aria-pressed=true] { background: var(--accent); color: #060811 }
+.gallery-controls:has(.portrait-fit:not([hidden])) { gap: clamp(4px,2vw,12px) }
