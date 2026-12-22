@@ -4,12 +4,19 @@
 // change, so a resting tag is perfectly still.
 const {hypot,min,max,round}=Math;
 
-export function makeLabels(host,nodes,brain){
+export function makeLabels(host,nodes,brain,hover){
     const nav=host.querySelector('nav');
     const box=nodes.map(()=>({x:NaN,y:NaN,w:0,h:0}));
     const lines=new Float32Array(nodes.length*4);
     let docked=false,lastStats=0,measured=false,panel=null,panelCheck=0;
-    nodes.forEach((b,i)=>b.setAttribute('aria-label',b.textContent));
+    nodes.forEach((b,i)=>{
+        b.setAttribute('aria-label',b.textContent);
+        // Resting on a tag lights its region and holds the scene still.
+        b.addEventListener('pointerenter',()=>hover(i));
+        b.addEventListener('pointerleave',()=>hover(-1));
+        b.addEventListener('focus',()=>hover(i));
+        b.addEventListener('blur',()=>hover(-1));
+    });
 
     function measure(){
         nodes.forEach((b,i)=>{box[i].w=b.offsetWidth;box[i].h=b.offsetHeight});

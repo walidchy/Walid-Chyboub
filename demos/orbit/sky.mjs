@@ -22,7 +22,15 @@ export function galaxy(host,nodes){
     const brain=makeRegions(rand);
     const strands=makeFibers(rand,brain.regions);
     const dust=makeDust(rand);
-    const labels=makeLabels(host,nodes,brain);
+    let hovered=-1;
+    function hover(i){
+        if(i===hovered)return;
+        hovered=i;
+        cam.resting=i>=0;
+        canvas.style.cursor=i>=0?'pointer':'';
+        if(paused)paint();
+    }
+    const labels=makeLabels(host,nodes,brain,hover);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,boot=0,started=0,slow=0,closing=0,closed=null;
     // Pointer parallax, eased toward the pointer position.
@@ -61,7 +69,7 @@ export function galaxy(host,nodes){
         // The entrance: the nucleus ignites, fibres grow out, then regions appear.
         const stage=(from,span)=>{const x=min(1,max(0,(boot-from)/span));return x*x*(3-2*x)};
         const grow=stage(0,.45),reach=stage(.2,.55),appear=stage(.5,.5);
-        brain.update(cam,t,selected);
+        brain.update(cam,t,selected,hovered);
         strands.update(cam,t,energy);
         dust.update(cam,t);
         // Draw what lies behind the nucleus, the nucleus, then what is in front.
@@ -128,7 +136,13 @@ export function galaxy(host,nodes){
     const spread=()=>{const [a,b]=[...pointers.values()];return hypot(a[0]-b[0],a[1]-b[1])||1};
     host.onpointermove=e=>{
         if(W){aimX=-(e.clientX/W*2-1);aimY=-(e.clientY/H*2-1)}
-        if(!pointers.has(e.pointerId))return;
+        if(!pointers.has(e.pointerId)){
+            if(e.target===canvas&&e.pointerType==='mouse'){
+                const box=canvas.getBoundingClientRect();
+                hover(regionAt(e.clientX-box.left,e.clientY-box.top));
+            }
+            return;
+        }
         pointers.set(e.pointerId,[e.clientX,e.clientY]);
         if(pointers.size===2){const d=spread();zoomBy(d/pinch);pinch=d;return}
         if(!drag)return;
@@ -149,8 +163,22 @@ export function galaxy(host,nodes){
     }
     host.onpointerup=release;
     host.onpointercancel=release;
-    host.onpointerleave=()=>{aimX=aimY=0};
-    function pick(){return false}
+    host.onpointerleave=()=>{aimX=aimY=0;hover(-1)};
+    // The region whose heart is nearest the point, if the point is inside it.
+    function regionAt(x,y){
+        let best=-1,gap=Infinity;
+        brain.regions.forEach((r,i)=>{
+            const [hx,hy,hk]=r.hub,d=hypot(x-hx,y-hy);
+            if(d<cam.scale*cam.zoom*hk*.6&&d<gap){gap=d;best=i}
+        });
+        return best;
+    }
+    // A tap on a region opens its topic, like its tag.
+    function pick(x,y){
+        const i=regionAt(x,y);
+        if(i>=0)nodes[i].click();
+        return i>=0;
+    }
 
     new ResizeObserver(layout).observe(host);
     layout();

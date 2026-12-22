@@ -62,10 +62,10 @@ export function makeRegions(rand){
     }
 
     // Project every node for this frame. The clusters breathe gently.
-    function update(cam,time,selected){
+    function update(cam,time,selected,hovered=-1){
         for(let i=0;i<regions.length;i++){
             const r=regions[i];
-            r.lit+=((selected===i?1:0)-r.lit)*.12;
+            r.lit+=((selected===i?1:hovered===i?.6:0)-r.lit)*.12;
             cam.project(r.center[0],r.center[1],r.center[2],r.hub);
             const swell=1+.025*sin(time*.6+i*1.3);
             for(let j=0;j<r.n;j++){
@@ -76,7 +76,7 @@ export function makeRegions(rand){
     }
     // Nearer nodes are brighter; far ones fade into the dark.
     const fade=z=>max(.28,min(1.15,.82-z*.15));
-    const shade=(r,selected)=>selected<0?1:.55+.75*r.lit;
+    const shade=(r,selected)=>(selected<0?1:.55)+.75*r.lit;
 
     // How strongly neuron j of region r is firing, from 0 to 1. Speech and the
     // selected topic make neurons fire more often.
