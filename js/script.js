@@ -304,6 +304,7 @@ window.addEventListener('pointerout', event => {
     if (!event.relatedTarget) mx = my = 0;
 });
 window.addEventListener('resize', measure);
+window.addEventListener('orbit:ready', schedule);
 window.addEventListener('scroll', schedule, { passive: true });
 document.addEventListener('visibilitychange', schedule);
 document.addEventListener('close', schedule, true);
