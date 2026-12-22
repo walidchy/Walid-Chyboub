@@ -168,7 +168,10 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
 test('About mounts a 3D stack and keeps the three project links', async t => {
     const p = await visit(t, {}, '/#about');
     assert.equal(await p.locator('#skills canvas').count(),1);
-    assert.equal(await p.locator('#skills a:visible').count(),3);
+    for (const [layer,project] of [['API','sentinel-ai'],['Data','lifeos'],['UI','devbrain-ai']]) {
+        await p.locator('#skills button').getByText(layer,{exact:true}).click();
+        assert.equal(await p.locator('#skills a:visible').getAttribute('href'), '/projects/'+project+'/');
+    }
     assert.equal(await p.locator('.bio [download]').getAttribute('href'),'Walid-Chyboub.pdf');
 });
 
@@ -179,6 +182,7 @@ test('phone navigation, project links, reduced motion and contact payload', asyn
     assert.equal(await p.locator('#fly, #flight').count(),0);
     assert.equal(await p.locator('.hero .enter').getAttribute('href'),'#projects');
     await p.tap('header [href="#about"]');
+    await p.tap('#skills button:nth-of-type(3)');
     assert.match(await p.locator('#skills a:last-child').textContent(), /PostgreSQL/);
     await p.tap('header [href="#contact"]');
     assert.equal(await p.locator('form').evaluate(el => el.checkValidity()), false);

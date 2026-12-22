@@ -1,11 +1,42 @@
 // Orthographic projection of three floating circuit boards. The sky owns the clock.
 (() => {
     const host = document.querySelector('#skills');
-    host.classList.add("stack-ready");
+    const links = [...host.querySelectorAll('a')].reverse();
+    const labels = ['Data','API','UI'];
+    const buttons = [];
+    const lift = [0,0,1], centers = [];
+    let active = 2, changeTime = -10;
+    function select(i) {
+        active = i;
+        changeTime = last;
+        host.style.setProperty('--signal',colors[i]);
+        links.forEach((link,j)=>{
+            link.hidden = j !== i;
+            buttons[j].setAttribute('aria-pressed', String(j===i));
+        });
+        if (document.documentElement.classList.contains('paused')) {
+            lift.forEach((_,j)=>lift[j]=Number(i===j));
+            if (ctx) render(last,0,0);
+        }
+    }
     let ctx, rotation = 0, drag, last = -1;
     const colors = ['#b78aff','#577eff','#57f4ff'];
     const {sin,cos,PI} = Math;
     const tau = 2*PI;
+    const hint = host.querySelector('h3');
+    hint.textContent = 'Drag to rotate · Tap a layer';
+    host.classList.add('stack-ready');
+    for (let i=2;i>=0;i--) {
+        const button = document.createElement('button');
+        buttons[i]=button;
+        button.type='button';
+        button.textContent=labels[i];
+        button.style.setProperty('--layer',colors[i]);
+        button.onclick=()=>select(i);
+        host.insertBefore(button,links[2]);
+    }
+    host.setAttribute('aria-live','polite');
+    select(active);
     function mount() {
         const canvas = document.createElement('canvas');
         ctx = canvas.getContext('2d');
@@ -17,17 +48,28 @@
         canvas.onpointerdown = e => {
             if (!e.isPrimary) return;
             canvas.setPointerCapture(e.pointerId);
-            drag = [e.clientX,rotation];
+            drag = [e.clientX,rotation,e.clientY];
         };
         canvas.onpointermove = e => {
-            if (drag && e.isPrimary) {
+            if (drag && e.isPrimary && (drag.moved || Math.abs(e.clientX-drag[0])>5)) {
+                drag.moved = true;
                 rotation = drag[1]+(e.clientX-drag[0])*5/canvas.clientWidth;
                 render(last,0,0);
             }
         };
+        canvas.onpointerup = e => {
+            if (!drag || !e.isPrimary || drag.moved || Math.abs(e.clientY-drag[2])>8) return;
+            const rect = canvas.getBoundingClientRect();
+            const y = (e.clientY-rect.top)*440/rect.height;
+            const distances = centers.map(center=>Math.abs(y-center));
+            const nearest = Math.min(...distances);
+            if (nearest<72) select(distances.indexOf(nearest));
+        };
         canvas.onlostpointercapture = () => { drag = null };
     }
     function render(t,x,y) {
+        const blend = 1-Math.exp(-10*Math.max(0,t-last));
+        lift.forEach((value,i)=>lift[i]+=blend*(Number(active===i)-value));
         last = t;
         const yaw = .72 + .32*sin(t*.38) + rotation + x*.19;
         const pitch = .39 + .045*sin(t*.56) + y*.055;
@@ -69,7 +111,9 @@
             ring(190,-gap-20,q,.024,'#ae94ff90',j%5?2:5);
         }
         colors.forEach((color,i)=>{
-            const h=(i-1)*gap;
+            const h=(i-1)*gap+lift[i]*14;
+            centers[i]=232+3.5*sin(t)-h*d;
+            ctx.globalAlpha=.56+.44*lift[i];
             const top=plate(111,h), bottom=plate(111,h-12);
             path(bottom,color,'#070c26bb');
             for(let j=0;j<8;j++) {
@@ -101,6 +145,31 @@
             path(plate(26,h+3),color,'#08132f');
             path(plate(20,h+6),'#ffffff',color+'ba');
             light(point(0,0,h+7),38,color);
+            if(lift[i]>.01) {
+                ctx.globalAlpha=lift[i];
+                ctx.globalCompositeOperation='lighter';
+                // A tilted pair of particle trails traces the selected board.
+                for(let j=0;j<2;j++) {
+                    const phase=t*1.65+j*PI;
+                    for(let k=0;k<38;k++) {
+                        const q=phase-k*.039;
+                        const pos=point(156*cos(q),156*sin(q),h+16+17*sin(q*2));
+                        ctx.globalAlpha=lift[i]*(1-k/38);
+                        if(k===0) light(pos,19,color);
+                        ctx.fillStyle=k<3?'white':color;
+                        ctx.fillRect(pos[0]-1,pos[1]-1,3,3);
+                    }
+                }
+                ctx.globalAlpha=lift[i];
+                const wave=t-changeTime;
+                if(wave<.85 && !document.documentElement.classList.contains('paused')) {
+                    ctx.globalAlpha*=1-wave/.85;
+                    ring(35+wave*220,h+8,0,tau,color,3);
+                }
+                ctx.globalCompositeOperation='source-over';
+                ctx.globalAlpha=1;
+            }
+            ctx.globalAlpha=1;
             if(i<2) for(const u of [-64,0,64]) {
                 const v=u*.6;
                 path([point(u,v,h),point(u,v,h+gap)],color+'75',null,1);

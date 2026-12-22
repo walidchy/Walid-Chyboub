@@ -125,7 +125,7 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
 }
 
 #skills canvas {
-    display: block; width: min(100%, 66svh, 620px); height: auto;
+    display: block; width: min(100%, 53svh, 620px); height: auto;
     margin: auto; cursor: grab; touch-action: pan-y pinch-zoom;
 }
 #skills canvas:active { cursor: grabbing }
@@ -135,14 +135,24 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
 }
 #skills canvas, #skills.stack-ready h3 { grid-column: 1/-1 }
 #skills.stack-ready h3 { margin: 0 0 10px }
-#skills.stack-ready a {
-    padding: 14px 0; border-radius: 8px;
-    border: 1px solid #7bdcff40; background: #11244566;
+#skills.stack-ready button {
+    padding: 12px; min-height: 44px; border-radius: 8px; cursor: pointer;
+    font: 14px var(--mono); color: #ccd9f0; background: #09132a99;
+    border: 1px solid #718ab455; text-transform: uppercase;
 }
-#skills.stack-ready a:is(:hover,:focus-visible) { border-color: var(--accent); background: #123751 }
-#skills.stack-ready a::after, #skills.stack-ready .decision, #skills.stack-ready small { display: none }
-#skills.stack-ready span { margin: 0; font-size: clamp(10px,1vw,14px) }
+#skills.stack-ready button:is(:hover,[aria-pressed=true]) {
+    border-color: var(--layer); color: white;
+    box-shadow: inset 0 0 24px color-mix(in srgb,var(--layer) 25%, transparent);
+}
+#skills.stack-ready a {
+    grid-column: 1/-1; margin-top: 14px; text-align: left; padding: 14px 32px 14px 18px;
+    border: none; border-left: 2px solid var(--signal);
+    background: linear-gradient(95deg,#12213ac9, transparent); min-height: 116px;
+}
+#skills.stack-ready a::after, #skills.stack-ready a span:first-child { color: var(--signal) }
+#skills.stack-ready .decision { font-weight: 500; font-family: inherit; font-size: clamp(16px,1.5vw,22px); line-height:1.2 }
+#skills.stack-ready small { font-size: clamp(11px,1vw,13px) }
 #skills.stack-ready:not(:has(canvas))::before {
-    content: ''; grid-column: 1/-1; width: min(100%, 66svh, 620px);
+    content: ''; grid-column: 1/-1; width: min(100%, 53svh, 620px);
     aspect-ratio: 14/11; margin: auto;
 }
