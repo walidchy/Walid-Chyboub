@@ -498,13 +498,13 @@ test('startup is bypassed for reduced motion and returning visitors', async t =>
     assert.ok(await p.locator('#startup').isHidden());
 });
 
-test('a slow script cannot trap the visitor', async t => {
+test('a slow brand image cannot trap the visitor', async t => {
     const p = await visit(t,{reducedMotion:'no-preference'});
     for (const skip of ['button','escape',false]) {
         await p.evaluate(()=>sessionStorage.clear());
         let resume;
         const held = new Promise(resolve=>{resume=resolve;});
-        await p.route('**/js/reactor.js',async r=>{await held; await r.fallback();},{times:1});
+        await p.route('**/brand/wc.svg',async r=>{await held; await r.fallback();},{times:1});
         await p.reload({waitUntil:'commit'});
         try {
             await p.locator('#startup').waitFor({state:'visible'});
