@@ -1,4 +1,5 @@
 import levels from './levels.mjs';
+import {tones} from './palette.mjs';
 import {galaxy} from './sky.mjs';
 import {topics,lookup,briefing,greetings} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
@@ -6,7 +7,7 @@ const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
     const b=document.createElement('button');
     b.textContent=topic.title;
-    b.style.setProperty('--tone',['#55caff','#ff467a','#21ffbe','#ab6bff','#49edff','#527bff'][i]);
+    b.style.setProperty('--tone',tones[i]);
     nav.append(b);
     b.onclick=()=>answer(topic);
     return b;

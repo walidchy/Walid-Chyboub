@@ -2,36 +2,15 @@
 // filaments. The globe, palette and filament geometry are the original design.
 // Every part now moves on its own clock: clusters drift in opposite directions,
 // ring segments turn independently, the surface rotates and a scan band sweeps it.
+import {tones,glow as bloom} from './palette.mjs';
 const {cos,sin,PI,min,max,abs}=Math;
 const tau=PI*2;
-export const colors=['#71ceff','#ff468d','#42fccc','#ab64ff','#508bff','#40ffff'];
+export const colors=tones;
 const axes=[3.3,-1.33,1.45,.51,-.49,2.39];
 // Signed drift of each cluster around the globe (radians per second).
 const drift=[.031,-.046,.024,-.037,.042,-.028];
 // Globe radius in core units (204 px of an 800 px sprite drawn 1.18 units wide).
 const RHO=204/400*.59;
-
-// Radial gradients are cached as sprites so hundreds of glows cost one drawImage each.
-const sprites=new Map();
-function sprite(color){
-    let s=sprites.get(color);
-    if(s)return s;
-    s=document.createElement('canvas');
-    s.width=s.height=128;
-    const g=s.getContext('2d');
-    const grad=g.createRadialGradient(64,64,0,64,64,64);
-    grad.addColorStop(0,color);
-    grad.addColorStop(.2,color+'65');
-    grad.addColorStop(1,color+'00');
-    g.fillStyle=grad;g.fillRect(0,0,128,128);
-    sprites.set(color,s);
-    return s;
-}
-export function bloom(c,x,y,r,color,brightness=1){
-    if(brightness<=0||r<=0)return;
-    c.globalAlpha=min(1,brightness);
-    c.drawImage(sprite(color),x-r,y-r,r*2,r*2);
-}
 
 export function makeCore(ctx,rand){
     // The original globe sprite, baked once.
