@@ -306,6 +306,8 @@ html:has(dialog[open]) { overflow: hidden }
     #devbrain-ai .intro h2 { margin-block: .16em }
     #devbrain-ai .intro > p:not(.eyebrow) { line-height: 1.36; margin-bottom: 10px }
     #devbrain-ai .stack { margin-block: 0 10px }
+    #devbrain-ai .display img { width: min(100%, 40svh) }
+    #devbrain-ai .actions :is(.pill,.micro) { font-size: 12px; letter-spacing: .06em }
 }
 .stack { display: flex; flex-wrap: wrap; gap: 6px; margin: -.5em 0 2em }
 .stack span {
