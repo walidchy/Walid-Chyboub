@@ -1021,3 +1021,21 @@ test('Daleel screen four fills 390px and scrolls to the final pixel', async t =>
     assert.ok(await box.evaluate(el => el.scrollTop + el.clientHeight === el.scrollHeight));
     assert.equal(await p.textContent('.counter'),'4 / 6');
 });
+
+test('portrait fit choices reset zoom and stay out of landscape slides', async t => {
+    const p = await expandedDaleel(t);
+    await p.tap('.plus');
+    await p.tap('.whole-mode');
+    assert.equal(await p.textContent('.scale'),'100%');
+    assert.equal(await p.getAttribute('.whole-mode','aria-pressed'),'true');
+    assert.ok(await p.locator('.lightbox').evaluate(el => el.scrollHeight === el.clientHeight));
+    await p.tap('.width-mode');
+    await p.keyboard.press('End');
+    await p.tap('.next');
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    assert.ok(await p.locator('.portrait-fit').isHidden());
+    assert.ok(await p.locator('.lightbox').evaluate(el => !el.scrollTop && el.scrollHeight === el.clientHeight));
+    await p.tap('.previous');
+    await p.locator('.lightbox.fit-width').waitFor();
+    assert.equal(await p.locator('.lightbox').evaluate(el => el.scrollTop),0);
+});
