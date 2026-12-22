@@ -342,7 +342,14 @@ test('touch case studies work with WebGL disabled and reduced motion', async t =
         };
     });
     await p.reload();
-    assert.match(await p.evaluate(() => getComputedStyle(document.querySelector('.portal'),'::before').backgroundImage),/reactor\.jpg/);
+    assert.ok(await p.locator('.portal').evaluate(portal => {
+        const backdrop = getComputedStyle(portal,'::before');
+        const mark = getComputedStyle(portal,'::after');
+        const {x,y,width,height} = portal.getBoundingClientRect();
+        return backdrop.backgroundImage.includes('reactor.jpg') && mark.backgroundImage.includes('wc.svg') &&
+            getComputedStyle(portal).isolation === 'isolate' && Number(backdrop.zIndex) < 0 &&
+            mark.opacity === '1' && document.elementFromPoint(x+width/2,y+height/2).closest('.portal') === portal;
+    }));
     await p.locator('.hero .enter').tap();
     assert.equal(await p.evaluate(() => typeof window.drawCosmos),'undefined');
     for (const [index,name] of ['DevBrain AI','Sentinel AI','LifeOS'].entries()) {
