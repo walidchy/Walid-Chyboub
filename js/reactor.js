@@ -109,8 +109,10 @@ window.createReactor = (gl, link) => {
             color = vec4(light*fade*mask,1.);
         }`);
     const loc = {};
-    for (const key of ['scale','center','pointer','t','spin','power','approach','split',
-        'nodeIndex','size','density','charge','pass','fade']) loc[key] = gl.getUniformLocation(program,key);
+    function bind() {
+        for (const key of ['scale','center','pointer','t','spin','power','approach','split',
+            'nodeIndex','size','density','charge','pass','fade']) loc[key] = gl.getUniformLocation(program,key);
+    }
     const smooth = x => {
         x = Math.min(1,Math.max(0,x));
         return x*x*(3-2*x);
@@ -147,5 +149,5 @@ window.createReactor = (gl, link) => {
         }
         gl.disable(gl.BLEND);
     }
-    return {draw, dispose: () => gl.deleteProgram(program)};
+    return {draw, bind, dispose: () => gl.deleteProgram(program)};
 };

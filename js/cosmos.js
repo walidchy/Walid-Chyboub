@@ -219,6 +219,7 @@ function startSky() {
         try {
             program = link(vertex,fragment);
             core = window.createReactor(gl,link);
+            core.bind();
             for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection','approach']) {
                 uniforms[key] = gl.getUniformLocation(program,key);
             }
