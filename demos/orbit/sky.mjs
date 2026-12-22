@@ -50,8 +50,8 @@ export function galaxy(host,nodes){
         frame();
         const grow=boot*boot*(3-2*boot);
         brain.update(cam,t,selected);
-        strands.update(cam);
-        strands.draw(c,grow,selected,tones);
+        strands.update(cam,t,energy);
+        strands.draw(c,grow,selected,tones,t,energy);
         brain.draw(c,cam,t,energy,grow,selected);
         core.draw(c,cam,t,energy,grow);
     }

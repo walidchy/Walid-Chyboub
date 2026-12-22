@@ -3,7 +3,8 @@
 // region's colour as it reaches out. Curves are drawn in batches by band.
 import {sphere} from './camera.mjs';
 import {R} from './core.mjs';
-const {sin,max,min,hypot}=Math;
+import {glow} from './palette.mjs';
+const {sin,min,hypot}=Math;
 const SEGMENTS=18;
 
 export function makeFibers(rand,regions){
@@ -21,7 +22,7 @@ export function makeFibers(rand,regions){
             p1:start.map((v,i)=>v/sl*R*1.7+bend[i]*.4),
             p2:target.map((v,i)=>v*.62+bend[i]),
             p3:target,
-            weight:rand(),phase:rand()*Math.PI*2,speed:.12+rand()*.2,
+            bend,weight:rand(),phase:rand()*Math.PI*2,speed:.12+rand()*.2,
             at:new Float32Array((SEGMENTS+1)*4)});
     };
     // Twenty fibres end on neurons of each region…
@@ -41,17 +42,20 @@ export function makeFibers(rand,regions){
         add(d.map(v=>v/l*reach),ri);
     }
 
-    const point=new Float32Array(4);
-    function update(cam){
+    const q1=[0,0,0],q2=[0,0,0];
+    function update(cam,time,energy){
         for(const f of fibers){
-            const {p0,p1,p2,p3,at}=f;
+            const {p0,p1,p2,p3,at,bend,phase,speed}=f;
+            // The middle of each fibre sways like a strand in a current.
+            const sway=sin(time*speed*2.2+phase)*(.16+energy*.12);
+            for(let i=0;i<3;i++){q1[i]=p1[i]+bend[i]*sway*.5;q2[i]=p2[i]+bend[i]*sway}
             for(let s=0;s<=SEGMENTS;s++){
                 const u=s/SEGMENTS,v=1-u;
                 const a=v*v*v,b=3*v*v*u,c=3*v*u*u,d=u*u*u;
                 cam.project(
-                    a*p0[0]+b*p1[0]+c*p2[0]+d*p3[0],
-                    a*p0[1]+b*p1[1]+c*p2[1]+d*p3[1],
-                    a*p0[2]+b*p1[2]+c*p2[2]+d*p3[2],at,s*4);
+                    a*p0[0]+b*q1[0]+c*q2[0]+d*p3[0],
+                    a*p0[1]+b*q1[1]+c*q2[1]+d*p3[1],
+                    a*p0[2]+b*q1[2]+c*q2[2]+d*p3[2],at,s*4);
             }
         }
     }
@@ -67,7 +71,20 @@ export function makeFibers(rand,regions){
         }
         c.stroke();
     }
-    function draw(c,grow,selected,colors){
+    // Pulses run outward along the heavier fibres, more of them during speech.
+    function pulses(c,time,energy,grow,colors){
+        const share=.62-energy*.4;
+        for(const f of fibers){
+            if(f.weight<share)continue;
+            const p=(time*f.speed*(1.6+energy*2.4)+f.phase)%1;
+            const s=p*SEGMENTS,i=Math.floor(s),u=s-i,at=f.at;
+            const x=at[i*4]+(at[i*4+4]-at[i*4])*u,y=at[i*4+1]+(at[i*4+5]-at[i*4+1])*u;
+            const fadeIn=min(1,p*6)*min(1,(1-p)*4);
+            glow(c,x,y,8+energy*6,p<.5?'#bfefff':colors[f.region],(.55+energy*.4)*fadeIn*grow);
+            c.globalAlpha=fadeIn*grow;c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
+        }
+    }
+    function draw(c,grow,selected,colors,time=0,energy=0){
         c.globalCompositeOperation='lighter';
         c.lineCap='round';
         // A wide faint stroke under the core end makes the fibres glow.
@@ -84,6 +101,7 @@ export function makeFibers(rand,regions){
                 stroke(c,from,to,f=>f.region===ri);
             });
         }
+        pulses(c,time,energy,grow,colors);
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
     return {fibers,update,draw};
