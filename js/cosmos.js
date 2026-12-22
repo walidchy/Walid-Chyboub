@@ -3,7 +3,13 @@
 requestAnimationFrame(() => setTimeout(startSky, 0));
 function startSky() {
     const canvas = document.querySelector('#cosmos');
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+    let gl;
+    try {
+        gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+    } catch (error) {
+        console.warn('Using static sky', error);
+        return;
+    }
     const fallback = enabled => document.documentElement.classList.toggle('static-sky',enabled);
     if (!gl) {
         fallback(true);
@@ -227,6 +233,13 @@ function startSky() {
         }
         function finish() {
             if (gl.isContextLost()) return;
+            try {
+                checkPrograms();
+            } catch (error) {
+                failed(error);
+            }
+        }
+        function checkPrograms() {
             if (parallel && pending.some(result => !gl.getProgramParameter(result,parallel.COMPLETION_STATUS_KHR))) {
                 polling = requestAnimationFrame(finish);
                 return;
@@ -234,7 +247,7 @@ function startSky() {
             for (const result of pending) {
                 if (!gl.getProgramParameter(result,gl.LINK_STATUS)) {
                     const logs = gl.getAttachedShaders(result).map(shader => gl.getShaderInfoLog(shader));
-                    return failed(new Error([gl.getProgramInfoLog(result), ...logs].filter(Boolean).join('\n')));
+                    throw new Error([gl.getProgramInfoLog(result), ...logs].filter(Boolean).join('\n'));
                 }
             }
             core.bind();
