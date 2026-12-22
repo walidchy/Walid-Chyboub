@@ -287,3 +287,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
     .inspecting .lightbox { height: 100%; width: 100%; min-height: 0 }
     .inspecting .filmstrip { margin-top: 0; padding-block: 4px 8px }
 }
+
+.report-copy .overview { font-size: clamp(33px,3.6vw,64px); color: white; margin: 0 0 .58em }
+.report-copy .topic { font: 500 12px/1.5 var(--mono); text-transform: uppercase; color: var(--tone); letter-spacing: .12em; margin: 32px 0 14px }
+.report-copy .topic:first-child { margin-top: 0 }

@@ -119,8 +119,9 @@ function render(p,i) {
         .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
         .replace('</figure>', '</figure><noscript><p>'+alt+'</p><ol class="screen-links">'+alternatives+'</ol></noscript>')
         .replace('<div class="report-copy"></div>',
-            '<div class="report-copy"><section class="story"><h3>Overview</h3><p>'+p.intro+
+            '<div class="report-copy"><section class="story"><h2 class="overview">Overview</h2><p>'+p.intro+
             '</p>'+p.features+'</section><section class="build"><h4>Built with</h4>'+p.tech+'</section></div>')
+        .replace(/<h4(?=[ >])/g, '<h2 class="topic"').replaceAll('</h4>', '</h2>')
         .replace('<a class="case-prev">','<a class="case-prev" href="'+previous.href+'">')
         .replace('<strong></strong>','<strong>'+previous.name+'</strong>')
         .replace('<a class="case-next">','<a class="case-next" href="'+next.href+'">')
@@ -173,7 +174,7 @@ if (fs.existsSync(imageOutput)) {
 }
 const previews = new Set(projects.map(p => path.join(root,p.preview)));
 for (const file of ['css','js','images','fonts','demos','brand','favicon.svg','favicon.ico','favicon.png',
-    '404.html','thankyou.html','robots.txt']) {
+    'Walid-Chyboub.pdf','404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{
         recursive:true,
         filter: source => source !== path.join(root,'images','galleries') &&
