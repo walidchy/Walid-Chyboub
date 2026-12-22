@@ -1239,3 +1239,67 @@ test('Orbit accepts recap requests and cancels the tour on a new question', asyn
     assert.equal(await p.innerText('#content h2'),'Projects');
     assert.equal(await p.locator('#sky .pin').count(),0);
 });
+
+test('Orbit remembers mute across visits, including questions and the briefing',async t=>{
+    const p=await visit(t);
+    const clips=[];
+    p.on('request',req=>{if(req.url().endsWith('.mp3'))clips.push(req.url())});
+    const f=p.frameLocator('#assistant iframe');
+    await p.click('#open-orbit');
+    await f.locator('nav button').first().waitFor();
+    assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'true');
+    await f.locator('#sound').click();
+    await f.locator('#exit').click();
+    await p.locator('#assistant').waitFor({state:'hidden'});
+    await p.reload();
+    clips.length=0;
+    await p.click('#open-orbit');
+    await f.locator('nav button').first().waitFor();
+    assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'false');
+    await f.locator('#view').click();
+    await f.locator('#status').getByText(/Voice off/).waitFor();
+    await f.locator('#ask').fill('Tell me about education');
+    await f.locator('#ask').press('Enter');
+    assert.match(await f.locator('#content').innerText(),/ENSIAS/);
+    await p.waitForTimeout(350);
+    assert.deepEqual(clips,[]);
+    await f.locator('#sound').click();
+    await f.locator('#state').getByText('SPEAKING').waitFor();
+    assert.match(clips.at(-1),/education.mp3$/);
+    await f.locator('#exit').click();
+    await p.locator('#assistant').waitFor({state:'hidden'});
+    assert.equal(await p.locator('#assistant iframe').count(),0);
+    assert.equal(await p.evaluate(()=>localStorage.getItem('orbit:muted')),'false');
+});
+
+test('Orbit handles blocked greeting and failed speech without losing the text answer',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(()=>{
+        Object.defineProperty(window,'speechSynthesis',{value:null});
+        HTMLMediaElement.prototype.play=()=>Promise.reject(new Error('Playback disabled'));
+    });
+    await p.click('#open-orbit');
+    const f=p.frameLocator('#assistant iframe');
+    await f.locator('#status').getByText(/Voice on/).waitFor();
+    await f.locator('#ask').fill('projects');
+    await f.locator('#ask').press('Enter');
+    await f.locator('#state').getByText('ERROR').waitFor();
+    assert.equal(await f.locator('#content h2').innerText(),'Projects');
+    await f.locator('#close').click();
+    assert.equal(await f.locator('#state').textContent(),'STANDBY');
+});
+
+test('Star Map defers the sky modules, restores focus and reuses one set of planets',async t=>{
+    const p=await visit(t);
+    const downloads=()=>p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/\/(planets|singularity)\.js$/.test(r.name)).length);
+    assert.equal(await downloads(),0);
+    for(let i=0;i<3;i++){
+        await p.click('.hero [data-map]');
+        await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
+        assert.equal(await p.locator('.world').count(),10);
+        await p.click('.map-close');
+        await p.locator('#atlas').waitFor({state:'hidden'});
+        assert.ok(await p.evaluate(()=>document.activeElement.matches('.hero [data-map]')));
+    }
+    assert.equal(await downloads(),2);
+});
