@@ -1114,6 +1114,9 @@ test('citation lab scores first attempts, skips completed questions and resets',
     await p.click('[value=supported]');
     await p.click('[value=conflict]');
     assert.match(await p.innerText('#result'),/Correct/);
+    assert.equal(await p.innerText('#outcome'),'Refund allowed');
+    await p.getByRole('button',{name:'31',exact:true}).click();
+    assert.equal(await p.innerText('#outcome'),'Refund denied');
     await p.click('#next');
     assert.equal(await p.innerText('#filename'),'fees.ts');
     await p.click('[value=supported]');
