@@ -82,10 +82,11 @@ export function makeRegions(rand){
     // selected topic make neurons fire more often.
     const fire=(r,j,time,energy)=>max(0,sin(time*r.rate[j]*(1+energy*1.6+r.lit*.8)+r.phase[j]*7))**(28-energy*14);
 
-    function draw(c,cam,time,energy,grow,selected){
+    function draw(c,pass,cam,time,energy,grow,selected){
         c.globalCompositeOperation='lighter';
         c.lineWidth=.7;
         for(const [A,i,B,j] of bridges){
+            if(!pass.shows(A.at[i*4],A.at[i*4+1],(A.at[i*4+3]+B.at[j*4+3])/2))continue;
             c.strokeStyle=A.color;
             c.globalAlpha=.1*grow*fade((A.at[i*4+3]+B.at[j*4+3])/2);
             c.beginPath();c.moveTo(A.at[i*4],A.at[i*4+1]);c.lineTo(B.at[j*4],B.at[j*4+1]);c.stroke();
@@ -99,26 +100,28 @@ export function makeRegions(rand){
             c.beginPath();
             for(let l=0;l<links.length;l+=2){
                 const a=links[l]*4,b=links[l+1]*4;
+                if(!pass.shows(at[a],at[a+1],at[a+3]))continue;
                 c.moveTo(at[a],at[a+1]);c.lineTo(at[b],at[b+1]);
             }
             c.stroke();
             const [hx,hy,hk,hz]=r.hub;
-            glow(c,hx,hy,cam.scale*cam.zoom*hk*.95,r.color,(.11+.08*r.lit)*tone*fade(hz));
+            if(pass.front===(hz<=0))glow(c,hx,hy,cam.scale*cam.zoom*hk*.95,r.color,(.11+.08*r.lit)*tone*fade(hz));
             for(let j=0;j<r.n;j++){
                 const k=at[j*4+2],z=at[j*4+3];
+                if(!pass.shows(at[j*4],at[j*4+1],z))continue;
                 glow(c,at[j*4],at[j*4+1],(4+r.weight[j]*6)*k*cam.zoom,r.color,.75*tone*fade(z));
             }
             // Firing neurons flare white and count toward the region's live rate.
             let active=0;
             for(let j=0;j<r.n;j++){
                 const f=fire(r,j,time,energy);
-                if(f<.06)continue;
                 if(f>.5)active++;
+                if(f<.06||!pass.shows(at[j*4],at[j*4+1],at[j*4+3]))continue;
                 const k=at[j*4+2];
                 glow(c,at[j*4],at[j*4+1],(9+16*f)*k*cam.zoom,'#ffffff',f*.55*tone);
                 glow(c,at[j*4],at[j*4+1],(14+20*f)*k*cam.zoom,r.color,f*.6*tone);
             }
-            r.firing+=(active/r.n-r.firing)*.05;
+            if(pass.front)r.firing+=(active/r.n-r.firing)*.05;
             // Signals run along the mesh; each one hops to another link per cycle.
             const lanes=r.links.length/2;
             for(let q=0;q<6;q++){
@@ -126,6 +129,7 @@ export function makeRegions(rand){
                 const cycle=Math.floor(run),u=run-cycle;
                 const l=((cycle*7919+q*104729+r.n*31)%lanes)*2;
                 const a=r.links[l]*4,b=r.links[l+1]*4;
+                if(!pass.shows(at[a],at[a+1],at[a+3]))continue;
                 const x=at[a]+(at[b]-at[a])*u,y=at[a+1]+(at[b+1]-at[a+1])*u;
                 glow(c,x,y,7*at[a+2]*cam.zoom,r.color,.9*tone*sin(u*Math.PI));
                 c.globalAlpha=tone*sin(u*Math.PI);c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
@@ -134,6 +138,7 @@ export function makeRegions(rand){
             c.globalAlpha=.85*tone;
             c.beginPath();
             for(let j=0;j<r.n;j++){
+                if(!pass.shows(at[j*4],at[j*4+1],at[j*4+3]))continue;
                 const s=(1+r.weight[j]*1.3)*at[j*4+2];
                 c.rect(at[j*4]-s/2,at[j*4+1]-s/2,s,s);
             }

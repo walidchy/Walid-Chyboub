@@ -61,47 +61,53 @@ export function makeFibers(rand,regions){
     }
     // Bands along each curve: white-hot, pale blue, then the region's colour.
     const bands=[[0,6,'#e6f6ff',.34,1.1],[6,12,'#9ed9ff',.22,.9],[12,SEGMENTS,null,.2,.7]];
-    function stroke(c,from,to,filter){
+    // Only the segments on this pass's side of the nucleus are stroked.
+    function stroke(c,from,to,filter,pass){
         c.beginPath();
         for(const f of fibers){
             if(filter&&!filter(f))continue;
             const at=f.at;
-            c.moveTo(at[from*4],at[from*4+1]);
-            for(let s=from+1;s<=to;s++)c.lineTo(at[s*4],at[s*4+1]);
+            let pen=false;
+            for(let s=from;s<to;s++){
+                if(!pass.shows(at[s*4],at[s*4+1],at[s*4+3])){pen=false;continue}
+                if(!pen){c.moveTo(at[s*4],at[s*4+1]);pen=true}
+                c.lineTo(at[s*4+4],at[s*4+5]);
+            }
         }
         c.stroke();
     }
     // Pulses run outward along the heavier fibres, more of them during speech.
-    function pulses(c,time,energy,grow,colors){
+    function pulses(c,time,energy,grow,colors,pass){
         const share=.62-energy*.4;
         for(const f of fibers){
             if(f.weight<share)continue;
             const p=(time*f.speed*(1.6+energy*2.4)+f.phase)%1;
             const s=p*SEGMENTS,i=Math.floor(s),u=s-i,at=f.at;
             const x=at[i*4]+(at[i*4+4]-at[i*4])*u,y=at[i*4+1]+(at[i*4+5]-at[i*4+1])*u;
+            if(!pass.shows(x,y,at[i*4+3]))continue;
             const fadeIn=min(1,p*6)*min(1,(1-p)*4);
             glow(c,x,y,8+energy*6,p<.5?'#bfefff':colors[f.region],(.55+energy*.4)*fadeIn*grow);
             c.globalAlpha=fadeIn*grow;c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
         }
     }
-    function draw(c,grow,selected,colors,time=0,energy=0){
+    function draw(c,pass,grow,selected,colors,time,energy){
         c.globalCompositeOperation='lighter';
         c.lineCap='round';
         // A wide faint stroke under the core end makes the fibres glow.
         c.globalAlpha=.05*grow;c.lineWidth=4;c.strokeStyle='#7fd0ff';
-        stroke(c,0,8);
+        stroke(c,0,8,null,pass);
         for(const [from,to,color,alpha,width] of bands){
             c.lineWidth=width;
             if(color){
                 c.strokeStyle=color;c.globalAlpha=alpha*grow;
-                stroke(c,from,to);
+                stroke(c,from,to,null,pass);
             }else colors.forEach((tone,ri)=>{
                 c.strokeStyle=tone;
                 c.globalAlpha=alpha*grow*(selected<0?1:selected===ri?2:.6);
-                stroke(c,from,to,f=>f.region===ri);
+                stroke(c,from,to,f=>f.region===ri,pass);
             });
         }
-        pulses(c,time,energy,grow,colors);
+        pulses(c,time,energy,grow,colors,pass);
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
     return {fibers,update,draw};

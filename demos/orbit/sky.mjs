@@ -25,6 +25,9 @@ export function galaxy(host,nodes){
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     const mobile=()=>W<=920;
+    // Depth passes. The far side is hidden where the nucleus covers it.
+    const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
+    const front={front:true,shows(x,y,z){return z<=0}};
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
         if(!W||!H)return;
@@ -51,9 +54,14 @@ export function galaxy(host,nodes){
         const grow=boot*boot*(3-2*boot);
         brain.update(cam,t,selected);
         strands.update(cam,t,energy);
-        strands.draw(c,grow,selected,tones,t,energy);
-        brain.draw(c,cam,t,energy,grow,selected);
-        core.draw(c,cam,t,energy,grow);
+        // Draw what lies behind the nucleus, the nucleus, then what is in front.
+        const r=core.radius(cam,grow)*.96;
+        back.x=front.x=cam.cx;back.y=front.y=cam.cy;back.r2=r*r;
+        for(const pass of [back,null,front]){
+            if(!pass){core.draw(c,cam,t,energy,grow);continue}
+            strands.draw(c,pass,grow,selected,tones,t,energy);
+            brain.draw(c,pass,cam,t,energy,grow,selected);
+        }
     }
     function tick(now){
         raf=requestAnimationFrame(tick);
