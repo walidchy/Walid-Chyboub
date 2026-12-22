@@ -30,7 +30,7 @@ function observe() {
     }).observe({type:'layout-shift',buffered:true});
     requestAnimationFrame(function check() {
         const panel = document.querySelector('#startup');
-        if (panel && getComputedStyle(panel).visibility === 'hidden' && panel.hidden) {
+        if (document.readyState !== 'loading' && panel && getComputedStyle(panel).visibility === 'hidden' && panel.hidden) {
             data.clear = performance.now();
         } else if (performance.now() < 4000) requestAnimationFrame(check);
     });
