@@ -62,10 +62,69 @@ export function makeCore(rand){
     // The speech-reactive waveform around the nucleus.
     const wave=new Float32Array(160);
 
+    // Three orbital rings in tilted planes around the nucleus, each with bright
+    // arcs. They are drawn in the depth passes so the globe hides their far side.
+    const orbits=[
+        {rad:1.36,tilt:.42,turn:0,speed:.24,color:'#7fe9ff'},
+        {rad:1.55,tilt:-.66,turn:1.9,speed:-.17,color:'#8f9bff'},
+        {rad:1.74,tilt:.2,turn:3.7,speed:.12,color:'#4dc3ff'}];
+    const STEPS=72;
+    const orbitAt=orbits.map(()=>new Float32Array((STEPS+1)*4));
+    // Colours of the states the rings take on.
+    const moodColor={listening:'#36f2a8',thinking:'#ffae42'};
+
     // Radius of the nucleus on screen.
     const radius=(cam,grow)=>R*cam.scale*cam.zoom*(.55+.45*grow);
 
-    function draw(c,cam,time,energy,grow){
+    // Project the rings for this frame.
+    function update(cam,time,fx,grow){
+        orbits.forEach((o,i)=>{
+            const turn=o.turn+time*o.speed*.35,ct=cos(turn),st=sin(turn),cl=cos(o.tilt),sl=sin(o.tilt);
+            const rad=R*o.rad*(.6+.4*grow)*(1+fx.bands[0]*.05);
+            for(let k=0;k<=STEPS;k++){
+                const a=k/STEPS*PI*2,x=cos(a)*rad,z0=sin(a)*rad;
+                const y=-z0*sl,z=z0*cl;
+                cam.project(x*ct-z*st,y,x*st+z*ct,orbitAt[i],k*4);
+            }
+        });
+    }
+    // Faint full rings with bright arcs that turn on their own clocks. Thinking
+    // spins them faster; the voice's low band lengthens and brightens the arcs.
+    function rings(c,pass,time,fx,grow){
+        c.globalCompositeOperation='lighter';
+        c.lineCap='round';
+        const {mood,bands,energy}=fx;
+        orbits.forEach((o,i)=>{
+            const at=orbitAt[i];
+            const color=mood.listening>.5?moodColor.listening:mood.thinking>.5?moodColor.thinking:o.color;
+            const trace=(from,to)=>{
+                c.beginPath();
+                let pen=false;
+                for(let k=from;k<to;k++){
+                    const j=((k%STEPS)+STEPS)%STEPS;
+                    if(!pass.shows(at[j*4],at[j*4+1],at[j*4+3])){pen=false;continue}
+                    if(!pen){c.moveTo(at[j*4],at[j*4+1]);pen=true}
+                    c.lineTo(at[j*4+4],at[j*4+5]);
+                }
+                c.stroke();
+            };
+            c.strokeStyle=color;
+            c.lineWidth=.8;
+            c.globalAlpha=(.1+energy*.12)*grow;
+            trace(0,STEPS);
+            const spin=time*(.5+i*.17)*(i%2?-1:1)*(1+mood.thinking*2.6);
+            const length=(.08+bands[0]*.16+mood.thinking*.04)*STEPS;
+            c.lineWidth=1.6+energy*1.4;
+            c.globalAlpha=(.42+energy*.45)*grow;
+            for(let n=0;n<3;n++){
+                const from=Math.floor(spin/(PI*2)*STEPS+n*STEPS/3);
+                trace(from,from+Math.ceil(length));
+            }
+        });
+        c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    }
+
+    function draw(c,cam,time,energy,grow,fx){
         const r=radius(cam,grow),{cx,cy}=cam;
         const breath=1+.012*sin(time*.72)+energy*.03;
         c.globalCompositeOperation='lighter';
@@ -89,7 +148,7 @@ export function makeCore(rand){
         // Shell particles: project once, then fill in nine batches by tone and
         // brightness. Those behind the globe are hidden by it.
         const turn=-time*.07;
-        const ct=cos(turn),st=sin(turn),lift=size*(1+energy*.08);
+        const ct=cos(turn),st=sin(turn),lift=size*(1+fx.bands[0]*.12);
         for(let i=0;i<shell.length;i++){
             const [x,y,z,k]=shell[i];
             cam.project((x*ct-z*st)*lift,y*lift,(x*st+z*ct)*lift,p);
@@ -126,21 +185,52 @@ export function makeCore(rand){
             glow(c,0,0,r*1.5,'#ffffff',energy*.8);
             c.restore();
         }
-        // Circular waveform: a quiet ripple, driven by speech or the microphone.
-        const amp=.012+energy*.17;
-        for(let i=0;i<wave.length;i++){
-            const a=i/wave.length*PI*2;
-            const target=amp*(sin(a*6+time*3.1)*.5+sin(a*11-time*4.3)*.3+sin(a*17+time*7)*.2)*(.6+.4*sin(time*2+i));
-            wave[i]+=(target-wave[i])*.3;
+        // Circular waveform. While a reply is analysed live it traces the voice's
+        // own samples; otherwise a quiet ripple scaled by the measured loudness.
+        const samples=fx.samples;
+        if(samples){
+            const stride=samples.length/wave.length;
+            for(let i=0;i<wave.length;i++){
+                const target=samples[Math.floor(i*stride)]*.38;
+                wave[i]+=(target-wave[i])*.5;
+            }
+        }else{
+            const amp=.012+energy*.17;
+            for(let i=0;i<wave.length;i++){
+                const a=i/wave.length*PI*2;
+                const target=amp*(sin(a*6+time*3.1)*.5+sin(a*11-time*4.3)*.3+sin(a*17+time*7)*.2)*(.6+.4*sin(time*2+i));
+                wave[i]+=(target-wave[i])*.3;
+            }
         }
+        // The ring takes the state's colour; the ends of the loop meet smoothly.
         c.beginPath();
         for(let i=0;i<=wave.length;i++){
             const a=i/wave.length*PI*2,w=r*(1.3+wave[i%wave.length]);
             if(i)c.lineTo(cx+cos(a)*w,cy+sin(a)*w);else c.moveTo(cx+cos(a)*w,cy+sin(a)*w);
         }
-        c.strokeStyle='#5ff6ff';c.lineWidth=1+energy*1.6;
+        c.strokeStyle=fx.mood.listening>.5?moodColor.listening:fx.mood.thinking>.5?moodColor.thinking:'#5ff6ff';
+        c.lineWidth=1+energy*1.6;
         c.globalAlpha=(.16+energy*.6)*grow;c.stroke();
+        // Ripples: outward from voice onsets while speaking, inward while listening.
+        for(const [start,dir,strength] of fx.ripples){
+            const age=(time-start)/1.1;
+            if(age<0||age>1)continue;
+            const w=dir>0?r*(1.12+age*1.5):r*(2.5-age*1.3);
+            c.strokeStyle=dir>0?'#bff6ff':moodColor.listening;
+            c.lineWidth=1.2;
+            c.globalAlpha=(1-age)*(.25+strength*.6)*grow;
+            c.beginPath();c.arc(cx,cy,w,0,PI*2);c.stroke();
+        }
+        // Thinking: a scanning arc sweeps around the nucleus.
+        if(fx.mood.thinking>.02){
+            const head=time*4.2;
+            c.strokeStyle=moodColor.thinking;c.lineWidth=2;
+            for(let k=0;k<10;k++){
+                c.globalAlpha=(1-k/10)*.6*fx.mood.thinking*grow;
+                c.beginPath();c.arc(cx,cy,r*1.22,head-k*.06-.06,head-k*.06);c.stroke();
+            }
+        }
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
-    return {draw,radius};
+    return {draw,radius,update,rings};
 }

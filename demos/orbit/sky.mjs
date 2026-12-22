@@ -37,6 +37,11 @@ export function galaxy(host,nodes){
     let px=0,py=0,aimX=0,aimY=0;
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
     let focus=0,nodesHidden=true;
+    // What the scene reacts to: the voice signal and Orbit's state. Each state
+    // weight eases in and out so changes of state blend.
+    const fx={energy:0,bands:new Float32Array(3),samples:null,ripples:[],
+        mood:{listening:0,thinking:0,speaking:0}};
+    let lastLevel=0,lastRipple=-9;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
     const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
@@ -60,9 +65,23 @@ export function galaxy(host,nodes){
     }
     function paint(){
         if(!W)return;
-        const state=document.body.dataset.state;
-        const target=readLevel?readLevel():state==='speaking'||state==='listening'?.43:0;
-        energy+=((target||0)-energy)*.3;
+        const state=document.body.dataset.state||'standby';
+        // Only a real signal moves the scene to the voice. Without one (the
+        // browser's speech fallback) speaking shows as a steady glow.
+        const level=readLevel?readLevel()||0:state==='speaking'?.14:0;
+        energy+=(level-energy)*.3;
+        fx.energy=energy;
+        const bands=readLevel?.bands?.();
+        for(let i=0;i<3;i++)fx.bands[i]+=((bands?bands[i]:level*(1-i*.2))-fx.bands[i])*.35;
+        fx.samples=readLevel?.wave?.()||null;
+        for(const key in fx.mood)fx.mood[key]+=((state===key?1:0)-fx.mood[key])*(paused?1:.08);
+        if(!paused){
+            // A sharp rise in loudness is a voice onset: send a ripple outward.
+            if(state==='speaking'&&readLevel&&level-lastLevel>.12&&t-lastRipple>.22){fx.ripples.push([t,1,level]);lastRipple=t}
+            if(state==='listening'&&readLevel&&t-lastRipple>.9){fx.ripples.push([t,-1,level]);lastRipple=t}
+            while(fx.ripples.length&&t-fx.ripples[0][0]>1.2)fx.ripples.shift();
+        }
+        lastLevel=level;
         c.setTransform(dpr,0,0,dpr,0,0);
         backdrop.draw(c,px,py);
         frame();
@@ -72,14 +91,17 @@ export function galaxy(host,nodes){
         brain.update(cam,t,selected,hovered);
         strands.update(cam,t,energy);
         dust.update(cam,t);
+        core.update(cam,t,fx,grow);
         // Draw what lies behind the nucleus, the nucleus, then what is in front.
         const r=core.radius(cam,grow)*.96;
         back.x=front.x=cam.cx;back.y=front.y=cam.cy;back.r2=r*r;
         for(const pass of [back,null,front]){
-            if(!pass){core.draw(c,cam,t,energy,grow);continue}
+            if(!pass){core.draw(c,cam,t,energy,grow,fx);continue}
             dust.draw(c,pass,appear,t);
-            strands.draw(c,pass,grow,selected,tones,t,energy,reach);
-            brain.draw(c,pass,cam,t,energy,appear,selected);
+            core.rings(c,pass,t,fx,grow);
+            // Consonants quicken the fibre pulses; vowels make neurons fire.
+            strands.draw(c,pass,grow,selected,tones,t,max(energy*.7,fx.bands[2]),reach);
+            brain.draw(c,pass,cam,t,max(energy*.7,fx.bands[1]),appear,selected);
         }
         labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
