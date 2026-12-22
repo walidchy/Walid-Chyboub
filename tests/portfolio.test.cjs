@@ -1125,3 +1125,15 @@ test('citation lab scores first attempts, skips completed questions and resets',
     assert.equal(await p.innerText('#filename'),'orders.ts');
     assert.equal(await p.innerText('#result'),'');
 });
+
+test('offline contact keeps the draft and explains how to retry', async t => {
+    const p = await visit(t,{},'/#contact');
+    await p.fill('[name=name]','Local tester');
+    await p.fill('[name=email]','tester@example.com');
+    await p.fill('[name=message]','Keep this message');
+    await p.context().setOffline(true);
+    await p.click('form button');
+    assert.match(await p.innerText('.sending'), /offline/);
+    assert.equal(await p.inputValue('[name=message]'),'Keep this message');
+    assert.equal(await p.isEnabled('form button'),true);
+});
