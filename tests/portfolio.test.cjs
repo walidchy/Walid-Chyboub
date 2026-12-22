@@ -959,3 +959,20 @@ test('the home route defers project and skill controls until needed', async t =>
     await p.click('header [href="#about"]');
     assert.equal(await p.locator('#skills .choices button').count(),4);
 });
+
+test('the WC hero is usable before the first WebGL frame', async t => {
+    const p = await visit(t);
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await p.route('**/js/reactor.js',async route => { await gate; await route.fallback(); });
+    await p.reload({waitUntil:'commit'});
+    try {
+        await p.waitForSelector('#startup[hidden]',{state:'attached'});
+        assert.ok(await p.locator('html.static-sky .hero h1').isVisible());
+        assert.ok(await p.locator('#cosmos').isHidden());
+        await p.click('.hero .enter');
+        assert.equal(new URL(p.url()).hash,'#projects');
+    } finally { release(); }
+    await p.waitForLoadState();
+});
