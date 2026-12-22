@@ -1,5 +1,5 @@
 // Mirror microphone amplitude only during a user-initiated recognition session.
-export async function meter(stream) {
+export async function meter(stream,signal) {
     const surface=document.getElementById('wave');
     const audio=new AudioContext();
     const source=audio.createMediaStreamSource(stream);
@@ -11,6 +11,7 @@ export async function meter(stream) {
     let frame;
     function draw(){
         analyser.getByteTimeDomainData(samples);
+        signal(Math.min(1, Math.max(...samples.map(v=>Math.abs(v-128)))/58));
         pen.clearRect(0,0,320,48);
         pen.strokeStyle='#8cecff';
         pen.lineWidth=2;

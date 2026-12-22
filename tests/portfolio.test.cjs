@@ -1141,13 +1141,21 @@ test('offline contact keeps the draft and explains how to retry', async t => {
     assert.equal(await p.isEnabled('form button'),true);
 });
 
-test('AI Mode opens from home, supports gravity and exits to the same portfolio', async t=>{
+test('AI Mode opens from home, plays the briefing and exits to the same portfolio', async t=>{
     const p=await visit(t);
     assert.equal(await p.locator('#card-orbit').count(),0);
     await p.click('#open-orbit');
     const f=p.frameLocator('#assistant iframe');
+    await f.locator('nav button').first().waitFor();
     await f.locator('#view').click();
-    assert.equal(await f.locator('#view').innerText(),'Neural');
+    assert.equal(await f.locator('#view').getAttribute('aria-label'),'Stop briefing');
+    assert.match(await f.locator('#cards').innerText(),/Internships/);
+    await f.locator('#view').click();
+    assert.equal(await f.locator('#cards article').count(),0);
+    await f.locator('#dashboard').click();
+    await f.locator('#search').fill('Sentinel');
+    await f.locator('#matches button').click();
+    assert.equal(await f.locator('#content h2').innerText(),'Sentinel AI');
     await f.locator('#exit').click();
     await p.locator('#assistant').waitFor({state:'hidden'});
     assert.equal(p.url(),origin+'/');
@@ -1202,14 +1210,34 @@ test('Orbit supports small touchscreens, rotation and pausing',async t=>{
 });
 
 test('All assistant replies have local speech and working project URLs',async()=>{
-    const {index,lookup}=await import('../demos/orbit/knowledge.mjs');
+    const {index,lookup,greetings,briefing}=await import('../demos/orbit/knowledge.mjs');
+    const {default:levels}=await import('../demos/orbit/levels.mjs');
     const clips=path.join(root,'demos/orbit/voice');
-    for(const item of [...index,lookup('?')]){
+    for(const item of [...index,lookup('?'),...greetings,...briefing]){
         assert.ok(item.answer);
-        const file=item.title.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.mp3';
+        assert.doesNotMatch(item.answer,/marrakech|laâyoune|essaouira/i);
+        const file=(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.mp3';
         assert.ok(fs.statSync(path.join(clips,file)).size>10000);
-        for(const [,href] of item.links){
+        assert.ok(levels[file.slice(0,-4)].some(n=>n>0));
+        for(const [,href] of item.links||[]){
             if(href.startsWith('/projects/')) assert.ok(fs.existsSync(path.join(root,href,'index.html')),href);
         }
     }
+});
+
+test('Orbit accepts recap requests and cancels the tour on a new question', async t=>{
+    const p=await visit(t,{},'/demos/orbit/');
+    await p.locator('nav button').first().waitFor();
+    await p.fill('#ask','Give me a recap');
+    await p.press('#ask','Enter');
+    assert.equal(await p.innerText('#content h2'),'Portfolio briefing');
+    await p.click('nav button:last-child');
+    assert.equal(await p.innerText('#content h2'),'Contact');
+    assert.equal(await p.locator('#cards article').count(),0);
+    await p.click('#close');
+    await p.click('#in');
+    await p.click('#out');
+    await p.click('#reset');
+    await p.locator('#sky .pin').first().click();
+    assert.equal(await p.innerText('#content h2'),'Projects');
 });

@@ -19,13 +19,13 @@ const links=items=>items.flatMap(p=>p.links);
 export const topics=[
  record('Projects','projects project portfolio demos work projets machari3 show projects built software engineering مشاريع','Explore ten projects, including a booking system, an offline-aware planner and a local AI assistant.',[work,...links(projects.slice(3,5))]),
  record('AI projects','ai artificial intelligence ml machine learning ia ai projects projets ia','Walid’s AI work spans local code retrieval, network classification and document-based study tools.',links(projects.slice(0,3))),
- record('Skills','skills stack technologies programming languages competence competences tools knows frameworks full stack frontend backend technologies مهارات','Walid works with React, Next.js, Flutter, Laravel, Spring Boot, Python and PostgreSQL. His AI tools include Ollama and scikit-learn.',[cv,work]),
+ record('Skills','skills stack technologies programming languages competence competences tools knows frameworks full stack frontend backend technologies مهارات','Walid builds interfaces with React, Next.js and Flutter. On the server, he works with Laravel, Spring Boot, Python and PostgreSQL. His AI tools include Ollama and scikit-learn.',[cv,work]),
  record('Experience','experience intern internship internships stage emploi jobs previous positions canzi tech ogec stages work history worked خبرة','Walid interned at Canzi Tech in April and May 2026, building web and Flutter retail tools. In April 2026 he also worked on member management and access control at OGEC.',[cv]),
- record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid lists Master 1 at ENSIAS, a Bachelor ISIL at EST Essaouira and a full-stack web diploma in Laâyoune.',[cv]),
- record('Contact','email contact hire hiring available reach freelance contacter embauche get touch تواصل','Walid is open to full-stack, software engineering and AI work. Contact him at chyboubwalid@gmail.com.',[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']])
+ record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid’s education includes a first year of master’s studies at ENSIAS, a bachelor’s degree in software engineering and a diploma in full-stack web development.',[cv]),
+ record('Contact','email contact hire hiring available reach freelance contacter embauche get touch تواصل','Walid is open to full-stack, software engineering and AI work. You can reach him by email or LinkedIn.',[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']])
 ];
 export const index=[...topics,
- record('About Walid','walid chyboub about who developer introduction profile profil tell me about walid شكون','Walid Chyboub is a full-stack developer, software engineer and AI engineer based in Marrakech. His portfolio spans 20+ projects over 3+ years.',[['About','/#about'],cv]),
+ record('About Walid','walid chyboub about who developer introduction profile profil tell me about walid شكون','Walid is a full-stack developer and software engineer. He builds web and mobile apps, and works on AI tools for developers and students.',[['About','/#about'],cv]),
  record('CV','cv resume curriculum vitae download telecharger','Walid’s French CV includes his internships, education, skills and languages.',[cv]),
  record('GitHub','github repositories stats','View Walid’s public repositories and activity.',[['GitHub','https://github.com/walidchy']]),
  ...projects];
@@ -51,3 +51,15 @@ export function lookup(question){
     ranked.sort((a,b)=>b.score-a.score);
     return ranked[0].score>0?ranked[0].item:record('Try another question','','I can look up Walid’s projects, skills, internships, education and contact details. Try “Show me his AI projects”.',[work,cv]);
 }
+
+export const greetings=['morning','afternoon','evening'].map(period=>({
+    title:'Good '+period,answer:'Good '+period+'. Pulling up Walid’s portfolio now. How may I help?'
+}));
+export const briefing=[
+    {title:'Portfolio briefing',topic:0,cues:[1.29,2.35],metrics:[['10','Projects'],['02','Internships']],links:[work,cv],
+     answer:'Of course. I’ve pulled up ten projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
+    {title:'Sentinel AI',topic:1,cues:[.9,4,7.69],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
+     answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
+    {title:'LifeOS',topic:0,cues:[6.9,10.2],metrics:[['24','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
+     answer:'Next, LifeOS. Walid tests what happens when the connection drops. The app keeps private responses out of the cache. That’s one of twenty-four browser scenarios. Which project shall we explore?'}
+].map((step,i)=>({...step,clip:'Briefing '+(i+1)}));
