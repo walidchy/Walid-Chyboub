@@ -715,6 +715,7 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 }
 @media (max-width:400px) {
     header.hud { padding-inline: 6px }
+    header .brand { display: grid; place-items: center; min-width: 44px; min-height: 44px }
     header nav { gap: clamp(0px, calc(10vw - 32px), 6px) }
     header nav a {
         font: 600 13px/1.35 "Space Grotesk", Arial, sans-serif;
@@ -764,5 +765,8 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     header:has(#sound[aria-pressed=true]) nav { gap: 4px }
 }
 @media (max-width:355px) {
-    header:has(#sound[aria-pressed=true]) :is(#search, #motion) { width: 32px }
+    header.hud:has(#sound[aria-pressed=true]) { padding-inline: 3px }
+    header:has(#sound[aria-pressed=true]) nav { gap: 0 }
+    header:has(#sound[aria-pressed=true]) nav a { min-width: 40px }
+    header:has(#sound[aria-pressed=true]) #motion { width: 32px }
 }
