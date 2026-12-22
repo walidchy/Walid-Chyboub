@@ -185,6 +185,7 @@ input[type=hidden] { display: none }
     .clocks { display: none }
 }
 .portal::before {
+    z-index: -1;
     content: ""; position: absolute; pointer-events: none;
     width: 190%; aspect-ratio: 768/718; top: 50%; left: 50%; transform: translate(-50%, -44.3%);
     background: var(--fallback, none) center / cover;
@@ -193,10 +194,12 @@ input[type=hidden] { display: none }
 #cosmos { visibility: hidden }
 
 .portal {
+    isolation: isolate;
     position: absolute; top: 33svh; width: min(58vw,35svh); left: 50%; transform: translate(-50%, -50%);
     border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
 }
 .portal::after {
+    position: relative;
     content: ""; width: 39%; aspect-ratio: 1; pointer-events: none;
     background: url("../brand/wc.svg") center / 73% auto no-repeat,
         radial-gradient(circle, #060b19 25%, #061128ed 47%, transparent 70%);
@@ -204,7 +207,7 @@ input[type=hidden] { display: none }
 }
 :root:not(.static-sky) .portal::after { transform: var(--core-offset, none) }
 .portal:focus-visible span { opacity: 1; transform: none }
-.portal span { opacity: 0; transform: translateY(8px); transition: .35s; position: absolute; top: 78%; padding: 7px 12px; border-radius: 20px; background: #071628ed; white-space: nowrap }
+.portal span { z-index: 1; opacity: 0; transform: translateY(8px); transition: .35s; position: absolute; top: 78%; padding: 7px 12px; border-radius: 20px; background: #071628ed; white-space: nowrap }
 @media (hover: hover) {
     .portal:hover span { opacity: 1; transform: none }
 }
