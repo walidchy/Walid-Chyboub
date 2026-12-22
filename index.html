@@ -130,8 +130,10 @@
             setTimeout(hide, 400);
         }
         panel.querySelector('button').addEventListener('click', finish, options);
-        window.addEventListener('orbit:paint', finish, options);
-        window.addEventListener('DOMContentLoaded', () => requestAnimationFrame(finish), options);
+        window.addEventListener('orbit:hero', () => {
+            const reveal = () => requestAnimationFrame(finish);
+            panel.querySelector('.startup-mark img').decode().then(reveal, reveal);
+        }, options);
         window.addEventListener('scroll', finish, { ...options, passive:true });
         window.addEventListener('keydown', e => {
             if (e.key === 'Escape' || e.key === 'Tab') finish();
@@ -199,6 +201,7 @@
             </div>
         </section>
 
+        <script>window.dispatchEvent(new Event('orbit:hero'))</script>
         <div id="projects" role="region" aria-label="Selected projects">
             <section class="scene feature" id="devbrain-ai" data-name="DevBrain AI">
                 <div class="stage">
