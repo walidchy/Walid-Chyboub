@@ -1,3 +1,4 @@
+import {signal} from "./signal.mjs";
 import {cases} from './cases.mjs';
 import {inspect} from './engine.mjs';
 const get=id=>document.getElementById(id);
@@ -12,6 +13,7 @@ const tabs=cases.map((item,i)=>{
 });
 function show(i) {
     current=i;
+    signal(i);
     const item=cases[i];
     const {file,ranking,cited}=inspect(item);
     tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
