@@ -1,4 +1,11 @@
 /* Profile */
+:is(#about,#contact) :is(a,button,input,textarea):focus-visible {
+    outline: 2px solid #a3edff;
+    outline-offset: 4px;
+}
+#delivery-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+#contact .sending:not(:empty) { display: block; margin-top: 12px; line-height: 1.5 }
+
 #about .stage, #contact .stage {
     grid-template-columns: minmax(0,.98fr) minmax(0,1.12fr);
     gap: 6vw;
