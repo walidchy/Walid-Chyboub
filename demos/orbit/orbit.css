@@ -78,10 +78,7 @@ p{color:#d0d8e5;line-height:1.5;margin:8px 0}
 
 /* Map controls and anchored callouts */
 #view{border-color:#ffce854f;color:#ffe0aa;background:#281d1680}
-.pin,.camera,.metrics,#cards{font:11px var(--mono)}
-.pin{position:absolute;top:0;left:0;background:#030819cf;color:#e8f8ff;border:1px solid color-mix(in srgb,var(--tone) 48%,transparent);border-radius:3px;padding:5px 9px;box-shadow:0 0 20px #01062488;white-space:nowrap}
-.pin:before{content:'';position:absolute;top:50%;left:-3px;background:var(--tone);width:5px;height:5px;box-shadow:0 0 10px var(--tone)}
-.pin:hover,.pin.selected{color:white;background:#0a1e3b;border-color:var(--tone)}
+.camera,.metrics,#cards{font:11px var(--mono)}
 .camera{position:absolute;left:4%;bottom:5%;display:flex;align-items:center;border:1px solid #99bfff42;border-radius:8px;background:#030717cf}
 .camera button{height:38px;min-width:37px;font-size:17px;color:#d1ebff}
 .camera #dashboard{font-size:11px;padding:0 11px;border-left:1px solid #99bfff42}
@@ -119,7 +116,6 @@ body[data-state=speaking] .beacon,body[data-state=listening] .beacon{border-colo
  .camera{bottom:auto;left:50%;transform:translateX(-50%);top:65px}
  .camera button{height:33px}
  .beacon{top:111px;font-size:10px}
- .pin{font-size:9px;padding:7px 5px}
  main:before,main:after{display:none}
  #cards{top:auto;bottom:calc(3% + 326px);width:94%;left:3%}
  #cards article{padding:7px;margin:0;display:flex;justify-content:space-around;gap:6px}
@@ -147,7 +143,6 @@ body[data-state=speaking] .beacon,body[data-state=listening] .beacon{border-colo
  #cards article{padding:4px}
  body.tour #panel{height:141px;padding:9px 11px}
  body.tour #content a{margin-top:3px}
- .pin{padding:5px}
 }
 @media(max-height:700px) and (min-width:921px){
  #cards{top:16%}

@@ -803,8 +803,21 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     }
 }
 
-#assistant { margin:0; padding:0; border:0; width:100%; height:100%; max-width:none; max-height:none; background:#020615 }
-#assistant iframe { display:block; width:100%; height:100%; border:0 }
+/* AI Mode fills the viewport directly. The iris opens from the AI Mode button. */
+#assistant { position:fixed; inset:0; margin:0; padding:0; border:0; width:100vw; height:100dvh; max-width:none; max-height:none; overflow:hidden; color-scheme:dark;
+    background:radial-gradient(ellipse at 50% 45%,#07112c,#03071a 51%,#010309) }
+#assistant::backdrop { background:transparent }
+#assistant iframe { display:block; width:100%; height:100%; border:0; background:transparent }
+:root.ai-mode { overflow:hidden }
+@media (prefers-reduced-motion: no-preference) {
+    #assistant iframe { opacity:0; transform:scale(1.035); transition:opacity .55s ease .12s, transform .9s cubic-bezier(.16,1,.3,1) .12s }
+    #assistant iframe.ready { opacity:1; transform:none }
+    #assistant.entering { animation:iris-open .8s cubic-bezier(.7,0,.2,1) both }
+    #assistant.leaving { animation:iris-close .5s cubic-bezier(.6,0,.8,.4) both; pointer-events:none }
+    #assistant.leaving iframe { opacity:0; transition-duration:.3s; transition-delay:0s }
+    @keyframes iris-open { from { clip-path:circle(0 at var(--iris-x,50%) var(--iris-y,50%)); filter:brightness(2.2) } 60% { filter:brightness(1.15) } to { clip-path:circle(150vmax at var(--iris-x,50%) var(--iris-y,50%)); filter:none } }
+    @keyframes iris-close { from { clip-path:circle(150vmax at var(--iris-x,50%) var(--iris-y,50%)) } to { clip-path:circle(0 at var(--iris-x,50%) var(--iris-y,50%)) } }
+}
 #open-orbit {
     display:inline-flex; align-items:center; gap:8px; white-space:nowrap;
     color:#bbfaff; border:1px solid #70e5ff8c; border-radius:50px;

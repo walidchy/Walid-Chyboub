@@ -1147,6 +1147,11 @@ test('AI Mode opens from home, plays the briefing and exits to the same portfoli
     await p.click('#open-orbit');
     const f=p.frameLocator('#assistant iframe');
     await f.locator('nav button').first().waitFor();
+    // AI Mode occupies the whole viewport immediately, without an intermediate step.
+    assert.deepEqual(await p.evaluate(()=>{
+        const box=document.getElementById('assistant').getBoundingClientRect();
+        return [box.x,box.y,box.width,box.height];
+    }),await p.evaluate(()=>[0,0,innerWidth,innerHeight]));
     await f.locator('#view').click();
     assert.equal(await f.locator('#view').getAttribute('aria-label'),'Stop briefing');
     assert.match(await f.locator('#cards').innerText(),/Internships/);
@@ -1160,6 +1165,15 @@ test('AI Mode opens from home, plays the briefing and exits to the same portfoli
     await p.locator('#assistant').waitFor({state:'hidden'});
     assert.equal(p.url(),origin+'/');
     assert.equal(await p.locator('#assistant iframe').count(),0);
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'open-orbit');
+    // Escape inside Orbit closes AI Mode, and the star map cannot open over it.
+    await p.click('#open-orbit');
+    await f.locator('nav button').first().waitFor();
+    await f.locator('#ask').press('m');
+    assert.equal(await p.locator('#atlas').evaluate(d=>d.open),false);
+    await f.locator('#ask').press('Escape');
+    await p.locator('#assistant').waitFor({state:'hidden'});
+    assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('ai-mode')),false);
 });
 test('Orbit matches questions and offers direct evidence', async t=>{
     const p=await visit(t,{},'/demos/orbit/');
@@ -1238,6 +1252,7 @@ test('Orbit accepts recap requests and cancels the tour on a new question', asyn
     await p.click('#in');
     await p.click('#out');
     await p.click('#reset');
-    await p.locator('#sky .pin').first().click();
+    await p.click('nav button:first-child');
     assert.equal(await p.innerText('#content h2'),'Projects');
+    assert.equal(await p.locator('#sky .pin').count(),0);
 });

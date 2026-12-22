@@ -7,7 +7,8 @@
     const info = map.querySelector('.coordinates');
     const thumbnail = map.querySelector('.destination img');
     const selection = { angle:-2.57, tilt:1, selected:0, time:0, flight:0 };
-    let chart, request, previous = 0, departure = null;
+    let chart, request, previous = 0, departure = null, follow = false;
+    const assistant = document.getElementById('assistant');
     let buttons;
     function makeButton(entry,index) {
         const button = document.createElement('button');
@@ -34,7 +35,14 @@
             project.querySelector('summary span:last-child').textContent;
         info.querySelector('h3').textContent = project.querySelector('strong').textContent;
         info.querySelector('p').textContent = project.querySelector('h4 + p').textContent.split(', ').slice(0,4).join(' · ');
+        // The camera glides round to bring the chosen world to the front.
+        follow = true;
+        if (paused && chart) selection.angle = nearest(chart.front(selection.selected,selection.time));
         update();
+    }
+
+    function nearest(target) {
+        return target+Math.round((selection.angle-target)/(Math.PI*2))*Math.PI*2;
     }
 
     function update() {
@@ -50,6 +58,9 @@
             if (!drag && Math.abs(speed)>.005) {
                 selection.angle += speed*dt;
                 speed *= Math.exp(-dt*4.5);
+            } else if (follow && !drag) {
+                const target = nearest(chart.front(selection.selected,selection.time));
+                selection.angle += (target-selection.angle)*(1-Math.exp(-dt*2.4));
             }
         }
         if (departure !== null) {
@@ -83,6 +94,7 @@
         const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
         if (!drag.moved && Math.hypot(dx,dy)<5) return;
         if (!drag.moved) {
+            follow = false;
             stage.setPointerCapture(e.pointerId);
             stage.classList.add('dragging');
             drag.moved = true;
@@ -124,13 +136,13 @@
     });
     document.addEventListener('keydown', e => {
         if (document.querySelector('#finder[open]') || e.key.toLowerCase() !== 'm' || e.altKey || e.ctrlKey || e.metaKey || e.repeat ||
-            e.target.closest('input, textarea, [contenteditable]') || viewer.open) return;
+            e.target.closest('input, textarea, [contenteditable]') || viewer.open || assistant?.open) return;
         if (map.open) map.close();
         else open();
     });
 
     function open() {
-        if (map.open || viewer.open) return;
+        if (map.open || viewer.open || assistant?.open) return;
         buttons ??= projects.map(makeButton);
         map.showModal();
         if (!chart) {
@@ -167,6 +179,7 @@
     map.querySelector('.map-close').onclick = () => map.close();
     map.addEventListener('close', () => {
         resetFlight();
+        follow = false;
         cancelAnimationFrame(request);
         request = null;
         drag = null;
