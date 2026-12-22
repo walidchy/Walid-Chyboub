@@ -27,7 +27,10 @@
             const name = row.querySelector('strong').textContent;
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
-            if (image.dataset.detail && !navigator.connection?.saveData) image.src = image.dataset.full;
+            if (image.dataset.detail && !navigator.connection?.saveData) {
+                image.fetchPriority = 'low';
+                image.src = image.dataset.full;
+            }
             image.decoding = 'async';
             const summary = row.querySelector('summary');
             summary.setAttribute('aria-label','Preview '+name+' gallery');
