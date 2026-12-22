@@ -394,7 +394,12 @@ function unlockForm() {
     submit.disabled = false;
     statusMessage.textContent = '';
 }
-contact.addEventListener('submit', () => {
+contact.addEventListener('submit', event => {
+    if (!navigator.onLine) {
+        event.preventDefault();
+        statusMessage.textContent = 'You’re offline. Your message is still here. Reconnect and press Send again.';
+        return;
+    }
     submit.disabled = true;
     statusMessage.textContent = 'Sending your message…';
     resetForm = setTimeout(() => {
