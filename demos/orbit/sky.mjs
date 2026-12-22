@@ -1,56 +1,49 @@
-import {makeCore,clusterAngle} from './core.mjs';
+import {makeCore} from './core.mjs';
+import {makeCamera} from './camera.mjs';
+import {makeBackdrop} from './backdrop.mjs';
 
-const {sin,cos,PI,min,max,hypot,atan2,abs}=Math;
-const tau=PI*2;
-// One animation loop draws the neural core over a field of slowly drifting motes.
-// It stops completely while paused or hidden, and lowers its pixel budget if
-// frames are consistently slow.
+const {min,max,hypot,exp,round}=Math;
+// One animation loop renders Orbit's 3D scene: deep space, then the nucleus.
+// It stops completely while paused or hidden, lowers its pixel budget if
+// frames are consistently slow, and caps phones at 30 frames per second.
 export function galaxy(host,nodes){
     const canvas=host.querySelector('canvas'),c=canvas.getContext('2d');
-    if(!c)return {pause(){},select(){},envelope(){},reset(){},zoom(){}};
+    if(!c)return {pause(){},select(){},envelope(){},reset(){},zoom(){},async shutdown(){}};
     let seed=1921;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-    // Consume the seed exactly as the original scene did (disk bake, stars, dust),
-    // so the globe and every filament land where they were first designed.
-    const skip=n=>{for(let i=0;i<n;i++)rand()};
-    skip(1350*5+600*2);
-    const stars=Array.from({length:1500},()=>[rand(),rand(),rand()]).map(([x,y,l])=>[x,y,l,(x*977+y*613)%tau]);
-    skip(1500*2);
-    const core=makeCore(c,rand);
-    let W,H,dpr,budget=2,t=0,angle=0,hold,selected=-1,paused=true,raf,last=0;
-    let energy=0,readLevel,focus=0,zoom=1,magnification=1,pan=0,lift=0,dx=0,dy=0;
-    let boot=0,slow=0,started=0;
+    const cam=makeCamera();
+    const backdrop=makeBackdrop(rand);
+    const core=makeCore(rand);
+    let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
+    let energy=0,readLevel,boot=0,started=0,slow=0;
+    // Pointer parallax, eased toward the pointer position.
+    let px=0,py=0,aimX=0,aimY=0;
     const mobile=()=>W<=920;
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
+        if(!W||!H)return;
         dpr=min(budget,devicePixelRatio||1);
-        canvas.width=W*dpr;canvas.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);
+        canvas.width=round(W*dpr);canvas.height=round(H*dpr);
+        backdrop.render(W,H,dpr);
         paint();
     }
-    function geometry(){
+    function frame(){
         const m=mobile();
-        const size=(m?min(W*.54,H*.27):min(H*.42,W*.32))*magnification;
-        const cx=W/2+pan*W*.008;
-        const cy=(m?H*.5-45:H*.445)+lift*H*.008-focus*(m?min(95,H*.109):min(H*.093,88));
-        return {size,cx,cy};
+        cam.scale=m?min(W*.21,H*.125):min(H*.155,W*.135);
+        cam.cx=W/2;
+        cam.cy=m?H*.42:H*.47;
+        cam.prepare();
     }
     function paint(){
         if(!W)return;
         const state=document.body.dataset.state;
         const target=readLevel?readLevel():state==='speaking'||state==='listening'?.43:0;
         energy+=((target||0)-energy)*.3;
-        c.globalCompositeOperation='source-over';
-        c.clearRect(0,0,W,H);
-        // Background motes drift upward and twinkle, with a little pointer parallax.
-        c.fillStyle='#caddff';
-        for(const [x,y,l,p] of stars){
-            const py=((y-t*.004*(.3+l))%1+1)%1;
-            c.globalAlpha=l*(.42+.18*sin(t*(.6+l)+p));
-            c.fillRect(x*W-pan*l*6,py*H-lift*l*5,l*1.6,l*1.6);
-        }
-        c.globalAlpha=1;
-        const {size,cx,cy}=geometry();
-        core(size,cx,cy,t,angle,selected,energy,boot);
+        c.setTransform(dpr,0,0,dpr,0,0);
+        backdrop.draw(c,px,py);
+        frame();
+        const grow=boot*boot*(3-2*boot);
+        core.draw(c,cam,t,energy,grow);
     }
     function tick(now){
         raf=requestAnimationFrame(tick);
@@ -65,62 +58,65 @@ export function galaxy(host,nodes){
         t+=dt;
         // The entrance follows wall-clock time so slow devices are not held in it.
         if(boot<1){started||=now;boot=min(1,(now-started)/1800)}
-        pan+=(dx-pan)*.06;lift+=(dy-lift)*.06;
-        focus+=((selected>=0?1:0)-focus)*.11;
-        magnification+=(zoom*(1+focus*.12)-magnification)*.13;
+        const ease=1-exp(-dt*3);
+        px+=(aimX-px)*ease;py+=(aimY-py)*ease;
+        cam.step(dt);
         paint();
     }
     function zoomBy(factor){
-        zoom=min(2.2,max(.68,zoom*factor));
-        if(paused){magnification=zoom;paint()}
+        cam.targetZoom=min(1.8,max(.7,cam.targetZoom*factor));
+        if(paused){cam.snap();paint()}
     }
     function reset(){
-        angle=0;
-        zoomBy(1/zoom);
+        cam.release();
+        cam.targetZoom=1;
+        if(paused){cam.pitch=cam.restPitch;cam.snap();paint()}
     }
     canvas.onwheel=e=>{
         if(e.ctrlKey||e.metaKey)return;
         e.preventDefault();
-        zoomBy(Math.exp(-e.deltaY*.001));
+        zoomBy(exp(-e.deltaY*.001));
     };
     canvas.ondblclick=reset;
-    // A tap on a cluster opens its topic, matching the buttons in the index.
-    function pick(x,y){
-        const {size,cx,cy}=geometry();
-        const ux=(x-cx)/size,uy=(y-cy)/size;
-        const r=hypot(ux,uy);
-        if(r<.33||r>1.25)return false;
-        const a=atan2(uy/.91,ux);
-        let best=-1,gap=.62;
-        for(let i=0;i<nodes.length;i++){
-            const d=abs(((a-clusterAngle(i,t,angle))%tau+tau+PI)%tau-PI);
-            if(d<gap){gap=d;best=i}
-        }
-        if(best<0)return false;
-        nodes[best].click();
-        return true;
-    }
+
+    // One pointer turns the scene, two pinch to zoom, and a tap picks a topic.
+    const pointers=new Map();
+    let drag=null,pinch=0;
     host.onpointerdown=e=>{
         if(e.target!==canvas)return;
         canvas.setPointerCapture(e.pointerId);
-        hold=[e.clientX,e.clientY,angle,false];
+        pointers.set(e.pointerId,[e.clientX,e.clientY]);
+        if(pointers.size===1)drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,time:e.timeStamp,moved:false};
+        else{drag=null;pinch=spread()}
+        cam.holding=true;
     };
+    const spread=()=>{const [a,b]=[...pointers.values()];return hypot(a[0]-b[0],a[1]-b[1])||1};
     host.onpointermove=e=>{
-        dx=e.clientX/W*2-1;dy=e.clientY/H*2-1;
-        if(!hold)return;
-        if(!hold[3]&&hypot(e.clientX-hold[0],e.clientY-hold[1])<6)return;
-        hold[3]=true;
-        angle=hold[2]+(e.clientX-hold[0])/120;
-        if(paused)paint();
+        if(W){aimX=-(e.clientX/W*2-1);aimY=-(e.clientY/H*2-1)}
+        if(!pointers.has(e.pointerId))return;
+        pointers.set(e.pointerId,[e.clientX,e.clientY]);
+        if(pointers.size===2){const d=spread();zoomBy(d/pinch);pinch=d;return}
+        if(!drag)return;
+        if(!drag.moved&&hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;
+        drag.moved=true;
+        cam.drag(e.clientX-drag.x,e.clientY-drag.y,(e.timeStamp-drag.time)/1000);
+        drag.x=e.clientX;drag.y=e.clientY;drag.time=e.timeStamp;
+        if(paused){cam.prepare();paint()}
     };
-    host.onpointerup=e=>{
-        if(hold&&!hold[3]){
+    function release(e){
+        if(!pointers.delete(e.pointerId))return;
+        if(drag&&!drag.moved&&e.type==='pointerup'){
             const box=canvas.getBoundingClientRect();
             pick(e.clientX-box.left,e.clientY-box.top);
         }
-    };
-    host.onpointerleave=()=>{dx=dy=0};
-    canvas.onlostpointercapture=()=>{hold=null};
+        drag=null;
+        if(!pointers.size)cam.holding=false;
+    }
+    host.onpointerup=release;
+    host.onpointercancel=release;
+    host.onpointerleave=()=>{aimX=aimY=0};
+    function pick(){return false}
+
     new ResizeObserver(layout).observe(host);
     layout();
     return {
@@ -129,13 +125,14 @@ export function galaxy(host,nodes){
         pause(value){
             paused=value;cancelAnimationFrame(raf);raf=null;last=0;
             if(paused){
-                // Reduced motion and pausing show the finished core without its entrance.
-                if(boot<1){boot=1;paint()}
+                // Reduced motion and pausing show the finished scene without its entrance.
+                boot=1;cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
         },
         select(i){
             selected=i;
-            if(paused){focus=i<0?0:1;magnification=zoom*(1+focus*.12);paint()}
-        }
+            if(paused)paint();
+        },
+        async shutdown(){}
     };
 }
