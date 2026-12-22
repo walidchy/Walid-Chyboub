@@ -1039,3 +1039,18 @@ test('portrait fit choices reset zoom and stay out of landscape slides', async t
     await p.locator('.lightbox.fit-width').waitFor();
     assert.equal(await p.locator('.lightbox').evaluate(el => el.scrollTop),0);
 });
+
+test('expanded portrait navigation survives small screens and rotation', async t => {
+    const p = await expandedDaleel(t,320,568);
+    for (const [width,height] of [[320,568],[844,390],[390,844]]) {
+        await p.setViewportSize({width,height});
+        await p.waitForFunction(compact => document.querySelector('.portrait-fit').hidden !== compact,width <= 600);
+        const controls = p.locator('.gallery-controls button:visible');
+        const boxes = await controls.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+        assert.equal(boxes.length,width > 600 ? 2 : 4);
+        assert.ok(boxes.every((b,i) => b.x>=0 && b.right<=width && b.bottom<=height && b.height>=44 &&
+            (!i || b.left >= boxes[i-1].right)));
+    }
+    await p.keyboard.press('Escape');
+    assert.ok(await p.locator('.thumbnails-toggle:focus').count());
+});
