@@ -6,7 +6,7 @@ async function printResume() {
     const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
     try {
         const page = await browser.newPage();
-        for (const suffix of ['', '-fr']) {
+        for (const suffix of process.argv.includes('--fr') ? ['-fr'] : ['', '-fr']) {
             await page.setContent(readFileSync('tools/resume'+suffix+'.html','utf8'));
             await page.addStyleTag({path:'tools/resume.css'});
             if(process.env.PRIVATE_PHONE) {
