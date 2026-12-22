@@ -55,7 +55,7 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 
 ## AI citation lab and CV
 
-Open `/demos/trace/` or choose **Try the AI lab** in About. The answers and verdicts are authored examples. No external model or API receives input. Retrieval counts distinct matching tokens, while a separate check resolves the file and line. Only the first verdict for each example counts toward the score. The controls after each verdict call the same functions displayed in the source panel.
+Open `/demos/trace/` or choose **Try the citation lab** in the DevBrain walkthrough. The answers and verdicts are authored examples. No external model or API receives input. Retrieval counts distinct matching tokens, while a separate check resolves the file and line. Only the first verdict for each example counts toward the score. The controls after each verdict call the same functions displayed in the source panel.
 
 To add a case, edit `demos/trace/cases.mjs` and add a boundary test in `tests/trace.test.mjs`. Keep the expected line number synchronized with the function source. Run `node --test tests/trace.test.mjs tests/portfolio.test.cjs` with the Chromium setup above.
 
