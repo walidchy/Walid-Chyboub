@@ -10,7 +10,7 @@ Open [the visual guide](brand/guide.html) locally or at `/brand/guide.html` afte
 
 - Start from [the WC symbol](brand/wc.svg) for a dark navbar, loader or hero. The separate [favicon drawing](favicon.svg) has heavier strokes and hides the point below 28 px.
 - The [avatar](brand/avatar.svg), [repository banner](brand/github.svg) and [social preview](brand/social.svg) are standalone drawings. Keep the shared paths in sync when changing the symbol.
-- With the browser test dependencies installed, run `node tools/brand.cjs` to regenerate the checked-in PNG, ICO and JPEG files. Review the 16 px and 32 px icons at native size before committing.
+- With the browser test dependencies installed, run `node tools/brand.cjs` to regenerate the checked-in PNG, ICO and JPEG files. Run `node tools/brand.cjs --icons` to refresh only the tab icons. Compare 16 px and 32 px exports at native size before committing.
 - Run `node tools/brand.cjs ../WC-Brand-Kit` to also export the guide as a PDF and PNG, transparent artwork, social assets and an offline copy of the guide. Choose a new or empty output directory. The normal site build uses the committed artwork directly.
 
 ## Preview
@@ -20,12 +20,13 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 ## Edit the portfolio
 
 - A featured study can include a Results heading with a `data-jump` label. The case viewer uses that label for the shortcut to the evidence. Keep benchmark descriptions and source links together.
-- Dashboard cards with a `data-detail` value use a closer crop in the index. Check its framing in `css/style.css` when changing the first screenshot. The gallery always uses the complete image.
+- Dashboard cards with a `data-detail` value use a closer crop in the index. Check its framing in `css/style.css` when changing the first screenshot. For an alternate capture, set `data-cover` to a frame key from the same gallery, as on NotebookCW. The first full image still comes from `data-full`.
 - The [Daleel guide](https://walidchyboub.com/demos/daleel/) runs from a static copy of [Daleel](https://github.com/walidchy/Daleel). With the browser test dependencies installed, run `node tools/daleel.cjs ../daleel` to refresh its six public files, screenshots and thumbnails from a local checkout. Review the changes before committing.
 - Update the project entries under `#archive` in `index.html`. The map, gallery, standalone case studies and sitemap share those entries. Use space-separated disciplines in `data-type` and include `live` only for verified demos. The first four technologies appear on cards. Keep the overview, Main features list, Architecture and Technical challenge in each entry. Link measured results to the corresponding evaluation. Run the build again after changes.
 - Maintain four to six captioned frames per project in `js/galleries.js`. Security Lab keeps three distinct views in order (portal, React, Angular). The build publishes only listed gallery files. Store each pair as `images/galleries/<slug>/<key>.webp` and `<key>-thumb.webp` in that directory. The first frame must match `data-full` in the directory. Use a matching preview in `images/previews/` or reuse the original first frame for small files. The production build excludes unused previews.
 - Each workflow shortcut in `js/gallery.js` references a key in `js/galleries.js`. Keep those keys stable. Shared links use one-based screen numbers, so review published links before reordering images. The build verifies image pairs before replacing the generated image directory. Run the browser tests to verify decoding, captions and navigation.
-- The first-visit overlay ends on the first rendered frame or the fallback timeout. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
+- On phones up to 600 px wide, expanded portraits offer Fit Width and Fit Whole. Captures taller than twice their width start in Fit Width. Verify the bottom of Daleel screen 4 at 390 px, then switch to the landscape screen and check keyboard navigation.
+- On first visit, the WC overlay fades once the static hero is parsed and its mark is ready. A timeout releases it if the image stalls. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
 - The space scenes, project map and About hologram use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
 - Edit the About introduction and skill examples in `index.html`. In `#skills`, each heading is followed by the technology list and its case study link. The full text remains available without JavaScript.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
@@ -35,7 +36,7 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The previous accretion disk and its particle pass were replaced by the reactor. The three featured previews link to the same project details used by the gallery. Star map opens Project orbit. The About hologram remains independent of the hero.
 
 - `js/script.js` measures the hero against its text, tracks native scroll progress and pointer proximity, and pauses work when the document is hidden or a dialog is open.
-- `js/cosmos.js` owns the WebGL context, lighting, scene transitions and context recovery. The static sky remains visible if WebGL is unavailable.
+- `js/cosmos.js` owns the WebGL context, lighting, scene transitions and context recovery. The static reactor stays behind the WC mark until the first WebGL draw. The two shader programs link in parallel where supported. See the [startup measurements](tests/startup.md) for the local profiling procedure.
 - `js/reactor.js` draws instanced orbital ribbons, a rotating spherical particle lattice and trails. The hero leaves the render path after the transition to DevBrain AI. Small screens use fewer particles and a lower frame cap. Sustained slow frames reduce the pixel budget.
 - Reduced motion skips the entrance and freezes the sky. All essential content, project links and navigation remain in HTML.
 
