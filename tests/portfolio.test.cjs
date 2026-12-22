@@ -173,7 +173,7 @@ test('About mounts a 3D stack and keeps the three project links', async t => {
         assert.equal(await p.locator('#skills a:visible').getAttribute('href'), '/projects/'+project+'/');
     }
     const files = await p.locator('.bio [download]').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
-    assert.deepEqual(files,['Walid-Chyboub.pdf','Walid-Chyboub-fr.pdf']);
+    assert.deepEqual(files,['Walid-Chyboub-fr.pdf']);
     for (const name of files) assert.ok(fs.readFileSync(path.join(root,name)).toString('latin1').startsWith('%PDF-'));
 });
 

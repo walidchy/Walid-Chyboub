@@ -57,4 +57,4 @@ Open `/demos/trace/` or choose **Try the AI lab** in About. The answers and verd
 
 To add a case, edit `demos/trace/cases.mjs` and add a boundary test in `tests/trace.test.mjs`. Keep the expected line number synchronized with the function source. Run `node --test tests/trace.test.mjs tests/portfolio.test.cjs` with the Chromium setup above.
 
-Edit `tools/resume.html`, `tools/resume-fr.html` and the shared `tools/resume.css`. Run `node tools/resume.cjs` from the repository root using the same browser setup. Check the generated single-page files `Walid-Chyboub.pdf` and `Walid-Chyboub-fr.pdf` and their links before committing. The production build copies both PDFs without requiring Chromium.
+Edit `tools/resume.html`, `tools/resume-fr.html` and the shared `tools/resume.css`. Run `node tools/resume.cjs` from the repository root using the same browser setup. Check the generated single-page files `Walid-Chyboub.pdf` and `Walid-Chyboub-fr.pdf` and their links before committing. The production build publishes only the French PDF without requiring Chromium.

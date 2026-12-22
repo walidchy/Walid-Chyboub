@@ -174,7 +174,7 @@ if (fs.existsSync(imageOutput)) {
 }
 const previews = new Set(projects.map(p => path.join(root,p.preview)));
 for (const file of ['css','js','images','fonts','demos','brand','favicon.svg','favicon.ico','favicon.png',
-    'Walid-Chyboub.pdf','Walid-Chyboub-fr.pdf','404.html','thankyou.html','robots.txt']) {
+    'Walid-Chyboub-fr.pdf','404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{
         recursive:true,
         filter: source => source !== path.join(root,'images','galleries') &&
