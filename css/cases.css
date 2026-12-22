@@ -263,7 +263,8 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 
 @media (max-width:600px) {
     .inspecting .lightbox.fit-width img { height: auto; border-radius: 0 }
-    .inspecting .lightbox.fit-width { overscroll-behavior: contain }
+    .inspecting .lightbox.fit-width { overscroll-behavior: contain; cursor: grab }
+    .inspecting .lightbox.fit-width:active { cursor: grabbing }
 }
 
 .portrait-fit { display: flex; gap: 4px }

@@ -150,7 +150,8 @@
     };
     full.addEventListener('pointerdown', e => {
         pan = null;
-        if (zoom<=1 || e.pointerType==='touch') return;
+        if (e.pointerType==='touch' || e.button !== 0) return;
+        if (zoom<=1 && !full.classList.contains('fit-width')) return;
         full.setPointerCapture(e.pointerId);
         pan = { x:e.clientX, y:e.clientY, left:full.scrollLeft, top:full.scrollTop };
     });
