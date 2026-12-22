@@ -49,7 +49,7 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 - Use the search button or Ctrl/Command + K to find a project by name, discipline, feature or technology. Search follows the active index filter. Select All to include every project.
 - Select a card image to open its gallery in place, or use Case study for the standalone page. Previous and Next follow the selected collection. The return arrow restores the starting card.
 - In the gallery, use the arrow keys to change frames. When magnified, the arrows pan the image. Escape exits inspection. Retry screenshot repeats a failed download without changing the link.
-- Explore work opens the first case study section. Star map lets visitors move between all ten projects.
+- Explore work opens the first case study section. Star map lets visitors move between all eleven projects.
 
 ## AI citation lab and CV
 
@@ -58,3 +58,9 @@ Open `/demos/trace/` or choose **Try the AI lab** in About. The answers and verd
 To add a case, edit `demos/trace/cases.mjs` and add a boundary test in `tests/trace.test.mjs`. Keep the expected line number synchronized with the function source. Run `node --test tests/trace.test.mjs tests/portfolio.test.cjs` with the Chromium setup above.
 
 Edit `tools/resume.html`, `tools/resume-fr.html` and the shared `tools/resume.css`. Run `node tools/resume.cjs` from the repository root using the same browser setup. Check the generated single-page files `Walid-Chyboub.pdf` and `Walid-Chyboub-fr.pdf` and their links before committing. The production build publishes only the French PDF without requiring Chromium.
+
+## Orbit
+
+Open `/projects/orbit/` for the case study and `/demos/orbit/` for AI Mode. The guide uses weighted term overlap, cosine similarity and aliases to select authored records in `demos/orbit/knowledge.mjs`. It does not call a generative API. Update these records alongside the public CV and project index. Only the GitHub button requests live public profile statistics.
+
+Speech input depends on browser support and permission. The browser may process audio remotely. Voice output uses the browser's speech synthesis service. Neither feature starts automatically. Reduced motion freezes the scene and dragging remains available.

@@ -131,7 +131,7 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
-    for (const [filter, count] of [['live',3], ['ai',3], ['security',2], ['full-stack',7], ['frontend',2], ['all',10]]) {
+    for (const [filter, count] of [['live',4], ['ai',4], ['security',2], ['full-stack',7], ['frontend',2], ['all',11]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
     }
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 52);
+    assert.equal(total, 56);
 });
 
 test('About mounts a 3D stack and keeps the three project links', async t => {
@@ -243,7 +243,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
     const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
     await p.tap('.launchers [data-map]');
     const planets = p.locator('.world');
-    assert.equal(await planets.count(), 10);
+    assert.equal(await planets.count(), 11);
     const first = planets.first();
     const old = await first.boundingBox();
     await p.mouse.move(164,300);
@@ -257,7 +257,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
         assert.equal(await p.locator('.coordinates h3').innerText(),await button.getAttribute('aria-label'));
     }
     await p.tap('.launch');
-    assert.equal(await p.locator('#viewer-title').innerText(), 'Daleel');
+    assert.equal(await p.locator('#viewer-title').innerText(), 'Orbit');
     await p.tap('.dismiss');
     await p.tap('.map-close');
     await p.tap('header [href="#contact"]');
@@ -343,17 +343,17 @@ test('shared screenshot opens the intended workflow and can be copied', async t 
     assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
 });
 
-test('all ten case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
+test('all eleven case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
     const fs = require('node:fs');
     const sitemap = fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
     const routes = [...sitemap.matchAll(/<loc>https:\/\/walidchyboub.com(\/projects\/[^/]+\/)<\/loc>/g)];
-    assert.equal(routes.length,10);
+    assert.equal(routes.length,11);
     const p = await visit(t);
     const entries = await p.locator('.directory details').evaluateAll(rows => rows.map(row => ({
         slug:row.querySelector('.report').dataset.gallery, cover:row.querySelector('img[data-full]').dataset.full,
         repo:row.querySelector('a[href^="https://github.com/"]').href
     })));
-    assert.equal(new Set(entries.map(e=>e.repo)).size,10);
+    assert.equal(new Set(entries.map(e=>e.repo)).size,11);
     for (const [,route] of routes) {
         const html = fs.readFileSync(path.join(root,route,'index.html'),'utf8');
         assert.ok(html.includes('<h1 id="viewer-title">'));
@@ -410,7 +410,7 @@ test('project search handles technologies, empty matches and keyboard selection'
     await p.fill('#finder input','no-such-tool');
     assert.ok(await p.locator('.no-results').isVisible());
     await p.fill('#finder input','AI');
-    assert.equal(await p.locator('.result:visible').count(),3);
+    assert.equal(await p.locator('.result:visible').count(),4);
     await p.fill('#finder input','Python');
     assert.equal(await p.locator('.result:visible').count(),3);
     await p.keyboard.press('ArrowDown');
@@ -507,8 +507,8 @@ test('project pages share the home icon and serve the SVG', async t => {
 test('all cards keep working links, readable stacks and single-row actions', async t => {
     const p = await visit(t, {}, '/#archive');
     const cards = p.locator('.project-card');
-    assert.equal(await cards.count(), 10);
-    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 3);
+    assert.equal(await cards.count(), 11);
+    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 4);
     for (const card of await cards.all()) {
         const slug = await card.locator('.report').getAttribute('data-gallery');
         const actions = card.locator(':scope > .actions');
@@ -541,13 +541,13 @@ test('all cards keep working links, readable stacks and single-row actions', asy
     await p.fill('#finder input', 'full stack security');
     assert.equal(await p.locator('.result:visible strong').textContent(), 'Sentinel AI');
     await p.fill('#finder input', 'ML');
-    assert.equal(await p.locator('.result:visible').count(), 3);
+    assert.equal(await p.locator('.result:visible').count(), 4);
 });
 
 test('case studies expose architecture and stable galleries at narrow widths', async t => {
     const p = await visit(t, {hasTouch:true}, '/#archive');
     const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(links => links.map(a => a.href));
-    assert.equal(paths.length, 10);
+    assert.equal(paths.length, 11);
     for (const url of paths) {
         await p.goto(url);
         assert.equal(await p.locator('.story li').count(), 3);
@@ -630,7 +630,7 @@ test('collection navigation and return to the originating card', async t => {
     assert.equal(await p.textContent('#viewer-title'),'Books Library');
     await p.click('.case-prev');
     await p.click('.case-prev');
-    assert.equal(await p.textContent('#viewer-title'),'Daleel');
+    assert.equal(await p.textContent('#viewer-title'),'Orbit');
     await p.keyboard.press('Escape');
     await p.click('[data-filter=security]');
     await p.click('#card-security-lab > .actions a:first-child');
@@ -665,12 +665,12 @@ test('filtered search respects the selected collection', async t => {
     const p = await visit(t,{},'/#archive');
     await p.click('[data-filter=live]');
     await p.click('#search');
-    assert.equal(await p.locator('.result:visible').count(),3);
+    assert.equal(await p.locator('.result:visible').count(),4);
     await p.fill('#finder input','Sentinel');
     assert.match(await p.innerText('.no-results'),/Live demos/);
     await p.fill('#finder input','moviesports');
     await p.keyboard.press('Enter');
-    assert.equal(await p.textContent('.viewer-name'),'Project 1 / 3');
+    assert.equal(await p.textContent('.viewer-name'),'Project 1 / 4');
     await p.click('.case-next');
     assert.equal(await p.textContent('#viewer-title'),'Books Library');
 });
@@ -693,7 +693,7 @@ test('a deep-linked preview returns keyboard focus to its card', async t => {
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => document.activeElement.matches('#moviesports summary'));
     assert.equal(new URL(p.url()).hash,'#card-moviesports');
-    assert.equal(await p.locator('.project-card:visible').count(),3);
+    assert.equal(await p.locator('.project-card:visible').count(),4);
 });
 
 test('conflicting card and filter URLs resolve to a visible card', async t => {
@@ -765,7 +765,7 @@ test('invalid slide links normalize without losing case or filter', async t => {
 test('every workflow button and image caption matches its case metadata', async t => {
     const p = await visit(t,{},'/#archive');
     const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(a=>a.map(link=>link.href));
-    assert.equal(paths.length,10);
+    assert.equal(paths.length,11);
     for (const path of paths) {
         await p.goto(path);
         const media = JSON.parse(await p.textContent('[type="application/ld+json"]')).associatedMedia;
@@ -880,7 +880,7 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     assert.doesNotMatch(messages[0], /03:17|wc\.|knocks|hatch/i);
     await p.evaluate(() => wc.find());
     const index = messages.at(-1);
-    assert.equal(index.split('\n').length, 10);
+    assert.equal(index.split('\n').length, 11);
     await p.evaluate(() => wc.find('Spring Boot'));
     assert.match(messages.at(-1), /DevBrain AI/);
     await p.evaluate(() => wc.find('no_such_stack'));
@@ -930,7 +930,7 @@ test('the home route defers map rendering and keeps About links static', async t
     assert.equal(await p.locator('.world, #skills canvas').count(),0);
     for (let i=0;i<2;i++) {
         await p.click('.hero [data-map]');
-        assert.equal(await p.locator('.world').count(),10);
+        assert.equal(await p.locator('.world').count(),11);
         await p.keyboard.press('Escape');
     }
     await p.click('header [href="#about"]');
@@ -1139,4 +1139,53 @@ test('offline contact keeps the draft and explains how to retry', async t => {
     assert.match(await p.innerText('.sending'), /offline/);
     assert.equal(await p.inputValue('[name=message]'),'Keep this message');
     assert.equal(await p.isEnabled('form button'),true);
+});
+
+test('Orbit opens separately, matches questions and offers direct evidence', async t=>{
+    const p=await visit(t,{},'/projects/orbit/');
+    await p.click('.case-head a[href="/demos/orbit/"]');
+    await p.locator('nav button').first().waitFor();
+    assert.equal(await p.locator('nav button').count(),6);
+    for (const [question,heading] of [
+        ['Show me his AI projects','AI projects'],['What technologies does he master?','Skills'],
+        ['Where did he study?', 'Education'],['Was he an intern?', 'Experience'],
+        ['Open DevBrain AI','DevBrain AI'],['How can I hire him?', 'Contact'],
+        ['Download his CV','CV'],['Show projects','Projects'],['Weather tomorrow?', 'Try another question']
+    ]) {
+        await p.fill('#ask',question);
+        await p.press('#ask','Enter');
+        assert.equal(await p.innerText('#content h2'),heading);
+        assert.ok(await p.locator('#content a').count());
+    }
+    await p.keyboard.press('Escape');
+    assert.ok(await p.locator('#panel').isHidden());
+    await p.click('#stats');
+    await p.getByText(/Live stats unavailable/).waitFor();
+    assert.equal(await p.locator('#content a').getAttribute('href'),'https://github.com/walidchy');
+});
+
+test('Orbit supports small touchscreens, rotation and pausing',async t=>{
+    const p=await visit(t,{hasTouch:true,viewport:{width:320,height:640}},'/demos/orbit/');
+    const view=p.locator('#sky canvas');
+    await p.locator('nav button').first().waitFor();
+    await p.waitForTimeout(150);
+    const grab=()=>view.evaluate(c=>c.toDataURL());
+    const before=await grab();
+    await p.mouse.move(150,290);
+    await p.mouse.down();
+    await p.mouse.move(230,290);
+    await p.mouse.up();
+    assert.notEqual(before,await grab());
+    await p.tap('#motion');
+    await p.waitForTimeout(200);
+    await p.tap('#motion');
+    const still=await grab();
+    await p.waitForTimeout(150);
+    assert.equal(still,await grab());
+    for(const button of await p.locator('nav button').all()){
+        await button.tap();
+        assert.equal(await p.innerText('#content h2'),await button.innerText());
+        await p.tap('#close');
+    }
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
 });
