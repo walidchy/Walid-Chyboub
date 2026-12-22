@@ -45,7 +45,9 @@ export function makeRegions(rand){
             weight[j]=rand();
         }
         return {dir,center,color:tones[i],n,base,phase,weight,links:mesh(base,n),
-            at:new Float32Array(n*4),hub:new Float32Array(4),lit:0};
+            at:new Float32Array(n*4),hub:new Float32Array(4),lit:0,firing:0,
+            // Each neuron fires on its own rhythm.
+            rate:Float32Array.from({length:n},()=>.35+rand()*.9)};
     });
     // Bridges: the three closest neuron pairs between neighbouring regions.
     const bridges=[];
@@ -76,6 +78,10 @@ export function makeRegions(rand){
     const fade=z=>max(.28,min(1.15,.82-z*.15));
     const shade=(r,selected)=>selected<0?1:.55+.75*r.lit;
 
+    // How strongly neuron j of region r is firing, from 0 to 1. Speech and the
+    // selected topic make neurons fire more often.
+    const fire=(r,j,time,energy)=>max(0,sin(time*r.rate[j]*(1+energy*1.6+r.lit*.8)+r.phase[j]*7))**(28-energy*14);
+
     function draw(c,cam,time,energy,grow,selected){
         c.globalCompositeOperation='lighter';
         c.lineWidth=.7;
@@ -102,6 +108,28 @@ export function makeRegions(rand){
                 const k=at[j*4+2],z=at[j*4+3];
                 glow(c,at[j*4],at[j*4+1],(4+r.weight[j]*6)*k*cam.zoom,r.color,.75*tone*fade(z));
             }
+            // Firing neurons flare white and count toward the region's live rate.
+            let active=0;
+            for(let j=0;j<r.n;j++){
+                const f=fire(r,j,time,energy);
+                if(f<.06)continue;
+                if(f>.5)active++;
+                const k=at[j*4+2];
+                glow(c,at[j*4],at[j*4+1],(9+16*f)*k*cam.zoom,'#ffffff',f*.55*tone);
+                glow(c,at[j*4],at[j*4+1],(14+20*f)*k*cam.zoom,r.color,f*.6*tone);
+            }
+            r.firing+=(active/r.n-r.firing)*.05;
+            // Signals run along the mesh; each one hops to another link per cycle.
+            const lanes=r.links.length/2;
+            for(let q=0;q<6;q++){
+                const run=time*(.55+q*.09)*(1+energy)+q*.37;
+                const cycle=Math.floor(run),u=run-cycle;
+                const l=((cycle*7919+q*104729+r.n*31)%lanes)*2;
+                const a=r.links[l]*4,b=r.links[l+1]*4;
+                const x=at[a]+(at[b]-at[a])*u,y=at[a+1]+(at[b+1]-at[a+1])*u;
+                glow(c,x,y,7*at[a+2]*cam.zoom,r.color,.9*tone*sin(u*Math.PI));
+                c.globalAlpha=tone*sin(u*Math.PI);c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
+            }
             c.fillStyle='#ffffff';
             c.globalAlpha=.85*tone;
             c.beginPath();
@@ -113,5 +141,7 @@ export function makeRegions(rand){
         }
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
-    return {regions,update,draw};
+    // Live figures for a region's tag.
+    const stats=i=>({neurons:regions[i].n,firing:regions[i].firing*100});
+    return {regions,update,draw,stats};
 }
