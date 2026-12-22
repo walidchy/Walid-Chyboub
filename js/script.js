@@ -19,7 +19,11 @@ const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: 
 let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
-const ctx = dust.getContext('2d');
+let ctx;
+requestAnimationFrame(() => setTimeout(() => {
+    ctx = dust.getContext('2d');
+    measure();
+}, 0));
 const stars = [];
 
 function measure() {
@@ -31,7 +35,7 @@ function measure() {
     if (state.width < 800) state.budget = Math.min(state.budget,610000);
     const density = Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
     const w = Math.floor(state.width*density), h = Math.floor(state.height*density);
-    if (dust.width !== w || dust.height !== h) {
+    if (ctx && (dust.width !== w || dust.height !== h)) {
         dust.width = w;
         dust.height = h;
         ctx.setTransform(density,0,0,density,0,0);
@@ -270,14 +274,16 @@ function frame(now) {
     }
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
-    drawStars();
-    if (!state.painted) {
+    if (ctx) drawStars();
+    if (ctx && !state.painted) {
         state.painted = true;
         window.dispatchEvent(new Event('orbit:paint'));
     }
-    drawProbe();
-    drawClock();
-    drawMeteors();
+    if (ctx) {
+        drawProbe();
+        drawClock();
+        drawMeteors();
+    }
     if (target > 4.2 && target < 5.9) {
         window.drawSkills?.(state.time, state.x, state.y);
     }
