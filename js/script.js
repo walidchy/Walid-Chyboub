@@ -20,10 +20,31 @@ let stops, active = -1, paused = motion.matches || navigator.connection?.saveDat
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
 let ctx;
-requestAnimationFrame(() => setTimeout(() => {
+// Let the browser present the branded HTML before the first synchronous GPU call.
+function afterHeroPaint(start) {
+    if (!window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
+        requestAnimationFrame(() => requestAnimationFrame(start));
+        return;
+    }
+    let started = false;
+    const paints = new PerformanceObserver(list => {
+        if (list.getEntriesByName('first-contentful-paint').length) run();
+    });
+    function run() {
+        if (started) return;
+        started = true;
+        paints.disconnect();
+        clearTimeout(backup);
+        start();
+    }
+    // Embedded documents and restored tabs may omit paint entries.
+    const backup = setTimeout(run, 1000);
+    paints.observe({type:'paint', buffered:true});
+}
+afterHeroPaint(() => {
     resizeDust();
     schedule();
-}, 0));
+});
 const stars = [];
 
 function measure() {

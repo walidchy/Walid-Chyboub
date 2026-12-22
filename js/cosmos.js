@@ -1,6 +1,5 @@
 // Procedural sky. All coordinates are relative to the apparent radius of the reactor.
-// A task after the animation frame lets the static portal paint first.
-requestAnimationFrame(() => setTimeout(startSky, 0));
+afterHeroPaint(startSky);
 function startSky() {
     const canvas = document.querySelector('#cosmos');
     let gl;
