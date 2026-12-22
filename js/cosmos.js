@@ -219,6 +219,7 @@ function startSky() {
     const uniforms = {};
     function initialize() {
         const parallel = gl.getExtension('KHR_parallel_shader_compile');
+        const intro = document.getElementById('startup');
         const pending = [];
         function submit(vs, fs) {
             const result = link(vs, fs);
@@ -240,7 +241,11 @@ function startSky() {
             }
         }
         function checkPrograms() {
-            if (parallel && pending.some(result => !gl.getProgramParameter(result,parallel.COMPLETION_STATUS_KHR))) {
+            // Without KHR, LINK_STATUS can stall the main thread until the GPU finishes.
+            const wait = parallel
+                ? pending.some(result => !gl.getProgramParameter(result,parallel.COMPLETION_STATUS_KHR))
+                : !intro.hidden;
+            if (wait) {
                 polling = requestAnimationFrame(finish);
                 return;
             }
