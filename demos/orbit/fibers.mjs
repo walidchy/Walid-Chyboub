@@ -90,13 +90,17 @@ export function makeFibers(rand,regions){
             c.globalAlpha=fadeIn*grow;c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
         }
     }
-    function draw(c,pass,grow,selected,colors,time,energy){
+    function draw(c,pass,grow,selected,colors,time,energy,reach=1){
         c.globalCompositeOperation='lighter';
         c.lineCap='round';
         // A wide faint stroke under the core end makes the fibres glow.
         c.globalAlpha=.05*grow;c.lineWidth=4;c.strokeStyle='#7fd0ff';
         stroke(c,0,8,null,pass);
-        for(const [from,to,color,alpha,width] of bands){
+        // During the entrance the fibres grow outward from the core.
+        const tip=Math.ceil(SEGMENTS*reach);
+        for(const [from,end,color,alpha,width] of bands){
+            const to=min(end,tip);
+            if(to<=from)break;
             c.lineWidth=width;
             if(color){
                 c.strokeStyle=color;c.globalAlpha=alpha*grow;
@@ -107,7 +111,7 @@ export function makeFibers(rand,regions){
                 stroke(c,from,to,f=>f.region===ri,pass);
             });
         }
-        pulses(c,time,energy,grow,colors,pass);
+        if(reach>=1)pulses(c,time,energy,grow,colors,pass);
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
     return {fibers,update,draw};

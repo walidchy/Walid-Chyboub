@@ -22,7 +22,7 @@ export function galaxy(host,nodes){
     const strands=makeFibers(rand,brain.regions);
     const dust=makeDust(rand);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
-    let energy=0,readLevel,boot=0,started=0,slow=0;
+    let energy=0,readLevel,boot=0,started=0,slow=0,closing=0,closed=null;
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     const mobile=()=>W<=920;
@@ -52,7 +52,9 @@ export function galaxy(host,nodes){
         c.setTransform(dpr,0,0,dpr,0,0);
         backdrop.draw(c,px,py);
         frame();
-        const grow=boot*boot*(3-2*boot);
+        // The entrance: the nucleus ignites, fibres grow out, then regions appear.
+        const stage=(from,span)=>{const x=min(1,max(0,(boot-from)/span));return x*x*(3-2*x)};
+        const grow=stage(0,.45),reach=stage(.2,.55),appear=stage(.5,.5);
         brain.update(cam,t,selected);
         strands.update(cam,t,energy);
         dust.update(cam,t);
@@ -61,9 +63,9 @@ export function galaxy(host,nodes){
         back.x=front.x=cam.cx;back.y=front.y=cam.cy;back.r2=r*r;
         for(const pass of [back,null,front]){
             if(!pass){core.draw(c,cam,t,energy,grow);continue}
-            dust.draw(c,pass,grow,t);
-            strands.draw(c,pass,grow,selected,tones,t,energy);
-            brain.draw(c,pass,cam,t,energy,grow,selected);
+            dust.draw(c,pass,appear,t);
+            strands.draw(c,pass,grow,selected,tones,t,energy,reach);
+            brain.draw(c,pass,cam,t,energy,appear,selected);
         }
     }
     function tick(now){
@@ -78,7 +80,10 @@ export function galaxy(host,nodes){
         last=now;
         t+=dt;
         // The entrance follows wall-clock time so slow devices are not held in it.
-        if(boot<1){started||=now;boot=min(1,(now-started)/1800)}
+        if(closing){
+            boot=max(0,1-(now-closing)/480);
+            if(!boot){closed?.();closed=null}
+        }else if(boot<1){started||=now;boot=min(1,(now-started)/2200)}
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
         cam.step(dt);
@@ -154,6 +159,13 @@ export function galaxy(host,nodes){
             selected=i;
             if(paused)paint();
         },
-        async shutdown(){}
+        // Collapse the scene before leaving AI Mode. Paused scenes leave at once.
+        shutdown(){
+            if(paused||!W)return Promise.resolve();
+            return new Promise(done=>{
+                closed=done;closing||=performance.now();
+                setTimeout(()=>{closed?.();closed=null},700);
+            });
+        }
     };
 }

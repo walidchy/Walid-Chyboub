@@ -28,7 +28,13 @@ function status(text){
     el('state').textContent=state.toUpperCase();
     document.body.dataset.state=state;
 }
-function exit(){
+let leaving=false;
+async function exit(){
+    if(leaving)return;
+    leaving=true;
+    recognition?.stopInput();silence();
+    await scene.shutdown();
+    leaving=false;
     if(parent===window) location.assign('/');
     else parent.postMessage('orbit-close',location.origin);
 }
