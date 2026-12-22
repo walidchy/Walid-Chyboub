@@ -301,6 +301,12 @@ html:has(dialog[open]) { overflow: hidden }
     .feature .actions a { min-height: 44px; display: inline-flex; align-items: center }
     #devbrain-ai .stage { row-gap: 26px }
 }
+@media (max-width:500px) and (max-height:740px) and (orientation:portrait) {
+    #devbrain-ai .stage { row-gap: clamp(10px,2svh,15px) }
+    #devbrain-ai .intro h2 { margin-block: .16em }
+    #devbrain-ai .intro > p:not(.eyebrow) { line-height: 1.36; margin-bottom: 10px }
+    #devbrain-ai .stack { margin-block: 0 10px }
+}
 .stack { display: flex; flex-wrap: wrap; gap: 6px; margin: -.5em 0 2em }
 .stack span {
     padding: 4px 9px; background: #071120c9; border: 1px solid #a9d5ff38;
