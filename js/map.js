@@ -133,7 +133,12 @@
         if (map.open || viewer.open) return;
         buttons ??= projects.map(makeButton);
         map.showModal();
-        chart ??= createChart(stage.querySelector('canvas'), buttons);
+        if (!chart) {
+            chart = createChart(stage.querySelector('canvas'), buttons);
+            new ResizeObserver(resize).observe(stage);
+            viewer.addEventListener('close', update);
+            document.addEventListener('visibilitychange', update);
+        }
         select(active>=1 && active<=3 ? active-1 : selection.selected);
         resize();
     }
@@ -168,10 +173,6 @@
         speed = 0;
         stage.classList.remove('dragging');
     });
-    new ResizeObserver(resize).observe(stage);
-    window.addEventListener('resize', resize);
-    viewer.addEventListener('close', update);
-    document.addEventListener('visibilitychange', update);
     document.querySelectorAll('[data-map]').forEach(button => {
         button.hidden = false;
         button.onclick = open;
