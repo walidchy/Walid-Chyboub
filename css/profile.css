@@ -25,8 +25,8 @@
 .bio p.bio-lead { font-size: clamp(21px,1.72vw,32px); color: white; line-height: 1.32; letter-spacing: -.03em; margin: 0 }
 .bio p a { color: white; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent) }
 .bio p a:hover { color: var(--accent) }
-.bio-links { margin-top: clamp(22px,3.5vh,40px); display: flex; align-items: center; gap: 30px }
-.bio-links .pill { background: var(--accent); border-color: transparent; color: #061627 }
+.bio-links { flex-wrap: wrap; margin-top: clamp(22px,3.5vh,40px); display: flex; align-items: center; gap: 30px }
+.bio-links .pill { padding-inline: 18px; background: var(--accent); border-color: transparent; color: #061627 }
 .bio-links .pill:hover { background: white }
 .bio-links .micro { padding: 14px 0 }
 
@@ -119,7 +119,8 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     #contact input, #contact textarea { padding: 11px }
     .form-title { margin-bottom: 18px }
     .bio h2 { font-size: clamp(39px,10.5vw,54px) }
-    .bio-links { gap: 20px }
+    .bio-links { gap: 10px }
+    .bio-links .pill { padding-inline: 12px; min-width: 0 }
 }
 
 .signature { display: block; width: min(230px, 100%); height: auto; margin-top: 32px }
