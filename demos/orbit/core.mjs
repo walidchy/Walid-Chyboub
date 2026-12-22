@@ -2,7 +2,8 @@
 // centre of a 3D scene. Its surface speckle is a real sphere of points, so it
 // turns in depth with the camera as well as on its own axis.
 import {glow} from './palette.mjs';
-const {cos,sin,PI,asin}=Math;
+import {sphere,gauss} from './camera.mjs';
+const {cos,sin,PI,asin,abs,hypot,min}=Math;
 const tau=PI*2;
 // Nucleus radius in world units.
 export const R=.78;
@@ -39,6 +40,16 @@ export function makeCore(rand){
     // Points on the surface, as longitude, latitude and brightness.
     const points=Array.from({length:620},()=>[rand()*tau,asin(rand()*2-1),rand()]);
     const p=new Float32Array(4);
+    // A shell of particles just above the surface, thicker in places, gives
+    // the nucleus a soft and uneven edge like a cloud of charge.
+    const shell=Array.from({length:900},()=>{
+        const [x,y,z]=sphere(rand);
+        const lift=1.015+abs(gauss(rand))*.07+(rand()<.09?rand()*.24:0);
+        return [x*lift,y*lift,z*lift,rand()];
+    });
+    const shellAt=new Float32Array(shell.length*2);
+    const shellTier=new Int8Array(shell.length);
+    const shellTones=['#3fa6ff','#8ff2ff','#ffffff'];
 
     // Radius of the nucleus on screen.
     const radius=(cam,grow)=>R*cam.scale*cam.zoom*(.55+.45*grow);
@@ -63,6 +74,32 @@ export function makeCore(rand){
             c.globalAlpha=facing*(.16+.44*k)*grow;
             const s=.9+1.3*k;
             c.fillRect(p[0]-s/2,p[1]-s/2,s,s);
+        }
+        // Shell particles: project once, then fill in nine batches by tone and
+        // brightness. Those behind the globe are hidden by it.
+        const turn=-time*.07;
+        const ct=cos(turn),st=sin(turn),lift=size*(1+energy*.08);
+        for(let i=0;i<shell.length;i++){
+            const [x,y,z,k]=shell[i];
+            cam.project((x*ct-z*st)*lift,y*lift,(x*st+z*ct)*lift,p);
+            const d=hypot(p[0]-cx,p[1]-cy)/r;
+            shellAt[i*2]=p[0];shellAt[i*2+1]=p[1];
+            if(p[3]>0&&d<.985){shellTier[i]=-1;continue}
+            const edge=min(1,d)**4*.8+k*.35;
+            shellTier[i]=edge>.72?2:edge>.42?1:0;
+        }
+        for(let tone=0;tone<3;tone++){
+            c.fillStyle=shellTones[tone];
+            for(let tier=0;tier<3;tier++){
+                c.globalAlpha=[.1,.26,.55][tier]*grow*(tone===2?.8:1);
+                const s=.9+tier*.55;
+                c.beginPath();
+                for(let i=tone;i<shell.length;i+=3){
+                    if(shellTier[i]!==tier)continue;
+                    c.rect(shellAt[i*2]-s/2,shellAt[i*2+1]-s/2,s,s);
+                }
+                c.fill();
+            }
         }
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
