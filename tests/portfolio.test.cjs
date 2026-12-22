@@ -1101,3 +1101,18 @@ test('the first project actions are fully reachable on arrival at 320px', async 
     await p.tap('#devbrain-ai .actions .pill');
     assert.equal(await p.innerText('#viewer-title'),'DevBrain AI');
 });
+
+test('narrow navigation and badge labels fit their targets at 320px', async t => {
+    const p = await visit(t,{viewport:{width:320,height:640}},'/#archive');
+    assert.ok(await p.evaluate(() => {
+        const text = document.querySelectorAll('header nav a, .stack span, .filters button');
+        const targets = document.querySelectorAll('header a, header button, .filters button');
+        return Array.from(text).every(el => parseFloat(getComputedStyle(el).fontSize) >= 13 &&
+            el.scrollWidth <= el.clientWidth+1) &&
+            Array.from(targets).filter(el => el.offsetWidth).every(el => el.offsetHeight >= 44) &&
+            document.querySelector('#search').offsetWidth >= 40 &&
+            document.querySelector('header .brand').offsetWidth >= 44;
+    }));
+    assert.ok(await p.locator('.project-card summary').evaluateAll(items => items.every(el =>
+        parseFloat(getComputedStyle(el,'::after').fontSize) >= 13 && el.scrollWidth <= el.clientWidth)));
+});
