@@ -172,7 +172,9 @@ test('About mounts a 3D stack and keeps the three project links', async t => {
         await p.locator('#skills button').getByText(layer,{exact:true}).click();
         assert.equal(await p.locator('#skills a:visible').getAttribute('href'), '/projects/'+project+'/');
     }
-    assert.equal(await p.locator('.bio [download]').getAttribute('href'),'Walid-Chyboub.pdf');
+    const files = await p.locator('.bio [download]').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
+    assert.deepEqual(files,['Walid-Chyboub.pdf','Walid-Chyboub-fr.pdf']);
+    for (const name of files) assert.ok(fs.readFileSync(path.join(root,name)).toString('latin1').startsWith('%PDF-'));
 });
 
 test('phone navigation, project links, reduced motion and contact payload', async t => {
@@ -1105,4 +1107,21 @@ test('synchronous WebGL status checks leave the intro free to fade', async t => 
     await p.reload();
     await p.locator('#cosmos').waitFor({state:'visible'});
     assert.deepEqual(await p.evaluate(() => window.linkChecks),[true,true]);
+});
+
+test('citation lab scores first attempts, skips completed questions and resets', async t => {
+    const p = await visit(t,{viewport:{width:320,height:700}},'/demos/trace/');
+    await p.click('[value=supported]');
+    await p.click('[value=conflict]');
+    assert.match(await p.innerText('#result'),/Correct/);
+    await p.click('#next');
+    assert.equal(await p.innerText('#filename'),'fees.ts');
+    await p.click('[value=supported]');
+    await p.click('#next');
+    await p.click('[value=missing]');
+    assert.match(await p.innerText('#result'), /2 of 3 correct/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.click('#next');
+    assert.equal(await p.innerText('#filename'),'orders.ts');
+    assert.equal(await p.innerText('#result'),'');
 });
