@@ -113,7 +113,7 @@ function render(p,i) {
         .replace('<p class="summary"></p>','<p class="summary">'+p.summary+'</p>')
         .replace('<div class="case-facts"></div>', '<div class="case-facts">'+
             p.stack.split(', ').slice(0,4).join(' · ')+'</div>')
-        .replace('<div class="actions"></div>', '<div class="actions">'+(p.slug==='orbit' ? p.links.replace('Live demo','Enter AI Mode') : p.links)+'</div>')
+        .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
         .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
         .replace('aria-label="Enlarge screenshot"', 'aria-label="Open full screenshot"')
         .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
@@ -202,7 +202,7 @@ for (const file of ['index.html','404.html','thankyou.html',
     fs.readdirSync(path.join(root,folder)).map(name => path.join(folder,name)))]) {
     assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
 }
-const urls = ['/', '/demos/daleel/', '/demos/trace/', '/demos/orbit/', ...projects.map(p=>p.href)];
+const urls = ['/', '/demos/daleel/', '/demos/trace/', ...projects.map(p=>p.href)];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
     urls.map(url=>'  <url><loc>'+origin+url+'</loc></url>').join('\n')+'\n</urlset>\n');
 console.log('Built '+projects.length+' project pages and the homepage in dist/.');

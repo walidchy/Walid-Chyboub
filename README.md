@@ -49,7 +49,7 @@ Install the test-only package with `npm install --no-save --package-lock=false p
 - Use the search button or Ctrl/Command + K to find a project by name, discipline, feature or technology. Search follows the active index filter. Select All to include every project.
 - Select a card image to open its gallery in place, or use Case study for the standalone page. Previous and Next follow the selected collection. The return arrow restores the starting card.
 - In the gallery, use the arrow keys to change frames. When magnified, the arrows pan the image. Escape exits inspection. Retry screenshot repeats a failed download without changing the link.
-- Explore work opens the first case study section. Star map lets visitors move between all eleven projects.
+- Explore work opens the first case study section. Star map lets visitors move between all ten projects.
 
 ## AI citation lab and CV
 
@@ -61,6 +61,6 @@ Edit `tools/resume.html`, `tools/resume-fr.html` and the shared `tools/resume.cs
 
 ## Orbit
 
-Open `/projects/orbit/` for the case study and `/demos/orbit/` for AI Mode. The guide uses weighted term overlap, cosine similarity and aliases to select authored records in `demos/orbit/knowledge.mjs`. It does not call a generative API. Update these records alongside the public CV and project index. Only the GitHub button requests live public profile statistics.
+Select AI Mode on the homepage to launch Orbit. The guide uses weighted term overlap, cosine similarity and aliases to select authored records in `demos/orbit/knowledge.mjs`. It does not call a generative API. Update these records alongside the public CV and project index. Only the GitHub button requests live public profile statistics.
 
-Speech input depends on browser support and permission. The browser may process audio remotely. Voice output uses the browser's speech synthesis service. Neither feature starts automatically. Reduced motion freezes the scene and dragging remains available.
+Speech input depends on browser support and permission. The browser may process audio remotely. Voice output uses original pre-rendered British English clips created using Kokoro-82M (Apache 2.0) with a mixture of bm_george and bm_daniel. Browser speech synthesis is a fallback. Neither feature starts automatically. Reduced motion freezes the scene and dragging remains available.

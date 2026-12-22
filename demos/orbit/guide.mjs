@@ -1,3 +1,4 @@
+import levels from './levels.mjs';
 import {galaxy} from './sky.mjs';
 import {topics,lookup} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
@@ -20,23 +21,70 @@ function sync(){
 sync();
 el('motion').onclick=()=>{paused=!paused;sync()};
 document.addEventListener('visibilitychange',sync);
-const status=text=>el('status').textContent=text;
+function status(text){
+    el('status').textContent=text;
+    const state=text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby';
+    el('state').textContent=state.toUpperCase();
+    document.body.dataset.state=state;
+}
+function exit(){
+    if(parent===window) location.assign('/');
+    else parent.postMessage('orbit-close',location.origin);
+}
+el('exit').onclick=exit;
+el('view').onclick=()=>{
+    const gravity=document.body.classList.toggle('gravity');
+    scene.mode(gravity);
+    el('view').textContent=gravity?'Neural':'Gravity';
+};
 const speech=window.speechSynthesis;
 let voice=false,request=0,recognition,consented=false;
-el('sound').hidden=!speech;
+let clip;
+function silence(){
+    scene.envelope?.(null);
+    if(clip){
+        clip.onended=clip.onplaying=null;
+        clip.pause();
+        clip=null;
+    }
+    speech?.cancel();
+}
+function speak(title,text){
+    silence();
+    const slug=title.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    const player=clip=new Audio('voice/'+slug+'.mp3');
+    scene.envelope?.(()=>player.paused ? 0 : (levels[slug]?.[Math.floor(player.currentTime*20)]||0)/100);
+    player.onplaying=()=>status('Speaking…');
+    player.onended=()=>status('Ready');
+    player.play().catch(()=>{
+        if(clip!==player)return;
+        if(!speech)return status('Voice playback unavailable');
+        const message=new SpeechSynthesisUtterance(text);
+        message.lang='en-GB';
+        message.voice=speech.getVoices().find(v=>v.lang==='en-GB' && /daniel|ryan|george/i.test(v.name))||null;
+        message.onstart=()=>status('Speaking…');
+        message.onend=()=>status('Ready');
+        message.onerror=()=>status('Voice playback unavailable');
+        speech.speak(message);
+    });
+}
 el('sound').onclick=()=>{
     voice=!voice;
-    el('sound').textContent=voice?'Voice on':'Voice off';
+    el('sound').textContent=voice?'Voice on':'Enable voice';
     el('sound').setAttribute('aria-pressed',String(voice));
-    if(!voice){speech.cancel();status('Voice off')}
+    if(!voice){silence();status('Voice off');return}
+    recognition?.stopInput();
+    const title=el('content').querySelector('h2')?.textContent;
+    if(!el('panel').hidden && title)speak(title,el('content').querySelector('p').textContent);
+    else speak('Welcome','Welcome. I’m Orbit, Walid’s portfolio assistant.');
 };
 function highlight(i){
     scene.select(i);
     nodes.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
 }
 function answer(item){
-    const id=++request;
-    speech?.cancel();
+    request++;
+    silence();
     const topic=topics.indexOf(item);
     highlight(topic>=0?topic:0);
     const title=document.createElement('h2'),copy=document.createElement('p');
@@ -44,6 +92,10 @@ function answer(item){
     el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
         const a=document.createElement('a');
         a.href=url;a.textContent=name;
+        if(!url.endsWith('.pdf')){
+            a.target='_top';
+            if(url.startsWith('/#') && parent!==window)a.onclick=exit;
+        }
         if(url.endsWith('.pdf'))a.download='';
         return a;
     }));
@@ -51,21 +103,16 @@ function answer(item){
     el('panel').scrollTop=0;
     el('close').focus({preventScroll:true});
     status('Ready for another question');
-    if(voice){
-        const message=new SpeechSynthesisUtterance(item.answer);
-        message.lang='en-US';
-        message.onstart=()=>{if(id===request)status('Speaking…')};
-        message.onend=message.onerror=()=>{if(id===request)status('Ready')};
-        speech.speak(message);
-    }
+    if(voice) speak(item.title,item.answer);
+
 }
 function closeAnswer(){
-    request++;speech?.cancel();recognition?.stopInput();
+    request++;silence();recognition?.stopInput();
     highlight(-1);el('panel').hidden=true;
-    status('Select a star or ask a question');
+    status('Ask about Walid or select a topic');
 }
 el('close').onclick=closeAnswer;
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closeAnswer()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const q=el('ask').value.trim();
@@ -100,7 +147,7 @@ el('mic').onclick=async()=>{
         if(!confirm('Your browser may send audio to its speech provider. Start voice input in English?'))return;
         consented=true;
     }
-    speech?.cancel();
+    silence();
     const rec=recognition=new Recognition();
     rec.lang='en-US';
     let stream,clearMeter;
@@ -128,4 +175,4 @@ el('mic').onclick=async()=>{
     }catch{stop();status('Voice unavailable · Type your question')}
 };
 
-window.addEventListener('pagehide',()=>{recognition?.stopInput();speech?.cancel()});
+window.addEventListener('pagehide',()=>{recognition?.stopInput();silence()});

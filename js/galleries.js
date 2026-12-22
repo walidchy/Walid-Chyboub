@@ -1,10 +1,4 @@
 const projectGalleries = {
-    'orbit': [
-        ["sky", "Choose a topic around the glowing accretion disk"],
-        ["ai", "Open the three featured AI projects"],
-        ["experience", "Look up internships and download the French CV"],
-        ["skills", "Review the engineering stack on a phone"],
-    ],
     'books-library': [
         ["home", "Illustrated reading scene with title and author search"],
         ["catalog", "Science catalog results with cover art from Open Library"],

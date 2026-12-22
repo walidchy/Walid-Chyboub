@@ -1,7 +1,8 @@
+import {makeCore} from './core.mjs';
 // The accretion texture is sampled once. Each frame reprojects the orbiting stars.
 export function galaxy(host,nodes) {
     const canvas=host.querySelector('canvas'), ctx=canvas.getContext('2d');
-    if(!ctx) return {pause(){},select(){}};
+    if(!ctx) return {pause(){},select(){},mode(){}};
     let seed=1921;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     const {sin,cos,PI,abs}=Math, tau=PI*2;
@@ -48,25 +49,13 @@ export function galaxy(host,nodes) {
     const stars=Array.from({length:1500},()=>[rand(),rand(),rand()]);
     const dust=stars.map(([,v,k])=>[rand()*tau,.27+v**1.7*.78,(rand()-.5)*.36,k]);
     let W,H,R,t=0,angle=0,hold,selected=-1,paused=true,raf,last=0,focus=0;
-    const anchors=[];
+    const neural=makeCore(ctx,rand);
+    let gravity=false,energy=0,readLevel;
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
         const dpr=Math.min(2,devicePixelRatio);
         canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
         R=Math.min(W*.46,H*.355);
-        const w=Math.min(W*.335,H*.53), h=Math.min(H*.203,R*.99);
-        const panel=document.getElementById('panel');
-        const edge=panel.getBoundingClientRect().top-host.getBoundingClientRect().top;
-        nodes.forEach((el,i)=>{
-            const side=i%2?1:-1, row=Math.floor(i/2)-1;
-            let x=W/2+side*w*(row ? .69 : 1);
-            const y=H*.46+row*h;
-            const overlap=!panel.hidden && y+22>edge;
-            el.hidden=overlap && (W-panel.offsetWidth)<260;
-            if(overlap && !el.hidden) x=W/2+side*Math.max(Math.abs(x-W/2),panel.offsetWidth/2+66);
-            anchors[i]=[Math.max(61,Math.min(W-61,x)),y];
-            el.style.left=anchors[i][0]+'px';el.style.top=y+'px';
-        });
         paint();
     }
     function paint(){
@@ -74,6 +63,14 @@ export function galaxy(host,nodes) {
         ctx.fillStyle='#caddff';
         for(const [x,y,l] of stars){
             ctx.globalAlpha=l*.57;ctx.fillRect(x*W,y*H,l*1.6,l*1.6);
+        }
+        ctx.globalAlpha=1;
+        if(!gravity){
+            const state=document.body.dataset.state;
+            const target=state==='speaking' ? (readLevel ? readLevel() : .45):state==='listening' ? .42:0;
+            energy+=(target-energy)*.23;
+            neural(W,H,R,t,angle,selected,energy);
+            return;
         }
         ctx.save();
         ctx.translate(W*.5,H*.46);
@@ -111,30 +108,6 @@ export function galaxy(host,nodes) {
             ctx.globalAlpha=spread*1.75;
             halo(ctx,W/2+u*u*x+2*u*(1-u)*(x*.38+bend),coreY+u*u*y+2*u*(1-u)*y*.84,4,color);
         }
-        anchors.forEach(([x,y],i)=>{
-            const color=nodes[i].style.getPropertyValue('--tone');
-            const active=i===selected;
-            ctx.strokeStyle=color;ctx.fillStyle=color;
-            for(let j=0;j<12;j++) {
-                const a=t*.24+j*2.4+i, u=x+cos(a)*(25+j*2),v=y+sin(a)*36;
-                ctx.globalAlpha=active ? .8 : .26;
-                ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineTo(u+cos(j)*21,v+sin(j)*18);ctx.stroke();
-                ctx.fillRect(u,v,2,2);
-            }
-            if(active){
-                ctx.globalAlpha=.85;
-                for(let j=0;j<6;j++){
-                    ctx.beginPath();
-                    for(let k=0;k<=60;k++){
-                        const p=k/60;
-                        ctx.lineTo(x+(W/2-x)*p,y+(H*(.46-focus*.105)-y)*p+sin(p*PI)*sin(j+t+p*8)*23);
-                    }
-                    ctx.stroke();
-                }
-                const u=(t*.65)%1;
-                halo(ctx,x+(W/2-x)*u,y+(H*(.46-focus*.105)-y)*u,15,color);
-            }
-        });
         ctx.save();ctx.globalAlpha=1;ctx.translate(W*.5,H*.46-focus*H*.105);
         ctx.rotate(-.15+.09*sin(angle+t*.31));
         const s=R*(1.92+.07*sin(t)+focus*.25)/1200;
@@ -159,9 +132,11 @@ export function galaxy(host,nodes) {
     canvas.onlostpointercapture=()=>hold=null;
     const observer=new ResizeObserver(layout);
     observer.observe(host);
-    observer.observe(document.getElementById('panel'));
+
     layout();
     return {
+        envelope(fn){readLevel=fn},
+        mode(value){gravity=value;paint()},
         pause(value){paused=value;cancelAnimationFrame(raf);if(!paused)raf=requestAnimationFrame(tick)},
         select(i){selected=i;if(paused)paint()}
     };

@@ -9,24 +9,32 @@
 <link rel="stylesheet" href="orbit.css">
 <body>
 <header>
-<a class="logo" href="/#card-orbit" aria-label="Back to portfolio"><i></i>ORBIT</a>
-<a class="classic" href="/projects/orbit/">← Case study</a>
+<button id="exit">← Portfolio</button>
+<div class="brand">O.R.B.I.T. <small>WALID CHYBOUB</small></div>
 <div class="tools">
-<button id="stats">GitHub</button><button id="sound" aria-pressed="false">Voice off</button>
+<button id="view">Gravity</button>
+<button id="sound" aria-pressed="false">Enable voice</button>
 <button id="motion" aria-label="Pause animation">Ⅱ</button><button id="full" aria-label="Full screen">⛶</button>
 </div>
 </header>
 <main>
-<div class="intro"><span class="tag">AI MODE &nbsp; / &nbsp; LOCAL SEARCH</span>
-<h1>Explore Walid’s universe.</h1></div>
-<div id="sky"><canvas aria-hidden="true"></canvas><nav aria-label="Topics"></nav></div>
+<div id="sky"><canvas aria-hidden="true"></canvas></div>
+<aside>
+<div class="tag">01 &nbsp; / &nbsp; IDENTITY</div>
+<h1>Walid<br>Chyboub</h1>
+<p>Full-Stack Developer<br>Software &amp; AI Engineer</p>
+<div class="facts"><span>PROJECTS <b>10</b></span><span>INTERNSHIPS <b>02</b></span><span>LOCATION <b>Marrakech</b></span></div>
+<button id="stats">GitHub activity →</button>
+</aside>
+<div class="rail"><div class="tag">02 &nbsp; / &nbsp; INDEX</div><nav aria-label="Topics"></nav></div>
+<div class="beacon"><i></i><span id="state">STANDBY</span></div>
 <div class="console">
 <section id="panel" hidden>
 <button id="close" aria-label="Close answer">×</button>
 <div aria-live="polite" id="content"></div>
 </section>
 <canvas id="wave" width="320" height="48" hidden aria-hidden="true"></canvas>
-<div id="status" role="status">Select a star or ask a question</div>
+<div id="status" role="status">Ask about Walid or select a topic</div>
 <form><button id="mic" type="button" aria-label="Start voice input" title="Browser speech recognition may send audio to its provider"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg></button>
 <input id="ask" aria-label="Ask about Walid" maxlength="240" placeholder="Show AI projects…" autocomplete="off" required>
 <button id="send" aria-label="Ask">↑</button></form>
