@@ -20,8 +20,7 @@ let stops, active = -1, paused = motion.matches || navigator.connection?.saveDat
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
 const ctx = dust.getContext('2d');
-const stars = Array.from({ length: 1750 }, () =>
-    [Math.random() - .5, Math.random() - .5, Math.random(), Math.random()]);
+const stars = [];
 
 function measure() {
     state.width = innerWidth;
@@ -81,7 +80,10 @@ function drawStars() {
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#dce6ff';
     const warp = paused ? 0 : Math.min(.62, velocity * .14);
-    const limit = width < 650 ? 740 : width < 980 ? 1100 : stars.length;
+    const limit = width < 650 ? 740 : width < 980 ? 1100 : 1750;
+    while (stars.length < limit) {
+        stars.push([Math.random() - .5, Math.random() - .5, Math.random(), Math.random()]);
+    }
     const speed = time*.019 + (paused ? active : journey)*.96;
     const reach = Math.min(1, journey);
     const oy = cy + (height*.5-cy)*reach;
