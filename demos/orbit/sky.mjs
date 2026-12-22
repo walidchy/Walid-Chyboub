@@ -1,9 +1,11 @@
 import {makeCore} from './core.mjs';
 import {makeCamera} from './camera.mjs';
 import {makeBackdrop} from './backdrop.mjs';
+import {makeRegions} from './regions.mjs';
 
 const {min,max,hypot,exp,round}=Math;
-// One animation loop renders Orbit's 3D scene: deep space, then the nucleus.
+// One animation loop renders Orbit's 3D scene: deep space, the topic regions
+// and the nucleus.
 // It stops completely while paused or hidden, lowers its pixel budget if
 // frames are consistently slow, and caps phones at 30 frames per second.
 export function galaxy(host,nodes){
@@ -14,6 +16,7 @@ export function galaxy(host,nodes){
     const cam=makeCamera();
     const backdrop=makeBackdrop(rand);
     const core=makeCore(rand);
+    const brain=makeRegions(rand);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,boot=0,started=0,slow=0;
     // Pointer parallax, eased toward the pointer position.
@@ -29,7 +32,7 @@ export function galaxy(host,nodes){
     }
     function frame(){
         const m=mobile();
-        cam.scale=m?min(W*.21,H*.125):min(H*.155,W*.135);
+        cam.scale=m?min(W*.2,H*.115):min(H*.135,W*.13);
         cam.cx=W/2;
         cam.cy=m?H*.42:H*.47;
         cam.prepare();
@@ -43,6 +46,8 @@ export function galaxy(host,nodes){
         backdrop.draw(c,px,py);
         frame();
         const grow=boot*boot*(3-2*boot);
+        brain.update(cam,t,selected);
+        brain.draw(c,cam,t,energy,grow,selected);
         core.draw(c,cam,t,energy,grow);
     }
     function tick(now){
