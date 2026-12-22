@@ -1116,3 +1116,24 @@ test('narrow navigation and badge labels fit their targets at 320px', async t =>
     assert.ok(await p.locator('.project-card summary').evaluateAll(items => items.every(el =>
         parseFloat(getComputedStyle(el,'::after').fontSize) >= 13 && el.scrollWidth <= el.clientWidth)));
 });
+
+test('synchronous WebGL status checks leave the intro free to fade', async t => {
+    const p = await visit(t);
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.addInitScript(() => {
+        const api = WebGL2RenderingContext.prototype;
+        const extension = api.getExtension;
+        api.getExtension = function (name) {
+            return name === 'KHR_parallel_shader_compile' ? null : extension.call(this,name);
+        };
+        const read = api.getProgramParameter;
+        window.linkChecks = [];
+        api.getProgramParameter = function (program, key) {
+            if (key === this.LINK_STATUS) window.linkChecks.push(document.querySelector('#startup').hidden);
+            return read.call(this,program,key);
+        };
+    });
+    await p.reload();
+    await p.locator('#cosmos').waitFor({state:'visible'});
+    assert.deepEqual(await p.evaluate(() => window.linkChecks),[true,true]);
+});
