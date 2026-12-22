@@ -313,6 +313,7 @@ test('moving hero stays within the mobile viewport after entering work', async t
 
 test('reactor restores its WebGL resources and remains still after pause', async t => {
     const p = await visit(t, {reducedMotion:'no-preference'});
+    await p.locator('#cosmos').waitFor({state:'visible'});
     await p.waitForFunction(() => state.activation === 1);
     await p.click('#motion');
     const spin = await p.evaluate(() => state.spin);
@@ -329,7 +330,7 @@ test('reactor restores its WebGL resources and remains still after pause', async
     await p.locator('#cosmos').waitFor({state:'hidden'});
     await p.locator('#cosmos').waitFor({state:'visible'});
     assert.equal(await p.evaluate(() => state.spin),spin);
-    assert.equal(await p.locator('.arriving').count(),0);
+    assert.equal(await p.locator('html.static-sky').count(),0);
 });
 
 test('touch case studies work with WebGL disabled and reduced motion', async t => {
