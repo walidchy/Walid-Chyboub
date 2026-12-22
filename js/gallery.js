@@ -92,6 +92,12 @@
         get('.minus').disabled = zoom===1;
         get('.plus').disabled = zoom===5;
     }
+    function fitPortrait() {
+        const portrait = viewer.classList.contains('inspecting') &&
+            full.classList.contains('portrait') && matchMedia('(max-width:600px)').matches;
+        full.classList.toggle('fit-width', portrait && image.naturalHeight > image.naturalWidth * 2);
+        full.scrollLeft = full.scrollTop = 0;
+    }
     let inspectTrigger;
     function inspect(enabled) {
         if (enabled) inspectTrigger = document.activeElement;
@@ -102,6 +108,7 @@
         if (standalone || viewer.open) target.focus({preventScroll:true});
         get('.viewer-body').scrollTop = 0;
         setZoom(1);
+        fitPortrait();
     }
     get('.plus').onclick = () => setZoom(zoom+.5);
     get('.minus').onclick = () => setZoom(zoom-.5);
@@ -174,6 +181,7 @@
             full.classList.toggle('portrait', frame.naturalHeight > frame.naturalWidth);
             full.removeAttribute('aria-busy');
             caption.textContent = alt;
+            fitPortrait();
             if (navigating && full.classList.contains('portrait') && !viewer.classList.contains('inspecting')) {
                 const body = get('.viewer-body');
                 const stage = get('.showroom').getBoundingClientRect();
