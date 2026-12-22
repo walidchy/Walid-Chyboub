@@ -1,5 +1,6 @@
 import levels from './levels.mjs';
 import {tones} from './palette.mjs';
+import {prime,analyse} from './audio.mjs';
 import {galaxy} from './sky.mjs';
 import {topics,lookup,briefing,greetings} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
@@ -44,9 +45,12 @@ async function exit(){
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
 let voice=true,request=0,recognition,consented=false;
-let clip,current,touring=false;
+let clip,current,touring=false,analysis=null;
+// Any gesture lets the audio graph run, so replies can be analysed live.
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,prime,{capture:true,passive:true});
 function silence(){
     scene.envelope?.(null);
+    analysis?.close();analysis=null;
     if(clip){
         clip.onended=clip.onplaying=clip.ontimeupdate=null;
         clip.pause();
@@ -61,7 +65,12 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
     silence();
     const slug=(recording||title).toLowerCase().replace(/[^a-z0-9]+/g,'-');
     const player=clip=new Audio('voice/'+slug+'.mp3');
-    scene.envelope?.(()=>player.paused ? 0 : (levels[slug]?.[Math.floor(player.currentTime*20)]||0)/100);
+    // The scene follows the voice itself: live loudness, bands and waveform from
+    // an analyser, or else the clip's measured loudness at the current moment.
+    const live=analysis=analyse(player);
+    const signal=live?()=>live.level():()=>player.paused ? 0 : (levels[slug]?.[Math.floor(player.currentTime*20)]||0)/100;
+    if(live){signal.bands=live.bands;signal.wave=live.wave}
+    scene.envelope?.(signal);
     setState('thinking');
     player.onplaying=()=>el('panel').hidden||touring?status(text,'speaking'):status('Speaking…');
     if(recording){
