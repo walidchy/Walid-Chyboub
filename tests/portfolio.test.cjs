@@ -1109,7 +1109,9 @@ test('retired demo is absent from the build and redirects to DevBrain',()=>{
     for(const file of ['sitemap.xml','index.html','projects/devbrain-ai/index.html']){
         assert.equal(fs.readFileSync(path.join(root,file),'utf8').includes(from),false);
     }
-    const route=require('../vercel.json').redirects.find(r=>r.source.startsWith(from));
+    const redirects=require('../vercel.json').redirects;
+    const route=redirects.find(r=>r.source===from);
+    assert.ok(redirects.some(r=>r.source===from+':path*' && r.destination===route.destination));
     assert.equal(route.destination,'/projects/devbrain-ai/');
     assert.ok(fs.existsSync(path.join(root,route.destination,'index.html')));
 });
