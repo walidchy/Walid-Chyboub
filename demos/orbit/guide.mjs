@@ -32,9 +32,6 @@ function exit(){
     else parent.postMessage('orbit-close',location.origin);
 }
 el('exit').onclick=exit;
-el('in').onclick=()=>scene.zoom(1.18);
-el('out').onclick=()=>scene.zoom(1/1.18);
-el('reset').onclick=()=>scene.reset();
 const speech=window.speechSynthesis;
 let voice=false,request=0,recognition,consented=false;
 let clip,current,touring=false;

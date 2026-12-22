@@ -1249,9 +1249,7 @@ test('Orbit accepts recap requests and cancels the tour on a new question', asyn
     assert.equal(await p.innerText('#content h2'),'Contact');
     assert.equal(await p.locator('#cards article').count(),0);
     await p.click('#close');
-    await p.click('#in');
-    await p.click('#out');
-    await p.click('#reset');
+    assert.equal(await p.locator('#in, #out, #reset').count(),0);
     await p.click('nav button:first-child');
     assert.equal(await p.innerText('#content h2'),'Projects');
     assert.equal(await p.locator('#sky .pin').count(),0);
