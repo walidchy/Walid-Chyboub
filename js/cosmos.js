@@ -219,7 +219,6 @@
         try {
             program = link(vertex,fragment);
             core = window.createReactor(gl,link);
-            fallback(false);
             for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection','approach']) {
                 uniforms[key] = gl.getUniformLocation(program,key);
             }
@@ -272,6 +271,9 @@
         gl.uniform1f(uniforms.pull, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (journey < .89 && state.heroVisible) core.draw(state,ratio);
-        canvas.style.visibility = 'visible';
+        if (canvas.style.visibility !== 'visible') {
+            canvas.style.visibility = 'visible';
+            fallback(false);
+        }
     };
 })();
