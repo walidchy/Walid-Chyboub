@@ -308,6 +308,10 @@ html:has(dialog[open]) { overflow: hidden }
 }
 .display { position: relative }
 .display img { aspect-ratio: 1.6; background: #070b15 }
+/* Show the user question, answer and evidence together. Other frames keep their own bounds. */
+#devbrain-ai .display[data-frame="0"] img, .modules a[data-entry="info-devbrain-ai"] img {
+    object-view-box: inset(35% 11.25% 10% 33.75%);
+}
 .segments { display: flex; gap: 5px; position: absolute; top: calc(100% + 24px); left: 15%; width: 70% }
 .segments i { height: 2px; flex: 1; background: #fff4 }
 .segments .lit { background: var(--accent); box-shadow: 0 0 10px #67dfff8f }
