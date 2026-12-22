@@ -66,6 +66,8 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     assert.equal(gallery,slug);
     assert.ok(galleries[slug], 'Missing gallery for '+slug);
     assert.equal(image,'images/galleries/'+slug+'/'+galleries[slug][0][0]+'.webp');
+    const cover = block.match(/data-cover="([^"]+)"/)?.[1];
+    if (cover) assert.ok(galleries[slug].some(([key]) => key === cover),slug+' cover is not a gallery capture');
     const preview = attr(block,'src');
     assert.ok(fs.existsSync(path.join(root,preview)),slug+' preview missing');
     const year = block.match(/data-year="(\d+)"/)?.[1];
