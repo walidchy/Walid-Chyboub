@@ -190,11 +190,6 @@ function startSky() {
         const shader = gl.createShader(type);
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-            const message = gl.getShaderInfoLog(shader);
-            gl.deleteShader(shader);
-            throw new Error(message);
-        }
         return shader;
     }
 
@@ -207,7 +202,10 @@ function startSky() {
                 gl.deleteShader(shader);
             }
             gl.linkProgram(result);
-            if (!gl.getProgramParameter(result,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(result));
+            if (!gl.getProgramParameter(result,gl.LINK_STATUS)) {
+                const logs = gl.getAttachedShaders(result).map(shader => gl.getShaderInfoLog(shader));
+                throw new Error([gl.getProgramInfoLog(result), ...logs].filter(Boolean).join('\n'));
+            }
             return result;
         } catch (error) {
             gl.deleteProgram(result);
