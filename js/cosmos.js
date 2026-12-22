@@ -1,5 +1,6 @@
 // Procedural sky. All coordinates are relative to the apparent radius of the reactor.
-afterHeroPaint(startSky);
+// Submit the shader work early, but reveal the canvas only after HTML has painted.
+startSky();
 function startSky() {
     const canvas = document.querySelector('#cosmos');
     let gl;
@@ -215,6 +216,9 @@ function startSky() {
     }
 
     let program, core, polling, ready = false;
+    const heroPainted = new Promise(resolve => {
+        window.addEventListener('orbit:hero-painted', resolve, {once:true});
+    });
     const uniforms = {};
     function initialize() {
         const parallel = gl.getExtension('KHR_parallel_shader_compile');
@@ -264,7 +268,10 @@ function startSky() {
         try {
             program = submit(vertex,fragment);
             core = window.createReactor(gl,submit);
-            polling = requestAnimationFrame(finish);
+            const submitted = program;
+            heroPainted.then(() => {
+                if (submitted === program && !gl.isContextLost()) polling = requestAnimationFrame(finish);
+            });
         } catch (error) {
             failed(error);
         }

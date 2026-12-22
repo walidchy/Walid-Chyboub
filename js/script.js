@@ -20,7 +20,7 @@ let stops, active = -1, paused = motion.matches || navigator.connection?.saveDat
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
 let ctx;
-// Let the browser present the branded HTML before the first synchronous GPU call.
+// Give the branded HTML a paint before drawing either canvas.
 function afterHeroPaint(start) {
     if (!window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
         requestAnimationFrame(() => requestAnimationFrame(start));
@@ -42,6 +42,7 @@ function afterHeroPaint(start) {
     paints.observe({type:'paint', buffered:true});
 }
 afterHeroPaint(() => {
+    window.dispatchEvent(new Event('orbit:hero-painted'));
     resizeDust();
     schedule();
 });
