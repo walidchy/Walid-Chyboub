@@ -81,7 +81,7 @@ export function makeFibers(rand,regions){
         const share=.62-energy*.4;
         for(const f of fibers){
             if(f.weight<share)continue;
-            const p=(time*f.speed*(1.6+energy*2.4)+f.phase)%1;
+            const p=(time*f.speed+f.phase)%1;
             const s=p*SEGMENTS,i=Math.floor(s),u=s-i,at=f.at;
             const x=at[i*4]+(at[i*4+4]-at[i*4])*u,y=at[i*4+1]+(at[i*4+5]-at[i*4+1])*u;
             if(!pass.shows(x,y,at[i*4+3]))continue;

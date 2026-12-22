@@ -60,6 +60,7 @@
     function close(){
         if(!modal.open||closing) return;
         closing=true;
+        frame?.contentWindow.postMessage('orbit-stop',location.origin);
         leaveFullscreen();
         if(still.matches) return modal.close();
         modal.classList.remove('entering');

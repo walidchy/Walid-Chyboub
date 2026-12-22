@@ -13,7 +13,7 @@ const {min,max,hypot,exp,round}=Math;
 // frames are consistently slow, and caps phones at 30 frames per second.
 export function galaxy(host,nodes){
     const canvas=host.querySelector('canvas'),c=canvas.getContext('2d');
-    if(!c)return {pause(){},select(){},envelope(){},reset(){},zoom(){},async shutdown(){}};
+    if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){}};
     let seed=1921;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     const cam=makeCamera();
@@ -36,11 +36,11 @@ export function galaxy(host,nodes){
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
-    let focus=0,nodesHidden=true;
+    let focus=0,nodesHidden=true,reading=0;
     // What the scene reacts to: the voice signal and Orbit's state. Each state
     // weight eases in and out so changes of state blend.
     const fx={energy:0,bands:new Float32Array(3),samples:null,ripples:[],
-        mood:{listening:0,thinking:0,speaking:0}};
+        signal:false,ringTime:0,fiberTime:0,mood:{listening:0,thinking:0,speaking:0,error:0}};
     let lastLevel=0,lastRipple=-9;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
@@ -49,7 +49,7 @@ export function galaxy(host,nodes){
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
         if(!W||!H)return;
-        dpr=min(budget,devicePixelRatio||1);
+        dpr=min(budget,devicePixelRatio||1,Math.sqrt(3400000/(W*H)));
         canvas.width=round(W*dpr);canvas.height=round(H*dpr);
         backdrop.render(W,H,dpr);
         labels.invalidate();
@@ -59,22 +59,30 @@ export function galaxy(host,nodes){
         const m=mobile();
         cam.scale=(m?min(W*.2,H*.115)*(1-focus*.18):min(H*.135,W*.13)*(1+focus*.06));
         // Desktop answers open on the right, phone answers rise from the bottom.
-        cam.cx=W/2-(m?0:focus*min(W*.15,260));
+        cam.cx=W/2-(m?0:focus*(1-reading*.75)*min(W*.15,260));
         cam.cy=m?H*(.42-focus*.17):H*.47;
         cam.prepare();
     }
-    function paint(){
+    function paint(dt=0){
         if(!W)return;
+        const briefing=document.body.classList.contains('tour');
+        reading+=((briefing?1:0)-reading)*(dt?1-exp(-dt*4):1);
         const state=document.body.dataset.state||'standby';
         // Only a real signal moves the scene to the voice. Without one (the
         // browser's speech fallback) speaking shows as a steady glow.
         const level=readLevel?readLevel()||0:state==='speaking'?.14:0;
-        energy+=(level-energy)*.3;
+        fx.signal=!!readLevel;
+        const smooth=paused?1:1-exp(-dt*20);
+        energy+=(level-energy)*smooth;
         fx.energy=energy;
         const bands=readLevel?.bands?.();
-        for(let i=0;i<3;i++)fx.bands[i]+=((bands?bands[i]:level*(1-i*.2))-fx.bands[i])*.35;
+        for(let i=0;i<3;i++)fx.bands[i]+=((bands?bands[i]:level*(1-i*.2))-fx.bands[i])*smooth;
         fx.samples=readLevel?.wave?.()||null;
-        for(const key in fx.mood)fx.mood[key]+=((state===key?1:0)-fx.mood[key])*(paused?1:.08);
+        for(const key in fx.mood)fx.mood[key]+=((state===key?1:0)-fx.mood[key])*(paused?1:1-exp(-dt*6));
+        // Integrate speed. Multiplying elapsed session time by a changing
+        // amplitude makes signals jump backwards at the end of every word.
+        fx.ringTime+=dt*(1+fx.mood.thinking*2.6+fx.mood.listening*.32);
+        fx.fiberTime+=dt*(1.6+max(energy*.7,fx.bands[2])*2.4);
         if(!paused){
             // A sharp rise in loudness is a voice onset: send a ripple outward.
             if(state==='speaking'&&readLevel&&level-lastLevel>.12&&t-lastRipple>.22){fx.ripples.push([t,1,level]);lastRipple=t}
@@ -88,7 +96,7 @@ export function galaxy(host,nodes){
         // The entrance: the nucleus ignites, fibres grow out, then regions appear.
         const stage=(from,span)=>{const x=min(1,max(0,(boot-from)/span));return x*x*(3-2*x)};
         const grow=stage(0,.45),reach=stage(.2,.55),appear=stage(.5,.5);
-        brain.update(cam,t,selected,hovered);
+        brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]));
         strands.update(cam,t,energy);
         dust.update(cam,t);
         core.update(cam,t,fx,grow);
@@ -98,12 +106,12 @@ export function galaxy(host,nodes){
         for(const pass of [back,null,front]){
             if(!pass){core.draw(c,cam,t,energy,grow,fx);continue}
             dust.draw(c,pass,appear,t);
-            core.rings(c,pass,t,fx,grow);
+            core.rings(c,pass,fx.ringTime,fx,grow);
             // Consonants quicken the fibre pulses; vowels make neurons fire.
-            strands.draw(c,pass,grow,selected,tones,t,max(energy*.7,fx.bands[2]),reach);
-            brain.draw(c,pass,cam,t,max(energy*.7,fx.bands[1]),appear,selected);
+            strands.draw(c,pass,grow,selected,tones,fx.fiberTime,max(energy*.7,fx.bands[2]),reach);
+            brain.draw(c,pass,cam,appear,selected);
         }
-        labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
+        if(!briefing)labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
     }
     function tick(now){
@@ -111,7 +119,7 @@ export function galaxy(host,nodes){
         const gap=now-last;
         if(mobile()&&gap<30)return;
         if(last && budget>1 && dpr>1){
-            slow=gap>26?slow+1:max(0,slow-2);
+            slow=gap>(mobile()?45:26)?slow+1:max(0,slow-2);
             if(slow>90){budget=1;slow=0;layout()}
         }
         const dt=last?min(.05,gap/1000):0;
@@ -126,7 +134,7 @@ export function galaxy(host,nodes){
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
         focus+=((selected>=0?1:0)-focus)*ease;
         cam.step(dt);
-        paint();
+        paint(dt);
     }
     function zoomBy(factor){
         cam.targetZoom=min(1.8,max(.7,cam.targetZoom*factor));
@@ -205,7 +213,7 @@ export function galaxy(host,nodes){
     new ResizeObserver(layout).observe(host);
     layout();
     return {
-        reset,zoom:zoomBy,
+        refresh(){labels.invalidate();if(paused)paint()},
         envelope(fn){readLevel=fn},
         pause(value){
             paused=value;cancelAnimationFrame(raf);raf=null;last=0;
@@ -216,7 +224,7 @@ export function galaxy(host,nodes){
         },
         // Turn the selected region toward the viewer, just left of the nucleus.
         select(i){
-            if(i===selected)return;
+            if(i===selected&&!paused)return;
             selected=i;
             if(i>=0){const [x,y,z]=brain.regions[i].dir;cam.face(x,y,z,-.62)}
             else cam.release();

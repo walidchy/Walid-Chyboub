@@ -51,8 +51,8 @@ export function makeLabels(host,nodes,brain,hover){
             nodes.forEach((b,i)=>{b.style.transform='';box[i].x=box[i].y=NaN});
             measured=false;
         }
-        stats(now);
         if(mobile)return null;
+        stats(now);
         if(!measured)measure();
         const area=safe(W,H);
         brain.regions.forEach((r,i)=>{
@@ -65,6 +65,17 @@ export function makeLabels(host,nodes,brain,hover){
             let x=dx<0?ax-w:ax,y=ay-h/2;
             x=round(max(area.left,min(area.right-w,x)));
             y=round(max(area.top,min(area.bottom-h,y)));
+            // Nearby projected regions can coincide while turning the scene.
+            // Try the nearest clear line above or below before moving a tag.
+            for(let j=0;j<=i*2;j++){
+                const top=y+(j%2?1:-1)*Math.ceil(j/2)*(h+5);
+                if(top<area.top||top+h>area.bottom)continue;
+                if(!box.some((other,k)=>k<i&&x<other.x+other.w+4&&x+w+4>other.x&&
+                    top<other.y+other.h+4&&top+h+4>other.y)){
+                    y=top;
+                    break;
+                }
+            }
             if(x!==box[i].x||y!==box[i].y){
                 box[i].x=x;box[i].y=y;
                 nodes[i].style.transform=`translate(${x}px,${y}px)`;

@@ -21,7 +21,7 @@ export const topics=[
  record('AI projects','ai artificial intelligence ml machine learning ia ai projects projets ia','Walid’s AI work spans local code retrieval, network classification and document-based study tools.',links(projects.slice(0,3))),
  record('Skills','skills stack technologies programming languages competence competences tools knows frameworks full stack frontend backend technologies مهارات','Walid builds interfaces with React, Next.js and Flutter. On the server, he works with Laravel, Spring Boot, Python and PostgreSQL. His AI tools include Ollama and scikit-learn.',[cv,work]),
  record('Experience','experience intern internship internships stage emploi jobs previous positions canzi tech ogec stages work history worked خبرة','Walid interned at Canzi Tech in April and May 2026, building web and Flutter retail tools. In April 2026 he also worked on member management and access control at OGEC.',[cv]),
- record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid’s education includes a first year of master’s studies at ENSIAS, a bachelor’s degree in software engineering and a diploma in full-stack web development.',[cv]),
+ record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid is studying for a master’s degree in software engineering and artificial intelligence at ENSIAS. He previously studied information systems and full-stack development.',[cv]),
  record('Contact','email contact hire hiring available reach freelance contacter embauche get touch تواصل','Walid is open to full-stack, software engineering and AI work. You can reach him by email or LinkedIn.',[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']])
 ];
 export const index=[...topics,
@@ -56,10 +56,10 @@ export const greetings=['morning','afternoon','evening'].map(period=>({
     title:'Good '+period,answer:'Good '+period+'. Pulling up Walid’s portfolio now. How may I help?'
 }));
 export const briefing=[
-    {title:'Portfolio briefing',topic:0,cues:[1.29,2.35],metrics:[['10','Projects'],['02','Internships']],links:[work,cv],
+    {title:'Portfolio briefing',topic:0,cues:[1.35,2.48],metrics:[['10','Projects'],['02','Internships']],links:[work,cv],
      answer:'Of course. I’ve pulled up ten projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
-    {title:'Sentinel AI',topic:1,cues:[.9,4,7.69],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
+    {title:'Sentinel AI',topic:1,cues:[.95,4.2,8.1],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
-    {title:'LifeOS',topic:0,cues:[6.9,10.2],metrics:[['24','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
+    {title:'LifeOS',topic:0,cues:[7.3,10.7],metrics:[['24','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
      answer:'Next, LifeOS. Walid tests what happens when the connection drops. The app keeps private responses out of the cache. That’s one of twenty-four browser scenarios. Which project shall we explore?'}
 ].map((step,i)=>({...step,clip:'Briefing '+(i+1)}));

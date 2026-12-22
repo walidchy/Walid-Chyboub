@@ -71,7 +71,7 @@ export function makeCore(rand){
     const STEPS=72;
     const orbitAt=orbits.map(()=>new Float32Array((STEPS+1)*4));
     // Colours of the states the rings take on.
-    const moodColor={listening:'#36f2a8',thinking:'#ffae42'};
+    const moodColor={listening:'#36f2a8',thinking:'#ffae42',error:'#ff9988'};
 
     // Radius of the nucleus on screen.
     const radius=(cam,grow)=>R*cam.scale*cam.zoom*(.55+.45*grow);
@@ -96,7 +96,7 @@ export function makeCore(rand){
         const {mood,bands,energy}=fx;
         orbits.forEach((o,i)=>{
             const at=orbitAt[i];
-            const color=mood.listening>.5?moodColor.listening:mood.thinking>.5?moodColor.thinking:o.color;
+            const color=mood.error>.4?moodColor.error:mood.listening>.5?moodColor.listening:mood.thinking>.5?moodColor.thinking:o.color;
             const trace=(from,to)=>{
                 c.beginPath();
                 let pen=false;
@@ -112,7 +112,7 @@ export function makeCore(rand){
             c.lineWidth=.8;
             c.globalAlpha=(.1+energy*.12)*grow;
             trace(0,STEPS);
-            const spin=time*(.5+i*.17)*(i%2?-1:1)*(1+mood.thinking*2.6);
+            const spin=time*(.5+i*.17)*(i%2?-1:1);
             const length=(.08+bands[0]*.16+mood.thinking*.04)*STEPS;
             c.lineWidth=1.6+energy*1.4;
             c.globalAlpha=(.42+energy*.45)*grow;
@@ -178,11 +178,13 @@ export function makeCore(rand){
         glow(c,cx-r*.82,cy-r*.2,r*1.05,'#0970ff',(.55+.2*sin(time*2))*grow);
         glow(c,cx-r*.95,cy-r*.12,r*.45,'#44ffff',(.35+energy*.5)*grow);
         // Speech flares the limb outward.
-        if(energy>.01){
+        if(energy>.01&&fx.signal){
             c.save();
-            c.translate(cx-r*1.02,cy);c.scale(.42,1);
-            glow(c,0,0,r*2.1,'#32ffff',energy);
-            glow(c,0,0,r*1.5,'#ffffff',energy*.8);
+            // A bright meridian follows the turning volume during speech.
+            const sweep=-cos(time*1.34);
+            c.translate(cx+r*sweep,cy);c.scale(.29+.12*sweep*sweep,1);
+            glow(c,0,0,r*2.1,'#32ffff',energy*.86);
+            glow(c,0,0,r*1.5,'#ffffff',energy*.63);
             c.restore();
         }
         // Circular waveform. While a reply is analysed live it traces the voice's
@@ -195,7 +197,7 @@ export function makeCore(rand){
                 wave[i]+=(target-wave[i])*.5;
             }
         }else{
-            const amp=.012+energy*.17;
+            const amp=fx.signal?.012+energy*.17:.012;
             for(let i=0;i<wave.length;i++){
                 const a=i/wave.length*PI*2;
                 const target=amp*(sin(a*6+time*3.1)*.5+sin(a*11-time*4.3)*.3+sin(a*17+time*7)*.2)*(.6+.4*sin(time*2+i));
@@ -220,6 +222,15 @@ export function makeCore(rand){
             c.lineWidth=1.2;
             c.globalAlpha=(1-age)*(.25+strength*.6)*grow;
             c.beginPath();c.arc(cx,cy,w,0,PI*2);c.stroke();
+        }
+        // A listening sweep remains inside the projected core.
+        if(fx.mood.listening>.02){
+            const y=.96*sin(time*2.25);
+            const w=r*Math.sqrt(1-y*y);
+            c.globalAlpha=(.26+energy*.5)*fx.mood.listening*grow;
+            c.strokeStyle=moodColor.listening;
+            c.lineWidth=1.25;
+            c.beginPath();c.moveTo(cx-w,cy+y*r);c.lineTo(cx+w,cy+y*r);c.stroke();
         }
         // Thinking: a scanning arc sweeps around the nucleus.
         if(fx.mood.thinking>.02){

@@ -2,6 +2,8 @@
 :root{color-scheme:dark;--gold:#87edff;--mono:'JetBrains Mono',monospace;--line:#74c8ff38;--glass:#040b1cd0;--state:#6cfffb}
 body{margin:0;color:#f6f6fd;font:16px 'Space Grotesk',sans-serif;background:#02050f}
 body[data-state=listening]{--state:#36f2a8}
+body[data-state=error]{--state:#ff9988}
+body[data-state=error] #status{color:var(--state)}
 body[data-state=thinking]{--state:#ffae42}
 body[data-state=speaking]{--state:#c9fbff}
 a,button{color:inherit;font:inherit;background:none;cursor:pointer;border:0;text-decoration:none}
@@ -27,7 +29,7 @@ body:not([data-state=standby]) .beacon{box-shadow:0 0 22px color-mix(in srgb,var
 
 /* The stage and its HUD frame. */
 main{height:max(550px,100dvh);position:relative;overflow:hidden;background:#02050f}
-#sky{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
+#sky{position:absolute;inset:0;touch-action:none;cursor:crosshair}
 #sky:active{cursor:grabbing}
 canvas{width:100%;height:100%;display:block}
 main:before,main:after{content:'';pointer-events:none;position:absolute;z-index:1;inset:74px 1.6vw 18px;border:1px solid #86cdff55;clip-path:polygon(0 0,22px 0,22px 100%,0 100%,0 calc(100% - 22px),100% calc(100% - 22px),100% 100%,calc(100% - 22px) 100%,calc(100% - 22px) 0,100% 0,100% 22px,0 22px)}
@@ -84,6 +86,13 @@ p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 #cards .reading{background:#0f9cd135;color:white}
 #cards .reading b{color:#86f5ff;text-shadow:0 0 9px #7af4ff88}
 body.tour aside{display:none}
+/* Keep all six shortcuts operable while the metric cards occupy the sides. */
+@media(min-width:921px){
+ body.tour #sky nav{inset:auto 0 29px;display:flex;justify-content:center;gap:6px;opacity:1}
+ body.tour #sky nav button{position:static;transform:none!important;font-size:10px;letter-spacing:.07em;padding:10px 12px}
+ body.tour #sky nav button:after,body.tour .quick{display:none}
+ body.tour .console{bottom:78px}
+}
 body.tour h2{font:12px var(--mono);color:#9defee;letter-spacing:.06em}
 body.tour #content a{font-size:13px}
 
@@ -126,6 +135,8 @@ body.tour #content a{font-size:13px}
  #cards article:not(:last-child),#cards h3{display:none}
  #cards div{flex-direction:column-reverse;border:0;font-size:10px}
  body.tour #panel{height:202px}
+ body.tour #content p{line-height:1.32;font-size:14px;margin:5px 0}
+ body.tour #panel .tag{display:none}
 }
 @media(max-width:510px){
  #exit span{display:none}

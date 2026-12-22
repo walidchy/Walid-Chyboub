@@ -41,7 +41,7 @@ export function analyse(player){
             analyser.getFloatTimeDomainData(time);
             ranges.forEach(([a,b],i)=>{
                 let sum=0;
-                for(let k=a;k<=b;k++)sum+=freq[k];
+                for(let k=a;k<=b&&k<freq.length;k++)sum+=freq[k];
                 bands[i]=Math.min(1,sum/((b-a+1)*255)*1.6);
             });
             let peak=0;
@@ -55,4 +55,9 @@ export function analyse(player){
             close(){try{source.disconnect();analyser.disconnect()}catch{}}
         };
     }catch{return null}
+}
+
+export function dispose(){
+    if(ctx && ctx.state!=='closed')ctx.close().catch(()=>{});
+    ctx=null;
 }

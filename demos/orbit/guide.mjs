@@ -1,6 +1,6 @@
 import levels from './levels.mjs';
 import {tones} from './palette.mjs';
-import {prime,analyse} from './audio.mjs';
+import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
 import {topics,lookup,briefing,greetings} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
@@ -32,13 +32,25 @@ function status(text,state){
     el('status').textContent=text;
     setState(state||(text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby'));
 }
-let leaving=false;
+let leaving=false,greetingTimer,stepTimer;
+function stopAll(){
+    leaving=true;
+    clearTimeout(greetingTimer);
+    recognition?.stopInput();
+    silence();
+    scene.pause(true);
+    dispose();
+}
+window.addEventListener('message',event=>{
+    if(event.origin===location.origin && event.source===parent && event.data==='orbit-stop')stopAll();
+});
 async function exit(){
     if(leaving)return;
     leaving=true;
+    clearTimeout(greetingTimer);
     recognition?.stopInput();silence();
     await scene.shutdown();
-    leaving=false;
+    stopAll();
     if(parent===window) location.assign('/');
     else parent.postMessage('orbit-close',location.origin);
 }
@@ -49,11 +61,14 @@ let clip,current,touring=false,analysis=null;
 // Any gesture lets the audio graph run, so replies can be analysed live.
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,prime,{capture:true,passive:true});
 function silence(){
+    clearTimeout(stepTimer);
     scene.envelope?.(null);
     analysis?.close();analysis=null;
     if(clip){
         clip.onended=clip.onplaying=clip.ontimeupdate=null;
         clip.pause();
+        clip.removeAttribute('src');
+        clip.load();
         clip=null;
     }
     speech?.cancel();
@@ -62,6 +77,7 @@ function silence(){
 // once it plays, the subtitle shows the words unless an answer card shows them.
 // A quiet greeting gives up silently if the browser blocks sound.
 function speak({title,answer:text,clip:recording},done,quiet=false){
+    if(leaving||!voice)return;
     silence();
     const slug=(recording||title).toLowerCase().replace(/[^a-z0-9]+/g,'-');
     const player=clip=new Audio('voice/'+slug+'.mp3');
@@ -72,7 +88,7 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
     if(live){signal.bands=live.bands;signal.wave=live.wave}
     scene.envelope?.(signal);
     setState('thinking');
-    player.onplaying=()=>el('panel').hidden||touring?status(text,'speaking'):status('Speaking…');
+    player.onplaying=()=>el('panel').hidden?status(text,'speaking'):status('Speaking…');
     if(recording){
         const rows=el('cards').lastElementChild.querySelectorAll('div');
         const {cues}=current;
@@ -83,15 +99,32 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
     }
     player.onended=()=>{
         if(clip!==player)return;
+        scene.envelope(null);
+        analysis?.close();analysis=null;
         if(recording)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
         status('Ready');
         done?.();
     };
-    player.play().catch(()=>{
+    player.play().catch(async()=>{
+
         if(clip!==player)return;
+        analysis?.close();analysis=null;
         scene.envelope(null);
         if(quiet){clip=null;status('Voice on · Ask about Walid or select a topic');return}
-        if(!speech)return status('Voice playback unavailable');
+        const failed=()=>{
+            if(clip!==player)return;
+            status('Voice unavailable · Read the response on screen','error');
+            if(done)stepTimer=setTimeout(done,Math.max(6000,text.length*62));
+        };
+        if(!speech||!window.SpeechSynthesisUtterance)return failed();
+        if(!speech.getVoices().length && speech.addEventListener){
+            await new Promise(resolve=>{
+                const ready=()=>{clearTimeout(timer);speech.removeEventListener('voiceschanged',ready);resolve()};
+                const timer=setTimeout(ready,500);
+                speech.addEventListener('voiceschanged',ready);
+            });
+            if(clip!==player)return;
+        }
         const message=new SpeechSynthesisUtterance(text);
         // Fallback: a calm British male system voice, slightly slower and lower.
         message.lang='en-GB';
@@ -100,22 +133,26 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
         message.rate=.94;message.pitch=.88;
         message.onstart=()=>player.onplaying?.();
         message.onend=()=>player.onended?.();
-        message.onerror=()=>{if(clip===player)status('Voice playback unavailable')};
-        speech.speak(message);
+        message.onerror=failed;
+        try{speech.speak(message)}catch{failed()}
     });
 }
 function setVoice(value){
     voice=value;
+    el('view').setAttribute('aria-label',touring?'Stop briefing':voice?'Play spoken briefing':'Read briefing');
     el('sound').textContent=voice?'Voice on':'Voice off';
     el('sound').setAttribute('aria-pressed',String(voice));
 }
 el('sound').onclick=()=>{
+    clearTimeout(greetingTimer);
     setVoice(!voice);
+    try{localStorage.setItem('orbit:muted',String(!voice))}catch{}
     if(!voice){
         if(touring)closeAnswer();
         silence();status('Voice off');return;
     }
     recognition?.stopInput();
+    if(touring){clearTimeout(stepTimer);speak(current,advance);return}
     const hour=new Date().getHours();
     speak(el('panel').hidden?greetings[hour<12?0:hour<18?1:2]:current);
 };
@@ -123,8 +160,17 @@ function tour(value){
     touring=value;
     document.body.classList.toggle('tour',value);
     el('view').textContent=value?'■ Stop':'▷ Briefing';
-    el('view').setAttribute('aria-label',value?'Stop briefing':'Play spoken briefing');
+    el('view').setAttribute('aria-label',value?'Stop briefing':voice?'Play spoken briefing':'Read briefing');
     if(!value)el('cards').replaceChildren();
+}
+function advance(){
+    if(!touring||leaving)return;
+    const i=briefing.indexOf(current);
+    if(i+1<briefing.length)playStep(i+1);
+    else {
+        tour(false);scene.refresh();
+        status('Briefing complete · Ask a question');
+    }
 }
 function playStep(i){
     const item=briefing[i];
@@ -139,16 +185,14 @@ function playStep(i){
     }
     el('cards').append(card);
     show(item);
-    speak(item,()=>{
-        if(i+1<briefing.length)playStep(i+1);
-        else {
-            tour(false);
-            status('Briefing complete · Ask a question');
-        }
-    });
+    if(voice)speak(item,advance);
+    else {
+        status('Briefing '+(i+1)+' of '+briefing.length+' · Voice off');
+        stepTimer=setTimeout(advance,levels['briefing-'+(i+1)].length*50);
+    }
 }
 function startTour(){
-    closeAnswer();setVoice(true);tour(true);playStep(0);
+    closeAnswer();tour(true);playStep(0);
 }
 el('view').onclick=()=>touring?closeAnswer():startTour();
 function ask(question){
@@ -165,6 +209,7 @@ function answer(item){
     if(voice)speak(item);
 }
 function show(item){
+    clearTimeout(greetingTimer);
     current=item;
     request++;recognition?.stopInput();
     silence();
@@ -191,6 +236,7 @@ function show(item){
 
 }
 function closeAnswer(){
+    clearTimeout(greetingTimer);
     tour(false);request++;silence();recognition?.stopInput();
     highlight(-1);el('panel').hidden=true;
     status('Ask about Walid or select a topic');
@@ -224,7 +270,7 @@ el('stats').onclick=async()=>{
         note.textContent='Live stats unavailable · Use the GitHub link';
     }
     el('content').append(note);
-    if(!voice)status(note.textContent);
+    if(!voice)status(note.textContent,note.textContent.startsWith('Live stats unavailable')?'error':'standby');
 };
 // AI Mode is already full screen; the toggle only helps the standalone page.
 el('full').hidden=!document.fullscreenEnabled||parent!==window;
@@ -249,6 +295,7 @@ el('mic').onclick=async()=>{
         clearMeter?.();
         clearMeter=null;
         if(recognition!==rec)return;
+        analysis?.close();analysis=null;
         scene.envelope(null);recognition=null;el('mic').classList.remove('active');el('mic').setAttribute('aria-label','Start voice input')};
     rec.stopInput=()=>{stop();rec.abort();status('Stopped')};
     rec.onstart=()=>{status('Listening…');el('mic').classList.add('active');el('mic').setAttribute('aria-label','Stop listening')};
@@ -257,9 +304,11 @@ el('mic').onclick=async()=>{
         const result=e.results[e.resultIndex];
         const words=result[0].transcript;
         if(!result.isFinal){status('Listening… '+words);return}
-        stop();setVoice(true);ask(words);
+        stop();ask(words);
     };
-    rec.onerror=e=>recognition===rec&&status(e.error==='aborted'?'Stopped':'Voice unavailable · Type your question');
+    rec.onerror=e=>{
+        if(recognition===rec)status(e.error==='aborted'?'Stopped':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
+    };
     rec.onend=()=>{stop();if(el('status').textContent.startsWith('Listening'))status('Try again or type a question')};
     try{
         status('Starting microphone…');
@@ -272,16 +321,17 @@ el('mic').onclick=async()=>{
             if(recognition!==rec)return stop();
             rec.start(stream.getAudioTracks()[0]);
         }else rec.start();
-    }catch{if(recognition===rec){stop();status('Voice unavailable · Type your question')}}
+    }catch{if(recognition===rec){stop();status('Voice unavailable · Type your question','error')}}
 };
 
-window.addEventListener('pagehide',()=>{recognition?.stopInput();silence()});
+window.addEventListener('pagehide',stopAll);
 
 // Voice is on from the start. AI Mode greets the visitor once the core has lit,
 // when the click that opened it lets the page play sound.
-setVoice(true);
-if(parent!==window||navigator.userActivation?.hasBeenActive)setTimeout(()=>{
-    if(!voice||clip||touring||recognition||!el('panel').hidden)return;
+try{voice=localStorage.getItem('orbit:muted')!=='true'}catch{}
+setVoice(voice);
+if(voice&&(parent!==window||navigator.userActivation?.hasBeenActive))greetingTimer=setTimeout(()=>{
+    if(document.hidden||leaving||!voice||clip||touring||recognition||!el('panel').hidden)return;
     const hour=new Date().getHours();
     speak(greetings[hour<12?0:hour<18?1:2],null,true);
 },paused?250:1700);

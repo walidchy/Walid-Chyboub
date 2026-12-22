@@ -45,7 +45,7 @@ export function makeRegions(rand){
             weight[j]=rand();
         }
         return {dir,center,color:tones[i],n,base,phase,weight,links:mesh(base,n),
-            at:new Float32Array(n*4),hub:new Float32Array(4),lit:0,firing:0,
+            at:new Float32Array(n*4),hub:new Float32Array(4),lit:0,firing:0,clock:0,activity:new Float32Array(n),
             // Each neuron fires on its own rhythm.
             rate:Float32Array.from({length:n},()=>.35+rand()*.9)};
     });
@@ -62,27 +62,29 @@ export function makeRegions(rand){
     }
 
     // Project every node for this frame. The clusters breathe gently.
-    function update(cam,time,selected,hovered=-1){
+    function update(cam,time,selected,hovered,dt,energy){
         for(let i=0;i<regions.length;i++){
             const r=regions[i];
-            r.lit+=((selected===i?1:hovered===i?.6:0)-r.lit)*.12;
+            r.lit+=((selected===i?1:hovered===i?.6:0)-r.lit)*(dt?1-Math.exp(-dt*8):1);
+            r.clock+=dt*(1+energy*1.6+r.lit*.8);
+            let active=0;
             cam.project(r.center[0],r.center[1],r.center[2],r.hub);
             const swell=1+.025*sin(time*.6+i*1.3);
             for(let j=0;j<r.n;j++){
+                const pulse=max(0,sin(r.clock*r.rate[j]+r.phase[j]*7));
+                r.activity[j]=pulse**(28-energy*14);
+                if(r.activity[j]>.5)active++;
                 const w=sin(time*.5+r.phase[j])*.018;
                 cam.project(r.base[j*3]*swell+w,r.base[j*3+1]*swell-w,r.base[j*3+2]*swell+w,r.at,j*4);
             }
+            r.firing+=(active/r.n-r.firing)*(dt?1-Math.exp(-dt*3):1);
         }
     }
     // Nearer nodes are brighter; far ones fade into the dark.
     const fade=z=>max(.28,min(1.15,.82-z*.15));
     const shade=(r,selected)=>(selected<0?1:.55)+.75*r.lit;
 
-    // How strongly neuron j of region r is firing, from 0 to 1. Speech and the
-    // selected topic make neurons fire more often.
-    const fire=(r,j,time,energy)=>max(0,sin(time*r.rate[j]*(1+energy*1.6+r.lit*.8)+r.phase[j]*7))**(28-energy*14);
-
-    function draw(c,pass,cam,time,energy,grow,selected){
+    function draw(c,pass,cam,grow,selected){
         c.globalCompositeOperation='lighter';
         c.lineWidth=.7;
         for(const [A,i,B,j] of bridges){
@@ -112,20 +114,17 @@ export function makeRegions(rand){
                 glow(c,at[j*4],at[j*4+1],(4+r.weight[j]*6)*k*cam.zoom,r.color,.75*tone*fade(z));
             }
             // Firing neurons flare white and count toward the region's live rate.
-            let active=0;
             for(let j=0;j<r.n;j++){
-                const f=fire(r,j,time,energy);
-                if(f>.5)active++;
+                const f=r.activity[j];
                 if(f<.06||!pass.shows(at[j*4],at[j*4+1],at[j*4+3]))continue;
                 const k=at[j*4+2];
-                glow(c,at[j*4],at[j*4+1],(9+16*f)*k*cam.zoom,'#ffffff',f*.55*tone);
-                glow(c,at[j*4],at[j*4+1],(14+20*f)*k*cam.zoom,r.color,f*.6*tone);
+                glow(c,at[j*4],at[j*4+1],(9+16*f)*k*cam.zoom,'#ffffff',min(.58,f*.44*tone));
+                glow(c,at[j*4],at[j*4+1],(14+20*f)*k*cam.zoom,r.color,min(.7,f*.53*tone));
             }
-            if(pass.front)r.firing+=(active/r.n-r.firing)*.05;
             // Signals run along the mesh; each one hops to another link per cycle.
             const lanes=r.links.length/2;
             for(let q=0;q<6;q++){
-                const run=time*(.55+q*.09)*(1+energy)+q*.37;
+                const run=r.clock*(.55+q*.09)+q*.37;
                 const cycle=Math.floor(run),u=run-cycle;
                 const l=((cycle*7919+q*104729+r.n*31)%lanes)*2;
                 const a=r.links[l]*4,b=r.links[l+1]*4;
