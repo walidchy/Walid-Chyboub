@@ -384,6 +384,14 @@
             thumbs.children[current].focus({preventScroll:true});
             return;
         }
+        if (full.classList.contains('fit-width') && ['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key)) {
+            e.preventDefault();
+            const page = full.clientHeight * .9;
+            const distance = {ArrowDown:60, ArrowUp:-60, PageDown:page, PageUp:-page,
+                Home:-full.scrollHeight, End:full.scrollHeight};
+            full.scrollBy({top:distance[e.key]});
+            return;
+        }
         if (zoom > 1 && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
             e.preventDefault();
             full.scrollBy({left: e.key === 'ArrowLeft' ? -60 : e.key === 'ArrowRight' ? 60 : 0,
