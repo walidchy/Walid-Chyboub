@@ -944,3 +944,18 @@ test('the console takeover simulation runs once without input and ends at the sk
     assert.equal(p.url(), origin+'/projects/lifeos/');
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
+
+test('the home route defers project and skill controls until needed', async t => {
+    const p = await visit(t);
+    assert.equal(await p.locator('.world, #skills canvas').count(),0);
+    for (let i=0;i<2;i++) {
+        await p.click('.hero [data-map]');
+        assert.equal(await p.locator('.world').count(),10);
+        await p.keyboard.press('Escape');
+    }
+    await p.click('header [href="#about"]');
+    await p.locator('#skills canvas').waitFor();
+    await p.click('header [href="#projects"]');
+    await p.click('header [href="#about"]');
+    assert.equal(await p.locator('#skills .choices button').count(),4);
+});
