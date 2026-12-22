@@ -25,6 +25,8 @@ export function galaxy(host,nodes){
     let energy=0,readLevel,boot=0,started=0,slow=0,closing=0,closed=null;
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
+    // 1 while a topic is open: the scene turns to it and moves aside for the answer.
+    let focus=0;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
     const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
@@ -39,9 +41,10 @@ export function galaxy(host,nodes){
     }
     function frame(){
         const m=mobile();
-        cam.scale=m?min(W*.2,H*.115):min(H*.135,W*.13);
-        cam.cx=W/2;
-        cam.cy=m?H*.42:H*.47;
+        cam.scale=(m?min(W*.2,H*.115)*(1-focus*.18):min(H*.135,W*.13)*(1+focus*.06));
+        // Desktop answers open on the right, phone answers rise from the bottom.
+        cam.cx=W/2-(m?0:focus*min(W*.15,260));
+        cam.cy=m?H*(.42-focus*.17):H*.47;
         cam.prepare();
     }
     function paint(){
@@ -86,6 +89,7 @@ export function galaxy(host,nodes){
         }else if(boot<1){started||=now;boot=min(1,(now-started)/2200)}
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
+        focus+=((selected>=0?1:0)-focus)*ease;
         cam.step(dt);
         paint();
     }
@@ -155,9 +159,13 @@ export function galaxy(host,nodes){
                 boot=1;cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
         },
+        // Turn the selected region toward the viewer, just left of the nucleus.
         select(i){
+            if(i===selected)return;
             selected=i;
-            if(paused)paint();
+            if(i>=0){const [x,y,z]=brain.regions[i].dir;cam.face(x,y,z,-.62)}
+            else cam.release();
+            if(paused){focus=i>=0?1:0;cam.snap();paint()}
         },
         // Collapse the scene before leaving AI Mode. Paused scenes leave at once.
         shutdown(){
