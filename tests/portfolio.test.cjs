@@ -831,9 +831,11 @@ test('WC icons preserve native sizes and simplify the smallest frame', async t =
         assert.ok(ico.subarray(start,start+ico.readUInt32LE(pos+8)).equals(png));
     }
     const p = await visit(t, {}, '/favicon.svg');
-    for (const size of [16,32]) {
+    for (const size of [16,20,21,32,48]) {
         await p.setViewportSize({width:size,height:size});
-        assert.equal(await p.locator('circle').isVisible(),size === 32);
+        assert.equal(await p.locator('circle').isVisible(),size >= 28);
+        assert.equal(await p.locator('.small').isVisible(),size <= 20);
+        assert.equal(await p.locator('.regular').isVisible(),size > 20);
         assert.equal(await p.locator('path:visible').count(),2);
     }
 });
