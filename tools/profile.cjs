@@ -5,7 +5,23 @@ const root = path.resolve(__dirname, '../dist');
 const origin = 'https://portfolio.test';
 
 function observe() {
-    const data = window.sample = {};
+    const data = window.sample = {tasks:[], scripts:[]};
+    new PerformanceObserver(list => {
+        for (const {startTime,duration} of list.getEntries()) {
+            if (startTime < 4000) data.tasks.push({startTime,duration});
+        }
+    }).observe({type:'longtask',buffered:true});
+    if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+        new PerformanceObserver(list => {
+            for (const frame of list.getEntries()) {
+                for (const {sourceURL,sourceFunctionName,startTime,duration} of frame.scripts) {
+                    if (duration >= 20 && startTime < 4000) data.scripts.push({
+                        file:sourceURL.split('/').pop(),fn:sourceFunctionName,startTime,duration
+                    });
+                }
+            }
+        }).observe({type:'long-animation-frame',buffered:true});
+    }
     addEventListener('orbit:paint', () => data.orbit = performance.now(), {once:true});
 }
 
