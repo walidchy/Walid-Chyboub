@@ -1157,9 +1157,9 @@ test('AI Mode opens from home, plays the briefing and exits to the same portfoli
     assert.match(await f.locator('#cards').innerText(),/Internships/);
     await f.locator('#view').click();
     assert.equal(await f.locator('#cards article').count(),0);
-    await f.locator('#dashboard').click();
-    await f.locator('#search').fill('Sentinel');
-    await f.locator('#matches button').click();
+    assert.equal(await f.locator('#overview, #dashboard').count(),0);
+    await f.locator('#ask').fill('Tell me about Sentinel');
+    await f.locator('#ask').press('Enter');
     assert.equal(await f.locator('#content h2').innerText(),'Sentinel AI');
     await f.locator('#exit').click();
     await p.locator('#assistant').waitFor({state:'hidden'});

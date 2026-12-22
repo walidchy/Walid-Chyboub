@@ -1,6 +1,6 @@
 import levels from './levels.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,lookup,index,briefing,greetings} from './knowledge.mjs';
+import {topics,lookup,briefing,greetings} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
 const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
@@ -32,28 +32,9 @@ function exit(){
     else parent.postMessage('orbit-close',location.origin);
 }
 el('exit').onclick=exit;
-const overview=el('overview');
 el('in').onclick=()=>scene.zoom(1.18);
 el('out').onclick=()=>scene.zoom(1/1.18);
 el('reset').onclick=()=>scene.reset();
-function search(){
-    const term=el('search').value.trim().toLowerCase();
-    const results=index.filter(row=>(row.title+' '+row.samples).toLowerCase().includes(term));
-    el('matches').replaceChildren(...results.map(item=>{
-        const button=document.createElement('button');
-        button.textContent=item.title;
-        button.onclick=()=>{overview.close();answer(item)};
-        return button;
-    }));
-    if(!results.length)el('matches').textContent='No matches';
-}
-el('search').oninput=search;
-el('dashboard').onclick=()=>{
-    closeAnswer();
-    el('search').value='';
-    search();overview.showModal();el('search').focus();
-};
-el('dismiss').onclick=()=>overview.close();
 const speech=window.speechSynthesis;
 let voice=false,request=0,recognition,consented=false;
 let clip,current,touring=false;
@@ -191,7 +172,7 @@ function closeAnswer(){
     status('Ask about Walid or select a topic');
 }
 el('close').onclick=closeAnswer;
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!overview.open){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const q=el('ask').value.trim();

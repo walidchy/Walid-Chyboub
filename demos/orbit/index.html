@@ -21,7 +21,6 @@
 <div id="sky"><canvas aria-hidden="true"></canvas></div>
 <div class="camera" role="group" aria-label="Map controls">
 <button id="out" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset camera">◎</button><button id="in" aria-label="Zoom in">+</button>
-<button id="dashboard">Overview</button>
 </div>
 <aside>
 <div class="tag">01 &nbsp; / &nbsp; IDENTITY</div>
@@ -46,21 +45,6 @@
 <div class="quick"><button data-query="AI projects">AI projects</button><button data-query="Skills">Skills</button><a href="/Walid-Chyboub-fr.pdf" download>CV ↓</a><button data-query="Contact">Contact</button></div>
 </div>
 </main>
-<dialog id="overview" aria-labelledby="dashboardTitle">
-<button id="dismiss" aria-label="Close overview">×</button>
-<h2 id="dashboardTitle">Portfolio overview</h2>
-<input id="search" type="search" placeholder="Search projects and skills…" aria-label="Search projects and skills">
-<div class="metrics">
-<span><b>10</b>Projects</span><span><b>03</b>AI projects</span><span><b>02</b>Internships</span>
-</div>
-<section class="performance" aria-label="Sentinel AI offline evaluation">
-<div class="tag">SENTINEL AI &nbsp; / &nbsp; 82,332 TEST FLOWS</div>
-<label>Recall <meter value="96.60" max="100"></meter> 96.60%</label>
-<label>F1 score <meter value="91.35" max="100"></meter> 91.35%</label>
-<label>False positives <meter value="18.25" max="100"></meter> 18.25%</label>
-</section>
-<div class="tag">EXPLORE</div><div id="matches"></div>
-</dialog>
 <noscript>Orbit needs JavaScript. <a href="/#archive">Browse projects</a></noscript>
 <script type="module" src="guide.mjs"></script>
 </body></html>
