@@ -1068,3 +1068,17 @@ test('NotebookCW separates the source cover from the four full screenshots', asy
         if (key !== 'mobile') await p.click('.next');
     }
 });
+
+test('the DevBrain feature opens the full assistant and source evidence', async t => {
+    const p = await visit(t,{viewport:{width:390,height:844}},'/#projects');
+    const poster = p.locator('#devbrain-ai .display img');
+    await poster.evaluate(img => img.decode());
+    const src = await poster.getAttribute('src');
+    assert.match(src,/devbrain-ai\/assistant.webp$/);
+    await poster.click();
+    const img = p.locator('.lightbox:not([aria-busy]) img');
+    await img.waitFor();
+    assert.equal(await img.getAttribute('src'),src);
+    assert.deepEqual(await img.evaluate(el => [el.naturalWidth,el.naturalHeight,
+        getComputedStyle(el).objectViewBox]),[1440,900,'none']);
+});
