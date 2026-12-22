@@ -66,6 +66,16 @@
         settle(modal,'iris-close',()=>modal.close());
     }
 
+    // Leaving full screen (Escape, or the browser's own control) leaves AI Mode
+    // too, so a single Escape returns to the portfolio.
+    let entered=false;
+    function fullscreenChanged(){
+        if(frame && fullscreen()===frame){entered=true;return}
+        if(entered && !fullscreen()){entered=false;close()}
+    }
+    document.addEventListener('fullscreenchange',fullscreenChanged);
+    document.addEventListener('webkitfullscreenchange',fullscreenChanged);
+
     button.onclick=open;
     // Escape pressed while focus is on the dialog itself rather than inside Orbit.
     modal.addEventListener('cancel',event=>{event.preventDefault();close()});
@@ -78,6 +88,7 @@
         frame?.remove();
         frame=null;
         closing=false;
+        entered=false;
         document.documentElement.classList.remove('ai-mode');
         if(Math.abs(scrollY-scroll)>1) scrollTo({top:scroll,behavior:'instant'});
         button.focus({preventScroll:true});
