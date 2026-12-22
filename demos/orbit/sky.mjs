@@ -2,6 +2,8 @@ import {makeCore} from './core.mjs';
 import {makeCamera} from './camera.mjs';
 import {makeBackdrop} from './backdrop.mjs';
 import {makeRegions} from './regions.mjs';
+import {makeFibers} from './fibers.mjs';
+import {tones} from './palette.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // One animation loop renders Orbit's 3D scene: deep space, the topic regions
@@ -17,6 +19,7 @@ export function galaxy(host,nodes){
     const backdrop=makeBackdrop(rand);
     const core=makeCore(rand);
     const brain=makeRegions(rand);
+    const strands=makeFibers(rand,brain.regions);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,boot=0,started=0,slow=0;
     // Pointer parallax, eased toward the pointer position.
@@ -47,6 +50,8 @@ export function galaxy(host,nodes){
         frame();
         const grow=boot*boot*(3-2*boot);
         brain.update(cam,t,selected);
+        strands.update(cam);
+        strands.draw(c,grow,selected,tones);
         brain.draw(c,cam,t,energy,grow,selected);
         core.draw(c,cam,t,energy,grow);
     }
