@@ -86,6 +86,16 @@ export function makeFibers(rand,regions){
             const x=at[i*4]+(at[i*4+4]-at[i*4])*u,y=at[i*4+1]+(at[i*4+5]-at[i*4+1])*u;
             if(!pass.shows(x,y,at[i*4+3]))continue;
             const fadeIn=min(1,p*6)*min(1,(1-p)*4);
+            // A tapered afterglow follows the projected curve, including depth.
+            c.strokeStyle=colors[f.region];c.lineWidth=1.1;
+            c.globalAlpha=(.3+energy*.46)*fadeIn*grow;
+            c.beginPath();c.moveTo(x,y);
+            for(let step=1;step<=3;step++){
+                const offset=Math.max(0,i-step)*4;
+                if(!pass.shows(at[offset],at[offset+1],at[offset+3]))break;
+                c.lineTo(at[offset],at[offset+1]);
+            }
+            c.stroke();
             glow(c,x,y,8+energy*6,p<.5?'#bfefff':colors[f.region],(.55+energy*.4)*fadeIn*grow);
             c.globalAlpha=fadeIn*grow;c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
         }

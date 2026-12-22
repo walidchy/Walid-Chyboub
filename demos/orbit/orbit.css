@@ -166,3 +166,35 @@ body.tour #content a{font-size:13px}
  @keyframes hud-rise{from{opacity:0;transform:translate(-50%,14px)}}
  @keyframes hud-frame{from{opacity:0;inset:120px 8vw 60px}}
 }
+
+/* The browser controls the final permission prompt. */
+#consent{width:min(398px,92%);padding:26px 26px 22px;border:1px solid #568bb6aa;border-top:2px solid var(--gold);border-radius:7px;background:linear-gradient(130deg,#0b2240,#050b1b 72%);color:#eef9ff;box-shadow:0 25px 100px #020410aa}
+#consent::backdrop{background:#00071bbb;backdrop-filter:blur(8px)}
+#consent svg{color:var(--gold);filter:drop-shadow(0 0 8px #7deaff66)}
+#consent h2{margin:13px 0 8px;font-size:24px;letter-spacing:-.03em}
+#consent p{font:15px/1.55 'Space Grotesk',sans-serif;color:#c5d7ec;margin:0 0 22px}
+#consent div{display:flex;gap:10px;flex-wrap:wrap}
+#consent button{padding:0 12px;min-height:44px;border-radius:5px;font:12px var(--mono);border:1px solid var(--line);flex:1 1 auto;white-space:nowrap}
+#allow-mic{background:var(--gold);color:#06121f}
+#allow-mic:hover{background:#bbf7ff}
+
+/* Landscape phones and shallow windows have room beside the scene. */
+@media(min-width:541px) and (max-height:549px){
+ main{height:max(320px,100dvh)}
+ main:before,main:after,aside,.quick,.brand,#exit span{display:none}
+ header{padding:8px 2%;gap:10px;font-size:11px}
+ .beacon{position:static;transform:none;padding:6px 10px;font-size:9px}
+ #sky nav.docked{inset:60px auto 10px 2%;width:clamp(112px,17%,165px);grid-template-columns:1fr;align-content:center}
+ #sky nav.docked button{min-height:34px}
+ main:has(#panel:not([hidden])) nav,main:has(#wave:not([hidden])) nav{visibility:visible}
+ body.tour #sky nav{display:none}
+ .console,body.tour .console{width:min(53%,490px);bottom:9px}
+ #status{font-size:13px;margin-bottom:5px}
+ #wave{height:14px;margin-bottom:2px}
+ #panel,body.tour #panel{inset:60px 2% auto auto;width:min(35%,340px);height:auto;max-height:calc(100% - 164px);padding:12px}
+ #content p{font-size:13px}
+ #cards{inset:60px auto auto 2%;width:min(27%,244px)}
+ #cards article:not(:last-child){display:none}
+ #cards article:last-child{display:block}
+ #cards div{flex-direction:row}
+}

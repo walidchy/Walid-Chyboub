@@ -2,8 +2,11 @@ import levels from './levels.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,lookup,briefing,greetings} from './knowledge.mjs';
+import {topics,lookup,briefing,greetings,counts} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
+el('project-count').textContent=counts.projects;
+el('intern-count').textContent=counts.internships;
+const consent=el('consent');
 const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
     const b=document.createElement('button');
@@ -16,11 +19,12 @@ const nodes=topics.map((topic,i)=>{
 const scene=galaxy(el('sky'),nodes);
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function sync(){
-    scene.pause(paused||document.hidden);
+    scene.pause(paused||document.hidden||consent.open);
     el('motion').textContent=paused?'▷':'II';
     el('motion').setAttribute('aria-label',paused?'Play animation':'Pause animation');
 }
 sync();
+document.fonts.ready.then(()=>scene.refresh());
 el('motion').onclick=()=>{paused=!paused;sync()};
 document.addEventListener('visibilitychange',sync);
 // The beacon and the scene follow Orbit's state: standby, listening, thinking or speaking.
@@ -242,7 +246,7 @@ function closeAnswer(){
     status('Ask about Walid or select a topic');
 }
 el('close').onclick=closeAnswer;
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const q=el('ask').value.trim();
@@ -280,14 +284,26 @@ el('full').onclick=async()=>{
 };
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 el('mic').hidden=!Recognition;
-el('mic').onclick=async()=>{
+el('mic').onclick=()=>{
     if(recognition){recognition.stopInput();return}
-    if(!consented){
-        if(!confirm('Your browser may send audio to its speech provider. Start voice input in English?'))return;
-        consented=true;
-    }
+    if(consented)return listen();
     closeAnswer();
-    const rec=recognition=new Recognition();
+    consent.showModal();
+    sync();
+};
+el('cancel-mic').onclick=()=>{consent.close();el('ask').focus()};
+consent.onclose=sync;
+el('allow-mic').onclick=()=>{
+    consented=true;
+    consent.close();
+    listen();
+};
+async function listen(){
+    if(leaving||recognition)return;
+    closeAnswer();
+    let rec;
+    try{rec=recognition=new Recognition()}
+    catch{return status('Voice unavailable · Type your question','error')}
     rec.lang='en-US';rec.interimResults=true;
     let stream,clearMeter;
     const stop=()=>{
@@ -298,7 +314,7 @@ el('mic').onclick=async()=>{
         analysis?.close();analysis=null;
         scene.envelope(null);recognition=null;el('mic').classList.remove('active');el('mic').setAttribute('aria-label','Start voice input')};
     rec.stopInput=()=>{stop();rec.abort();status('Stopped')};
-    rec.onstart=()=>{status('Listening…');el('mic').classList.add('active');el('mic').setAttribute('aria-label','Stop listening')};
+    rec.onstart=()=>{if(recognition!==rec)return;status('Listening…');el('mic').classList.add('active');el('mic').setAttribute('aria-label','Stop listening')};
     rec.onresult=e=>{
         if(recognition!==rec)return;
         const result=e.results[e.resultIndex];
@@ -309,7 +325,7 @@ el('mic').onclick=async()=>{
     rec.onerror=e=>{
         if(recognition===rec)status(e.error==='aborted'?'Stopped':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
     };
-    rec.onend=()=>{stop();if(el('status').textContent.startsWith('Listening'))status('Try again or type a question')};
+    rec.onend=()=>{if(recognition!==rec)return;stop();if(el('status').textContent.startsWith('Listening'))status('Try again or type a question')};
     try{
         status('Starting microphone…');
         if(navigator.mediaDevices?.getUserMedia && window.AudioContext && !paused){

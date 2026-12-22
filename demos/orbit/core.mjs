@@ -73,6 +73,44 @@ export function makeCore(rand){
     // Colours of the states the rings take on.
     const moodColor={listening:'#36f2a8',thinking:'#ffae42',error:'#ff9988'};
 
+    // A narrow band of charged particles winds over the surface. The paths
+    // share a magnetic axis, but each latitude travels at a different rate.
+    // Only the near hemisphere is visible through the bright limb.
+    const stream=new Float32Array(4);
+    function aurora(c,cam,time,r,fx,grow){
+        const axis=time*.31;
+        const sa=sin(axis),ca=cos(axis);
+        const strength=fx.signal?fx.energy:0;
+        const radius=r/(cam.scale*cam.zoom);
+        c.save();
+        c.beginPath();c.arc(cam.cx,cam.cy,r,0,tau);c.clip();
+        for(let belt=0;belt<2;belt++){
+            const dir=belt?-1:1;
+            c.strokeStyle=belt?'#645dff':'#00c5ff';
+            c.lineWidth=Math.max(.55,r*.007);
+            c.globalAlpha=(.14+strength*.17)*grow;
+            c.beginPath();
+            for(let j=0;j<8;j++){
+                const track=(j-3.5)*.033;
+                let visible=false;
+                for(let k=0;k<=76;k++){
+                    const a=k*tau/76+dir*time*(.26+j*.009);
+                    const latitude=dir*(.28+track)+.26*sin(2*a+time*.56+track*3)+.07*cos(5*a-time*.4);
+                    const x=cos(a)*cos(latitude),z=sin(a)*cos(latitude),y=sin(latitude);
+                    cam.project((ca*x-sa*y)*radius,(sa*x+ca*y)*radius,z*radius,stream);
+                    if(stream[3]>=0){visible=false;continue}
+                    if(visible)c.lineTo(stream[0],stream[1]);else c.moveTo(stream[0],stream[1]);
+                    if(k%23===0 && j%3===0){
+                        c.fillStyle='#b0ffff';c.fillRect(stream[0]-1,stream[1]-1,2,2);
+                    }
+                    visible=true;
+                }
+            }
+            c.stroke();
+        }
+        c.restore();
+    }
+
     // Radius of the nucleus on screen.
     const radius=(cam,grow)=>R*cam.scale*cam.zoom*(.55+.45*grow);
 
@@ -133,6 +171,7 @@ export function makeCore(rand){
         const gs=r*breath*800/204;
         c.drawImage(globe,cx-gs/2,cy-gs/2,gs,gs);
         c.globalCompositeOperation='lighter';
+        aurora(c,cam,time,r*breath,fx,grow);
         // The sphere turns on its own axis while the camera orbits it.
         const spin=time*.13,size=R*(.55+.45*grow)*breath;
         c.fillStyle='#9ff4ff';

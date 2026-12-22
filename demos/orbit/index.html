@@ -24,7 +24,7 @@
 <div class="tag">IDENTITY</div>
 <h1>Walid Chyboub</h1>
 <p>Full-Stack Developer<br>Software &amp; AI Engineer</p>
-<div class="facts"><span>PROJECTS <b>10</b></span><span>INTERNSHIPS <b>02</b></span></div>
+<div class="facts"><span>PROJECTS <b id="project-count"></b></span><span>INTERNSHIPS <b id="intern-count"></b></span></div>
 <button id="stats">GitHub activity →</button>
 </aside>
 <div id="cards"></div>
@@ -36,12 +36,20 @@
 <div class="console">
 <canvas id="wave" width="320" height="48" hidden aria-hidden="true"></canvas>
 <div id="status" role="status">Ask about Walid or select a topic</div>
-<form><button id="mic" type="button" aria-label="Start voice input" title="Browser speech recognition may send audio to its provider"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg></button>
+<form><button id="mic" type="button" aria-label="Start voice input" aria-haspopup="dialog" title="Browser speech recognition may send audio to its provider"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg></button>
 <input id="ask" aria-label="Ask about Walid" maxlength="240" placeholder="Show AI projects…" autocomplete="off" required>
 <button id="send" aria-label="Ask">↑</button></form>
 <div class="quick"><button data-query="AI projects">AI projects</button><button data-query="Skills">Skills</button><a href="/Walid-Chyboub-fr.pdf" download>CV ↓</a><button data-query="Contact">Contact</button></div>
 </div>
 </main>
+<dialog id="consent" aria-labelledby="mic-title" aria-describedby="mic-detail">
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+<circle cx="18" cy="18" r="17" opacity=".42"/><path d="M8 16v4m5-10v16m5-12v8m5-14v20m5-12v4"/>
+</svg>
+<h2 id="mic-title">Use voice input?</h2>
+<p id="mic-detail">Ask one question in English. Your browser may send audio to its speech recognition provider. You can stop listening at any time.</p>
+<div><button id="cancel-mic" autofocus>Keep typing</button><button id="allow-mic">Start listening</button></div>
+</dialog>
 <noscript>Orbit needs JavaScript. <a href="/#archive">Browse projects</a></noscript>
 <script type="module" src="guide.mjs"></script>
 </body></html>

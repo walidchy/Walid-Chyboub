@@ -8,7 +8,7 @@ export function makeLabels(host,nodes,brain,hover){
     const nav=host.querySelector('nav');
     const box=nodes.map(()=>({x:NaN,y:NaN,w:0,h:0}));
     const lines=new Float32Array(nodes.length*4);
-    let docked=false,lastStats=0,measured=false,panel=null,panelCheck=0;
+    let docked=false,lastStats=-Infinity,measured=false,panel=null,panelCheck=0;
     nodes.forEach((b,i)=>{
         b.setAttribute('aria-label',b.textContent);
         // Resting on a tag lights its region and holds the scene still.
@@ -30,7 +30,7 @@ export function makeLabels(host,nodes,brain,hover){
             const p=document.getElementById('panel');
             panel=p&&!p.hidden?p.getBoundingClientRect():null;
         }
-        if(panel&&panel.left>W*.45)right=min(right,panel.left-14);
+        if(panel&&panel.left>W*.45)right=Math.floor(min(right,panel.left-14));
         return {left:18,top:84,right,bottom:H-196};
     }
     function stats(now){
@@ -42,9 +42,37 @@ export function makeLabels(host,nodes,brain,hover){
         });
         measured=false;
     }
+    // Try the desired anchor first. When projected clusters cross, search
+    // the free edges of the occupied rectangles for the nearest open space.
+    function separate(i,x,y,w,h,area){
+        const pad=8;
+        function fits(left,top){
+            if(left<area.left || top<area.top || left+w>area.right || top+h>area.bottom)return false;
+            for(let j=0;j<i;j++){
+                const b=box[j];
+                if(left<b.x+b.w+pad && left+w+pad>b.x && top<b.y+b.h+pad && top+h+pad>b.y)return false;
+            }
+            return true;
+        }
+        if(fits(x,y))return [x,y];
+        const xs=[x,area.left,area.right-w],ys=[y,area.top,area.bottom-h];
+        for(let j=0;j<i;j++){
+            const b=box[j];
+            xs.push(b.x-w-pad,b.x+b.w+pad);
+            ys.push(b.y-h-pad,b.y+b.h+pad);
+        }
+        let distance=Infinity,bestX=x,bestY=y;
+        for(const left of xs)for(const top of ys){
+            const d=(left-x)**2+(top-y)**2;
+            if(d<distance && fits(left,top)){
+                distance=d;bestX=left;bestY=top;
+            }
+        }
+        return [bestX,bestY];
+    }
     // Place every tag beside its region and return the leader lines to draw.
     function place(cam,W,H,now,visible){
-        const mobile=W<=920;
+        const mobile=W<=920||H<550;
         if(mobile!==docked){
             docked=mobile;
             nav.classList.toggle('docked',mobile);
@@ -65,24 +93,14 @@ export function makeLabels(host,nodes,brain,hover){
             let x=dx<0?ax-w:ax,y=ay-h/2;
             x=round(max(area.left,min(area.right-w,x)));
             y=round(max(area.top,min(area.bottom-h,y)));
-            // Nearby projected regions can coincide while turning the scene.
-            // Try the nearest clear line above or below before moving a tag.
-            for(let j=0;j<=i*2;j++){
-                const top=y+(j%2?1:-1)*Math.ceil(j/2)*(h+5);
-                if(top<area.top||top+h>area.bottom)continue;
-                if(!box.some((other,k)=>k<i&&x<other.x+other.w+4&&x+w+4>other.x&&
-                    top<other.y+other.h+4&&top+h+4>other.y)){
-                    y=top;
-                    break;
-                }
-            }
+            [x,y]=separate(i,x,y,w,h,area);
             if(x!==box[i].x||y!==box[i].y){
                 box[i].x=x;box[i].y=y;
                 nodes[i].style.transform=`translate(${x}px,${y}px)`;
             }
             // The leader runs from the region's heart to the near edge of the tag.
             lines[i*4]=hx;lines[i*4+1]=hy;
-            lines[i*4+2]=dx<0?x+w:x;lines[i*4+3]=y+h/2;
+            lines[i*4+2]=hx>x+w/2?x+w:x;lines[i*4+3]=y+h/2;
         });
         return visible?lines:null;
     }

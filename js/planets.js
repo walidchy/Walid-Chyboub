@@ -156,6 +156,34 @@ export function createChart(canvas, buttons) {
         [Math.random(), Math.random(), Math.random(), Math.random()]);
     let w,h,cx,cy,a,b,portrait,unit;
 
+    // Build distant dust in spiral arms once. Each size shares the same
+    // texture, with slow differential rotation against the nearer planets.
+    const spiral = document.createElement('canvas');
+    spiral.width=spiral.height=960;
+    const sky=spiral.getContext('2d');
+    sky.translate(480,480);
+    sky.globalCompositeOperation='lighter';
+    let seed=291;
+    const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+    for(let i=0;i<10500;i++){
+        const d=.065+.9*rand()**1.4;
+        const flare=i<420;
+        const azimuth=i%3*tau/3+Math.log(d)*2.65+(rand()+rand()+rand()-1.5)*.72;
+        const x=d*Math.cos(azimuth)*480,y=d*Math.sin(azimuth)*480;
+        const tone=d<.31?'#ffbc7b':i%3?'#6388ff':'#ae74ff';
+        sky.globalAlpha=(1-d)*(flare?.094:.8)*rand();
+        if(flare){
+            const k=14+d*64*rand();
+            const g=sky.createRadialGradient(x,y,0,x,y,k);
+            g.addColorStop(0,tone);g.addColorStop(1,tone+'00');
+            sky.fillStyle=g;sky.fillRect(x-k,y-k,k*2,k*2);
+        }else{
+            sky.fillStyle=i%4?tone:'#fff4d4';
+            const size=.4+rand()*1.8;
+            sky.fillRect(x,y,size,size);
+        }
+    }
+
     function resize() {
         w = canvas.clientWidth;
         h = canvas.clientHeight;
@@ -181,7 +209,7 @@ export function createChart(canvas, buttons) {
 
     // Shadow radius of the black hole. Its accretion disk reaches about 4.5 radii,
     // which keeps it inside the innermost orbit on every layout.
-    const shadow = () => Math.min(unit*1.12, a*.09);
+    const shadow = () => Math.min(unit*1.24, a*.092);
     const ratio = (tilt) => b*tilt/a;
     let singularity, frame = 0;
 
@@ -262,6 +290,16 @@ export function createChart(canvas, buttons) {
         pen.save();
         pen.translate(offsetX, offsetY);
         pen.scale(size,size);
+        // Project a narrow rotating galaxy into the same plane as the disk.
+        pen.save();
+        pen.translate(cx,cy);
+        pen.rotate(-.105+.045*Math.sin(angle));
+        pen.scale(a*.00255,b*projection*.0024);
+        pen.rotate(.018*time+angle*.12);
+        pen.globalCompositeOperation='lighter';
+        pen.globalAlpha=.86;
+        pen.drawImage(spiral,-480,-480);
+        pen.restore();
         // Background stars drift with the camera, so they slide through the lens.
         const ring = shadow()*2.3;
         const drift = angle*.035+time*.0035;
@@ -288,6 +326,25 @@ export function createChart(canvas, buttons) {
                 pen.arc(p.x,p.y,i===0?2:1-i/48,0,tau);
                 pen.fill();
             }
+        }
+        // A short fading trail follows the chosen world's actual orbital path.
+        if(!flight){
+            const theta=angle+selected*tau/planets.length+time*rate(selected);
+            const lane=lanes[laneIndex(selected)];
+            const tint=destination.planet.rgb;
+            let prev=destination;
+            pen.save();
+            pen.lineCap='round';
+            pen.globalCompositeOperation='lighter';
+            pen.strokeStyle='rgb('+tint+')';
+            for(let i=1;i<=60;i++){
+                const p=point(theta-i*.014,lane,projection);
+                pen.globalAlpha=.72*(1-i/60)**2;
+                pen.lineWidth=1+2*(1-i/60)*p.scale;
+                pen.beginPath();pen.moveTo(prev.x,prev.y);pen.lineTo(p.x,p.y);pen.stroke();
+                prev=p;
+            }
+            pen.restore();
         }
         // Worlds on the far side pass behind the disk; near-side worlds cross in front.
         bodies.sort((a,b) => a.depth-b.depth);

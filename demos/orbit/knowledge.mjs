@@ -3,7 +3,7 @@ const cv=['Download CV','/Walid-Chyboub-fr.pdf'];
 const work=['All projects','/#archive'];
 const record=(title,samples,answer,links)=>({title,samples,answer,links});
 const project=(title,samples,text)=>record(title,samples,text,[[title,'/projects/'+title.toLowerCase().replaceAll(' ','-')+'/']]);
-const projects=[
+export const projects=[
  project('DevBrain AI','dev brain devbrain code repository java spring boot ollama local citations','DevBrain AI indexes Python and TypeScript code, then lets developers verify an Ollama answer against the source.'),
  project('Sentinel AI','sentinel cybersecurity detection alerts classification network security python fastapi','Sentinel AI traces alerts to events. Its offline random forest test measured 91.35% F1 with an 18.25% false-positive rate.'),
  project('NotebookCW','notebookcw notebook documents pdf study questions','NotebookCW helps students collect PDFs and draft study questions.'),
@@ -15,12 +15,20 @@ const projects=[
  project('Books Library','books library reading','Books Library supports bilingual discovery and reading lists.'),
  project('Daleel','daleel darija services maroc public','Daleel guides visitors through Moroccan services in French and Darija.'),
 ];
+export const internships=[
+    {company:'Canzi Tech',work:'Walid interned at Canzi Tech in April and May 2026, building web and Flutter retail tools.'},
+    {company:'OGEC',work:'In April 2026 he also worked on member management and access control at OGEC.'}
+];
+export const counts={
+    projects:String(projects.length).padStart(2,'0'),
+    internships:String(internships.length).padStart(2,'0')
+};
 const links=items=>items.flatMap(p=>p.links);
 export const topics=[
- record('Projects','projects project portfolio demos work projets machari3 show projects built software engineering مشاريع','Explore ten projects, including a booking system, an offline-aware planner and a local AI assistant.',[work,...links(projects.slice(3,5))]),
+ record('Projects','projects project portfolio demos work projets machari3 show projects built software engineering مشاريع','Explore '+projects.length+' projects, including a booking system, an offline-aware planner and a local AI assistant.',[work,...links(projects.slice(3,5))]),
  record('AI projects','ai artificial intelligence ml machine learning ia ai projects projets ia','Walid’s AI work spans local code retrieval, network classification and document-based study tools.',links(projects.slice(0,3))),
  record('Skills','skills stack technologies programming languages competence competences tools knows frameworks full stack frontend backend technologies مهارات','Walid builds interfaces with React, Next.js and Flutter. On the server, he works with Laravel, Spring Boot, Python and PostgreSQL. His AI tools include Ollama and scikit-learn.',[cv,work]),
- record('Experience','experience intern internship internships stage emploi jobs previous positions canzi tech ogec stages work history worked خبرة','Walid interned at Canzi Tech in April and May 2026, building web and Flutter retail tools. In April 2026 he also worked on member management and access control at OGEC.',[cv]),
+ record('Experience','experience intern internship internships stage emploi jobs previous positions canzi tech ogec stages work history worked خبرة',internships.map(item=>item.work).join(' '),[cv]),
  record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid is studying for a master’s degree in software engineering and artificial intelligence at ENSIAS. He previously studied information systems and full-stack development.',[cv]),
  record('Contact','email contact hire hiring available reach freelance contacter embauche get touch تواصل','Walid is open to full-stack, software engineering and AI work. You can reach him by email or LinkedIn.',[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']])
 ];
@@ -56,8 +64,8 @@ export const greetings=['morning','afternoon','evening'].map(period=>({
     title:'Good '+period,answer:'Good '+period+'. Pulling up Walid’s portfolio now. How may I help?'
 }));
 export const briefing=[
-    {title:'Portfolio briefing',topic:0,cues:[1.35,2.48],metrics:[['10','Projects'],['02','Internships']],links:[work,cv],
-     answer:'Of course. I’ve pulled up ten projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
+    {title:'Portfolio briefing',topic:0,cues:[1.35,2.48],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
+     answer:'Of course. I’ve pulled up '+projects.length+' projects and '+internships.length+' internships. Let’s begin with Sentinel, Walid’s network security project.'},
     {title:'Sentinel AI',topic:1,cues:[.95,4.2,8.1],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
     {title:'LifeOS',topic:0,cues:[7.3,10.7],metrics:[['24','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],

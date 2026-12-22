@@ -1305,3 +1305,167 @@ test('Star Map defers the sky modules, restores focus and reuses one set of plan
     }
     assert.equal(await downloads(),2);
 });
+
+test('Orbit and Star Map use the portfolio data for project and internship totals',async t=>{
+    const {projects,internships,briefing,topics}=await import('../demos/orbit/knowledge.mjs');
+    const p=await visit(t);
+    const slugs=await p.locator('.directory .report').evaluateAll(nodes=>nodes.map(n=>n.dataset.gallery));
+    assert.deepEqual(slugs.sort(),projects.map(item=>item.links[0][1].split('/')[2]).sort());
+    for(const selector of ['.map-count','#map-total']){
+        assert.equal(await p.locator(selector).textContent(),String(slugs.length));
+    }
+    await p.click('#open-orbit');
+    const f=p.frameLocator('#assistant iframe');
+    await f.locator('nav button').first().waitFor();
+    const totals=[slugs.length,internships.length].map(n=>String(n).padStart(2,'0'));
+    assert.deepEqual(await f.locator('#project-count,#intern-count').allTextContents(),totals);
+    assert.deepEqual(briefing[0].metrics.map(row=>row[0]),totals);
+    for(const item of internships)assert.ok(topics[3].answer.includes(item.company));
+});
+
+test('Orbit spaces six tags apart during rotation, with and without an answer',async t=>{
+    const p=await visit(t,{viewport:{width:1024,height:650}},'/demos/orbit/');
+    await p.locator('nav button').first().waitFor();
+    const tags=p.locator('nav button');
+    for(const answer of [false,true]){
+        if(answer){
+            await p.click('#sound');
+            await p.fill('#ask','Tell me about education');
+            await p.press('#ask','Enter');
+            await p.locator('#panel').waitFor();
+        }
+        const start=await p.evaluate(()=>{
+            // Start on an uncovered point of the canvas, then use pointer capture.
+            for(let x=50;x<580;x+=35)for(let y=155;y<365;y+=35){
+                if(document.elementFromPoint(x,y).matches('canvas'))return {x,y};
+            }
+        });
+        assert.ok(start);
+        await p.mouse.move(start.x,start.y);
+        await p.mouse.down();
+        const poses=new Set();
+        for(let i=0;i<=16;i++){
+            await p.mouse.move(60+i*55,220+Math.sin(i*.5)*132);
+            const rects=await tags.evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
+            assert.equal(rects.length,6);
+            poses.add(JSON.stringify(rects));
+            const right=answer?(await p.locator('#panel').boundingBox()).x:1024;
+            for(const [j,a] of rects.entries()){
+                assert.ok(a.x>=0 && a.y>=80 && a.right<=right && a.bottom<=470,JSON.stringify(a));
+                for(const b of rects.slice(j+1)){
+                    assert.ok(a.right+6<=b.left || b.right+6<=a.left || a.bottom+6<=b.top || b.bottom+6<=a.top,
+                        'Overlapping topics at step '+i+': '+JSON.stringify([a,b]));
+                }
+            }
+        }
+        await p.mouse.up();
+        assert.ok(poses.size>=12,'the test must turn the scene');
+    }
+});
+
+test('Orbit asks for microphone consent inside AI Mode before starting recognition',async t=>{
+    const p=await visit(t,{viewport:{width:390,height:844}});
+    await p.addInitScript(()=>{
+        window.starts=0;
+        window.SpeechRecognition=class {
+            start(){window.starts++;this.onstart()}
+            abort(){this.onend()}
+        };
+        window.confirm=()=>{throw new Error('Unexpected browser confirmation')};
+    });
+    await p.click('#open-orbit');
+    const f=p.frameLocator('#assistant iframe');
+    const mic=f.locator('#mic'),card=f.getByRole('dialog',{name:'Use voice input?'});
+    await mic.click();
+    await card.waitFor();
+    assert.equal(await mic.evaluate(()=>window.starts),0);
+    await p.keyboard.press('Escape');
+    await card.waitFor({state:'hidden'});
+    assert.ok(await mic.isVisible());
+    await mic.click();
+    await f.locator('#cancel-mic').click();
+    assert.equal(await mic.evaluate(()=>window.starts),0);
+    assert.ok(await f.locator('#ask').evaluate(input=>input===document.activeElement));
+    await mic.click();
+    await f.locator('#allow-mic').click();
+    assert.equal(await mic.evaluate(()=>window.starts),1);
+    assert.equal(await f.locator('#state').textContent(),'LISTENING');
+    await mic.click();
+    assert.equal(await f.locator('#state').textContent(),'STANDBY');
+});
+
+// Compare the actual full-page PNG, including the iframe canvas. A tile limit
+// catches local changes (e.g. a missing control) that a global limit can miss.
+async function compareOrbitScreen(p,name){
+    const folder=path.join(__dirname,'screenshots');
+    const file=path.join(folder,name+'.png');
+    const actual=await p.screenshot({animations:'disabled',caret:'hide'});
+    if(process.env.UPDATE_ORBIT_SNAPSHOTS==='1'){
+        fs.mkdirSync(folder,{recursive:true});
+        fs.writeFileSync(file,actual);
+        return;
+    }
+    const diff=await p.evaluate(async images=>{
+        const [a,b]=await Promise.all(images.map(async data=>{
+            const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+            const img=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+            const canvas=document.createElement('canvas');
+            canvas.width=img.width;canvas.height=img.height;
+            const ctx=canvas.getContext('2d');
+            ctx.drawImage(img,0,0);
+            return ctx.getImageData(0,0,img.width,img.height);
+        }));
+        if(a.width!==b.width||a.height!==b.height)return {sizeChanged:true};
+        const cols=Math.ceil(a.width/80);
+        const tiles=new Uint32Array(cols*Math.ceil(a.height/80));
+        let changed=0;
+        for(let i=0;i<a.data.length;i+=4){
+            if(Math.abs(a.data[i]-b.data[i])<=45 && Math.abs(a.data[i+1]-b.data[i+1])<=45 &&
+                Math.abs(a.data[i+2]-b.data[i+2])<=45)continue;
+            const x=i/4%a.width,y=Math.floor(i/4/a.width);
+            tiles[Math.floor(y/80)*cols+Math.floor(x/80)]++;
+            changed++;
+        }
+        return {fraction:changed/(a.width*a.height),mostChangedTile:Math.max(...tiles)};
+    },[fs.readFileSync(file,'base64'),actual.toString('base64')]);
+    if(diff.fraction<=.008 && diff.mostChangedTile<=800)return;
+    const out=path.join(__dirname,'../test-results',name+'-actual.png');
+    fs.mkdirSync(path.dirname(out),{recursive:true});
+    fs.writeFileSync(out,actual);
+    assert.fail(name+' screenshot changed '+JSON.stringify(diff)+' (inspect '+out+')');
+}
+
+for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]]){
+    test('Orbit screenshot on '+size,async t=>{
+        const p=await visit(t,{viewport:{width,height},hasTouch:size==='phone'});
+        await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+        await p.click('#open-orbit');
+        await p.locator('#assistant iframe.ready').waitFor();
+        const f=p.frameLocator('#assistant iframe');
+        await f.locator('nav button').first().waitFor();
+        await f.locator('body').evaluate(async()=>{
+            await document.fonts.ready;
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        });
+        assert.equal(await f.locator('nav button:visible').count(),6);
+        assert.equal(await f.locator('#sound').textContent(),'Voice off');
+        await compareOrbitScreen(p,'orbit-'+size);
+    });
+}
+
+test('Orbit keeps the controls and topics on screen in phone landscape',async t=>{
+    const p=await visit(t,{viewport:{width:844,height:390}},'/demos/orbit/');
+    await p.locator('nav button').first().waitFor();
+    await p.click('#sound');
+    for(const [width,height] of [[844,390],[940,390],[568,320]]){
+        await p.setViewportSize({width,height});
+        await p.locator('nav.docked button').last().click();
+        await p.locator('#panel').waitFor();
+        assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),height);
+        for(const el of await p.locator('nav button, #exit, #ask, #panel').all()){
+            const r=await el.boundingBox();
+            assert.ok(r && r.x>=0 && r.y>=0 && r.x+r.width<=width && r.y+r.height<=height);
+        }
+        await p.click('#close');
+    }
+});

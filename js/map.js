@@ -4,6 +4,7 @@
     if (!map.showModal) return;
     const stage = map.querySelector('#system');
     const projects = [...document.querySelectorAll('.directory details')];
+    document.querySelectorAll('.map-count, #map-total').forEach(el=>el.textContent=projects.length);
     const info = map.querySelector('.coordinates');
     const thumbnail = map.querySelector('.destination img');
     const selection = { angle:-2.57, tilt:1, selected:0, time:0, flight:0 };
