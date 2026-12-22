@@ -1000,3 +1000,24 @@ test('the intro fades before the hidden attribute takes effect', async t => {
     assert.deepEqual(await p.evaluate(() => window.fade),['transitionstart','transitionend']);
     assert.equal(await p.locator('#startup').evaluate(el => getComputedStyle(el).display),'none');
 });
+
+async function expandedDaleel(t, width=390, height=844) {
+    const p = await visit(t,{hasTouch:true,viewport:{width,height}},'/projects/daleel/#screen/4');
+    await p.tap('.thumbnails-toggle');
+    await p.locator('.lightbox.fit-width img').waitFor();
+    return p;
+}
+
+test('Daleel screen four fills 390px and scrolls to the final pixel', async t => {
+    const p = await expandedDaleel(t);
+    const box = p.locator('.lightbox');
+    assert.deepEqual(await box.evaluate(el => {
+        const img = el.querySelector('img');
+        return [img.naturalWidth,img.naturalHeight,img.width,img.height,el.scrollTop,el.scrollWidth];
+    }),[390,1580,390,1580,0,390]);
+    await p.keyboard.press('PageDown');
+    assert.ok(await box.evaluate(el => el.scrollTop > 0));
+    await p.keyboard.press('End');
+    assert.ok(await box.evaluate(el => el.scrollTop + el.clientHeight === el.scrollHeight));
+    assert.equal(await p.textContent('.counter'),'4 / 6');
+});
