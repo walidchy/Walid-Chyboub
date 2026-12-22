@@ -1,5 +1,7 @@
 // Procedural sky. All coordinates are relative to the apparent radius of the reactor.
-(() => {
+// A task after the animation frame lets the static portal paint first.
+requestAnimationFrame(() => setTimeout(startSky, 0));
+function startSky() {
     const canvas = document.querySelector('#cosmos');
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
     const fallback = enabled => document.documentElement.classList.toggle('static-sky',enabled);
@@ -230,6 +232,7 @@
         }
     }
     initialize();
+    window.dispatchEvent(new Event('orbit:ready'));
     window.addEventListener('pagehide', event => {
         if (!event.persisted && program) {
             core.dispose();
@@ -276,4 +279,4 @@
             fallback(false);
         }
     };
-})();
+}
