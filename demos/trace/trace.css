@@ -34,3 +34,21 @@ details {font-size:14px}
 #prompt {margin:24px 0 0}
 #result {margin:16px auto; max-width:64ch}
 #result b {display:block;color:var(--ice)}
+@media(max-width:740px) {
+    header span {display:none}
+    header {padding:15px 0}
+    main {padding-top:18px}
+    .pair {grid-template-columns:1fr;gap:10px}
+    section {padding:16px}
+    button {padding:8px 5px;flex:1;font-size:14px}
+    figcaption {font-size:10px;letter-spacing:0;padding:0}
+    canvas {height:65px}
+    figure {margin-bottom:14px}
+    nav,#choices {gap:5px;margin-top:12px}
+    #next {padding:10px 24px}
+    #source {font-size:13px}
+    h2 {font-size:18px}
+    .intro {font-size:15px}
+    #prompt {margin-top:16px}
+    #result {scroll-margin-bottom:20px}
+}

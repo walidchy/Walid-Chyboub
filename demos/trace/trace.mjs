@@ -52,6 +52,7 @@ for(const button of choices) button.onclick=()=>{
     get('result').replaceChildren(title,item.why,progress);
     get('next').textContent=attempts.size===cases.length?'Play again':'Next question →';
     get('next').hidden=false;
+    get("next").scrollIntoView({block:"nearest"});
 };
 get('next').onclick=()=>{
     if(attempts.size===cases.length) attempts.clear();
