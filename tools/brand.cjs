@@ -84,6 +84,7 @@ async function exportBrand() {
             write('brand/favicon-' + size + '.png', bytes);
         }
         write('favicon.ico', ico(frames));
+        if (process.argv[2] === '--icons') return;
         write('favicon.png', await render('brand/avatar.svg', 180));
         write('brand/avatar.png', await render('brand/avatar.svg', 512));
         write('images/event-horizon.jpg', await render('brand/social.svg', 1200, 630, true));
