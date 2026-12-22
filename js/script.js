@@ -21,8 +21,8 @@ let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
 let ctx;
 requestAnimationFrame(() => setTimeout(() => {
-    ctx = dust.getContext('2d');
-    measure();
+    resizeDust();
+    schedule();
 }, 0));
 const stars = [];
 
@@ -33,16 +33,21 @@ function measure() {
     const room = Math.max(48, headline.offsetTop-centerHeight()-18);
     state.radius = Math.min(state.width*.323,state.height*.207,room/1.19);
     if (state.width < 800) state.budget = Math.min(state.budget,610000);
-    const density = Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
-    const w = Math.floor(state.width*density), h = Math.floor(state.height*density);
-    if (ctx && (dust.width !== w || dust.height !== h)) {
-        dust.width = w;
-        dust.height = h;
-        ctx.setTransform(density,0,0,density,0,0);
-    }
+    if (ctx) resizeDust();
     portal.style.width = state.radius * 1.9 + 'px';
     portal.style.top = centerHeight() + 'px';
     schedule();
+}
+
+function resizeDust() {
+    const density = Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
+    const w = Math.floor(state.width*density), h = Math.floor(state.height*density);
+    if (!ctx || dust.width !== w || dust.height !== h) {
+        dust.width = w;
+        dust.height = h;
+        ctx ??= dust.getContext('2d');
+        ctx.setTransform(density,0,0,density,0,0);
+    }
 }
 
 function centerHeight() {
