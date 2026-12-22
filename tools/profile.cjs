@@ -1,0 +1,43 @@
+// Build first. Run with the same playwright-core and CHROMIUM_PATH as the browser suite.
+const {chromium} = require('playwright-core');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../dist');
+const origin = 'https://portfolio.test';
+
+function observe() {
+    const data = window.sample = {};
+    addEventListener('orbit:paint', () => data.orbit = performance.now(), {once:true});
+}
+
+async function sample() {
+    const browser = await chromium.launch({
+        executablePath: process.env.CHROMIUM_PATH, args:['--enable-unsafe-swiftshader']
+    });
+    try {
+        const page = await browser.newPage({viewport:{width:1366,height:768}, reducedMotion:'no-preference'});
+        await page.route('**/*', route => {
+            const url = new URL(route.request().url());
+            const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
+            if (url.origin !== origin || !file.startsWith(root + path.sep)) return route.abort();
+            return route.fulfill({path:file});
+        });
+        await page.addInitScript(observe);
+        await page.goto(origin);
+        await page.waitForFunction(() => performance.now() >= 4000 && window.sample.orbit);
+        return await page.evaluate(() => ({
+            browser:navigator.userAgent,
+            fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
+            dcl:performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd,
+            ...window.sample
+        }));
+    } finally {
+        await browser.close();
+    }
+}
+
+async function main() {
+    const runs = [];
+    for (let i=0;i<Number(process.argv[2] || 5);i++) runs.push(await sample());
+    console.log(JSON.stringify({runs},null,2));
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
