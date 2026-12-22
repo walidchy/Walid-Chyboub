@@ -713,8 +713,13 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     header .brand img { width: 30px }
     header #sound { display: none }
 }
-@media (max-width:355px) {
-    header nav { gap: 5px }
+@media (max-width:400px) {
+    header.hud { padding-inline: 6px }
+    header nav { gap: clamp(0px, calc(10vw - 32px), 6px) }
+    header nav a {
+        font: 600 13px/1.35 "Space Grotesk", Arial, sans-serif;
+        text-transform: none; min-width: 44px; justify-items: center;
+    }
 }
 
 .filters button { font-size: 12px; min-width: 44px }
