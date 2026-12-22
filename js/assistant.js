@@ -44,7 +44,8 @@
         frame=document.createElement('iframe');
         frame.title='Orbit portfolio assistant';
         frame.src='/demos/orbit/';
-        frame.allow='microphone; fullscreen';
+        // Autoplay lets Orbit greet the visitor with the click that opened it.
+        frame.allow='microphone; fullscreen; autoplay';
         frame.onload=()=>frame?.classList.add('ready');
         modal.replaceChildren(frame);
         document.documentElement.classList.add('ai-mode');

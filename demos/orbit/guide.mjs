@@ -22,11 +22,14 @@ function sync(){
 sync();
 el('motion').onclick=()=>{paused=!paused;sync()};
 document.addEventListener('visibilitychange',sync);
-function status(text){
-    el('status').textContent=text;
-    const state=text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby';
+// The beacon and the scene follow Orbit's state: standby, listening, thinking or speaking.
+function setState(state){
     el('state').textContent=state.toUpperCase();
     document.body.dataset.state=state;
+}
+function status(text,state){
+    el('status').textContent=text;
+    setState(state||(text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby'));
 }
 let leaving=false;
 async function exit(){
@@ -40,7 +43,7 @@ async function exit(){
 }
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
-let voice=false,request=0,recognition,consented=false;
+let voice=true,request=0,recognition,consented=false;
 let clip,current,touring=false;
 function silence(){
     scene.envelope?.(null);
@@ -51,12 +54,16 @@ function silence(){
     }
     speech?.cancel();
 }
-function speak({title,answer:text,clip:recording},done){
+// Speak an item from its recorded clip. While the clip loads Orbit is thinking;
+// once it plays, the subtitle shows the words unless an answer card shows them.
+// A quiet greeting gives up silently if the browser blocks sound.
+function speak({title,answer:text,clip:recording},done,quiet=false){
     silence();
     const slug=(recording||title).toLowerCase().replace(/[^a-z0-9]+/g,'-');
     const player=clip=new Audio('voice/'+slug+'.mp3');
     scene.envelope?.(()=>player.paused ? 0 : (levels[slug]?.[Math.floor(player.currentTime*20)]||0)/100);
-    player.onplaying=()=>status('Speaking…');
+    setState('thinking');
+    player.onplaying=()=>el('panel').hidden||touring?status(text,'speaking'):status('Speaking…');
     if(recording){
         const rows=el('cards').lastElementChild.querySelectorAll('div');
         const {cues}=current;
@@ -74,10 +81,14 @@ function speak({title,answer:text,clip:recording},done){
     player.play().catch(()=>{
         if(clip!==player)return;
         scene.envelope(null);
+        if(quiet){clip=null;status('Voice on · Ask about Walid or select a topic');return}
         if(!speech)return status('Voice playback unavailable');
         const message=new SpeechSynthesisUtterance(text);
+        // Fallback: a calm British male system voice, slightly slower and lower.
         message.lang='en-GB';
-        message.voice=speech.getVoices().find(v=>v.lang==='en-GB' && /daniel|ryan|george/i.test(v.name))||null;
+        const voices=speech.getVoices().filter(v=>/^en[-_]GB/i.test(v.lang));
+        message.voice=voices.find(v=>/george|daniel|ryan|thomas|arthur|oliver/i.test(v.name))||voices.find(v=>/male/i.test(v.name)&&!/female/i.test(v.name))||voices[0]||null;
+        message.rate=.94;message.pitch=.88;
         message.onstart=()=>player.onplaying?.();
         message.onend=()=>player.onended?.();
         message.onerror=()=>{if(clip===player)status('Voice playback unavailable')};
@@ -189,14 +200,22 @@ el('stats').onclick=async()=>{
     answer(lookup('github'));
     const id=request;
     if(!voice)status('Checking public GitHub profile…');
+    // The live figures, or why they are missing, go in the answer card.
+    const note=document.createElement('small');
+    note.className='note';
     try{
         const res=await fetch('https://api.github.com/users/walidchy',{signal:AbortSignal.timeout(6000)});
         if(!res.ok)throw Error();
         const user=await res.json();
         if(request!==id)return;
         el('content').querySelector('p').textContent=user.public_repos+' public repositories · '+user.followers+' followers · '+user.following+' following';
-        if(!voice)status('Source · GitHub API');
-    }catch{if(request===id)status('Live stats unavailable · Use the GitHub link')}
+        note.textContent='Source · GitHub API';
+    }catch{
+        if(request!==id)return;
+        note.textContent='Live stats unavailable · Use the GitHub link';
+    }
+    el('content').append(note);
+    if(!voice)status(note.textContent);
 };
 // AI Mode is already full screen; the toggle only helps the standalone page.
 el('full').hidden=!document.fullscreenEnabled||parent!==window;
@@ -248,3 +267,12 @@ el('mic').onclick=async()=>{
 };
 
 window.addEventListener('pagehide',()=>{recognition?.stopInput();silence()});
+
+// Voice is on from the start. AI Mode greets the visitor once the core has lit,
+// when the click that opened it lets the page play sound.
+setVoice(true);
+if(parent!==window||navigator.userActivation?.hasBeenActive)setTimeout(()=>{
+    if(!voice||clip||touring||recognition||!el('panel').hidden)return;
+    const hour=new Date().getHours();
+    speak(greetings[hour<12?0:hour<18?1:2],null,true);
+},paused?250:1700);

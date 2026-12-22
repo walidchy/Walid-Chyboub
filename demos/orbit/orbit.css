@@ -63,6 +63,7 @@ input:focus{outline:none}
 h2{font-size:22px;margin:0;letter-spacing:-.03em}
 p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 #content p{font-size:15px}
+#content .note{display:block;margin-top:12px;font:11px var(--mono);letter-spacing:.06em;color:#8fb3d6}
 #content a{color:var(--gold);display:inline-block;margin:8px 18px 2px 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 
 /* Topic tags float beside their regions; phones dock them in a grid. */
