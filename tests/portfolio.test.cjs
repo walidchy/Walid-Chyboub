@@ -976,3 +976,20 @@ test('the WC hero is usable before the first WebGL frame', async t => {
     } finally { release(); }
     await p.waitForLoadState();
 });
+
+test('the intro fades before the hidden attribute takes effect', async t => {
+    const p = await visit(t);
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.addInitScript(() => {
+        window.fade = [];
+        for (const type of ['transitionstart','transitionend']) {
+            document.addEventListener(type, e => {
+                if (e.target.id === 'startup' && e.propertyName === 'opacity') window.fade.push(type);
+            }, true);
+        }
+    });
+    await p.reload();
+    await p.waitForFunction(() => document.querySelector('#startup').hidden);
+    assert.deepEqual(await p.evaluate(() => window.fade),['transitionstart','transitionend']);
+    assert.equal(await p.locator('#startup').evaluate(el => getComputedStyle(el).display),'none');
+});
