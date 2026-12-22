@@ -27,6 +27,9 @@
             const name = row.querySelector('strong').textContent;
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
+            if (image.dataset.cover) {
+                image.src = 'images/galleries/'+report.dataset.gallery+'/'+image.dataset.cover+'.webp';
+            }
             if (image.dataset.detail && !navigator.connection?.saveData) {
                 image.fetchPriority = 'low';
                 image.src = image.dataset.full;
