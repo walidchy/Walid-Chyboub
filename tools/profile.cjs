@@ -22,6 +22,18 @@ function observe() {
             }
         }).observe({type:'long-animation-frame',buffered:true});
     }
+    data.cls = 0;
+    new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+            if (!entry.hadRecentInput && entry.startTime < 4000) data.cls += entry.value;
+        }
+    }).observe({type:'layout-shift',buffered:true});
+    requestAnimationFrame(function check() {
+        const panel = document.querySelector('#startup');
+        if (panel && getComputedStyle(panel).visibility === 'hidden' && panel.hidden) {
+            data.clear = performance.now();
+        } else if (performance.now() < 4000) requestAnimationFrame(check);
+    });
     function timeFirst(proto, method, key, match = () => true) {
         const original = proto[method];
         proto[method] = function (...args) {
