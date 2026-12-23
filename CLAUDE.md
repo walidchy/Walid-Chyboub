@@ -1,0 +1,31 @@
+# Orbit and Star Map handoff
+
+Claude and Codex both edited this portfolio. The integrated version at `12f877a` includes the Claude work through `ab97254`. These hashes describe the integration point. Check the current `origin/main` for later work.
+
+If you have a separate task in progress, keep your local edits. Run `git status --short --branch`, `git fetch origin` and `git log --left-right --oneline HEAD...origin/main`. Check `git diff --name-only HEAD...origin/main` against the files you are editing. Bring the latest changes into your working branch before publishing. Merge overlapping changes by function and rerun the relevant tests. Avoid replacing shared files with older copies or force-pushing over another session.
+
+## What landed
+
+| History on main | Contribution |
+| --- | --- |
+| Claude, `276b187` through `38ea057` | Separated the black hole from the neural scene. Added full-screen AI Mode, the six topic regions, depth, voice analysis, greeting and assistant states. |
+| Portfolio updates, `7e8a007` through `bc009b7` | Kept the homepage silent, retired TRACE, saved mute preferences, improved topic spacing, refined the map and updated the French CV. AutoSphere remains a portfolio project and was removed from the CV. |
+| Claude, `d7824c8` through `ab97254` | Added the Three.js WebGL2 renderer, Canvas fallback, six-phase entrance, adaptive quality, camera motion, holograms, audio bands, keyboard controls, GPU cleanup and visual tests. |
+| Codex, `299a684` | Added the shared Star Map controller, planet close-ups, technology paths, a star-field worker and an interactive event horizon. |
+| Codex, `91d0f32` | Connected Orbit to the map with local voice and text commands, a neuron-to-star transition, five narrated clips, project routes and return to AI Mode. |
+| Codex, `12f877a` | Kept the scene inspector usable without GPU timers and tested both renderers, mobile layouts, audio interruption and the handoff between scenes. |
+
+## Where the work overlaps
+
+- **Assistant controls** in `demos/orbit/index.html`, `orbit.css` and `guide.mjs`. The tour moves the existing question bar and voice control into the map and restores them on return. Keep one microphone consent flow, mute preference and audio player. The homepage map opens silently.
+- **Rendering** in `demos/orbit/sky.mjs` and `gl/stage.mjs`. Preserve Orbit's renderer selection, motion preferences and disposal alongside `departure()`, `level()` and `arrive()`. The neural scene pauses during the tour. The map waits for its first frame before the transition.
+- **Project data** in `tools/build.cjs`. The homepage directory and map dialog generate `dist/demos/orbit/expedition.json`. Edit the source entries and check `demos/orbit/knowledge.mjs` and the recorded answers if project names or facts change. Both entry points use `js/atlas.js`.
+- **Tests** in `tests/portfolio.test.cjs` and the four Orbit PNGs under `tests/screenshots/`. Review visual changes on desktop and phone before updating the affected baselines. The two Star Map PNGs cover the separate map.
+
+## Quick verification
+
+Run `node tools/build.cjs` and `node --test tests/portfolio.test.cjs` with the browser setup in [README](README.md#browser-tests). At `12f877a`, all 99 tests passed.
+
+Open AI Mode and try “Orbit, take me on a journey”, “Show me projects built with Laravel”, “Take me to Sentinel AI”, “Explore the black hole” and “Take me back to AI Mode”. Check that a new question interrupts narration and returning restores the six topics. Open Star Map directly from the homepage and verify that it stays silent and closes back to the same page position.
+
+This history covers committed work only. If another session has a pending assignment, compare its scope with the changes above, carry forward any independent work and flag conflicting requirements to Walid.
