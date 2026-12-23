@@ -12,6 +12,8 @@ const ART = { // small line drawings of what each product does
   lock(c, x, y, w, h) { const m = x + w / 2; c.strokeRect(m - 46, y + h * .42, 92, h * .5); c.beginPath(); c.arc(m, y + h * .42, 32, Math.PI, 0); c.stroke(); c.beginPath(); c.arc(m, y + h * .64, 9, 0, 7); c.fill(); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) c.fillRect(m + s * (90 + i * 34) - 10, y + h * .62, 20, 6); },
   shelf(c, x, y, w, h) { for (let i = 0; i < 15; i++) { const b = h * (.5 + (i * 37 % 40) / 100); i % 4 === 1 ? c.fillRect(x + i * w / 15 + 3, y + h - b, w / 15 - 7, b) : c.strokeRect(x + i * w / 15 + 3, y + h - b, w / 15 - 7, b); } c.fillRect(x, y + h, w, 4); },
 };
+// Drawn before the neurons, which step back and let the windows show through.
+const BEFORE = ORDER.membrane + .1;
 const PICK = ['graph', 'alert', 'pages', 'plan', 'route', 'route', 'play', 'lock', 'shelf', 'pages'];
 
 export function makePanels({ projects, marked, tone, pink, U, parent }) {
@@ -22,7 +24,7 @@ export function makePanels({ projects, marked, tone, pink, U, parent }) {
       fragmentShader: HEAD + `uniform sampler2D map;uniform float show,hot;uniform vec3 ink;varying vec2 q;void main(){float cut=1.-q.y;if(cut>show*1.08)discard;vec4 m=texture2D(map,q);float d=min(min(q.x,1.-q.x)*1.6,min(q.y,1.-q.y));
         float edge=smoothstep(.012,.004,d)+exp(-d*38.)*.28;float scan=.94+.06*sin(q.y*420.),sweep=exp(-sq((fract(t*.16+q.x*.1)*1.6-.3-(1.-q.y))*13.))*.12,birth=exp(-sq((cut-show*1.08)*26.))*step(show,.995);
         vec3 c=vec3(.006,.018,.05)+m.rgb*m.a*scan*1.25+ink*(edge*(.75+hot*1.3)+sweep+hot*.045)+(ink+.4)*birth*2.;gl_FragColor=vec4(c,min(1.,.86+edge+hot*.1)*smoothstep(0.,.05,show));}` });
-    const mesh = new THREE.Mesh(geo, mat); mesh.userData.i = i; mesh.renderOrder = ORDER.front; mesh.visible = false; mesh.name = 'window.' + i; parent.add(mesh); return { p, k, tex, mesh, mat, at: new THREE.Vector3(), scale: 1, show: 0, hot: 0 };
+    const mesh = new THREE.Mesh(geo, mat); mesh.userData.i = i; mesh.renderOrder = BEFORE; mesh.visible = false; mesh.name = 'window.' + i; parent.add(mesh); return { p, k, tex, mesh, mat, at: new THREE.Vector3(), scale: 1, show: 0, hot: 0 };
   });
   function draw() {
     items.forEach(({ p, k, tex, mat }, i) => { const c = k.getContext('2d'), ink = '#' + mat.uniforms.ink.value.getHexString(THREE.SRGBColorSpace); c.clearRect(0, 0, W, H); c.strokeStyle = c.fillStyle = ink; c.lineWidth = 4; c.lineJoin = 'round';
@@ -39,7 +41,7 @@ export function makePanels({ projects, marked, tone, pink, U, parent }) {
         o.show = still ? (on ? 1 : 0) : THREE.MathUtils.clamp(o.show + (on ? dt / .55 * (o.show > 0 || performance.now() - (o.wait ||= performance.now() + 500 + i * 70) > 0 ? 1 : 0) : -dt / .3), 0, 1); if (!on) o.wait = 0; o.mesh.visible = o.show > 0; if (!o.mesh.visible) { o.at.set(0, 0, 0); return; }
         mine ? go.set(0, -1.32, 2.1) : go.set(Math.cos(a) * 2.72, n * -1.74, n * 1.1 + .15); o.at.lerp(go, k(mine ? 5 : 4)); o.scale += ((mine ? 1.12 : lit ? 1.16 : i === hover ? 1.14 : .94) * (.62 + .38 * o.show) - o.scale) * k(6);
         o.hot += ((mine || i === hover ? 1 : lit ? .8 : 0) - o.hot) * k(8); o.mesh.position.copy(o.at); o.mesh.scale.setScalar(o.scale); o.mesh.quaternion.copy(q).multiply(tilt.setFromAxisAngle(Y, mine ? 0 : -Math.cos(a) * .42));
-        o.mat.uniforms.show.value = o.show; o.mat.uniforms.hot.value = o.hot; o.mesh.renderOrder = ORDER.front + (mine ? 1 : .5 + n * .3); });
+        o.mat.uniforms.show.value = o.show; o.mat.uniforms.hot.value = o.hot; o.mesh.renderOrder = BEFORE + (mine ? .5 : n * .03); });
     },
     // The window under a point of the screen, in CSS pixels, or -1.
     pick(x, y, view, camera) { if (!on) return -1; mouse.set(x / view.W * 2 - 1, 1 - y / view.H * 2); ray.setFromCamera(mouse, camera); return ray.intersectObjects(items.filter(o => o.show > .5).map(o => o.mesh))[0]?.object.userData.i ?? -1; },
