@@ -1,0 +1,1 @@
+import"./index-Cp7Jn0iF.js";var e=new URL(`spacing-and-forgetting-Dg7E5PVJ.pdf`,import.meta.url).href,t={"sample-1":new URL(`testing-effect-BCrhs4fH.pdf`,import.meta.url).href,"sample-2":e};export{t as sampleFiles};

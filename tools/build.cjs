@@ -214,7 +214,7 @@ for (const file of ['index.html','404.html','thankyou.html',
         .map(entry => path.join(folder,entry.name)))]) {
     assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
 }
-const urls = ['/', '/demos/daleel/', ...projects.map(p=>p.href)];
+const urls = ['/', '/demos/daleel/', '/demos/notebookcw/', ...projects.map(p=>p.href)];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
     urls.map(url=>'  <url><loc>'+origin+url+'</loc></url>').join('\n')+'\n</urlset>\n');
 console.log('Built '+projects.length+' project pages and the homepage in dist/.');
