@@ -1774,8 +1774,10 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
 test('Orbit has a complete, distinct and moving form for each topic, and a resting web',async t=>{
     const p=await visit(t,{},'/demos/orbit/?renderer=2d');
     const report=await p.evaluate(async()=>{
-        const {makeForm,makeNet,BUILDERS,NET}=await import('/demos/orbit/gl/forms.mjs');
-        const COUNT=6000,forms=BUILDERS.map((_,i)=>makeForm(i,COUNT));
+        const {makeForm,makeSecond,makeNet,BUILDERS,NET}=await import('/demos/orbit/gl/forms.mjs');
+        const {readPictures}=await import('/demos/orbit/gl/pictures.mjs');
+        await readPictures();
+        const COUNT=6000,forms=[...BUILDERS.map((_,i)=>makeForm(i,COUNT)),makeSecond(COUNT)];
         const cells=({p})=>{const set=new Set();for(let i=0;i<p.length;i+=3)set.add([0,1,2].map(k=>Math.round(p[i+k]*10)).join());return set};
         const grids=forms.map(cells),alike=[];
         for(let a=0;a<grids.length;a++)for(let b=a+1;b<grids.length;b++){
@@ -1787,7 +1789,8 @@ test('Orbit has a complete, distinct and moving form for each topic, and a resti
                 widest:p.reduce((most,v)=>Math.max(most,Math.abs(v)),0),moving:m.filter((v,i)=>i%4===0&&v>0).length})),
             net:{nodes:net.nodes.length,links:net.links.length,widest:Math.max(...net.nodes.map(n=>n.length())),radius:NET}};
     });
-    assert.equal(report.forms.length,5);
+    // One for each topic, and a second one for the second internship.
+    assert.equal(report.forms.length,6);
     for(const form of report.forms){
         assert.deepEqual([form.points,form.motion,form.finite],[6000,6000,true]);
         assert.ok(form.widest<1.7,'a form reaches '+form.widest);
@@ -1854,6 +1857,30 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
         const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
         return [stage.mind.form,u.morph.value,u.solid.value];
     }),[3,1,0]);
+});
+
+test('Orbit pictures each technology, project and spoken figure from the site’s own icons',async t=>{
+    const {details,signs,dreams,briefing}=await import('../demos/orbit/knowledge.mjs');
+    const sheets=['images/tech.svg','demos/orbit/pictures.svg'].map(file=>fs.readFileSync(path.join(root,file),'utf8')).join('');
+    for(const {icon,label} of [...details[1],...signs,...dreams])assert.ok(sheets.includes(`<symbol id="${icon}"`),label);
+    const p=await visit(t,{deviceScaleFactor:.3});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+    const shape=()=>p.evaluate(()=>window.__orbitGL.stage.mind.shape);
+    await p.locator('nav button').nth(1).click();
+    assert.equal(await shape(),'picture:react|');
+    await p.fill('#ask','Tell me about LifeOS');
+    await p.press('#ask','Enter');
+    await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='picture:lifeos|');
+    await p.click('#close');
+    await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='web');
+    // Every figure of the briefing can be drawn, comma, point and percent sign included.
+    const drawn=await p.evaluate(async figures=>{
+        const {stencil}=await import('/demos/orbit/gl/pictures.mjs');
+        return figures.map(text=>stencil({text}).edge.length);
+    },briefing.flatMap(step=>step.metrics.map(([figure])=>figure)));
+    for(const points of drawn)assert.ok(points>300);
 });
 
 test('Orbit keeps a spoken conversation going until the microphone is turned off',async t=>{
