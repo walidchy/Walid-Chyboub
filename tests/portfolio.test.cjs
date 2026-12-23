@@ -1824,10 +1824,11 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
     assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
 });
 
-test('Orbit has a complete, distinct and moving form for each topic, and a resting web',async t=>{
+test('Orbit has a complete, distinct and moving form for each topic, and neurons that fork, taper and stay whole',async t=>{
     const p=await visit(t,{},'/demos/orbit/?renderer=2d');
     const report=await p.evaluate(async()=>{
-        const {makeForm,makeSecond,makeNet,BUILDERS,NET}=await import('/demos/orbit/gl/forms.mjs');
+        const {makeForm,makeSecond,BUILDERS}=await import('/demos/orbit/gl/forms.mjs');
+        const {growCell,generator}=await import('/demos/orbit/gl/neurons.mjs');
         const {readPictures}=await import('/demos/orbit/gl/pictures.mjs');
         await readPictures();
         const COUNT=6000,forms=[...BUILDERS.map((_,i)=>makeForm(i,COUNT)),makeSecond(COUNT)];
@@ -1837,10 +1838,15 @@ test('Orbit has a complete, distinct and moving form for each topic, and a resti
             const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
             alike.push(shared/(grids[a].size+grids[b].size-shared));
         }
-        const net=makeNet(600);
+        const rand=generator(9001),grown=[2,3].flatMap(forks=>Array.from({length:4},()=>growCell(rand,{arms:6,forks})));
         return {alike,forms:forms.map(({p,m})=>({points:p.length/3,motion:m.length/4,finite:p.every(Number.isFinite)&&m.every(Number.isFinite),
                 widest:p.reduce((most,v)=>Math.max(most,Math.abs(v)),0),moving:m.filter((v,i)=>i%4===0&&v>0).length})),
-            net:{nodes:net.nodes.length,links:net.links.length,widest:Math.max(...net.nodes.map(n=>n.length())),radius:NET}};
+            neurons:grown.map(({branches,body})=>({branches:branches.length,
+                finite:branches.flat().every(([p,r,l])=>[...p,r,l].every(Number.isFinite)&&r>0&&l>=0&&l<=1),
+                reach:Math.max(...branches.flat().map(([p])=>Math.hypot(...p))),base:Math.max(...branches.map(b=>b[0][1])),
+                tip:Math.min(...branches.map(b=>b.at(-1)[1])),
+                // Every branch starts on the body or on a branch before it.
+                joined:branches.every((b,i)=>Math.hypot(...b[0][0])<body||branches.slice(0,i).some(o=>o.some(([p])=>Math.hypot(...p.map((v,k)=>v-b[0][0][k]))<1e-6)))}))};
     });
     // One for each topic, and a second one for the second internship.
     assert.equal(report.forms.length,6);
@@ -1850,9 +1856,12 @@ test('Orbit has a complete, distinct and moving form for each topic, and a resti
         assert.ok(form.moving>300,'part of every form keeps moving: '+form.moving);
     }
     for(const share of report.alike)assert.ok(share<.35,'two forms look alike: '+share);
-    assert.equal(report.net.nodes,600);
-    assert.ok(report.net.links>600);
-    assert.ok(report.net.widest<=report.net.radius);
+    assert.equal(report.neurons.length,8);
+    for(const cell of report.neurons){
+        assert.ok(cell.finite&&cell.joined,'a neuron is whole');
+        assert.ok(cell.branches>12&&cell.reach>.45&&cell.reach<1.35,JSON.stringify(cell));
+        assert.ok(cell.tip<cell.base*.2,'dendrites taper');
+    }
 });
 
 test('Orbit takes the form of a topic, carries its real content and becomes the web again on close',async t=>{

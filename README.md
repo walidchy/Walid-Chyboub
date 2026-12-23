@@ -87,7 +87,9 @@ Speech input depends on browser support and permission. The browser may process 
 
 AI Mode opens in fullscreen on the first click wherever the browser permits it. Otherwise it fills the viewport. The exit control and leaving fullscreen return to the same scroll position and button. Escape closes the current response or exits the mode.
 
-The Canvas 2D renderer projects a 3D volume through `camera.mjs`. The nucleus, flowing surface bands and three tilted rings in `core.mjs` sit between depth passes for the dust, fibers and six clusters of connected neurons. The renderer integrates velocity over time to avoid sudden phase changes when speech changes volume. Hover or select a topic, drag to rotate, scroll or pinch to zoom and double-click to reset.
+On WebGL 2 the network is made of neurons grown in code (`gl/neurons.mjs`). Each has a cell body, forking dendrites and an axon in myelin. A signal gathers at the tips, fires the cell and jumps along the axon to the next one, faster while Orbit speaks. Dendrites and axons are ribbons that face the camera and are shaded as tubes, so a whole scene stays near 115,000 triangles.
+
+The Canvas 2D renderer projects a 3D volume through `camera.mjs`. The nucleus, flowing surface bands and three tilted rings in `core.mjs` sit between depth passes for the dust, fibers and five clusters of connected neurons. The renderer integrates velocity over time to avoid sudden phase changes when speech changes volume. Hover or select a topic, drag to rotate, scroll or pinch to zoom and double-click to reset.
 
 The status beacon shows standby, listening, thinking, speaking and errors. Web Audio provides live amplitude, frequency bands and a waveform for supported playback. Until the first gesture, the scene uses each clip’s measured amplitude samples in `levels.mjs`. The browser speech fallback signals speaking without supplying a waveform. Briefing presents three project summaries, and a new question interrupts it.
 
