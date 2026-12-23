@@ -30,3 +30,14 @@
 .about-grid { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap: 48px 6vw; align-items: start }
 #about :is(.about-grid,.stack-wall) h3 { margin: 0 0 28px; font-size: clamp(34px,3.6vw,60px); font-weight: 600; line-height: 1.05; letter-spacing: -.045em }
 #about h4 { color: white; font-family: 'Space Grotesk',sans-serif; text-transform: none }
+
+.practice article {
+    position: relative; display: flex; gap: 20px; padding: 24px; margin-top: 14px; border: 1px solid #aebedf2e; border-radius: 18px;
+    background: radial-gradient(260px circle at var(--x,-200px) var(--y,-200px),#4c8dff2b,transparent), #0a1024a6; transition: border-color .3s, transform .3s;
+}
+.practice article > svg { flex: none; width: 48px; height: 48px; padding: 12px; border-radius: 14px; color: var(--accent); background: #7edfff14; border: 1px solid #7edfff3d }
+#about .practice h4 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em }
+.practice p { margin: 6px 0 0; color: var(--muted); font-size: 16px; line-height: 1.55; text-wrap: pretty }
+.practice a { display: inline-block; margin-top: 10px; padding-block: 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-size: 15px }
+.practice a:hover { color: white }
+@media(hover:hover) { .practice article:hover { border-color: #7edfff80 } :root:not(.paused) .practice article:hover { transform: translateX(6px) } }
