@@ -17,7 +17,7 @@ export const projects=[
 ];
 export const internships=[
     {company:'Canzi Tech',work:'Walid interned at Canzi Tech in April and May 2026, building web and Flutter retail tools.'},
-    {company:'OGEC',work:'In April 2026 he also worked on member management and access control at OGEC.'}
+    {company:'OGEC',work:'A year earlier, he worked on member management and access control at OGEC.'}
 ];
 export const counts={
     projects:String(projects.length).padStart(2,'0'),
@@ -40,7 +40,7 @@ export const topics=[
 export const captions=[
     projects.length+' projects',
     'React · Laravel · Python',
-    internships.length+' internships · 2026',
+    internships.length+' internships · 2025 and 2026',
     'Master’s · ENSIAS',
     'Email · LinkedIn'
 ];
