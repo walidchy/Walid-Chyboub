@@ -26,8 +26,8 @@ vec3 neuronAt(vec3 base,float phase,float region){
     float w=sin(uTime*.5+phase)*.018;
     return base*swell+vec3(w,-w,w);
 }
-float firing(float phase,float rate,int region){
-    float pulse=max(0.,sin(uClock[region]*rate+phase*7.));
+float firing(float fire,float rate,int region){
+    float pulse=max(0.,sin(uClock[region]*rate+fire*7.));
     return pow(pulse,28.-uEnergy*14.);
 }
 // Nearer nodes are brighter; far ones fade into the dark.
@@ -39,32 +39,34 @@ float shade(int region){return (uSelected<0.?1.:.55)+.75*uLit[region];}
 export function makeClusters(stage,{shared,regions,bridges,tones}){
     const {world}=stage;
     const u={...shared,uView:{value:new THREE.Vector2(1,1)},uAppear:{value:0},uEnergy:{value:0},uSelected:{value:-1},
-        uClock:{value:new Float32Array(6)},uLit:{value:new Float32Array(6)},uTones:{value:tones.map(t=>new THREE.Color(t))}};
+        uClock:{value:new Float32Array(6)},uLit:{value:new Float32Array(6)},uFiring:{value:new Float32Array(6)},uTones:{value:tones.map(t=>new THREE.Color(t))}};
     const group=new THREE.Group();
     world.add(group);
 
     // Neurons: one sprite each, a white core inside a coloured glow that flares when it fires.
     const total=regions.reduce((n,r)=>n+r.n,0);
-    const base=new Float32Array(total*3),meta=new Float32Array(total*4);
+    const base=new Float32Array(total*3),meta=new Float32Array(total*4),rhythm=new Float32Array(total);
     let k=0;
     regions.forEach((r,ri)=>{
         for(let j=0;j<r.n;j++,k++){
             base.set(r.base.subarray(j*3,j*3+3),k*3);
             meta.set([r.phase[j],r.weight[j],r.rate[j],ri],k*4);
+            rhythm[k]=r.fire[j];
         }
     });
     const pointGeometry=new THREE.BufferGeometry();
     pointGeometry.setAttribute('position',new THREE.BufferAttribute(base,3));
     pointGeometry.setAttribute('aNeuron',new THREE.BufferAttribute(meta,4));
+    pointGeometry.setAttribute('aFire',new THREE.BufferAttribute(rhythm,1));
     const neurons=new THREE.Points(pointGeometry,new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
-        vertexShader:`attribute vec4 aNeuron;varying vec3 vColor;varying float vRatio,vTone,vFire,vCore,vWhite;
+        vertexShader:`attribute vec4 aNeuron;attribute float aFire;varying vec3 vColor;varying float vRatio,vTone,vFire,vCore,vWhite;
         ${neuron}
         void main(){
             int region=int(aNeuron.w+.5);
             vec4 mv=modelViewMatrix*vec4(neuronAt(position,aNeuron.x,aNeuron.w),1.);
             gl_Position=projectionMatrix*mv;
-            float fire=firing(aNeuron.x,aNeuron.z,region);
+            float fire=firing(aFire,aNeuron.z,region);
             float k=uDolly/-mv.z;
             // The 2D renderer's sizes in CSS px: a glow of 4 to 10, a firing
             // flare of 14 to 34 and a white core of 1 to 2.3.
@@ -147,7 +149,8 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
     hubGeometry.instanceCount=regions.length;
     const hubs=new THREE.Mesh(hubGeometry,new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
-        vertexShader:`attribute vec3 aCenter;attribute float aRegion;varying vec2 vP;varying vec3 vColor;varying float vAlpha;
+        vertexShader:`attribute vec3 aCenter;attribute float aRegion;varying vec2 vP;varying vec3 vColor;varying float vAlpha,vRegion;
+        uniform float uFiring[6];
         ${neuron}
         void main(){
             int region=int(aRegion+.5);
@@ -156,10 +159,23 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
             mv.xy+=position.xy*.95;
             gl_Position=projectionMatrix*mv;
             vColor=uTones[region];
-            vAlpha=(.11+.08*uLit[region])*shade(region)*uAppear*depthFade(mv);
+            // The heart glows with the region's measured firing rate.
+            vAlpha=(.11+.08*uLit[region]+uFiring[region]*.9)*shade(region)*uAppear*depthFade(mv);
+            vRegion=aRegion;
         }`,
-        fragmentShader:`varying vec2 vP;varying vec3 vColor;varying float vAlpha;${look}
-        void main(){gl_FragColor=vec4(vColor*a2(profile(length(vP))*vAlpha),1.);}`
+        fragmentShader:`varying vec2 vP;varying vec3 vColor;varying float vAlpha,vRegion;uniform float uTime;${look}
+        void main(){
+            float d=length(vP);
+            vec3 c=vColor*a2(profile(d)*vAlpha);
+            // Contact reaches out: thin waves leave its heart and fade as they spread.
+            if(vRegion>4.5){
+                for(int k=0;k<2;k++){
+                    float w=fract(uTime*.28+float(k)*.5);
+                    c+=vColor*exp(-pow((d-w)*22.,2.))*(1.-w)*(1.-w)*.06*vAlpha*4.;
+                }
+            }
+            gl_FragColor=vec4(c,1.);
+        }`
     }));
     hubs.name='clusters.hubs';
     hubs.frustumCulled=false;
@@ -167,7 +183,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
     group.add(hubs);
 
     // Signals: six per region hop between linked neurons, computed as in regions.mjs.
-    const SIGNALS=6;
+    const SIGNALS=Math.max(...regions.map(r=>r.personality.signals));
     const signalGeometry=new THREE.BufferGeometry();
     const signalAt=new Float32Array(regions.length*SIGNALS*3),signalMeta=new Float32Array(regions.length*SIGNALS*2);
     signalGeometry.setAttribute('position',new THREE.BufferAttribute(signalAt,3).setUsage(THREE.DynamicDrawUsage));
@@ -212,13 +228,15 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
             regions.forEach((r,ri)=>{
                 u.uClock.value[ri]=r.clock;
                 u.uLit.value[ri]=r.lit;
+                u.uFiring.value[ri]=r.firing;
                 const lanes=r.links.length/2;
                 for(let q=0;q<SIGNALS;q++){
-                    const run=r.clock*(.55+q*.09)+q*.37;
+                    const o=(ri*SIGNALS+q);
+                    if(q>=r.personality.signals){signalMeta[o*2+1]=0;continue}
+                    const run=r.clock*(.55+q*.09)*r.personality.hop+q*.37;
                     const cycle=Math.floor(run),s=run-cycle;
                     const l=((cycle*7919+q*104729+r.n*31)%lanes)*2;
                     point(r,ri,r.links[l],t,pa,0);point(r,ri,r.links[l+1],t,pb,0);
-                    const o=(ri*SIGNALS+q);
                     signalAt[o*3]=pa[0]+(pb[0]-pa[0])*s;signalAt[o*3+1]=pa[1]+(pb[1]-pa[1])*s;signalAt[o*3+2]=pa[2]+(pb[2]-pa[2])*s;
                     signalMeta[o*2]=ri;signalMeta[o*2+1]=Math.sin(s*Math.PI)*.9;
                 }

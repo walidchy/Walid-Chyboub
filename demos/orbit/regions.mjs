@@ -10,6 +10,38 @@ const directions=[[.72,-.58,.38],[.05,-.98,-.18],[.04,.97,-.22],[.92,.32,.05],[-
     .map(v=>{const l=hypot(...v);return v.map(n=>n/l)});
 const counts=[58,52,54,48,46,42];
 export const DISTANCE=2.05;
+// Each cluster has a way of thinking, written into its neurons' firing phases
+// and rates so both renderers and the live statistics share it. Projects fire
+// in four ordered groups; AI projects fire fast and branch; Skills fire
+// together; Experience fires as a wave along its timeline; Education rises
+// from bottom to top; Contact sends waves outward from its heart.
+// signals: how many run along the mesh; hop: how fast they hop.
+export const PERSONALITIES=[
+    {name:'structured',signals:6,hop:1},
+    {name:'branching',signals:9,hop:1.45},
+    {name:'synchronized',signals:5,hop:.9},
+    {name:'sequential',signals:6,hop:1},
+    {name:'progressive',signals:6,hop:.85},
+    {name:'outgoing',signals:7,hop:1.15}];
+// The firing phase (in sevenths of a radian, as the firing formula expects)
+// and rate of neuron j, from its offset (ox, oy, oz) from the region's centre.
+// It draws on its own hash, not the shared generator, so the layout of the
+// regions and fibres stays exactly as it was.
+const hash=x=>{x=Math.sin(x*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+function rhythm(kind,j,ox,oy,oz,dir){
+    switch(kind){
+        case 'structured':return [(j%4)*Math.PI/2/7,.8];
+        case 'branching':return [hash(j)*Math.PI*2/7,1.1+hash(j+.5)*.9];
+        case 'synchronized':return [hash(j+.25)*.012,.85];
+        case 'sequential':{
+            // Along a direction across the region, like a timeline.
+            const ax=-dir[1],ay=dir[0],l=hypot(ax,ay)||1;
+            return [-(ox*ax+oy*ay)/l*6/7,.75];
+        }
+        case 'progressive':return [oy*5/7,.55];
+        default:return [-hypot(ox,oy,oz)*9/7,1.05];
+    }
+}
 
 const dist=(a,i,b,j)=>hypot(a[i*3]-b[j*3],a[i*3+1]-b[j*3+1],a[i*3+2]-b[j*3+2]);
 // Link every neuron to its nearest neighbours, which reads as a triangulated mesh.
@@ -34,6 +66,8 @@ export function makeRegions(rand){
         const center=dir.map(v=>v*DISTANCE);
         const base=new Float32Array(n*3);
         const phase=new Float32Array(n);
+        const fire=new Float32Array(n),rate=new Float32Array(n);
+        const personality=PERSONALITIES[i];
         const weight=new Float32Array(n);
         for(let j=0;j<n;j++){
             // Spread across the sphere's surface more than along its radius.
@@ -43,11 +77,12 @@ export function makeRegions(rand){
             base[j*3]=center[0]+ox;base[j*3+1]=center[1]+oy;base[j*3+2]=center[2]+oz;
             phase[j]=rand()*Math.PI*2;
             weight[j]=rand();
+            [fire[j],rate[j]]=rhythm(personality.name,j,ox,oy,oz,dir);
         }
-        return {dir,center,color:tones[i],n,base,phase,weight,links:mesh(base,n),
+        return {dir,center,color:tones[i],n,base,phase,weight,links:mesh(base,n),personality,
             at:new Float32Array(n*4),hub:new Float32Array(4),lit:0,firing:0,clock:0,activity:new Float32Array(n),
-            // Each neuron fires on its own rhythm.
-            rate:Float32Array.from({length:n},()=>.35+rand()*.9)};
+            // Each neuron fires on the rhythm of its region's personality.
+            fire,rate};
     });
     // Bridges: the three closest neuron pairs between neighbouring regions.
     const bridges=[];
@@ -72,7 +107,7 @@ export function makeRegions(rand){
             cam.project(r.center[0],r.center[1],r.center[2],r.hub);
             const swell=1+.025*sin(time*.6+i*1.3);
             for(let j=0;j<r.n;j++){
-                const pulse=max(0,sin(r.clock*r.rate[j]+r.phase[j]*7));
+                const pulse=max(0,sin(r.clock*r.rate[j]+r.fire[j]*7));
                 r.activity[j]=pulse**(28-energy*14);
                 if(r.activity[j]>.5)active++;
                 if(hubsOnly)continue;
@@ -125,8 +160,8 @@ export function makeRegions(rand){
             }
             // Signals run along the mesh; each one hops to another link per cycle.
             const lanes=r.links.length/2;
-            for(let q=0;q<6;q++){
-                const run=r.clock*(.55+q*.09)+q*.37;
+            for(let q=0;q<r.personality.signals;q++){
+                const run=r.clock*(.55+q*.09)*r.personality.hop+q*.37;
                 const cycle=Math.floor(run),u=run-cycle;
                 const l=((cycle*7919+q*104729+r.n*31)%lanes)*2;
                 const a=r.links[l]*4,b=r.links[l+1]*4;
