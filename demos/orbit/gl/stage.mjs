@@ -67,7 +67,9 @@ export async function createStage(canvas,context,{tier}){
                 -cp*s,-sp,-cp*c,0,
                 0,0,0,1);
             world.matrixWorldNeedsUpdate=true;
-            camera.position.set(0,0,cam.distance);
+            // Parallax moves the eye sideways; the frustum stays centred on
+            // the principal point, as camera.mjs projects.
+            camera.position.set(cam.ox||0,-(cam.oy||0),cam.distance);
             camera.updateMatrixWorld();
             // Focal length in CSS pixels, with the principal point at the nucleus.
             const f=cam.scale*cam.zoom*cam.distance,n=camera.near;

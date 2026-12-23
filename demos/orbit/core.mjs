@@ -83,7 +83,7 @@ export function makeCore(rand){
         const strength=fx.signal?fx.energy:0;
         const radius=r/(cam.scale*cam.zoom);
         c.save();
-        c.beginPath();c.arc(cam.cx,cam.cy,r,0,tau);c.clip();
+        c.beginPath();c.arc(cam.coreX,cam.coreY,r,0,tau);c.clip();
         for(let belt=0;belt<2;belt++){
             const dir=belt?-1:1;
             c.strokeStyle=belt?'#645dff':'#00c5ff';
@@ -163,7 +163,7 @@ export function makeCore(rand){
     }
 
     function draw(c,cam,time,energy,grow,fx){
-        const r=radius(cam,grow),{cx,cy}=cam;
+        const r=radius(cam,grow),cx=cam.coreX,cy=cam.coreY;
         const breath=1+.012*sin(time*.72)+energy*.03;
         c.globalCompositeOperation='lighter';
         glow(c,cx,cy,r*2.9,'#0a3cb4',(.2+.06*sin(time*.5)+energy*.2)*grow);

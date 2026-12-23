@@ -27,7 +27,10 @@ export function makeCamera(){
         holding:false,  // a drag is in progress
         resting:false,  // the pointer rests on a topic tag, so hold still
         distance:DISTANCE,
-        cx:0,cy:0,scale:1,
+        // The principal point on screen, and the camera's sideways offset in
+        // view units for pointer parallax: near things shift more than far
+        // ones and deep space not at all. core is the nucleus on screen.
+        cx:0,cy:0,scale:1,ox:0,oy:0,coreX:0,coreY:0,
         cosYaw:1,sinYaw:0,cosPitch:1,sinPitch:0
     };
     cam.step=dt=>{
@@ -107,6 +110,8 @@ export function makeCamera(){
     cam.prepare=()=>{
         cam.cosYaw=cos(cam.yaw);cam.sinYaw=sin(cam.yaw);
         cam.cosPitch=cos(cam.pitch);cam.sinPitch=sin(cam.pitch);
+        cam.coreX=cam.cx-cam.ox*cam.scale*cam.zoom;
+        cam.coreY=cam.cy-cam.oy*cam.scale*cam.zoom;
     };
     // Writes screen x, screen y, perspective scale and camera depth (positive
     // behind the core's centre) to out[o] … out[o+3]. Call prepare() first.
@@ -117,8 +122,8 @@ export function makeCamera(){
         const z2=y*cam.sinPitch+z1*cam.cosPitch;
         const k=cam.distance/max(1.4,cam.distance+z2);
         const s=cam.scale*cam.zoom*k;
-        out[o]=cam.cx+x1*s;
-        out[o+1]=cam.cy+y2*s;
+        out[o]=cam.cx+(x1-cam.ox)*s;
+        out[o+1]=cam.cy+(y2-cam.oy)*s;
         out[o+2]=k;
         out[o+3]=z2;
     };

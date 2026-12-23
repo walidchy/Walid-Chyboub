@@ -1677,3 +1677,47 @@ test('Orbit focuses a topic for 700 to 1200 ms and returns to the visitor\'s pos
         await p.click('#close');
     }
 });
+
+test('Orbit camera leans for parallax, glides by turn size and restores the pose it left',async()=>{
+    const {makeCamera,DISTANCE,FOCUS_DISTANCE}=await import('../demos/orbit/camera.mjs');
+    const cam=makeCamera();
+    Object.assign(cam,{scale:100,cx:500,cy:400});
+    const at=(x,y,z)=>{cam.prepare();const out=new Float32Array(4);cam.project(x,y,z,out);return [...out]};
+    const points=[[0,0,-3],[0,0,0],[0,0,3]];
+    const still=points.map(p=>at(...p));
+    cam.ox=.1;cam.oy=-.05;
+    const leaned=points.map(p=>at(...p));
+    // Nearer points move further, all the same way; the core is where coreX says.
+    const shift=leaned.map((p,i)=>p[0]-still[i][0]);
+    assert.ok(shift[0]<shift[1]&&shift[1]<shift[2]&&shift[2]<0,JSON.stringify(shift));
+    assert.ok(leaned[0][1]-still[0][1]>leaned[2][1]-still[2][1]);
+    assert.ok(Math.abs(cam.coreX-leaned[1][0])<1e-6&&Math.abs(cam.coreY-leaned[1][1])<1e-6);
+    cam.ox=cam.oy=0;
+    // A small turn glides in 700 ms, a half turn in 1200 ms.
+    const start={yaw:cam.yaw,pitch:cam.pitch};
+    // face() turns the direction to yaw atan2(x,z)-PI+side and keeps this pitch.
+    const toward=(turn)=>{const a=cam.yaw+turn+Math.PI+.62;return [Math.sin(a),-cam.pitch/.42,Math.cos(a),-.62]};
+    const small=cam.face(...toward(.05));
+    assert.ok(small>=700&&small<720,'small turn '+small);
+    cam.restore();cam.snap();
+    const half=cam.face(...toward(Math.PI-.001));
+    assert.ok(half>1190&&half<=1200,'half turn '+half);
+    // The glide eases in and out, dollies closer and holds the topic.
+    const turns=[];
+    for(let t=0;t<half;t+=1000/60){const before=cam.yaw;cam.step(1/60);turns.push(Math.abs(cam.yaw-before))}
+    assert.ok(turns[1]<turns[Math.floor(turns.length/2)]&&turns.at(-2)<turns[Math.floor(turns.length/2)]);
+    assert.equal(cam.distance,FOCUS_DISTANCE);
+    for(let i=0;i<120;i++)cam.step(1/60);
+    // Closing glides back to the pose before the focus and drifts on from there.
+    const back=cam.restore();
+    assert.ok(back>=700&&back<=1200);
+    for(let t=0;t<=back;t+=1000/60)cam.step(1/60);
+    assert.ok(Math.abs(cam.yaw-start.yaw)<1e-9&&Math.abs(cam.pitch-start.pitch)<1e-9,JSON.stringify([cam.yaw,start.yaw]));
+    assert.equal(cam.distance,DISTANCE);
+    assert.equal(cam.aim,null);
+    // A drag in between hands control to the visitor: nothing to restore.
+    cam.face(1,0,0,-.62);
+    cam.step(.2);
+    cam.drag(30,0,.016);
+    assert.equal(cam.restore(),0);
+});

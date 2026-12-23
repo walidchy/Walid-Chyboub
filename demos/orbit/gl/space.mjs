@@ -158,7 +158,7 @@ export function makeSpace(stage,{rand}){
             const {cam,W,H}=view;
             rot.setFromMatrix4(world.matrix);
             const u=backdrop.material.uniforms;
-            u.uCenter.value.set(cam.cx/W*2-1,1-cam.cy/H*2);
+            u.uCenter.value.set(cam.coreX/W*2-1,1-cam.coreY/H*2);
             u.uAspect.value=W/H;
             shared.uTime.value=view.t;
             shared.uFocal.value=cam.scale*cam.zoom*cam.distance;

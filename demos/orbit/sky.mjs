@@ -220,7 +220,7 @@ export function galaxy(host,nodes){
         core.update(cam,t,fx,grow);
         // Draw what lies behind the nucleus, the nucleus, then what is in front.
         const r=core.radius(cam,grow)*.96;
-        back.x=front.x=cam.cx;back.y=front.y=cam.cy;back.r2=r*r;
+        back.x=front.x=cam.coreX;back.y=front.y=cam.coreY;back.r2=r*r;
         for(const pass of [back,null,front]){
             if(!pass){core.draw(c,cam,t,energy,grow,fx);continue}
             dust.draw(c,pass,appear,t);
@@ -260,6 +260,8 @@ export function galaxy(host,nodes){
         }
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
+        // Parallax: the camera leans a little toward the pointer.
+        cam.ox=-px*.1;cam.oy=-py*.07;
         focus+=((selected>=0?1:0)-focus)*ease;
         cam.step(dt);
         paint(dt);
@@ -295,7 +297,8 @@ export function galaxy(host,nodes){
     };
     const spread=()=>{const [a,b]=[...pointers.values()];return hypot(a[0]-b[0],a[1]-b[1])||1};
     host.onpointermove=e=>{
-        if(W){aimX=-(e.clientX/W*2-1);aimY=-(e.clientY/H*2-1)}
+        // A mouse leans the camera; a finger only turns the scene.
+        if(W&&e.pointerType!=='touch'){aimX=-(e.clientX/W*2-1);aimY=-(e.clientY/H*2-1)}
         if(!pointers.has(e.pointerId)){
             if(e.target===canvas&&e.pointerType==='mouse'){
                 const box=canvas.getBoundingClientRect();
