@@ -1,0 +1,3 @@
+/* About, below the first screen: what I do, my path and my stack. */
+/* The rows below are wider than the screen; the column must not grow with them. */
+#about { grid-template-columns: minmax(0,1fr) }
