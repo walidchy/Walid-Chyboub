@@ -24,3 +24,4 @@
 @keyframes roll { to { transform: translateX(var(--shift)) } }
 :root:not(.paused) .rolling .track { animation: roll var(--lap,40s) linear infinite }
 .paused .rolling .track > [aria-hidden] { display: none }
+.rolling.resting .track { animation-play-state: paused!important }

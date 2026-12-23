@@ -24,5 +24,8 @@
     const resize = new ResizeObserver(entries => entries.forEach(e => fill(bands.find(b => b.el === e.target))));
     bands.forEach(band => { band.el.classList.add('rolling'); resize.observe(band.el); });
     document.fonts.ready.then(() => bands.forEach(fill));
+    // Nothing runs while it is out of sight.
+    const sight = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('resting', !e.isIntersecting)));
+    bands.forEach(band => sight.observe(band.el));
     // next step
 })();
