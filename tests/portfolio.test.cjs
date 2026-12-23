@@ -2311,3 +2311,38 @@ test('Animated journey waits for its first sky, suspends Orbit and releases the 
     assert.equal(await p.evaluate(()=>window.mapFrames),frames);
     assert.equal(await p.locator('#system canvas').evaluate(c=>c.width),1);
 });
+test('Orbit meets an error with a coral flare that fades, and a calm scene only with the tint',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.route('https://api.github.com/**',route=>route.abort());
+    const rings=()=>p.evaluate(()=>{
+        const u=window.__orbitGL.stage.scene.getObjectByName('rings').material.uniforms;
+        return {flash:u.uFlash.value,tint:'#'+u.uMood.value.getHexString(),weight:u.uMoodWeight.value};
+    });
+    const fail=async()=>{
+        await p.click('#stats');
+        await p.waitForFunction(()=>document.body.dataset.state==='error',null,{timeout:8000});
+        return Date.now();
+    };
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
+    const began=await fail();
+    const first=await rings();
+    assert.ok(Date.now()-began<400);
+    assert.ok(first.flash>.25,'the rings flare at the error: '+first.flash);
+    assert.deepEqual([first.tint,first.weight>.8],['#ff9988',true]);
+    await p.waitForTimeout(1600);
+    const later=await rings();
+    assert.ok(later.flash<.05,'the flare fades: '+later.flash);
+    assert.equal(later.tint,'#ff9988');
+    // Reduced motion, played anyway: the tint, without the flare.
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+    await p.click('#motion');
+    await fail();
+    await p.waitForTimeout(400);
+    const calm=await rings();
+    assert.equal(calm.flash,0);
+    assert.equal(calm.tint,'#ff9988');
+});

@@ -86,7 +86,7 @@ export function galaxy(host,nodes){
     // The director keeps Orbit's state; its blended weights are the scene's mood.
     const director=makeDirector();
     const fx={energy:0,bands:new Float32Array(3),samples:null,ripples:[],
-        signal:false,ringTime:0,fiberTime:0,mood:director.weights,wake:-1};
+        signal:false,ringTime:0,fiberTime:0,mood:director.weights,wake:-1,alarm:-1};
     // The entrance, from darkness to consciousness (boot.mjs). It runs at a
     // brisker pace once it has been seen in this session.
     let repeat=false;
@@ -108,7 +108,7 @@ export function galaxy(host,nodes){
     const hurry=()=>entrance.skip(),inputs=['pointerdown','keydown'];
     for(const type of inputs)document.addEventListener(type,hurry,{capture:true,passive:true});
     entrance.on(name=>{if(name==='awake')for(const type of inputs)document.removeEventListener(type,hurry,{capture:true})});
-    let lastLevel=0,lastRipple=-9;
+    let lastLevel=0,lastRipple=-9,lastState='';
     // Calm: the visitor prefers reduced motion but chose to play the scene.
     // It breathes shallower, fires less, drifts slower and leaves out the
     // hologram, tap rings, dust field and parallax.
@@ -191,6 +191,10 @@ export function galaxy(host,nodes){
         const briefing=document.body.classList.contains('tour');
         reading+=((briefing?1:0)-reading)*(dt?1-exp(-dt*4):1);
         const state=director.state;
+        // An error's first moment: a coral flare and one shock across the
+        // membrane (gl/mood.mjs). Calm and paused scenes only take the tint.
+        if(state==='error'&&lastState!=='error'&&!paused&&!calm){fx.alarm=t;fx.ripples.push([t,1,.8,'alarm'])}
+        lastState=state;
         // Only a real signal moves the scene to the voice. Without one (the
         // browser's speech fallback) speaking shows as a steady glow.
         const level=readLevel?readLevel()||0:state==='speaking'?.14:0;

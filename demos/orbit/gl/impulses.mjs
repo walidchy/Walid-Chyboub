@@ -159,7 +159,8 @@ export function makeImpulses(stage,{shared,fibers,regions,tones}){
             if(view.paused||view.reach<1)return;
             // Spontaneous activity follows Orbit's state.
             const listening=fx.mood.listening,thinking=fx.mood.thinking,speaking=fx.mood.speaking;
-            const rate=(1.2+thinking*9+speaking*1.5)*(calm?.3:1);
+            // An error holds the network almost still until it passes.
+            const rate=(1.2+thinking*9+speaking*1.5)*(calm?.3:1)*(1-.8*fx.mood.error);
             acc+=dt*rate;
             while(acc>=1){
                 acc--;

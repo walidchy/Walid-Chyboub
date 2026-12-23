@@ -9,6 +9,7 @@ import {THREE,ORDER} from './stage.mjs';
 import {ribbon,ribbonEdge} from './glsl.mjs';
 import {strips} from './strips.mjs';
 import {R} from './nucleus.mjs';
+import {moodTint} from './mood.mjs';
 
 const SAMPLES=180;
 // rad (in core radii), tilt, initial turn, speed, colour, style: 0 arcs, 1 segments, 2 ticks.
@@ -105,8 +106,9 @@ export function makeRings(stage,{shared}){
             const {fx,dt}=view;
             u.uView.value.set(view.W,view.H);
             u.uGrow.value=view.grow;
-            // The rings flash in as the core ignites.
-            u.uFlash.value=view.flash||0;
+            // The rings flash in as the core ignites, and flare at an error.
+            const tint=moodTint(fx,view.t);
+            u.uFlash.value=Math.max(view.flash||0,tint.flare*.55);
             u.uEnergy.value=fx.signal?fx.energy:0;
             u.uLow.value=fx.signal?fx.bands[0]:0;
             u.uThinking.value=fx.mood.thinking;
@@ -119,10 +121,8 @@ export function makeRings(stage,{shared}){
                 u.uSpin.value[i]=spin*(.5+i*.17)*(i%2?-1:1)/(Math.PI*2);
             });
             // The strongest state tint wins, weighted by how far it has blended in.
-            let best='listening';
-            for(const key of ['thinking','error'])if(fx.mood[key]>fx.mood[best])best=key;
-            u.uMood.value.copy(moodColors[best]);
-            u.uMoodWeight.value=Math.min(1,fx.mood[best]);
+            u.uMood.value.copy(moodColors[tint.key]);
+            u.uMoodWeight.value=tint.weight;
         }
     };
 }
