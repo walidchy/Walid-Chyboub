@@ -34,7 +34,9 @@ export async function createStage(canvas,context,{tier}){
     const post=makePost(renderer);
     post.setTier(tier);
     // Development timings: ?glprofile exposes them as window.__orbitGL.
-    const profiler=new URLSearchParams(location.search).has('glprofile')?makeProfiler(renderer):null;
+    // The scene inspector also works on devices without a GPU timer extension.
+    const inspect=new URLSearchParams(location.search).has('glprofile');
+    const profiler=inspect?makeProfiler(renderer):null;
     const layers=[];
     let W=1,H=1,dpr=1;
     // Uniform objects shared by reference, so one write updates every material.
@@ -109,6 +111,7 @@ export async function createStage(canvas,context,{tier}){
         },
         info(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,points:renderer.info.render.points,programs:renderer.info.programs?.length||0}},
         dispose(){
+            if(inspect&&window.__orbitGL?.stage===stage)delete window.__orbitGL;
             for(const layer of layers)layer.dispose?.();
             layers.length=0;
             scene.traverse(o=>{o.geometry?.dispose?.();for(const m of [o.material].flat())m?.dispose?.()});
@@ -118,6 +121,6 @@ export async function createStage(canvas,context,{tier}){
             renderer.forceContextLoss();
         }
     };
-    if(profiler)window.__orbitGL={stage,profiler};
+    if(inspect)window.__orbitGL={stage,profiler};
     return stage;
 }

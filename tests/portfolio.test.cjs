@@ -1448,6 +1448,10 @@ async function compareOrbitScreen(p,name){
 for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]])for(const renderer of ['2d','webgl']){
     test('Orbit screenshot on '+size+' in '+(renderer==='2d'?'Canvas 2D':'WebGL2'),async t=>{
         const p=await visit(t,{viewport:{width,height},hasTouch:size==='phone'});
+        // Exercise the real shader path on CI even with a software WebGL2 adapter.
+        if(renderer==='webgl')await p.addInitScript(()=>{
+            if(location.pathname.startsWith('/demos/orbit/'))history.replaceState(null,'','?renderer=webgl');
+        });
         if(renderer==='2d')await p.addInitScript(()=>{
             if(!location.pathname.startsWith('/demos/orbit/'))return;
             const original=HTMLCanvasElement.prototype.getContext;
@@ -1459,7 +1463,6 @@ for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]])for(co
         const f=p.frameLocator('#assistant iframe');
         await f.locator('#sky[data-ready]').waitFor({timeout:30000});
         const drawn=await f.locator('#sky').getAttribute('data-renderer');
-        if(renderer==='webgl'&&drawn!=='webgl')return t.skip('this browser renders WebGL2 in software, so Orbit draws in 2D');
         assert.equal(drawn,renderer);
         await f.locator('nav button').first().waitFor();
         await f.locator('body').evaluate(async()=>{
@@ -1813,7 +1816,7 @@ test('Orbit hologram shapes are complete, distinct and lighter on phones',async(
 });
 
 test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it on close',async t=>{
-    const p=await visit(t,{reducedMotion:'no-preference'});
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
@@ -1848,10 +1851,27 @@ test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it 
         }
     }
     // Closing starts the dissolve with the next frame, and the shape fades out.
-    const closed=Date.now();
+    // Measure from the actual click, independent of Playwright actionability
+    // checks. On SwiftShader wall time also includes CPU rasterisation.
+    await p.evaluate(()=>{
+        const {stage}=window.__orbitGL;
+        document.getElementById('close').addEventListener('click',()=>{
+            const render=stage.render.bind(stage);
+            const start=performance.now();
+            stage.render=view=>{
+                render(view);
+                const u=stage.scene.getObjectByName('hologram.points').material.uniforms;
+                window.dissolve={firstFrame:u.uEnd.value===view.t,elapsed:performance.now()-start};
+                stage.render=render;
+            };
+        },{once:true});
+    });
     await p.click('#close');
-    await p.waitForFunction(()=>window.__orbitGL.stage.scene.getObjectByName('hologram.points').material.uniforms.uEnd.value>=0,null,{timeout:1000});
-    assert.ok(Date.now()-closed<250,'the dissolve began '+(Date.now()-closed)+' ms after closing');
+    await p.waitForFunction(()=>window.dissolve);
+    const timing=await p.evaluate(()=>({...window.dissolve,software:/swiftshader|llvmpipe|software/i.test(
+        window.__orbitGL.stage.renderer.getContext().getParameter(0x9246))}));
+    assert.ok(timing.firstFrame,'the dissolve must begin on the first frame after closing');
+    if(!timing.software)assert.ok(timing.elapsed<250,'the dissolve began '+timing.elapsed+' ms after closing');
     assert.equal((await hologram()).forming,false);
     await p.waitForFunction(()=>!window.__orbitGL.stage.scene.getObjectByName('hologram.points').visible,null,{timeout:5000});
     // With reduced motion there is no hologram.
@@ -1920,7 +1940,7 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
 });
 
 test('Orbit with reduced motion plays calmly when asked and follows a change of the setting at once',async t=>{
-    const p=await visit(t,{},'/demos/orbit/?renderer=webgl&glprofile');
+    const p=await visit(t,{deviceScaleFactor:.3},'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
     await p.evaluate(()=>{
         const {stage}=window.__orbitGL,render=stage.render.bind(stage);
@@ -2050,15 +2070,15 @@ test('Orbit lets its GPU go when the page is left, even when kept for the back b
 });
 
 test('Orbit draws nothing while its page is hidden and carries on when it is shown',async t=>{
-    const p=await visit(t,{reducedMotion:'no-preference'});
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
     await p.evaluate(()=>{
         const {stage}=window.__orbitGL,render=stage.render.bind(stage);
-        window.frames=0;stage.render=view=>{window.frames++;return render(view)};
+        window.renderedFrames=0;stage.render=view=>{window.renderedFrames++;return render(view)};
     });
-    const counted=async ms=>{const from=await p.evaluate(()=>window.frames);await p.waitForTimeout(ms);return (await p.evaluate(()=>window.frames))-from};
+    const counted=async ms=>{const from=await p.evaluate(()=>window.renderedFrames);await p.waitForTimeout(ms);return (await p.evaluate(()=>window.renderedFrames))-from};
     assert.ok(await counted(400)>5);
     const show=hidden=>p.evaluate(hidden=>{
         Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
@@ -2125,4 +2145,169 @@ test('Orbit shows a seed of light where the core will ignite while WebGL compile
     await p.goto(origin+'/demos/orbit/?renderer=2d');
     await p.locator('#sky[data-ready]').waitFor();
     assert.equal((await seed()).opacity,0);
+});
+
+test('Star Map filters real projects, inspects a planet and returns from the horizon',async t=>{
+    const p=await visit(t);
+    await p.click('.hero [data-map]');
+    await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
+    await p.selectOption('#atlas .technology','Python');
+    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['DevBrain AI','Sentinel AI','Security Lab']);
+    await p.click('#atlas .inspect');
+    assert.equal(await p.getAttribute('#atlas','data-view'),'planet');
+    await p.click('#atlas .forward');
+    assert.equal(await p.innerText('.field-notes h3'),'Sentinel AI');
+    assert.equal(await p.locator('.field-notes a').first().getAttribute('href'),'/projects/sentinel-ai/');
+    await p.keyboard.press('Escape');
+    await p.click('.horizon');
+    assert.equal(await p.getAttribute('#atlas','data-view'),'hole');
+    assert.ok(await p.isHidden('.launch'));
+    await p.click('#atlas .inspect');
+    assert.equal(await p.innerText('.coordinates h3'),'Sentinel AI');
+    assert.equal(await p.inputValue('#atlas .technology'),'Python');
+    await p.click('.map-reset');
+    assert.equal(await p.locator('.world.dim').count(),0);
+});
+
+test('Star Map still opens project galleries when the drawing module cannot load',async t=>{
+    const p=await visit(t);
+    await p.route('**/planets.js',r=>r.abort());
+    await p.click('.hero [data-map]');
+    await p.getByText('Browse projects with the arrows').waitFor();
+    await p.click('#atlas .forward');
+    assert.equal(await p.innerText('.coordinates h3'),'Sentinel AI');
+    await p.click('#atlas .launch');
+    await p.locator('#viewer[open]').waitFor();
+});
+
+test('AI-Guided Space Exploration accepts speech and text, follows filters and restores Orbit',async t=>{
+    const p=await visit(t,{viewport:{width:390,height:844},hasTouch:true});
+    await p.addInitScript(()=>{
+        window.SpeechRecognition=class {
+            start(){
+                this.onstart();
+                const result=Object.assign([{transcript:'Orbit, take me on a journey'}],{isFinal:true});
+                this.onresult({resultIndex:0,results:[result]});
+            }
+            abort(){this.onend?.()}
+        };
+    });
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.click('#open-orbit');
+    const f=p.frameLocator('#assistant iframe');
+    await f.locator('#mic').click();
+    await f.locator('#allow-mic').click();
+    await f.locator('#atlas[open] .tour-switch[aria-pressed=true]').waitFor();
+    const ask=async q=>{await f.locator('#ask').fill(q);await f.locator('#ask').press('Enter')};
+    const matches=()=>f.locator('.world:not(.dim)').allTextContents();
+    assert.match(await f.locator('#status').textContent(),/Ten projects/);
+    await ask('Show me projects built with Laravel');
+    assert.deepEqual(await matches(),['LifeOS','AutoSphere','Food Relay']);
+    assert.equal(await f.locator('.tour-switch').textContent(),'Start tour');
+    await ask('Next planet');
+    assert.equal(await f.locator('.coordinates h3').textContent(),'AutoSphere');
+    await ask('Explore the black hole');
+    assert.equal(await f.locator('#atlas').getAttribute('data-view'),'hole');
+    await f.locator('.inspect').click();
+    assert.equal(await f.locator('.coordinates h3').textContent(),'AutoSphere');
+    await ask("Show me Walid’s AI projects");
+    assert.deepEqual(await matches(),['DevBrain AI','Sentinel AI','NotebookCW']);
+    await ask('Take me to Sentinel AI');
+    assert.equal(await f.locator('.field-notes h3').textContent(),'Sentinel AI');
+    assert.equal(await f.locator('#atlas').evaluate(m=>m.scrollWidth-m.clientWidth),0);
+    await ask('Take me back to AI Mode');
+    await f.locator('main #ask').waitFor();
+    assert.equal(await f.locator('header #sound').textContent(),'Voice off');
+    assert.equal(await f.locator('nav button:visible').count(),6);
+    await ask('Open DevBrain AI');
+    await f.locator('#content button').click();
+    assert.equal(await f.locator('.field-notes h3').textContent(),'DevBrain AI');
+    assert.equal(await f.locator('#atlas').count(),1);
+    await ask('Where did he study?');
+    await f.locator('main #ask').waitFor();
+    assert.equal(await f.locator('#content h2').innerText(),'Education');
+});
+
+test('Guided tour follows the actual end of each recording and stops on a new command',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(()=>{
+        window.played=[];
+        HTMLMediaElement.prototype.play=function(){
+            window.track=this;
+            window.played.push(this.src.split('/').pop());
+            this.onplaying?.();
+            return Promise.resolve();
+        };
+    });
+    await p.goto(origin+'/demos/orbit/');
+    await p.click('#journey');
+    await p.waitForFunction(()=>window.played.at(-1)==='departure.mp3');
+    await p.evaluate(()=>window.track.onended());
+    await p.waitForFunction(()=>window.played.at(-1)==='devbrain-ai.mp3');
+    const stopped=await p.evaluateHandle(()=>window.track.onended);
+    await p.fill('#ask','Explore the black hole');
+    await p.press('#ask','Enter');
+    await p.evaluate(finish=>finish(),stopped);
+    await p.waitForTimeout(600);
+    assert.equal(await p.evaluate(()=>window.played.at(-1)),'horizon.mp3');
+    await p.click('.map-close');
+    await p.waitForFunction(()=>window.played.at(-1)==='return.mp3');
+    const levels=(await import('../demos/orbit/levels.mjs')).default;
+    for(const key of ['departure','return','connections','horizon','ai-route']){
+        assert.ok(levels[key].length>20);
+        assert.ok(fs.statSync(path.join(root,'demos/orbit/voice',key+'.mp3')).size>5000);
+    }
+});
+
+for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]]){
+    test('Star Map screenshot on '+size,async t=>{
+        const p=await visit(t,{viewport:{width,height},hasTouch:size==='phone'});
+        await p.click('.hero [data-map]');
+        await p.mouse.move(0,0);
+        await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
+        await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.querySelectorAll('#atlas img')].map(i=>i.decode()))});
+        await p.locator('#system canvas[data-galaxy]').waitFor();
+        await compareOrbitScreen(p,'star-map-'+size);
+    });
+}
+
+test('Animated journey waits for its first sky, suspends Orbit and releases the map on return',async t=>{
+    const p=await visit(t,{viewport:{width:960,height:620},reducedMotion:'no-preference'});
+    await p.evaluate(()=>{
+        localStorage.setItem('orbit:muted','true');
+        sessionStorage.setItem('orbit:awake','1');
+    });
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await p.evaluate(()=>{
+        const clear=CanvasRenderingContext2D.prototype.clearRect;
+        window.mapFrames=window.brainFrames=0;
+        const draw=CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage=function(...args){
+            if(this.canvas.parentElement?.id==='sky')window.brainFrames++;
+            return draw.apply(this,args);
+        };
+        CanvasRenderingContext2D.prototype.clearRect=function(...args){
+            if(this.canvas.parentElement?.id==='system')window.mapFrames++;
+            return clear.apply(this,args);
+        };
+    });
+    let release;
+    const pending=new Promise(resolve=>{release=resolve});
+    await p.route('**/planets.js',async r=>{await pending;await r.fallback()});
+    await p.click('#journey');
+    try{
+        await p.waitForFunction(()=>document.querySelector('#atlas.boarding')?.open);
+        assert.equal(await p.locator('#atlas').evaluate(m=>getComputedStyle(m).opacity),'0');
+    }finally{release()}
+    await p.waitForFunction(()=>window.mapFrames>=3);
+    const start=await p.evaluate(()=>window.brainFrames);
+    await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(()=>window.brainFrames),start);
+    await p.click('.map-close');
+    await p.waitForFunction(n=>window.brainFrames>n,start);
+    const frames=await p.evaluate(()=>window.mapFrames);
+    await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(()=>window.mapFrames),frames);
+    assert.equal(await p.locator('#system canvas').evaluate(c=>c.width),1);
 });

@@ -33,27 +33,44 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 
 ## Event Horizon rendering
 
-The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The three featured previews link to the same project details used by the gallery. Star map opens Project orbit.
+The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The three featured previews link to the same project details used by the gallery. Star Map opens a separate scene on demand.
 
 - `js/script.js` measures the hero against its text, tracks native scroll progress and pointer proximity, and pauses work when the document is hidden or a dialog is open.
 - `js/cosmos.js` owns the WebGL context, lighting, scene transitions and context recovery. The static reactor stays behind the WC mark until the first WebGL draw. The two shader programs link in parallel where supported. See the [startup measurements](tests/startup.md) for the local profiling procedure.
 - `js/reactor.js` draws instanced orbital ribbons, a rotating spherical particle lattice and trails. The hero leaves the render path after the transition to DevBrain AI. Small screens use fewer particles and a lower frame cap. Sustained slow frames reduce the pixel budget.
-- `js/singularity.js` owns the black hole at the centre of Project orbit. The lensed accretion disk is baked once on first open and resampled per size. Hot spots orbit at Keplerian speeds in four batched strokes.
-- `js/planets.js` draws Project orbit. Planets follow Keplerian orbits around the black hole, turn on their axes, and pass behind or in front of the disk by depth. Background stars drift with the camera and are point-lensed (primary and secondary images) near the shadow. Each planet's turning surface is composed on a small canvas, refreshed on every fourth frame and staggered. `js/map.js` glides the camera to bring the selected world toward the viewer.
+- `js/singularity.js` owns the black hole at the centre of Star Map. The lensed accretion disk is baked once on first open and resampled per size. Hot spots orbit at Keplerian speeds in four batched strokes.
+- `js/planets.js` draws Star Map. Planets follow Keplerian orbits around the black hole, turn on their axes, and pass behind or in front of the disk by depth. Background stars drift with the camera and are point-lensed (primary and secondary images) near the shadow. Each planet's turning surface is composed on a small canvas, refreshed on every fourth frame and staggered. `js/map.js` opens the dialog and loads `js/atlas.js`, which controls the camera, selection and flight between worlds.
+- `js/galaxy.js` draws the distant sky and spiral arms into two reusable layers. Where supported, a one-shot worker renders them off the main thread and hands back two image bitmaps. In close-up, `js/survey.js` projects the surface grid, light paths and satellites. Hardware WebGL2 devices load `js/terrain.js` on demand for the surface shader. The Canvas renderer stays available if the GPU is unavailable or the context is lost. Use `?mapRenderer=webgl` or `?mapRenderer=2d` to check either path.
 - Reduced motion skips the entrance and freezes the sky. All essential content, project links and navigation remain in HTML.
 
 ## Browser tests
 
 Install the test-only package with `npm install --no-save --package-lock=false playwright-core`. Install Chromium with `npx playwright-core install chromium` or set `CHROMIUM_PATH` to an existing executable. Run `node --test tests/portfolio.test.cjs`. Tests build the site and serve browser requests from local files. They intercept contact form submission.
 
-The suite compares AI Mode at 1366 × 768 and 390 × 844 against the PNGs in `tests/screenshots/`. It uses the seeded, reduced-motion scene with voice off. A mismatch writes the actual screenshot under `test-results/`. Review that image first. To accept a deliberate visual change, run `UPDATE_ORBIT_SNAPSHOTS=1 node --test --test-name-pattern="Orbit screenshot" tests/portfolio.test.cjs` in Linux Chromium, inspect both baselines, and commit them with the change. Separate tests check tag spacing while dragging, landscape controls and consent before starting a mock speech recognizer.
+The suite compares Star Map and both AI Mode renderers at 1366 × 768 and 390 × 844 against the PNGs in `tests/screenshots/`. It uses the seeded, reduced-motion scene with voice off. A mismatch writes the actual screenshot under `test-results/`. Review that image first. To accept a deliberate visual change, run `UPDATE_ORBIT_SNAPSHOTS=1 node --test --test-name-pattern="Orbit screenshot|Star Map screenshot" tests/portfolio.test.cjs` in Linux Chromium, inspect the baselines, and commit them with the change. Separate tests check tag spacing while dragging, landscape controls and consent before starting a mock speech recognizer.
 
 ## Explore
 
 - Use the search button or Ctrl/Command + K to find a project by name, discipline, feature or technology. Search follows the active index filter. Select All to include every project.
 - Select a card image to open its gallery in place, or use Case study for the standalone page. Previous and Next follow the selected collection. The return arrow restores the starting card.
 - In the gallery, use the arrow keys to change frames. When magnified, the arrows pan the image. Escape exits inspection. Retry screenshot repeats a failed download without changing the link.
-- Explore work opens the first case study section. Star map lets visitors move between all ten projects.
+- Explore work opens the first case study section. Press M or select Star Map to explore the projects. Drag to orbit, scroll or pinch to zoom and use the arrow keys to change the selection. Inspect planet opens the close-up. Select the central black hole to inspect the accretion disk. Escape returns to the map, then to the portfolio. Press 0 to reset.
+- Connections highlights projects that share a technology and limits the next and previous controls to those projects. Selecting a dim planet clears the filter. Open project opens the homepage gallery, or the case study page when flying inside Orbit.
+
+## AI-Guided Space Exploration
+
+Open AI Mode, then select the planet icon or type “Orbit, take me on a journey”. On supported browsers the microphone accepts the same phrases after consent. The guide follows the end of each recorded answer. When muted, it leaves time to read each stop. Stop tour, another command or leaving the map interrupts playback.
+
+| Command | Result |
+| --- | --- |
+| Show me Walid’s AI projects | Connect the AI projects |
+| Show me projects built with Laravel | Trace the matching technology route |
+| Take me to Sentinel AI | Fly to a case study |
+| Next planet / Previous planet | Move through the current route |
+| Explore the black hole | Inspect the event horizon |
+| Take me back to AI Mode | Restore the neural scene and question bar |
+
+`tools/build.cjs` writes the shared dialog and public project data to `dist/demos/orbit/expedition.json`. Serve the built site for testing. `demos/orbit/expedition.mjs` matches commands locally and only loads the chart on a travel request. Keep the five narration clips in sync with its text. The neural scene pauses during flight. The planet glow follows the same measured voice envelope as Orbit.
 
 ## CV
 
