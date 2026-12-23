@@ -97,6 +97,6 @@ export const briefing=[
      answer:'Of course. I’ve pulled up '+projects.length+' projects and '+internships.length+' internships. Let’s begin with Sentinel, Walid’s network security project.'},
     {title:'Sentinel AI',topic:0,cues:[.95,4.2,8.1],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
-    {title:'LifeOS',topic:0,cues:[7.3,10.7],metrics:[['24','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
-     answer:'Next, LifeOS. Walid tests what happens when the connection drops. The app keeps private responses out of the cache. That’s one of twenty-four browser scenarios. Which project shall we explore?'}
+    {title:'LifeOS',topic:0,cues:[5,6.6],metrics:[['27','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
+     answer:'Next, LifeOS. Walid tests what happens when the connection drops. The app keeps private responses out of the cache. Which project shall we explore?'}
 ].map((step,i)=>({...step,clip:'Briefing '+(i+1)}));
