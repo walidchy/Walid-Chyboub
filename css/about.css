@@ -20,3 +20,7 @@
     content: ''; width: .34em; aspect-ratio: 1; margin: 0 .5em; border-radius: 50%;
     background: radial-gradient(circle at 30% 28%,#fff,var(--accent) 34%,#2b4fa8 78%); box-shadow: 0 0 .5em #57b8ff80;
 }
+
+@keyframes roll { to { transform: translateX(var(--shift)) } }
+:root:not(.paused) .rolling .track { animation: roll var(--lap,40s) linear infinite }
+.paused .rolling .track > [aria-hidden] { display: none }
