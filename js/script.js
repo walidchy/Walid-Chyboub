@@ -319,9 +319,6 @@ function frame(now) {
         drawClock();
         drawMeteors();
     }
-    if (target > 4.2 && target < 5.9) {
-        window.drawStack?.(state.time, state.x, state.y);
-    }
     if (!paused) schedule();
 }
 
