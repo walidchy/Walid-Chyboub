@@ -7,6 +7,7 @@ import {makeNucleus} from './nucleus.mjs';
 import {makeBreath} from './breath.mjs';
 import {makeField} from './field.mjs';
 import {makeRings} from './rings.mjs';
+import {makeAtmosphere} from './atmosphere.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:'high'});
@@ -21,6 +22,7 @@ export async function createScene(canvas,context,data){
     stage.add(makeNucleus(stage,{shared}));
     stage.add(makeField(stage,{shared,regions:data.regions,tones:data.tones}));
     stage.add(makeRings(stage,{shared}));
+    stage.add(makeAtmosphere(stage,{shared}));
     stage.add(makeHud(stage,data));
     stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,1);
     await stage.compile();

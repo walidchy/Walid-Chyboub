@@ -214,7 +214,8 @@ export function makeNucleus(stage,{shared}){
             // Breathing: the scale moves by up to one percent; the rim and the
             // particles follow a little later in the same rhythm.
             const b=view.breath;
-            group.scale.setScalar((.55+.45*view.grow)*(1+b.scale*.01));
+            view.coreScale=(.55+.45*view.grow)*(1+b.scale*.01);
+            group.scale.setScalar(view.coreScale);
             u.uGlow.value=1+b.rim*.06;
             u.uDensity.value=1+b.density*.08;
         }
