@@ -2048,3 +2048,26 @@ test('Orbit lets its GPU go when the page is left, even when kept for the back b
     await p.locator('#sky[data-ready]').waitFor({timeout:30000});
     assert.equal(await p.evaluate(()=>document.querySelector('#sky canvas').getContext('webgl2').isContextLost()),false);
 });
+
+test('Orbit draws nothing while its page is hidden and carries on when it is shown',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
+    await p.evaluate(()=>{
+        const {stage}=window.__orbitGL,render=stage.render.bind(stage);
+        window.frames=0;stage.render=view=>{window.frames++;return render(view)};
+    });
+    const counted=async ms=>{const from=await p.evaluate(()=>window.frames);await p.waitForTimeout(ms);return (await p.evaluate(()=>window.frames))-from};
+    assert.ok(await counted(400)>5);
+    const show=hidden=>p.evaluate(hidden=>{
+        Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
+        Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>hidden?'hidden':'visible'});
+        document.dispatchEvent(new Event('visibilitychange'));
+    },hidden);
+    await show(true);
+    await p.waitForTimeout(50);
+    assert.equal(await counted(600),0);
+    await show(false);
+    assert.ok(await counted(400)>5);
+});
