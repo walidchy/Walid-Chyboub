@@ -99,3 +99,24 @@
 /* The answer stays in sight while the rows scroll beneath it. */
 .answered .stack-head { position: sticky; top: var(--clearance); z-index: 2 }
 .answered .stack-head::before { content: ''; position: absolute; z-index: -1; inset: -40px -9vw -34px; background: linear-gradient(#040510 calc(100% - 26px),transparent) }
+
+@media(max-width:850px) {
+    .ticker { margin-inline: -7vw }
+    .about-grid, .stack-head { grid-template-columns: 1fr }
+    .stack-head { gap: 14px }
+    .proof { min-height: 118px; align-content: start }
+    .answered .stack-head::before { inset-inline: -7vw }
+    .found { flex-wrap: nowrap; overflow-x: auto; margin-inline: -7vw; padding-inline: 7vw; scrollbar-width: none }
+    .found > * { flex: none }
+    .found > button { order: -1 }
+    .belts { margin-inline: -7vw }
+    #about .belt h4 { margin-inline: 7vw }
+    .belt:not(.rolling) ul, .paused .belt ul { padding-inline: 7vw }
+    .belt button { width: 100px; height: 96px; gap: 9px; border-radius: 16px; font-size: 13px }
+    .belt button svg { width: 30px; height: 30px }
+    .belt ul { gap: 10px; padding-right: 10px }
+}
+@media(max-width:500px) {
+    .practice article { padding: 18px; gap: 15px }
+    .practice article > svg { width: 44px; height: 44px; padding: 11px }
+}
