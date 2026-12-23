@@ -174,7 +174,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
             if(vRegion>4.5){
                 for(int k=0;k<2;k++){
                     float w=fract(uTime*.28+float(k)*.5);
-                    c+=vColor*exp(-pow((d-w)*22.,2.))*(1.-w)*(1.-w)*.06*vAlpha*4.;
+                    c+=vColor*exp(-pow(abs((d-w)*22.),2.))*(1.-w)*(1.-w)*.06*vAlpha*4.;
                 }
             }
             gl_FragColor=vec4(c,1.);

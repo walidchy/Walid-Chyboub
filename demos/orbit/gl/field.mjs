@@ -51,7 +51,7 @@ export function makeField(stage,{shared,regions,tones}){
         void main(){
             // Two packets run pole to pole, each line on its own phase.
             float a=fract(uFlow*(.32+vSeed*.25)+vSeed*7.31),b=fract(uFlow*(.21+vSeed*.18)+vSeed*3.17+.5);
-            float pulse=exp(-pow((vU-a)*16.,2.))+.6*exp(-pow((vU-b)*22.,2.));
+            float pulse=exp(-pow(abs((vU-a)*16.),2.))+.6*exp(-pow(abs((vU-b)*22.),2.));
             // Fade where the line meets the core, and toward the far ends.
             float fade=smoothstep(${R.toFixed(3)},${(R*1.22).toFixed(3)},vR);
             vec3 base=mix(lin(vec3(.1,.55,1.)),lin(vec3(0.,.9,1.)),.4);

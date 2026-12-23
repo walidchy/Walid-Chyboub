@@ -61,7 +61,7 @@ export function makeNucleus(stage,{shared}){
                 float age=uTime-r.x;
                 if(age<0.||age>1.2)continue;
                 float at=r.y>0.?age*2.4:1.7-age*1.4;
-                rip+=exp(-pow((angle-at)*14.,2.))*(1.-age/1.2)*r.z;
+                rip+=exp(-pow(abs((angle-at)*14.),2.))*(1.-age/1.2)*r.z;
             }
             vRip=rip;
             float swell=snoise(n*1.8+vec3(0.,uTime*.11,uTime*.07))*.008+rip*.018;

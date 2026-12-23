@@ -19,7 +19,7 @@ float tapLift(vec2 px){
         vec4 t=uTap[i];float age=uTime-t.z;
         if(t.w<=0.||age<0.||age>${TAP_LIFE.toFixed(2)})continue;
         float l=length(px-t.xy);
-        lift+=exp(-pow((l-tapRadius(age))/28.,2.))*(1.-age/${TAP_LIFE.toFixed(2)})*t.w;
+        lift+=exp(-pow(abs((l-tapRadius(age))/28.),2.))*(1.-age/${TAP_LIFE.toFixed(2)})*t.w;
     }
     return lift;
 }
@@ -33,7 +33,7 @@ vec3 touchAt(vec2 px){
         vec4 tap=uTap[i];float age=uTime-tap.z;
         if(tap.w<=0.||age<0.||age>${TAP_LIFE.toFixed(2)})continue;
         vec2 e=px-tap.xy;float le=length(e);
-        float band=exp(-pow((le-tapRadius(age))/28.,2.))*(1.-age/${TAP_LIFE.toFixed(2)})*tap.w;
+        float band=exp(-pow(abs((le-tapRadius(age))/28.),2.))*(1.-age/${TAP_LIFE.toFixed(2)})*tap.w;
         t+=vec3(e/max(le,1.)*band*12.,band*2.2);
     }
     return t;
@@ -67,7 +67,7 @@ export function makeRipples(stage,{shared,touched}){
                     float a=age-float(e)*.14;
                     if(a<0.)continue;
                     float r=tapRadius(a),w=1.1+a*2.4;
-                    float ring=exp(-pow((l-r)/w,2.)),glow=exp(-pow((l-r)/(16.+a*36.),2.))*.22;
+                    float ring=exp(-pow(abs((l-r)/w),2.)),glow=exp(-pow(abs((l-r)/(16.+a*36.)),2.))*.22;
                     c+=mix(cyan,violet,min(1.,a*1.2))*(ring*.9+glow)*fade*t.w*(e==0?1.:.4);
                 }
             }

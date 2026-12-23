@@ -60,7 +60,7 @@ export function makeHologram(stage,{shared,tones}){
             if(abs(kind-3.)<.5)level=.12+.55*pow(max(0.,sin((along-uTime*.8)*6.2832)),10.);
             level*=wave;
             float sweep=-.85+fract(uTime*.36)*1.7;
-            level+=.9*exp(-pow((position.y-sweep)/.045,2.))*step(kind,2.5);
+            level+=.9*exp(-pow(abs((position.y-sweep)/.045),2.))*step(kind,2.5);
             vA=level*(.9+.1*sin(uTime*29.+seed*40.))*k*(1.-d)*(1.+uEnergy*.5)*uLeave;
             vHot=step(.84,seed);
         }`,

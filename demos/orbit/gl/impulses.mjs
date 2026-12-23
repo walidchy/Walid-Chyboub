@@ -80,7 +80,7 @@ export function makeImpulses(stage,{shared,fibers,regions,tones}){
             float d=length(gl_PointCoord-.5)*2.;
             vec3 c=vColor*exp(-d*d*6.)*smoothstep(1.,.7,d)*.35*vA;
             c+=vec3(1.)*smoothstep(.2,.04,d)*(1.-vFlash)*vA*.9;
-            c+=vColor*exp(-pow((d-.25-vFlash*.6)*9.,2.))*vFlash*vA*.5;
+            c+=vColor*exp(-pow(abs((d-.25-vFlash*.6)*9.),2.))*vFlash*vA*.5;
             gl_FragColor=vec4(c,1.);
         }`
     });
