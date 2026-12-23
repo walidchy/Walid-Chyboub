@@ -380,6 +380,23 @@ export function galaxy(host,nodes){
     host.onpointerup=release;
     host.onpointercancel=release;
     host.onpointerleave=()=>{aimX=aimY=0;pointerOver=false;hover(-1)};
+    // Keys, while the scene has focus: the arrows turn and tilt it with the
+    // momentum of a drag, + and - zoom, and 0 or Home levels it at full size.
+    // Like a drag, they hand the camera to the visitor.
+    host.addEventListener('keydown',e=>{
+        if(e.target!==canvas||e.altKey||e.ctrlKey||e.metaKey)return;
+        const turn={ArrowLeft:-1,ArrowRight:1}[e.key]||0,tilt={ArrowUp:-1,ArrowDown:1}[e.key]||0;
+        if(turn||tilt){
+            cam.aim=cam.glide=cam.saved=cam.returning=null;
+            cam.restPitch=max(-.6,min(.6,cam.restPitch+tilt*.12));
+            if(paused){cam.yaw+=turn*.3;cam.pitch=cam.restPitch;cam.prepare();paint()}
+            else cam.velocity=max(-3,min(3,cam.velocity+turn*.9));
+        }else if(e.key==='+'||e.key==='=')zoomBy(1.15);
+        else if(e.key==='-'||e.key==='_')zoomBy(1/1.15);
+        else if(e.key==='0'||e.key==='Home')reset();
+        else return;
+        e.preventDefault();
+    });
     // The region whose heart is nearest the point, if the point is inside it.
     function regionAt(x,y){
         let best=-1,gap=Infinity;

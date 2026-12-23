@@ -1968,3 +1968,36 @@ test('Orbit with reduced motion plays calmly when asked and follows a change of 
     await p.waitForFunction(()=>document.getElementById('motion').textContent==='▷',null,{timeout:1000});
     assert.deepEqual([(await look()).paused,(await look()).calm],[true,true]);
 });
+
+test('Orbit turns, tilts and zooms from the keyboard, but not while the visitor types',async t=>{
+    const p=await visit(t,{},'/demos/orbit/');
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
+    const scene=p.locator('#sky canvas');
+    assert.equal(await scene.getAttribute('role'),'application');
+    assert.match(await scene.getAttribute('aria-label'),/arrow keys/i);
+    const rects=()=>p.locator('nav button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y)]}));
+    const before=await rects();
+    // Keys typed into the question stay there.
+    await p.locator('#ask').focus();
+    for(const key of ['ArrowRight','ArrowUp','0','+'])await p.keyboard.press(key);
+    assert.equal(await p.locator('#ask').inputValue(),'0+');
+    assert.deepEqual(await rects(),before);
+    await p.locator('#ask').fill('');
+    // Paused, every key shows its result at once.
+    await scene.focus();
+    await p.keyboard.press('ArrowRight');
+    assert.notDeepEqual(await rects(),before);
+    await p.keyboard.press('ArrowLeft');
+    assert.deepEqual(await rects(),before);
+    await p.keyboard.press('ArrowUp');
+    const tilted=await rects();
+    assert.notDeepEqual(tilted,before);
+    // Zooming in moves the tags away from the nucleus.
+    const spread=list=>list.reduce((sum,[x,y])=>sum+Math.hypot(x-600,y-376),0);
+    await p.keyboard.press('+');
+    assert.ok(spread(await rects())>spread(tilted)+30,'zooming in spreads the tags');
+    // 0 levels the scene at full size again.
+    await p.keyboard.press('0');
+    assert.deepEqual(await rects(),before);
+    assert.equal(await p.evaluate(()=>scrollY),0);
+});

@@ -34,6 +34,9 @@ main{height:max(550px,100dvh);position:relative;overflow:hidden;background:#0205
 #sky{position:absolute;inset:0;touch-action:none;cursor:crosshair}
 #sky:active{cursor:grabbing}
 canvas{width:100%;height:100%;display:block}
+/* The scene takes keys when focused; its ring sits inside the screen's edge. */
+#sky canvas:focus{outline:none}
+#sky canvas:focus-visible{outline:2px solid #87edffc0;outline-offset:-6px}
 main:before,main:after{content:'';pointer-events:none;position:absolute;z-index:1;inset:74px 1.6vw 18px;border:1px solid #86cdff55;clip-path:polygon(0 0,22px 0,22px 100%,0 100%,0 calc(100% - 22px),100% calc(100% - 22px),100% 100%,calc(100% - 22px) 100%,calc(100% - 22px) 0,100% 0,100% 22px,0 22px)}
 main:after{inset:78px calc(1.6vw + 4px) 22px;border-color:#86cdff22}
 
