@@ -2186,6 +2186,71 @@ test('Star Map still opens project galleries when the drawing module cannot load
     await p.locator('#viewer[open]').waitFor();
 });
 
+// Software rendering is slow, so these scenes are small and drawn on request.
+test('The 3D Star Map visits worlds, follows a technology and gives everything back on close',async t=>{
+    const p=await visit(t,{viewport:{width:900,height:560},deviceScaleFactor:.3},'/?mapRenderer=webgl');
+    p.setDefaultTimeout(40000);
+    await p.click('.hero [data-map]');
+    const ui=name=>p.locator(`.deep [data-ui=${name}]`);
+    await p.locator('#atlas.galaxy .deep canvas').waitFor();
+    assert.equal(await p.locator('#system').isVisible(),false);
+    assert.equal(await ui('labels').locator('button').count(),10);
+    await ui('tech').selectOption('Laravel');
+    await p.waitForFunction(()=>document.querySelectorAll('.deep [data-ui=labels] .on').length===3);
+    await p.keyboard.press('ArrowRight');
+    await p.locator('.deep[data-mode=world]').waitFor();
+    assert.equal(await ui('name').innerText(),'LifeOS');
+    assert.equal(await ui('study').getAttribute('href'),'/projects/lifeos/');
+    assert.equal(await ui('seen').innerText(),'1 of 10 worlds explored');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction(()=>document.querySelector('.deep [data-ui=name]').textContent==='AutoSphere');
+    await p.locator('.deep[data-mode=world]').waitFor();
+    await ui('go').click();
+    await p.locator('#viewer[open]').waitFor();
+    assert.equal(await p.locator('#viewer-title').innerText(),'AutoSphere');
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('Escape');
+    await p.locator('.deep[data-mode=map]').waitFor();
+    await p.click('.map-close');
+    // The dialog hides first; its close event then clears the scene.
+    await p.locator('.map-head .map-close').waitFor({state:'attached'});
+    assert.equal(await p.locator('.deep, #atlas.galaxy').count(),0);
+    assert.equal(await p.locator('.map-head .map-close').count(),1);
+    assert.ok(await p.evaluate(()=>document.activeElement.matches('.hero [data-map]')));
+});
+
+test('The 3D Star Map falls back to the chart when its scene cannot load',async t=>{
+    const p=await visit(t,{},'/?mapRenderer=webgl');
+    await p.route('**/space/galaxy.mjs',r=>r.abort());
+    await p.click('.hero [data-map]');
+    await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
+    assert.equal(await p.locator('#atlas.galaxy').count(),0);
+    await p.click('#atlas .forward');
+    assert.equal(await p.innerText('.coordinates h3'),'Sentinel AI');
+});
+
+test('Orbit guides the 3D Star Map with the same commands',async t=>{
+    const p=await visit(t,{viewport:{width:900,height:560},deviceScaleFactor:.3});
+    p.setDefaultTimeout(40000);
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/?renderer=2d&mapRenderer=webgl');
+    const ask=async q=>{await p.locator('#ask').fill(q);await p.locator('#ask').press('Enter')};
+    const name=()=>p.locator('.deep [data-ui=name]').textContent();
+    await ask('Show me projects built with Laravel');
+    await p.locator('.deep canvas').waitFor();
+    assert.equal(await p.locator('.deep [data-ui=tech]').inputValue(),'Laravel');
+    await ask('Next planet');
+    assert.equal(await name(),'LifeOS');
+    await ask('Take me to Sentinel AI');
+    assert.equal(await name(),'Sentinel AI');
+    assert.equal(await p.locator('#atlas').getAttribute('data-view'),'planet');
+    await ask('Explore the black hole');
+    assert.equal(await p.locator('#atlas').getAttribute('data-view'),'hole');
+    await ask('Take me back to AI Mode');
+    await p.locator('main #ask').waitFor();
+    assert.equal(await p.locator('.deep').count(),0);
+});
+
 test('AI-Guided Space Exploration accepts speech and text, follows filters and restores Orbit',async t=>{
     const p=await visit(t,{viewport:{width:390,height:844},hasTouch:true});
     await p.addInitScript(()=>{
