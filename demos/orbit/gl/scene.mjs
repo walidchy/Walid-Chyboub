@@ -3,13 +3,17 @@
 import {createStage} from './stage.mjs';
 import {makeHud} from './hud.mjs';
 import {makeSpace} from './space.mjs';
+import {makeNucleus} from './nucleus.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:'high'});
     // Seeded, so every visit and every test sees the same sky.
     let seed=7919;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+    // Uniforms every layer reads: the clock, the focal length and the pixel ratio.
+    const shared=stage.shared;
     stage.add(makeSpace(stage,{rand}));
+    stage.add(makeNucleus(stage,{shared}));
     stage.add(makeHud(stage,data));
     stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,1);
     await stage.compile();

@@ -38,7 +38,9 @@ export async function createStage(canvas,context,{tier}){
     composer.addPass(output);
     const layers=[];
     let W=1,H=1,dpr=1;
-    const stage={THREE,renderer,scene,world,camera,hud,composer,tier,
+    // Uniform objects shared by reference, so one write updates every material.
+    const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1}};
+    const stage={THREE,renderer,scene,world,camera,hud,composer,tier,shared,
         get width(){return W},get height(){return H},get pixelRatio(){return dpr},
         // A layer is {update(view),resize?(stage),setTier?(tier),dispose?()}.
         add(layer){layers.push(layer);return layer},
@@ -77,6 +79,9 @@ export async function createStage(canvas,context,{tier}){
         },
         render(view){
             stage.frame(view.cam);
+            shared.uTime.value=view.t;
+            shared.uFocal.value=view.cam.scale*view.cam.zoom*view.cam.distance;
+            shared.uRatio.value=dpr;
             for(const layer of layers)layer.update?.(view,stage);
             renderer.autoClear=true;
             composer.render(view.dt);
