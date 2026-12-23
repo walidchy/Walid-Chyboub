@@ -4,6 +4,7 @@ import {createStage} from './stage.mjs';
 import {makeHud} from './hud.mjs';
 import {makeSpace} from './space.mjs';
 import {makeNucleus} from './nucleus.mjs';
+import {makeBreath} from './breath.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:'high'});
@@ -12,6 +13,8 @@ export async function createScene(canvas,context,data){
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     // Uniforms every layer reads: the clock, the focal length and the pixel ratio.
     const shared=stage.shared;
+    // The breath updates first: the layers after it read view.breath.
+    stage.add(makeBreath());
     stage.add(makeSpace(stage,{rand}));
     stage.add(makeNucleus(stage,{shared}));
     stage.add(makeHud(stage,data));

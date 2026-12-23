@@ -141,11 +141,11 @@ export function makeNucleus(stage,{shared}){
     particles.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MAX*3),3));
     particles.setAttribute('aSeed',new THREE.BufferAttribute(seeds,4));
     particles.setAttribute('aOrbit',new THREE.BufferAttribute(orbit,4));
-    u.uFlow={value:0};u.uIntro={value:1};u.uHigh={value:0};u.uStir={value:0};
+    u.uFlow={value:0};u.uIntro={value:1};u.uHigh={value:0};u.uStir={value:0};u.uDensity={value:1};
     const inner=new THREE.Points(particles,new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
         vertexShader:`attribute vec4 aSeed,aOrbit;
-        uniform float uTime,uFlow,uIntro,uScale,uFocal,uRatio,uEnergy,uHigh,uStir,uGrow;
+        uniform float uTime,uFlow,uIntro,uScale,uFocal,uRatio,uEnergy,uHigh,uStir,uGrow,uDensity;
         varying vec3 vC;varying float vA;
         ${noiseChunk}${linear}
         mat3 axisAngle(vec3 a,float t){a=normalize(a);float c=cos(t),s=sin(t),k=1.-c;
@@ -178,7 +178,7 @@ export function makeNucleus(stage,{shared}){
             float flicker=.65+.35*sin(t*(2.+aSeed.x*5.)+aSeed.y*40.);
             vC=c;
             // aOrbit.w is brightest at the head of a packet and fades along its tail.
-            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*.6+uHigh*.4)*k*uGrow;
+            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*.6+uHigh*.4)*k*uGrow*uDensity;
         }`,
         fragmentShader:`varying vec3 vC;varying float vA;
         void main(){float d=length(gl_PointCoord-.5)*2.;float k=max(0.,1.-d);gl_FragColor=vec4(vC*vA*k*k,1.);}`
@@ -211,7 +211,12 @@ export function makeNucleus(stage,{shared}){
                 const r=rips[rips.length-1-i];
                 if(r)slots[i].set(r[0],r[1],Math.min(.8,.2+r[2]*.7),1);else slots[i].set(0,0,0,0);
             }
-            group.scale.setScalar(.55+.45*view.grow);
+            // Breathing: the scale moves by up to one percent; the rim and the
+            // particles follow a little later in the same rhythm.
+            const b=view.breath;
+            group.scale.setScalar((.55+.45*view.grow)*(1+b.scale*.01));
+            u.uGlow.value=1+b.rim*.06;
+            u.uDensity.value=1+b.density*.08;
         }
     };
 }
