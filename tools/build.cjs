@@ -201,7 +201,9 @@ write('index.html',source.replace('</head>',tags(list)+'\n</head>'));
 projects.forEach((project,i) => write('projects/'+project.slug+'/index.html',render(project,i)));
 for (const file of ['index.html','404.html','thankyou.html',
     ...projects.map(p => path.join('projects',p.slug,'index.html')),...['css','js','demos/daleel'].flatMap(folder =>
-    fs.readdirSync(path.join(root,folder)).map(name => path.join(folder,name)))]) {
+    // Vendored libraries live in subfolders; scan the files authored here.
+    fs.readdirSync(path.join(root,folder),{withFileTypes:true}).filter(entry => entry.isFile())
+        .map(entry => path.join(folder,entry.name)))]) {
     assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
 }
 const urls = ['/', '/demos/daleel/', ...projects.map(p=>p.href)];
