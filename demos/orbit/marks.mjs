@@ -3,7 +3,7 @@
 // technology or a company puts it in the picture. The scene says where each stands (gl/mind.mjs); this module keeps the
 // buttons and links. A project's window is drawn in 3D, so its button is only
 // for the keyboard and screen readers. Without WebGL the answer panel has it all.
-import {tones} from './palette.mjs';
+import {tones,ice} from './palette.mjs';
 
 export function makeMarks(host,details,{choose,hold,point}){
     const layer=document.createElement('div');
@@ -17,7 +17,7 @@ export function makeMarks(host,details,{choose,hold,point}){
         open=topic;pinned=-1;
         layer.replaceChildren();
         hold(false);point(-1);
-        layer.style.setProperty('--tone',tones[topic]||'#7be3ff');
+        layer.style.setProperty('--tone',tones[topic]||ice);
         items=(details[topic]||[]).map(({label,href,note,project,icon,tone},i)=>{
             const e=document.createElement(href?'a':note||project||icon?'button':'span');
             e.textContent=label;
@@ -50,7 +50,7 @@ export function makeMarks(host,details,{choose,hold,point}){
                 thought.hidden=!dream;
                 if(dream){
                     thought.textContent=dream.label;
-                    thought.style.setProperty('--tone',dream.tone);
+                    thought.style.setProperty('--tone',dream.tone||ice);
                     thought.onclick=()=>choose?.(dream);
                 }
             }

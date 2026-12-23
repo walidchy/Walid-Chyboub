@@ -3,7 +3,7 @@ import {makeCamera,FOCUS_DISTANCE} from './camera.mjs';
 import {makeBackdrop,makeDust} from './backdrop.mjs';
 import {makeRegions} from './regions.mjs';
 import {makeFibers} from './fibers.mjs';
-import {tones,ai} from './palette.mjs';
+import {tones} from './palette.mjs';
 import {makeMarks} from './marks.mjs';
 import {makeLabels} from './labels.mjs';
 import {makeDirector} from './director.mjs';
@@ -132,7 +132,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,ai,projects,details,dreams,tier:governor.tier}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,projects,details,dreams,tier:governor.tier}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
@@ -477,7 +477,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
             const r=core.radius(cam,1);
             for(let j=0;j<580;j++){
                 const angle=j*2.4,d=r*Math.sqrt(1-(j/580)**2);
-                stars.push([(cam.coreX+d*Math.cos(angle))/W,(cam.coreY+d*Math.sin(angle))/H,j%3?'#33a7ff':'#76efff']);
+                stars.push([(cam.coreX+d*Math.cos(angle))/W,(cam.coreY+d*Math.sin(angle))/H,j%3?'#5a8fd8':'#82b1f3']);
             }
             return stars;
         },

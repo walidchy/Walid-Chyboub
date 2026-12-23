@@ -23,8 +23,8 @@ const scene=galaxy(el('sky'),nodes,{details,signs,dreams,projects:projects.map(p
 // What the core pictures beside its topics: the time of day in a greeting, a
 // name, and each figure of the briefing at the moment it is spoken.
 const dayPart=()=>{const hour=new Date().getHours();return hour<12?0:hour<18?1:2};
-const DAY=[{icon:'morning',tone:'#ffc27a'},{icon:'day',tone:'#ffd86b'},{icon:'night',tone:'#a9b8ff'}];
-const PICTURES={'About Walid':{text:'Walid',tone:'#7be3ff'},CV:{icon:'cv',tone:'#7be3ff'},GitHub:{icon:'github',tone:'#e8f0ff'}};
+const DAY=[{icon:'morning'},{icon:'day'},{icon:'night'}];
+const PICTURES={'About Walid':{text:'Walid'},CV:{icon:'cv'},GitHub:{icon:'github'}};
 // Reduced motion pauses the scene; playing it anyway runs it calmly. A change
 // of the system setting applies at once.
 const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -143,7 +143,7 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
                 row.classList.toggle('reading',now);
                 if(now)reading=i;
             });
-            if(reading!==said){said=reading;scene.imagine?.(reading<0?null:{text:current.metrics[reading][0],tone:'#9be8ff'})}
+            if(reading!==said){said=reading;scene.imagine?.(reading<0?null:{text:current.metrics[reading][0]})}
         };
     }
     player.onended=()=>{
@@ -250,7 +250,7 @@ function playStep(i){
         status('Briefing '+(i+1)+' of '+briefing.length+' · Voice off');
         stepTimer=setTimeout(advance,levels['briefing-'+(i+1)].length*50);
         // Read in silence, each figure still appears at its moment.
-        item.cues.forEach((at,n)=>setTimeout(()=>{if(touring&&!voice&&current===item)scene.imagine?.({text:item.metrics[n][0],tone:'#9be8ff'})},at*1000));
+        item.cues.forEach((at,n)=>setTimeout(()=>{if(touring&&!voice&&current===item)scene.imagine?.({text:item.metrics[n][0]})},at*1000));
     }
 }
 function startTour(){

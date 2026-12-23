@@ -44,21 +44,19 @@ export const captions=[
     'Master’s · ENSIAS',
     'Email · LinkedIn'
 ];
-// What the core pictures, and in which colour: every technology by its logo
-// (images/tech.svg), and every project by a sign of its own (pictures.svg).
-const stack=[['React','react','#61dafb'],['Next.js','nextjs','#dfe9ff'],['TypeScript','typescript','#4f9bea'],['Flutter','flutter','#54c5f8'],
-    ['Laravel','laravel','#ff4b3e'],['Spring Boot','spring','#7cc750'],['Python','python','#ffd65c'],['PostgreSQL','postgresql','#7f9dff'],
-    ['Docker','docker','#3fa4f5'],['Ollama','ollama','#e8f0ff'],['scikit-learn','scikit','#f99b3c']];
-const signTones=['#b78aff','#31f7aa','#6db1ff','#ffc46b','#ff7d5c','#5fe08a','#f07df0','#ff9a4d','#ffd98a','#4fe0d2'];
-export const signs=projects.map((p,i)=>({label:p.title,project:p,icon:p.title.toLowerCase().replaceAll(' ','-'),tone:signTones[i]}));
+// What the core pictures: every technology by its logo (images/tech.svg), and
+// every project by a sign of its own (pictures.svg), all in the core's colour.
+const stack=[['React','react'],['Next.js','nextjs'],['TypeScript','typescript'],['Flutter','flutter'],['Laravel','laravel'],['Spring Boot','spring'],
+    ['Python','python'],['PostgreSQL','postgresql'],['Docker','docker'],['Ollama','ollama'],['scikit-learn','scikit']];
+export const signs=projects.map(p=>({label:p.title,project:p,icon:p.title.toLowerCase().replaceAll(' ','-')}));
 // Left alone, the core daydreams about them in turn.
-export const dreams=signs.flatMap((sign,i)=>stack[i]?[sign,{label:stack[i][0],icon:stack[i][1],tone:stack[i][2],topic:1}]:[sign]);
+export const dreams=signs.flatMap((sign,i)=>stack[i]?[sign,{label:stack[i][0],icon:stack[i][1],topic:1}]:[sign]);
 // What floats around the core while a topic is open: technologies on their
 // rings, companies, fields of study and ways to get in touch. Projects have
 // their windows. Order and number match the forms in gl/mind.mjs.
 export const details=[
     projects.map(project=>({label:project.title,project})),
-    stack.map(([label,icon,tone])=>({label,icon,tone})),
+    stack.map(([label,icon])=>({label,icon})),
     internships.map(item=>({label:item.company,note:item.work})),
     ['ENSIAS','Software engineering','Artificial intelligence'].map(label=>({label})),
     topics[4].links.map(([label,href])=>({label,href}))

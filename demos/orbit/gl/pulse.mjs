@@ -1,17 +1,18 @@
 // What every layer of the living core shares: one set of uniforms that turns
 // Orbit's state, its voice and the pointer into numbers the shaders read, and
 // the GLSL that reads them. The core is modelled in its own units (y up, z
-// toward the viewer, glass radius 1.62); K scales it to Orbit's world.
+// toward the viewer, radius 1.62); K scales it to Orbit's world.
 import {THREE} from './stage.mjs';
 import {R as CORE} from '../core.mjs';
 import {moodTint} from './mood.mjs';
 
 export const R=1.62,K=CORE/R;
 export const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
-export const REST='#3f7dff';
+export const REST='#6ea6ff';
 // How much larger the core stands while it shows a form or a picture.
 export const OPEN=1.36;
-const MOODS={listening:'#2bf5c0',thinking:'#8f7bff',error:'#ff9988'};
+// The mind keeps its colour whatever it does; only an error warms it.
+const MOODS={listening:'#9fdcff',thinking:'#c9dcff',error:'#ff9988'};
 
 export const HEAD = `uniform float t,born,dim,busy,dir,px,flow,lensK,size;uniform float focus[5];uniform vec3 band,mood,tone[5];uniform vec4 wave[5];uniform vec2 view;uniform vec3 mouse,objTone;uniform vec4 touch;uniform mat4 bm;uniform float solid,morph,obj;
 float near(vec4 c){vec2 d=(c.xy/c.w*.5+.5)*view-mouse.xy;return exp(-dot(d,d)/7000.)*mouse.z;}

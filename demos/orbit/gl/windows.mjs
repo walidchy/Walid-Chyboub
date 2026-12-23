@@ -12,18 +12,18 @@ const ART = { // small line drawings of what each product does
   lock(c, x, y, w, h) { const m = x + w / 2; c.strokeRect(m - 46, y + h * .42, 92, h * .5); c.beginPath(); c.arc(m, y + h * .42, 32, Math.PI, 0); c.stroke(); c.beginPath(); c.arc(m, y + h * .64, 9, 0, 7); c.fill(); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) c.fillRect(m + s * (90 + i * 34) - 10, y + h * .62, 20, 6); },
   shelf(c, x, y, w, h) { for (let i = 0; i < 15; i++) { const b = h * (.5 + (i * 37 % 40) / 100); i % 4 === 1 ? c.fillRect(x + i * w / 15 + 3, y + h - b, w / 15 - 7, b) : c.strokeRect(x + i * w / 15 + 3, y + h - b, w / 15 - 7, b); } c.fillRect(x, y + h, w, 4); },
 };
-// Drawn before the neurons, which step back and let the windows show through.
-const BEFORE = ORDER.membrane + .1;
+// Drawn over the threads, on dark glass, so that every title stays readable.
+const BEFORE = ORDER.scene + .1;
 const PICK = ['graph', 'alert', 'pages', 'plan', 'route', 'route', 'play', 'lock', 'shelf', 'pages'];
 
-export function makePanels({ projects, marked, tone, pink, U, parent }) {
+export function makePanels({ projects, tone, U, parent }) {
   const geo = new THREE.PlaneGeometry(1.06, 1.06 * H / W), items = projects.map((p, i) => {
     const k = document.createElement('canvas'); k.width = W; k.height = H; const tex = new THREE.CanvasTexture(k); tex.anisotropy = 4; tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: tex }, show: { value: 0 }, hot: { value: 0 }, ink: { value: new THREE.Color(marked(p) ? pink : tone) }, id: { value: i } }, transparent: true, depthWrite: false,
+    const mat = new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: tex }, show: { value: 0 }, hot: { value: 0 }, ink: { value: new THREE.Color(tone) }, id: { value: i } }, transparent: true, depthWrite: false,
       vertexShader: HEAD + 'uniform float hot,id;varying vec2 q;void main(){q=uv;vec3 p=position;p.z+=sin(uv.x*3.14159)*.05+.01*sin(t*1.4+id);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
       fragmentShader: HEAD + `uniform sampler2D map;uniform float show,hot;uniform vec3 ink;varying vec2 q;void main(){float cut=1.-q.y;if(cut>show*1.08)discard;vec4 m=texture2D(map,q);float d=min(min(q.x,1.-q.x)*1.6,min(q.y,1.-q.y));
         float edge=smoothstep(.012,.004,d)+exp(-d*38.)*.28;float scan=.94+.06*sin(q.y*420.),sweep=exp(-sq((fract(t*.16+q.x*.1)*1.6-.3-(1.-q.y))*13.))*.12,birth=exp(-sq((cut-show*1.08)*26.))*step(show,.995);
-        vec3 c=vec3(.006,.018,.05)+m.rgb*m.a*scan*1.25+ink*(edge*(.75+hot*1.3)+sweep+hot*.045)+(ink+.4)*birth*2.;gl_FragColor=vec4(c,min(1.,.86+edge+hot*.1)*smoothstep(0.,.05,show));}` });
+        vec3 c=vec3(.006,.018,.05)+m.rgb*m.a*scan*1.25+ink*(edge*(.75+hot*1.3)+sweep+hot*.045)+(ink+.4)*birth*2.;gl_FragColor=vec4(c,min(1.,.95+edge)*smoothstep(0.,.05,show));}` });
     const mesh = new THREE.Mesh(geo, mat); mesh.userData.i = i; mesh.renderOrder = BEFORE; mesh.visible = false; mesh.name = 'window.' + i; parent.add(mesh); return { p, k, tex, mesh, mat, at: new THREE.Vector3(), scale: 1, show: 0, hot: 0 };
   });
   function draw() {
