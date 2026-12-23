@@ -10,6 +10,7 @@ import {makeRings} from './rings.mjs';
 import {makeAtmosphere} from './atmosphere.mjs';
 import {makeClusters} from './clusters.mjs';
 import {makeFibers} from './fibers.mjs';
+import {makeImpulses} from './impulses.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:'high'});
@@ -25,7 +26,8 @@ export async function createScene(canvas,context,data){
     stage.add(makeField(stage,{shared,regions:data.regions,tones:data.tones}));
     stage.add(makeRings(stage,{shared}));
     stage.add(makeAtmosphere(stage,{shared}));
-    stage.add(makeFibers(stage,{shared,regions:data.regions,fibers:data.fibers,tones:data.tones}));
+    const fibers=stage.add(makeFibers(stage,{shared,regions:data.regions,fibers:data.fibers,tones:data.tones}));
+    stage.add(makeImpulses(stage,{shared,fibers,regions:data.regions,tones:data.tones}));
     stage.add(makeClusters(stage,{shared,regions:data.regions,bridges:data.bridges,tones:data.tones}));
     stage.add(makeHud(stage,data));
     stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,1);

@@ -44,7 +44,7 @@ export function fiberLines(fibers,regions,tier){
     const lines=[];
     const add=(f,kind,branch=[-1,kind,0,0],off=[0,0,0])=>lines.push({
         aP0:f.p0,aP1:f.p1,aP2:f.p2,aP3:f.p3,aBend:f.bend,aOff:off,
-        aMeta:[f.phase,f.speed,f.weight,f.region],aBranch:branch,kind,fiber:f});
+        aMeta:[f.phase,f.speed,f.weight,f.region],aBranch:branch,aIndex:[lines.length],kind,fiber:f,region:f.region});
     // fibers.mjs puts twenty fibres per region to neurons first, then those reaching into space.
     const toNeurons=regions.length*20;
     fibers.forEach((f,i)=>add(f,i<toNeurons?KIND.primary:KIND.secondary));
@@ -75,7 +75,7 @@ export function hairLines(regions,tier){
         regions.forEach((g,ri)=>{const c=g.dir[0]*d[0]+g.dir[1]*d[1]+g.dir[2]*d[2];if(c>best){best=c;region=ri}});
         const at=k=>d.map((v,j)=>v*(R*.99+len*k)+bend[j]*k*(1-k)*.6);
         lines.push({aP0:at(0),aP1:at(.33),aP2:at(.66),aP3:at(1),aBend:bend,aOff:[0,0,0],
-            aMeta:[hash(i+.8)*6.28,.12+hash(i+.85)*.2,hash(i+.9),region],aBranch:[-1,KIND.hair,len,0],kind:KIND.hair});
+            aMeta:[hash(i+.8)*6.28,.12+hash(i+.85)*.2,hash(i+.9),region],aBranch:[-1,KIND.hair,len,0],aIndex:[-1],kind:KIND.hair,region});
     }
     return lines;
 }
@@ -83,14 +83,28 @@ export function hairLines(regions,tier){
 export function makeFibers(stage,{shared,regions,fibers,tones}){
     const {world}=stage;
     const u={...shared,uView:{value:new THREE.Vector2(1,1)},uSway:{value:.16},uReach:{value:0},uGrow:{value:0},
-        uEnergy:{value:0},uSelected:{value:-1},uBreath:{value:0},
+        uEnergy:{value:0},uSelected:{value:-1},uBreath:{value:0},uImpulses:{value:null},
         uTones:{value:tones.map(t=>new THREE.Color(t))}};
     const material=new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:u,
-        vertexShader:`attribute vec2 aStrip;
-        uniform float uReach,uSelected,uDolly;uniform vec3 uTones[6];
-        varying float vS,vLineW,vHaloW,vTone,vKind;varying vec3 vColor;
+        vertexShader:`attribute vec2 aStrip;attribute float aIndex;
         ${fiberCurve}${ribbon}
+        uniform float uReach,uSelected,uDolly;uniform vec3 uTones[6];
+        uniform sampler2D uImpulses;
+        varying float vS,vLineW,vHaloW,vTone,vKind;varying vec3 vColor;
+        // Up to two impulses per fibre: head position along it, strength and direction.
+        varying vec3 vImp0,vImp1;
+        vec3 impulse(int k){
+            if(aIndex<0.)return vec3(-9.,0.,1.);
+            vec4 a=texelFetch(uImpulses,ivec2(int(aIndex),k*2),0),b=texelFetch(uImpulses,ivec2(int(aIndex),k*2+1),0);
+            // a: start, duration, direction, strength; b: from, to along the fibre.
+            float age=(uTime-a.x)/max(a.y,1e-3);
+            if(a.w<=0.||age<0.||age>1.25)return vec3(-9.,0.,1.);
+            float k1=clamp(age,0.,1.);
+            float head=a.z>0.?mix(b.x,b.y,k1):mix(b.y,b.x,k1);
+            // After arrival the tail drains for a quarter of the run.
+            return vec3(head,a.w*(age>1.?1.-(age-1.)*4.:1.),a.z);
+        }
         void main(){
             float s=aStrip.x,kind=aBranch.y;
             vec3 p=fiberAt(s);
@@ -111,9 +125,17 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
             float depth=clamp(.82-(-mv.z-uDolly)*.15,.28,1.15);
             float pick=uSelected<0.?1.:abs(aMeta.w-uSelected)<.5?2.:.6;
             vTone=depth*(kind<1.5||kind>2.5?pick:1.);
+            vImp0=impulse(0);vImp1=impulse(1);
         }`,
         fragmentShader:`varying float vS,vLineW,vHaloW,vTone,vKind;varying vec3 vColor;varying float vAcross,vHalf;
+        varying vec3 vImp0,vImp1;
         uniform float uReach,uGrow,uBreath;uniform vec3 uTones[6];
+        // An impulse lights the fibre: a sharp front and a tail that fades behind it.
+        float trail(vec3 imp){
+            if(imp.x<-1.)return 0.;
+            float d=(imp.x-vS)*imp.z;
+            return imp.y*(d>=0.?exp(-d/.1):exp(d*70.));
+        }
         void main(){
             float a=abs(vAcross);
             float line=clamp(vLineW*.5+.5-a,0.,1.)*min(vLineW,1.);
@@ -123,21 +145,32 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
             level*=1.+uBreath*.08;
             // Growth: fibres extend from the core during the entrance.
             float grown=smoothstep(uReach+.015,uReach-.05,vS);
-            gl_FragColor=vec4(vColor*(line*level+halo*.6)*vTone*grown*uGrow,1.);
+            float lit=trail(vImp0)+trail(vImp1);
+            vec3 spark=mix(vColor,vec3(.9,.97,1.),.55);
+            // The impulse widens the line a little, inside the ribbon's fringe.
+            float core=clamp(vLineW*.5+1.-a,0.,1.);
+            gl_FragColor=vec4((vColor*(line*level+halo*.6)+spark*lit*core*.85)*vTone*grown*uGrow,1.);
         }`
     });
-    let main,hairs;
+    let main,hairs,lines=[];
+    const listeners=[];
     function build(tier){
         for(const m of [main,hairs])if(m){world.remove(m);m.geometry.dispose()}
-        const lines=fiberLines(fibers,regions,tier),hairList=hairLines(regions,tier);
-        const attrs=l=>({aP0:l.aP0,aP1:l.aP1,aP2:l.aP2,aP3:l.aP3,aBend:l.aBend,aOff:l.aOff,aMeta:l.aMeta,aBranch:l.aBranch});
+        lines=fiberLines(fibers,regions,tier);
+        const hairList=hairLines(regions,tier);
+        const attrs=l=>({aP0:l.aP0,aP1:l.aP1,aP2:l.aP2,aP3:l.aP3,aBend:l.aBend,aOff:l.aOff,aMeta:l.aMeta,aBranch:l.aBranch,aIndex:l.aIndex});
         main=new THREE.Mesh(strips(lines.length,34,i=>attrs(lines[i])),material);
         hairs=new THREE.Mesh(strips(hairList.length,12,i=>attrs(hairList[i])),material);
         main.name='fibers';hairs.name='fibers.hairs';
         for(const m of [main,hairs]){m.frustumCulled=false;m.renderOrder=ORDER.scene;world.add(m)}
+        for(const f of listeners)f(lines);
     }
     build(stage.tier);
     return {
+        // The fibres impulses can travel on, and a way to hear when they change.
+        get lines(){return lines},
+        onLines(f){listeners.push(f)},
+        uniforms:u,
         setTier:build,
         update(view){
             const {fx}=view;
