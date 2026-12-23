@@ -95,3 +95,7 @@
     border: 1px solid color-mix(in srgb,var(--tint) 55%,transparent); background: color-mix(in srgb,var(--tint) 10%,#0a1024); font: 500 15px 'Space Grotesk',sans-serif;
 }
 .found > :hover { background: color-mix(in srgb,var(--tint) 26%,#0a1024) }
+.answered .belt button:not([aria-pressed=true],:hover,:focus-visible) { opacity: .42 }
+/* The answer stays in sight while the rows scroll beneath it. */
+.answered .stack-head { position: sticky; top: var(--clearance); z-index: 2 }
+.answered .stack-head::before { content: ''; position: absolute; z-index: -1; inset: -40px -9vw -34px; background: linear-gradient(#040510 calc(100% - 26px),transparent) }
