@@ -2,7 +2,7 @@
 window.createReactor = (gl, link) => {
     const program = link(`#version 300 es
         precision highp float;
-        uniform vec2 scale, center, pointer;
+        uniform vec2 scale, center, pointer, wave;
         uniform float t, spin, power, approach, split, nodeIndex, size, density, charge;
         uniform highp int pass;
         out vec3 light;
@@ -71,6 +71,11 @@ window.createReactor = (gl, link) => {
                 light = mix(cyan,violet,seed)*exp(-v*.52)*(1.+seed);
                 width = 1.4+seed*2.5;
             }
+            // The energy pulse (script.js) brightens and whitens whatever it crosses.
+            float gap = (length(p)-wave.x)*11.;
+            float crest = wave.y*exp(-gap*gap);
+            light *= 1.+2.4*crest;
+            light += crest*.35*vec3(.6,.88,1.)*max(light.r,max(light.g,light.b));
             p.xz = turn(.32*pointer.x+.18*approach)*p.xz;
             p.yz = turn(-.26*pointer.y)*p.yz;
             // Suppress the far rails behind the core and brighten near-facing edges.
@@ -110,7 +115,7 @@ window.createReactor = (gl, link) => {
         }`);
     const loc = {};
     function bind() {
-        for (const key of ['scale','center','pointer','t','spin','power','approach','split',
+        for (const key of ['scale','center','pointer','wave','t','spin','power','approach','split',
             'nodeIndex','size','density','charge','pass','fade']) loc[key] = gl.getUniformLocation(program,key);
     }
     const smooth = x => {
@@ -128,6 +133,7 @@ window.createReactor = (gl, link) => {
         gl.uniform2f(loc.scale,2*radius/width,2*radius/height);
         gl.uniform2f(loc.center,cx*2/width-1,1-cy*2/height);
         gl.uniform2f(loc.pointer,state.x,state.y);
+        gl.uniform2f(loc.wave,state.waveRadius||0,state.waveLevel||0);
         gl.uniform1f(loc.size,radius*ratio);
         gl.uniform1f(loc.t,time);
         gl.uniform1f(loc.spin,spin);

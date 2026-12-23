@@ -15,7 +15,11 @@ const markers = scenes.map((scene, index) => {
     return a;
 });
 
-const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000 };
+const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000, waveAge: 4, waveRadius: 0, waveLevel: 0 };
+// An energy pulse leaves the core every few seconds, more often while the lens
+// is hovered, and crosses the lattice and then each rail in turn (reactor.js);
+// the 3D emblem flares as it leaves (emblem-scene.mjs). Seconds.
+const PULSE_EVERY = 6.5, PULSE = 1.8;
 let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
 let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
 const dust = document.querySelector('#dust');
@@ -283,9 +287,15 @@ function frame(now) {
             (1-my)*state.height*.5-centerHeight())/(state.radius*2.2));
         const influence = hover ? 1 : Math.min(.37,proximity*.52);
         state.pull += ((target<.18 ? influence : 0)-state.pull)*blend;
+        state.waveAge += dt;
+        if (state.activation >= 1 && target < .1 && (state.waveAge > PULSE_EVERY || (hover && state.waveAge > 2.4))) state.waveAge = 0;
         // Approaching the lens slows the craft while distant stars keep moving.
         state.probeTime += dt*(1-.94*state.pull);
     }
+    // The pulse front, in reactor radii, and its strength, which fades with the core.
+    const wave = Math.min(1, state.waveAge/PULSE);
+    state.waveRadius = .3+1.05*(1-(1-wave)**2);
+    state.waveLevel = paused ? 0 : (1-wave)**1.4*Math.max(0, 1-target/.15);
     const approach = Math.min(1,target/.42);
     state.approach = paused ? 0 : approach*approach*(3-2*approach)*(state.width < 980 ? .55 : 1);
     state.cx = state.width*(.5+state.x*.023);
@@ -345,7 +355,11 @@ window.addEventListener('orbit:ready', () => {
     schedule();
 });
 window.addEventListener('scroll', schedule, { passive: true });
-window.addEventListener('orbit:emblem', schedule);
+window.addEventListener('orbit:emblem', () => {
+    // The 3D emblem lights with a pulse of its own.
+    if (document.documentElement.classList.contains('emblem') && state.waveAge > 1.5) state.waveAge = Math.max(state.waveAge, PULSE_EVERY-.3);
+    schedule();
+});
 document.addEventListener('visibilitychange', schedule);
 document.addEventListener('close', schedule, true);
 const observer = new ResizeObserver(measure);

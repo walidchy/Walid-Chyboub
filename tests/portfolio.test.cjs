@@ -2432,10 +2432,10 @@ for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network in
     assert.ok(took>350&&took<700,'the collapse took '+Math.round(took)+' ms');
 });
 
-// The hero's WC emblem turns 3D on a hardware GPU: the mark is extruded,
-// the flat one fades beneath it, the reactor rails make way, and the emblem
-// leaves as the visitor scrolls into the work. A software renderer keeps the
-// flat emblem and never downloads three.js on the homepage.
+// The hero's WC emblem turns 3D on a hardware GPU: the mark is extruded at
+// the heart of the reactor, which keeps every rail, the flat mark fades beneath
+// it, and the emblem leaves as the visitor scrolls into the work. A software
+// renderer keeps the flat emblem and never downloads three.js on the homepage.
 test('the hero emblem turns 3D on a hardware GPU and stays flat on a software renderer',async t=>{
     const p=await visit(t,{viewport:{width:1440,height:900},reducedMotion:'no-preference'});
     const gpu=await p.evaluate(()=>{
@@ -2453,6 +2453,12 @@ test('the hero emblem turns 3D on a hardware GPU and stays flat on a software re
         const {x,y,width,height}=portal.getBoundingClientRect();
         return document.elementFromPoint(x+width/2,y+height/2).closest('.portal')===portal;
     }));
+    // Its canvas covers only the lens, centred on it.
+    const box=await p.evaluate(()=>{
+        const a=document.getElementById('emblem').getBoundingClientRect(),b=document.querySelector('.portal').getBoundingClientRect();
+        return {dx:a.x+a.width/2-(b.x+b.width/2),dy:a.y+a.height/2-(b.y+b.height/2),share:a.width*a.height/(innerWidth*innerHeight)};
+    });
+    assert.ok(Math.abs(box.dx)<1.5&&Math.abs(box.dy)<1.5&&box.share<.4,JSON.stringify(box));
     await p.evaluate(()=>document.getElementById('devbrain-ai').scrollIntoView());
     await p.waitForFunction(()=>getComputedStyle(document.getElementById('emblem')).visibility==='hidden');
     const software=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
