@@ -62,5 +62,34 @@
         const now = e.target.getBoundingClientRect();
         if (now.right > innerWidth - edge) belt.scrollLeft = now.right - innerWidth + edge;
     });
-    // next step
+    // The proof: which projects are built with a technology, from the project index.
+    const projects = [...document.querySelectorAll('.directory details')].map(entry => ({
+        name: entry.querySelector('strong').textContent,
+        href: '/projects/' + entry.querySelector('.report').dataset.gallery + '/',
+        stack: entry.querySelector('h4 + p').textContent.split(', ')
+    }));
+    const wall = document.getElementById('stack'), proof = wall.querySelector('.proof');
+    const tiles = () => wall.querySelectorAll('.belt button');
+    const invitation = proof.firstElementChild;
+    let chosen = '';
+    function choose(tile) {
+        const { tech, use = tech, note } = tile.dataset;
+        chosen = chosen === tech ? '' : tech;
+        wall.classList.toggle('answered', !!chosen);
+        tiles().forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tech === chosen)));
+        if (!chosen) return proof.replaceChildren(invitation);
+        const found = projects.filter(p => p.stack.includes(use) || p.name === tile.dataset.in);
+        const title = document.createElement('h4'), text = document.createElement('p'), list = document.createElement('div');
+        title.append(tile.querySelector('svg').cloneNode(true), tech);
+        text.textContent = note || (found.length === 1 ? 'Used in one project.' : `Used in ${found.length} projects.`);
+        list.className = 'found';
+        list.append(...found.map(p => Object.assign(document.createElement('a'), { href: p.href, textContent: p.name })));
+        proof.style.setProperty('--tint', tile.style.getPropertyValue('--tint'));
+        proof.replaceChildren(title, text, list);
+        // star map
+    }
+    wall.querySelector('.belts').addEventListener('click', e => {
+        const tile = e.target.closest('button');
+        if (tile) choose(tile);
+    });
 })();

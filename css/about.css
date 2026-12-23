@@ -84,3 +84,14 @@
     box-shadow: 0 0 34px color-mix(in srgb,var(--tint) 26%,transparent);
 }
 :root:not(.paused) .belt button:is(:hover,:focus-visible) { transform: translateY(-6px) }
+
+.proof { min-height: 172px; display: grid; align-content: end; gap: 8px; color: var(--muted) }
+.proof p { margin: 0; font-size: 17px; line-height: 1.5 }
+#about .proof h4 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: white }
+.proof h4 svg { width: 26px; height: 26px; color: var(--tint) }
+.found { display: flex; flex-wrap: wrap; gap: 8px }
+.found > * {
+    min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 15px; border-radius: 20px; cursor: pointer; color: white;
+    border: 1px solid color-mix(in srgb,var(--tint) 55%,transparent); background: color-mix(in srgb,var(--tint) 10%,#0a1024); font: 500 15px 'Space Grotesk',sans-serif;
+}
+.found > :hover { background: color-mix(in srgb,var(--tint) 26%,#0a1024) }
