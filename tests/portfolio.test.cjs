@@ -1824,11 +1824,12 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
     assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
 });
 
-test('Orbit has a complete, distinct and moving form for each topic, and neurons that fork, taper and stay whole',async t=>{
+test('Orbit has a complete, distinct and moving form for each topic, and threads that tie every topic to the core',async t=>{
     const p=await visit(t,{},'/demos/orbit/?renderer=2d');
     const report=await p.evaluate(async()=>{
         const {makeForm,makeSecond,BUILDERS}=await import('/demos/orbit/gl/forms.mjs');
-        const {growCell,generator}=await import('/demos/orbit/gl/neurons.mjs');
+        const {weave}=await import('/demos/orbit/gl/threads.mjs');
+        const {R}=await import('/demos/orbit/gl/pulse.mjs');
         const {readPictures}=await import('/demos/orbit/gl/pictures.mjs');
         await readPictures();
         const COUNT=6000,forms=[...BUILDERS.map((_,i)=>makeForm(i,COUNT)),makeSecond(COUNT)];
@@ -1838,15 +1839,19 @@ test('Orbit has a complete, distinct and moving form for each topic, and neurons
             const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
             alike.push(shared/(grids[a].size+grids[b].size-shared));
         }
-        const rand=generator(9001),grown=[2,3].flatMap(forks=>Array.from({length:4},()=>growCell(rand,{arms:6,forks})));
+        const hubs=[[-5,2,0],[5,2,0],[5,-2,.3],[.4,3.3,-.8],[-5,-2,.5]],radii=[1,1,1,.7,1],plan={hubs,radii,counts:{topic:40,across:6,core:20,loose:8,far:5},seg:48};
+        const threads=weave(plan),again=weave(plan),far=(p,i,c)=>Math.hypot(p[i]-c[0],p[i+1]-c[1],p[i+2]-c[2]);
+        const ends=({points:p,region,kind})=>{
+            const last=p.length-3,ball=region<0?[[0,0,0],R]:[hubs[region],radii[region]],starts=far(p,0,kind==='topic'?[0,0,0]:ball[0])/(kind==='topic'?R:ball[1]);
+            return {kind,region,starts,arrives:kind==='topic'?far(p,last,ball[0])/ball[1]:null};
+        };
         return {alike,forms:forms.map(({p,m})=>({points:p.length/3,motion:m.length/4,finite:p.every(Number.isFinite)&&m.every(Number.isFinite),
                 widest:p.reduce((most,v)=>Math.max(most,Math.abs(v)),0),moving:m.filter((v,i)=>i%4===0&&v>0).length})),
-            neurons:grown.map(({branches,body})=>({branches:branches.length,
-                finite:branches.flat().every(([p,r,l])=>[...p,r,l].every(Number.isFinite)&&r>0&&l>=0&&l<=1),
-                reach:Math.max(...branches.flat().map(([p])=>Math.hypot(...p))),base:Math.max(...branches.map(b=>b[0][1])),
-                tip:Math.min(...branches.map(b=>b.at(-1)[1])),
-                // Every branch starts on the body or on a branch before it.
-                joined:branches.every((b,i)=>Math.hypot(...b[0][0])<body||branches.slice(0,i).some(o=>o.some(([p])=>Math.hypot(...p.map((v,k)=>v-b[0][0][k]))<1e-6)))}))};
+            same:JSON.stringify(threads.map(t=>[...t.points]))===JSON.stringify(again.map(t=>[...t.points])),
+            finite:threads.every(t=>t.points.every(Number.isFinite)&&t.length>0),
+            // Every step of a thread is as long as the others: it never jumps.
+            even:Math.max(...threads.map(({points:p,length})=>{let most=0;for(let i=3;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2],p[i+2]-p[i-1]));return most/(length/48)})),
+            ends:threads.filter(t=>t.kind!=='far').map(ends),neighbours:threads.filter(t=>t.kind==='across').length};
     });
     // One for each topic, and a second one for the second internship.
     assert.equal(report.forms.length,6);
@@ -1856,12 +1861,14 @@ test('Orbit has a complete, distinct and moving form for each topic, and neurons
         assert.ok(form.moving>300,'part of every form keeps moving: '+form.moving);
     }
     for(const share of report.alike)assert.ok(share<.35,'two forms look alike: '+share);
-    assert.equal(report.neurons.length,8);
-    for(const cell of report.neurons){
-        assert.ok(cell.finite&&cell.joined,'a neuron is whole');
-        assert.ok(cell.branches>12&&cell.reach>.45&&cell.reach<1.35,JSON.stringify(cell));
-        assert.ok(cell.tip<cell.base*.2,'dendrites taper');
+    assert.ok(report.same&&report.finite,'the network is the same on every visit');
+    assert.ok(report.even<1.6,'threads are continuous: '+report.even);
+    for(let topic=0;topic<5;topic++)assert.equal(report.ends.filter(e=>e.kind==='topic'&&e.region===topic).length,40);
+    for(const end of report.ends){
+        assert.ok(end.starts<1.05,'a thread starts inside its ball: '+JSON.stringify(end));
+        if(end.kind==='topic')assert.ok(end.arrives<1.05,'and reaches its topic: '+JSON.stringify(end));
     }
+    assert.equal(report.neighbours,30);
 });
 
 test('Orbit takes the form of a topic, carries its real content and becomes the web again on close',async t=>{
@@ -2199,22 +2206,20 @@ test('Orbit tags carry facts about their topics, never figures from the animatio
     assert.deepEqual(await shown(),captions.map(text=>JSON.stringify(text)));
 });
 
-test('Orbit topic tones follow the brief and stay distinct where glows add up',async()=>{
-    const {tones,ai}=await import('../demos/orbit/palette.mjs');
-    // Skills turquoise, Experience violet and Education gold as given, and pink for AI windows.
-    assert.deepEqual([tones[1],tones[2],tones[3],ai],['#31f7aa','#925cff','#ffb451','#ff4fa3']);
-    assert.equal(tones.length,5);
-    // OKLab's colour plane, which additive glows leave intact while they wash
-    // lightness toward white: no two topics closer than 0.14.
-    const linear=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
-    const plane=hex=>{
-        const n=parseInt(hex.slice(1),16),[r,g,b]=[n>>16,n>>8&255,n&255].map(linear);
-        const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
-        return [1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s];
+test('Orbit wears one colour, and only an error warms it',async()=>{
+    const {tones,ice}=await import('../demos/orbit/palette.mjs');
+    assert.deepEqual(tones,Array(5).fill(ice));
+    const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),hue=([r,g,b])=>{
+        const most=Math.max(r,g,b),least=Math.min(r,g,b),d=most-least;
+        return d?{turn:((most===r?(g-b)/d+6:most===g?(b-r)/d+2:(r-g)/d+4)%6)*60,strength:d/255}:{turn:0,strength:0};
     };
-    for(let i=0;i<tones.length;i++)for(let j=i+1;j<tones.length;j++){
-        const [a,b]=[plane(tones[i]),plane(tones[j])];
-        assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>=.14,tones[i]+' and '+tones[j]+' are too alike');
+    // Text in the topics' colour is easy to read on the dark panels.
+    const light=hex=>rgb(hex).map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4}).reduce((s,c,i)=>s+c*[.2126,.7152,.0722][i],0);
+    assert.ok((light(ice)+.05)/(light('#070c16')+.05)>7);
+    const folder=path.join(__dirname,'../demos/orbit'),files=['orbit.css','palette.mjs','knowledge.mjs','guide.mjs','marks.mjs','core.mjs','backdrop.mjs','fibers.mjs','sky.mjs','meter.mjs','gl/pulse.mjs','gl/rings.mjs','gl/atmosphere.mjs','gl/mind.mjs','gl/threads.mjs','gl/windows.mjs'];
+    for(const file of files)for(const [hex] of fs.readFileSync(path.join(folder,file),'utf8').matchAll(/#[0-9a-f]{6}/gi)){
+        const {turn,strength}=hue(rgb(hex));
+        assert.ok(strength<.16||turn>=195&&turn<=245||hex.toLowerCase()==='#ff9988',file+' uses '+hex);
     }
 });
 
