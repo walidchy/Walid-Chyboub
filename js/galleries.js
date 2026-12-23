@@ -1,9 +1,9 @@
 const projectGalleries = {
     'books-library': [
         ["home", "Illustrated reading scene with title and author search"],
-        ["catalog", "Science catalog results with cover art from Open Library"],
-        ["lists", "Saved books grouped into reading lists by status"],
-        ["favorites", "Favorite titles restored after navigation"],
+        ["catalog", "Science shelf with covers and ratings from Open Library"],
+        ["lists", "Reading lists as shelves that hold their saved books"],
+        ["favorites", "Favorites on their shelf, ready to download as a spreadsheet"],
         ["ar", "Arabic home screen with right-to-left search controls on mobile"],
     ],
     'notebookcw': [
