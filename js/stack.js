@@ -23,8 +23,12 @@
     const colors = ['#b78aff','#577eff','#57f4ff'];
     const {sin,cos,PI} = Math;
     const tau = 2*PI;
-    const hint = host.querySelector('h3');
-    hint.textContent = 'Drag to rotate · Tap a layer';
+    // The heading names the section; the instructions are a line of their own.
+    const heading = host.querySelector('h3'), hint = document.createElement('p');
+    hint.className = 'stack-hint';
+    hint.textContent = 'Drag to rotate, tap a layer';
+    heading.classList.add('unseen');
+    heading.after(hint);
     host.classList.add('stack-ready');
     for (let i=2;i>=0;i--) {
         const button = document.createElement('button');

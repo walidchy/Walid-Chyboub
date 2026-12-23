@@ -141,8 +141,9 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 8px; text-align: center;
 }
-#skills canvas, #skills.stack-ready h3 { grid-column: 1/-1 }
-#skills.stack-ready h3 { margin: 0 0 10px }
+#skills canvas, #skills .stack-hint { grid-column: 1/-1 }
+#skills .stack-hint { margin: 0 0 10px; font-size: 14px }
+#skills .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%) }
 #skills.stack-ready button {
     padding: 12px; min-height: 44px; border-radius: 8px; cursor: pointer;
     font: 14px var(--mono); color: #ccd9f0; background: #09132a99;
