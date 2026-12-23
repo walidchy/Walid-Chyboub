@@ -86,7 +86,13 @@
         list.append(...found.map(p => Object.assign(document.createElement('a'), { href: p.href, textContent: p.name })));
         proof.style.setProperty('--tint', tile.style.getPropertyValue('--tint'));
         proof.replaceChildren(title, text, list);
-        // star map
+        if (found.length > 1) {
+            const map = document.createElement('button');
+            map.type = 'button';
+            map.innerHTML = '<svg width="18" height="18" aria-hidden="true"><use href="/images/tech.svg#orbit"/></svg>Show them in Star Map';
+            map.onclick = () => document.dispatchEvent(new CustomEvent('starmap', { detail: { technology: use, trigger: map } }));
+            list.append(map);
+        }
     }
     wall.querySelector('.belts').addEventListener('click', e => {
         const tile = e.target.closest('button');

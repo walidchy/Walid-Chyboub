@@ -38,7 +38,9 @@ if(directory.length){
         if(document.querySelector('dialog[open]'))return;
         trigger=e?.currentTarget||document.activeElement;
         if(active>=1&&active<=3)index=active-1;
-        if(atlas){atlas.open(index);return}
+        const shared=e?.detail?.technology;
+        if(shared)trigger=e.detail.trigger;
+        if(atlas){atlas.open(index);if(shared)atlas.setFilter(shared,false);return}
         const worlds=map.querySelector('.worlds');
         if(!worlds.children.length)worlds.append(...data.map(planetButton));
         map.querySelector('#system').setAttribute('aria-busy','true');
@@ -47,7 +49,7 @@ if(directory.length){
             atlas=mountAtlas(map,data,{viewer,paused:()=>paused,
                 onAction:({project})=>{index=data.indexOf(project)},
                 arrive:(_,i)=>directory[i].querySelector('summary').click()});
-            if(map.open)atlas.open(index);
+            if(map.open){atlas.open(index);if(shared)atlas.setFilter(shared,false)}
         }).catch(()=>{
             loading=null;
             map.close();
@@ -55,6 +57,8 @@ if(directory.length){
         });
     }
     document.querySelectorAll('[data-map]').forEach(button=>{button.hidden=false;button.onclick=open});
+    // About asks for the worlds that share a technology.
+    document.addEventListener('starmap',open);
     document.addEventListener('keydown',e=>{
         if(e.key.toLowerCase()!=='m'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||
             e.target.closest('input,textarea,select,[contenteditable]')||viewer.open||assistant?.open)return;
