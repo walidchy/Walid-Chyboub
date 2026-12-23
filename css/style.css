@@ -702,3 +702,6 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     #search { width: 40px }
     #motion { width: 34px }
 }
+
+/* The points the headline is made of (js/name.mjs), over the letters. */
+.starname { position: absolute; z-index: 1; pointer-events: none }

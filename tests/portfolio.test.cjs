@@ -239,6 +239,23 @@ test('keyboard map flight, screenshot inspection and return to the same planet',
     assert.equal(await p.locator('dialog[open]').count(), 0);
 });
 
+test('the headline parts around the pointer and heals, and the clock shows the time in Morocco', async t => {
+    const p = await visit(t, {reducedMotion:'no-preference'});
+    await p.locator('.starname').waitFor({state:'attached'});
+    assert.equal(await p.locator('.hero h1').innerText(), 'WALID CHYBOUB');
+    const box = await p.locator('.hero h1').boundingBox();
+    const mask = () => p.evaluate(() => document.querySelector('.hero h1').style.maskImage);
+    await p.mouse.move(box.x+box.width/2, box.y+box.height/2);
+    await p.mouse.move(box.x+box.width/2+20, box.y+box.height/2, {steps:4});
+    await p.waitForFunction(() => document.querySelector('.hero h1').style.maskImage.includes('radial-gradient'));
+    await p.mouse.move(5, 5);
+    await p.waitForFunction(() => !document.querySelector('.hero h1').style.maskImage);
+    assert.equal(await mask(), '');
+    const shown = await p.locator('.clocks b').first().innerText();
+    const hour = new Intl.DateTimeFormat('en-GB', {timeZone:'Africa/Casablanca',hour:'2-digit',minute:'2-digit'});
+    assert.ok([0,-60000].map(ago => hour.format(Date.now()+ago)).includes(shown.slice(0,5)), shown);
+});
+
 test('mobile map selects every planet, including after rotation and resize', async t => {
     const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
     await p.tap('.launchers [data-map]');
