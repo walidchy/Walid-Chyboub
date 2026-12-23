@@ -480,8 +480,8 @@ body { overflow-x: clip }
     background: linear-gradient(#040614ee 40%, transparent);
     transition: opacity .2s;
 }
-body[data-scene="archive"] footer.hud { display: none }
-body[data-scene="archive"] header.hud::before { opacity: 1 }
+body:is([data-scene="archive"],[data-scene="about"]) footer.hud { display: none }
+body:is([data-scene="archive"],[data-scene="about"]) header.hud::before { opacity: 1 }
 footer.hud::before { transform: rotate(180deg) }
 .scrolling .hud::before { opacity: 1 }
 

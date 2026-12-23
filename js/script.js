@@ -87,7 +87,7 @@ function position() {
     if (next === 0) return 0;
     // Keep the index selected until the following scene enters the viewport.
     const span = stops[next] - stops[next-1];
-    const transition = scenes[next-1].id === 'archive' ? Math.min(span, state.height) : span;
+    const transition = span > state.height * 1.5 ? Math.min(span, state.height) : span;
     return next - 1 + Math.max(0, 1 - (stops[next] - scrollY) / transition);
 }
 
