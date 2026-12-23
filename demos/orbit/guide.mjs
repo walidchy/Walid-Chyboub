@@ -245,6 +245,8 @@ function show(item){
     silence();
     const topic=item.topic??topics.indexOf(item);
     const ai=topics[1].links.some(([title])=>title===item.title);
+    // The panel opens before the scene turns, so the tags make room for it at once.
+    el('panel').hidden=false;
     highlight(topic>=0?topic:ai?1:0);
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;copy.textContent=item.answer;
@@ -258,7 +260,6 @@ function show(item){
         if(url.endsWith('.pdf'))a.download='';
         return a;
     }));
-    el('panel').hidden=false;
     el('panel').scrollTop=0;
     el('close').focus({preventScroll:true});
     status('Ready for another question');
@@ -268,7 +269,8 @@ function show(item){
 function closeAnswer(){
     hush();
     tour(false);request++;silence();recognition?.stopInput();
-    highlight(-1);el('panel').hidden=true;
+    // The panel closes before the scene turns back, so the tags return at once.
+    el('panel').hidden=true;highlight(-1);
     status('Ask about Walid or select a topic');
 }
 el('close').onclick=closeAnswer;
