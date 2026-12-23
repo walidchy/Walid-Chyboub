@@ -8,9 +8,9 @@ import {HEAD,ADD,R} from './pulse.mjs';
 import {moodTint} from './mood.mjs';
 
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const MOODS={listening:new THREE.Color('#31f7aa'),thinking:new THREE.Color('#ffb451'),error:new THREE.Color('#ff9988')};
+const MOODS={listening:new THREE.Color('#9fdcff'),thinking:new THREE.Color('#dbe7ff'),error:new THREE.Color('#ff9988')};
 // Rings per tier, besides the voice's.
-const COUNT={high:5,medium:4,low:3};
+const COUNT={high:3,medium:3,low:2};
 
 export function makeRings(stage,{pulse,root}){
   const U=pulse.uniforms,gyro=[],own={uFlash:{value:0},uMood:{value:new THREE.Color()},uMoodWeight:{value:0}};
@@ -23,7 +23,7 @@ export function makeRings(stage,{pulse,root}){
       'float d=fract(a-t*.09*rr.z);l=smoothstep(w*1.5,0.,abs(r-.5))*(.18+1.6*pow(d,22.))+step(.985,d)*step(abs(r-.5),.4)*1.2;l+=step(fract(a*8.),.03)*step(abs(r-.5),.3)*.6;',
       'float m=abs(fract(a*2.+.5)*2.-1.);float i=m*47.;float v=mix(spec[int(i)],spec[min(47,int(i)+1)],fract(i));float g=fract(a*192.);l=smoothstep(.5,.34,abs(g-.5)*1.3)*step(r,.05+v*.95)*(.35+.8*r+v*.5);'][kind]}
     gl_FragColor=vec4(mix(mix(mix(mood,uMood,uMoodWeight),objTone,obj*.6),vec3(.75,.93,1.),.3)*l*(1.+band.y*.8+busy*.4)*smoothstep(.45,.95,born)*(1.+uFlash*2.2)*rr.z*rr.z,1.);}` });
-  for (const [kind, r0, r1, x, y, speed, gain] of [[0, 2.0, 2.1, .12, .1, .12, .85], [1, 2.2, 2.36, -.22, .16, -.2, .95], [2, 1.86, 1.96, 1.28, -.3, .3, 1.15], [1, 2.44, 2.52, 1.1, .5, .14, .9], [2, 2.56, 2.64, .3, -.25, -.26, .9]]) {
+  for (const [kind, r0, r1, x, y, speed, gain] of [[0, 1.98, 2.06, .12, .1, .05, .5], [2, 2.3, 2.36, .34, -.22, -.12, .62], [2, 1.82, 1.88, 1.2, -.3, .16, .5]]) {
     const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 192, 1), ringShader(kind)); m.material.uniforms.rr.value.set(r0, r1, gain); m.renderOrder = ORDER.scene; m.name = gyro.length ? 'rings.' + gyro.length : 'rings'; const axis = new THREE.Group(); axis.rotation.set(x, y, 0); axis.add(m); root.add(axis); gyro.push({ m, axis, speed, x, y });
   }
   const voice = new THREE.Mesh(new THREE.RingGeometry(R * 1.06, R * 1.36, 256, 1), ringShader(3)); voice.material.uniforms.rr.value.set(R * 1.06, R * 1.36, 1); voice.name = 'rings.voice'; voice.renderOrder = ORDER.scene; root.add(voice); gyro.voice = voice;

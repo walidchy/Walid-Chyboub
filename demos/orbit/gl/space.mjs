@@ -23,10 +23,10 @@ function bakeNebula(renderer){
             float c=fbm(d*6.5+b*.6);
             // A faint band of denser gas, tilted across the sky.
             float band=exp(-pow(dot(d,normalize(vec3(.3,1.,.2)))*2.6,2.));
-            vec3 col=lin(vec3(.07,.25,.66))*smoothstep(-.1,.8,a)*.30
-                    +lin(vec3(.23,.12,.58))*smoothstep(0.,.9,b)*.26*(.4+band)
-                    +lin(vec3(.04,.37,.52))*pow(max(b*c,0.),1.2)*.55
-                    +lin(vec3(.13,.19,.48))*band*smoothstep(-.3,.6,c)*.20;
+            vec3 col=lin(vec3(.16,.27,.46))*smoothstep(-.1,.8,a)*.22
+                    +lin(vec3(.2,.26,.42))*smoothstep(0.,.9,b)*.16*(.4+band)
+                    +lin(vec3(.2,.36,.5))*pow(max(b*c,0.),1.2)*.32
+                    +lin(vec3(.2,.27,.42))*band*smoothstep(-.3,.6,c)*.14;
             // Dark lanes of dust cut through the brightest gas.
             col*=1.-.55*smoothstep(.15,.55,c)*band;
             gl_FragColor=vec4(col,1.);
@@ -59,8 +59,8 @@ export function makeSpace(stage,{rand,touched}){
             vec2 uv=vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5);
             vec2 q=(vNdc-uCenter)*vec2(uAspect,1.)*.5;
             float r=length(q);
-            vec3 col=mix(lin(vec3(.031,.082,.216)),lin(vec3(.016,.039,.125)),smoothstep(0.,.55,r));
-            col=mix(col,lin(vec3(.004,.008,.031)),smoothstep(.35,1.05,r));
+            vec3 col=mix(lin(vec3(.05,.085,.155)),lin(vec3(.03,.05,.095)),smoothstep(0.,.5,r));
+            col=mix(col,lin(vec3(.012,.018,.034)),smoothstep(.3,1.05,r));
             col+=texture2D(uSky,uv).rgb*(.36+.34*smoothstep(.1,.7,r));
             col*=1.-smoothstep(.55,1.25,length(vNdc*vec2(1.,.92)))*.55;
             gl_FragColor=vec4(col*uFade,1.);
@@ -101,7 +101,7 @@ export function makeSpace(stage,{rand,touched}){
                 gl_Position=uDistant*mv;
                 float b=aStar.x,twinkle=.75+.25*sin(uTime*(.6+aStar.y*2.2)+aStar.w);
                 gl_PointSize=(1.1+b*3.4)*uRatio;
-                vec3 hot=lin(vec3(.72,.84,1.)),mid=lin(vec3(1.,.97,.92)),cool=lin(vec3(1.,.8,.58));
+                vec3 hot=lin(vec3(.72,.84,1.)),mid=lin(vec3(.88,.93,1.)),cool=lin(vec3(1.,.97,.93));
                 vC=aStar.z<.5?mix(hot,mid,aStar.z*2.):mix(mid,cool,(aStar.z-.5)*2.);
                 vA=(.22+b*.9)*twinkle*uFade;
             }`,
@@ -133,7 +133,7 @@ export function makeSpace(stage,{rand,touched}){
                 vec4 mv=modelViewMatrix*vec4(q,1.);
                 float depth=-mv.z;
                 // Fade near the camera and far away, so dust never pops.
-                vA=smoothstep(2.,4.5,depth)*(1.-smoothstep(16.,22.,depth))*(.18+.5*aDust.y)*uFade;
+                vA=smoothstep(2.,4.5,depth)*(1.-smoothstep(16.,22.,depth))*(.14+.36*aDust.y)*uFade;
                 // Grains too close to see are dropped before they rasterise:
                 // their sprites would grow without bound and cost fill rate.
                 if(vA<.004){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
@@ -141,7 +141,7 @@ export function makeSpace(stage,{rand,touched}){
                 vec3 t=touchAt(screenPx(gl_Position));
                 gl_Position=nudge(gl_Position,t.xy);
                 vA*=1.+t.z;
-                gl_PointSize=clamp((.012+aDust.y*.02)*uFocal/depth*uRatio,1.,6.*uRatio);
+                gl_PointSize=clamp((.007+aDust.y*.012)*uFocal/depth*uRatio,1.,3.6*uRatio);
             }`,
             fragmentShader:`varying float vA;${disc}${linear}
             void main(){float k=disc(gl_PointCoord);gl_FragColor=vec4(lin(vec3(.75,.89,1.))*k*vA,1.);}`
