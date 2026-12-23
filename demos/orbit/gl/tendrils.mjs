@@ -7,7 +7,7 @@ import {HEAD,ADD,R,K} from './pulse.mjs';
 import {ribbonGeo} from './ribbons.mjs';
 import {rnd} from './forms.mjs';
 
-const FIBRES={topic:9,bundles:17},SHARE={high:1,medium:.8,low:.5},SPARKS=9,REACH=170;
+const FIBRES={topic:3,bundles:7},SHARE={high:1,medium:.8,low:.5},SPARKS=9,REACH=170;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)*1.05;
 
 export function makeTendrils(stage,{pulse,regions}){
@@ -29,7 +29,7 @@ export function makeTendrils(stage,{pulse,regions}){
   for (let i = list.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [list[i], list[j]] = [list[j], list[i]]; }
   const g = ribbonGeo(list.map(l => ({ a0: l.p[0].toArray(), a1: l.p[1].toArray(), a2: l.p[2].toArray(), a3: l.p[3].toArray(), m: l.m, w: l.w })), SEG, { a0: 3, a1: 3, a2: 3, a3: 3, m: 4, u: 3 });
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, ...ADD, side: THREE.DoubleSide, vertexShader: HEAD + `attribute vec3 a0,a1,a2,a3,u;attribute vec4 m;varying float s,x,w,b,a;varying vec3 c;
-    vec3 at(float k){vec3 sw=vec3(sin(t*.5+m.y*30.),cos(t*.43+m.y*21.),sin(t*.37+m.y*13.));vec3 q2=a2+sw*(.13+band.x*.12),q3=a3+(m.w<.5?sw.zxy*.2:.02*sin(vec3(1.,1.3,.8)*t+a3.yzx*4.));float v=1.-k;return v*v*v*a0+3.*v*v*k*a1+3.*v*k*k*q2+k*k*k*q3;}
+    vec3 at(float k){vec3 sw=vec3(sin(t*.5+m.y*30.),cos(t*.43+m.y*21.),sin(t*.37+m.y*13.));vec3 q2=a2+sw*(.13+band.x*.12),q3=a3+(m.w<.5?sw.zxy*.2:.02*sin(vec3(1.,1.3,.8)*t+a3.yzx*4.));float v=1.-k;return v*v*v*a0*size+3.*v*v*k*a1*mix(size,1.,.4)+3.*v*k*k*q2+k*k*k*q3;}
     float bead(float k,float o){float q=fract(flow*(.11+m.z*.13)+m.y*7.+o);q=dir>0.?q:1.-q;float d=(k-q*1.15+.07)*dir;return exp(-d*d*(d>0.?5200.:900.))*(1.-q*.25);}
     void main(){s=u.x;float e=s<.98?.012:-.012;vec4 A=projectionMatrix*modelViewMatrix*vec4(at(s),1.),B=projectionMatrix*modelViewMatrix*vec4(at(s+e),1.);
     vec2 d=normalize((B.xy/B.w-A.xy/A.w)*view*sign(e)+1e-5);b=bead(s,0.)+bead(s,.47)*step(.6,m.y)+bead(s,.71)*step(.7,h1(m.y*91.))+(busy+band.y)*bead(s,.23);

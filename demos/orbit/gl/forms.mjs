@@ -6,15 +6,6 @@ let seed = 11; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2
 const TAU = Math.PI * 2, { cos, sin, PI, sqrt, hypot } = Math, STILL = [0, 0, 0, 0], sub = (a, b) => a.map((v, i) => v - b[i]);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-/* ---------- the resting mind: a dense web of neurons, brightest at its heart ---------- */
-export const NET = 1.46;
-export function makeNet(count) {
-  const nodes = []; while (nodes.length < count) { const v = V(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), lump = .86 + .14 * sin(v.x * 5 + v.y * 3) * cos(v.z * 4 - v.y * 6); nodes.push(v.multiplyScalar(NET * lump * rnd() ** .43)); }
-  const links = [], seen = new Set();
-  nodes.forEach((a, i) => { const near = []; nodes.forEach((b, j) => { if (i !== j) { const d = a.distanceToSquared(b); if (d < .16) near.push([d, j]); } }); near.sort((x, y) => x[0] - y[0]).slice(0, 4).forEach(([, j]) => { const k = Math.min(i, j) * 9999 + Math.max(i, j); if (!seen.has(k)) seen.add(k), links.push([i, j]); }); });
-  return { nodes, links };
-}
-
 const line = (a, b, m = STILL) => () => { const k = rnd(); return [a.map((v, i) => v + (b[i] - v) * k + (rnd() - .5) * .007), typeof m === 'function' ? m(k) : m]; };
 const ball = (c, r, m = STILL) => () => { const y = rnd() * 2 - 1, a = rnd() * TAU, q = sqrt(1 - y * y); return [[c[0] + cos(a) * q * r, c[1] + y * r, c[2] + sin(a) * q * r], m]; };
 const loop = (pts, w, m) => pts.map((p, i) => [w, line(p, pts[(i + 1) % pts.length], m)]);

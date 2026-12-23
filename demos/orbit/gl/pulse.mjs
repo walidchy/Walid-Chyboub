@@ -8,10 +8,12 @@ import {moodTint} from './mood.mjs';
 
 export const R=1.62,K=CORE/R;
 export const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
-const REST='#3f7dff';
+export const REST='#3f7dff';
+// How much larger the core stands while it shows a form or a picture.
+export const OPEN=1.36;
 const MOODS={listening:'#2bf5c0',thinking:'#8f7bff',error:'#ff9988'};
 
-export const HEAD = `uniform float t,born,dim,busy,dir,px,flow,lensK;uniform float focus[5];uniform vec3 band,mood,tone[5];uniform vec4 wave[5];uniform vec2 view;uniform vec3 mouse,objTone;uniform vec4 touch;uniform mat4 bm;uniform float solid,morph,obj;
+export const HEAD = `uniform float t,born,dim,busy,dir,px,flow,lensK,size;uniform float focus[5];uniform vec3 band,mood,tone[5];uniform vec4 wave[5];uniform vec2 view;uniform vec3 mouse,objTone;uniform vec4 touch;uniform mat4 bm;uniform float solid,morph,obj;
 float near(vec4 c){vec2 d=(c.xy/c.w*.5+.5)*view-mouse.xy;return exp(-dot(d,d)/7000.)*mouse.z;}
 vec4 push(vec4 c,float px){vec2 d=(c.xy/c.w*.5+.5)*view-mouse.xy;c.xy+=normalize(d+1e-4)*near(c)*px*2./view*c.w;return c;}
 float sq(float x){return x*x;}
@@ -30,18 +32,18 @@ export function makePulse(stage,{shared,regions,tones}){
         // The form the core holds: bm turns it, solid shows the resting web,
         // morph runs from one form to the next, obj is 1 away from the web.
         bm:{value:new THREE.Matrix4()},solid:{value:1},morph:{value:1},obj:{value:0},objTone:{value:new THREE.Color('#ffffff')},
-        orb:{value:0},spec:{value:new Float32Array(48)}};
+        orb:{value:0},spec:{value:new Float32Array(48)},size:{value:1}};
     const moods=Object.fromEntries(Object.entries(MOODS).map(([k,c])=>[k,new THREE.Color(c)])),rest=new THREE.Color(REST);
     let slot=0,lastRipple=-1,lastIdle=0,seed=5381;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     // A ring of light across the core, from a point on its glass.
     function wave(x,y,z){const l=Math.hypot(x,y,z)||1;u.wave.value[slot++%5].set(x/l*R,y/l*R,z/l*R,u.t.value)}
     return {
-        uniforms:u,wave,
+        uniforms:u,wave,size:1,
         update(view){
             const {fx,dt,cam,t}=view,ease=r=>dt?1-Math.exp(-dt*r):1;
             u.view.value.set(view.W,view.H);
-            u.lensK.value=cam.scale*cam.zoom*cam.distance*K*.847/101;
+            u.lensK.value=cam.scale*cam.zoom*cam.distance*K*this.size*.847/101;
             // The entrance and the way out: particles gather, the core lights, fibres reach.
             u.born.value=view.gather*.35*view.fade+view.grow*.3+view.reach*.35;
             const hovered=view.selected<0&&view.hovered>=0?.55:0;
@@ -68,9 +70,9 @@ export function makePulse(stage,{shared,regions,tones}){
             const [px,py,presence]=view.pointer,on=view.calm||view.paused?0:presence;
             u.mouse.value.set(px,view.H-py,on);
             const f=cam.scale*cam.zoom*cam.distance,d=[(px-cam.cx)/f,-(py-cam.cy)/f,-1],o=[cam.ox||0,-(cam.oy||0),cam.distance];
-            const l=Math.hypot(...d),b=(d[0]*o[0]+d[1]*o[1]+d[2]*o[2])/l,c=o[0]**2+o[1]**2+o[2]**2-CORE*CORE,h=b*b-c,T=u.touch.value;
+            const l=Math.hypot(...d),b=(d[0]*o[0]+d[1]*o[1]+d[2]*o[2])/l,ball=CORE*this.size,c=o[0]**2+o[1]**2+o[2]**2-ball*ball,h=b*b-c,T=u.touch.value;
             const hit=h>0&&on>.2;
-            if(hit){const s=(-b-Math.sqrt(h))/l,k=ease(12);T.x+=((o[0]+d[0]*s)/CORE-T.x)*k;T.y+=((o[1]+d[1]*s)/CORE-T.y)*k;T.z+=((o[2]+d[2]*s)/CORE-T.z)*k}
+            if(hit){const s=(-b-Math.sqrt(h))/l,k=ease(12);T.x+=((o[0]+d[0]*s)/ball-T.x)*k;T.y+=((o[1]+d[1]*s)/ball-T.y)*k;T.z+=((o[2]+d[2]*s)/ball-T.z)*k}
             T.w+=((hit?1:0)-T.w)*ease(7);
         }
     };

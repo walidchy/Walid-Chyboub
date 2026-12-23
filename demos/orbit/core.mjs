@@ -6,7 +6,7 @@ import {sphere,gauss} from './camera.mjs';
 const {cos,sin,PI,asin,abs,hypot,min}=Math;
 const tau=PI*2;
 // Nucleus radius in world units.
-export const R=.78;
+export const R=.57;
 
 export function makeCore(rand){
     // The original globe sprite, baked once: 204 px of radius in 800.

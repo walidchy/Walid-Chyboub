@@ -1,16 +1,18 @@
-// The living core: a web of glowing neurons inside a sphere of glass. It
+// The living core: neurons in a sphere of glass (neurons.mjs). It
 // pictures what Orbit is about: when a topic opens, or a project, technology or
-// number comes up, the web dissolves into particles and they take its shape
+// number comes up, the neurons dissolve into particles and they take its shape
 // (forms.mjs, pictures.mjs). Left alone, it daydreams about Walid's work. The
 // core stands in view space, so a form always faces the visitor; dragging still
 // turns it.
 import {THREE,ORDER} from './stage.mjs';
-import {HEAD,ADD,R,K} from './pulse.mjs';
-import {makeNet,makeForm,makeSecond,makePicture,BUILDERS,LIVE,rnd} from './forms.mjs';
+import {HEAD,ADD,R,K,REST,OPEN} from './pulse.mjs';
+import {makeTissue,scatter} from './neurons.mjs';
+import {makeForm,makeSecond,makePicture,BUILDERS,LIVE,rnd} from './forms.mjs';
 import {readPictures} from './pictures.mjs';
 import {ribbonGeo} from './ribbons.mjs';
 
-const POINTS={high:34000,medium:16000,low:6000},CELLS={high:1500,medium:1000,low:600};
+const POINTS={high:34000,medium:16000,low:6000},CELLS={high:9,medium:8,low:6};
+const PALE=new THREE.Color('#bfe4ff');
 const pause=()=>new Promise(resolve=>setTimeout(resolve));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Where a neuron is right now: it drifts, swells with the voice, and leans toward a finger on the glass.
@@ -24,34 +26,36 @@ export async function makeMind(stage,{pulse,tones,details=[],dreams=[]}){
   root.name='mind';root.scale.setScalar(K);stage.scene.add(root);
   // Built for the first tier; a lower tier later draws a part of it. Work is
   // split so that the page stays responsive while the core is prepared.
-  const COUNT=POINTS[stage.tier]||POINTS.medium,net=makeNet(CELLS[stage.tier]||CELLS.medium);
-  await pause();
+  const COUNT=POINTS[stage.tier]||POINTS.medium;
   await Promise.all([readPictures(),document.fonts.load('700 60px "Space Grotesk"').catch(()=>{})]);
   const forms=[];
   for(let i=0;i<BUILDERS.length;i++){forms.push(makeForm(i,COUNT));await pause()}
   forms.push(makeSecond(COUNT));await pause();
 
-  /* ---------- the resting web ---------- */
+  /* ---------- the resting tissue ---------- */
+  // One large neuron at the centre and a shell of smaller ones wired to it.
+  const heartCell={at:[0,0,0],size:1.95,region:0,seed:.02,rate:.16,gain:1.1,kind:0},ring=[heartCell],wires=[];
+  const count=CELLS[stage.tier]||CELLS.medium;
+  for(let i=0;i<count;i++){
+    const y=1-2*(i+.5)/count,a=i*2.39996+.4,q=Math.sqrt(1-y*y),r=.8+rnd()*.12;
+    ring.push({at:[Math.cos(a)*q*r,y*r,Math.sin(a)*q*r],size:.78+rnd()*.16,region:0,rate:.16,seed:.5+rnd()*.3,gain:.8,kind:1+i%2});
+  }
+  ring.slice(1).forEach((c,i)=>{
+    const next=ring[1+(i+2)%count],bend=()=>[(rnd()-.5)*.3,(rnd()-.5)*.3,(rnd()-.5)*.3];
+    wires.push({from:[0,0,0],to:c.at,bend:bend(),cell:heartCell,radius:.021},{from:c.at,to:next.at,bend:next.at.map((v,k)=>(v+c.at[k])*.18),cell:c,radius:.014});
+  });
+  const tissue=makeTissue(stage,{pulse,cells:ring,axons:wires,tones:[REST],kinds:3,seed:523,forks:[3,2,2],arms:[7,9],fall:.62,shine:.12,name:'mind.cells',order:ORDER.interior});
+  tissue.root.matrixAutoUpdate=false;root.add(tissue.root);
+  await pause();
   {
-  const L = net.links.length, lp = new Float32Array(L * 6), lm = new Float32Array(L * 4), N = net.nodes.length, np = new Float32Array(N * 3), nm = new Float32Array(N * 2);
-  net.links.forEach(([a, b], i) => { net.nodes[a].toArray(lp, i * 6); net.nodes[b].toArray(lp, i * 6 + 3); const o = rnd(); lm.set([0, o, 1, o], i * 4); });
-  net.nodes.forEach((v, i) => { v.toArray(np, i * 3); nm.set([rnd(), rnd() ** 3.2], i * 2); });
-  const G = (p, m, d) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('m', new THREE.BufferAttribute(m, d)); return g; };
-  const wires = new THREE.LineSegments(G(lp, lm, 2), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + ALIVE + `attribute vec2 m;varying vec3 c;varying float u,o,a;void main(){u=m.x;o=m.y;vec3 q=(bm*vec4(position,1.)).xyz;float h=heart(q),T=touch.w*exp(-sq(distance(q,touch.xyz*1.3))*3.);q=alive(q);vec4 v=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;
-    float depth=clamp(1.1-(-v.z-length(cameraPosition))*.7,.45,1.5);c=mix(mix(mood,vec3(.36,.34,1.),.6),vec3(.8,.85,1.),h*.3+T*.5);a=(.1+h*.01+T*.6+waves(q)*.4+band.y*h*.12)*depth*solid*smoothstep(.45,.95,born);}`,
-    fragmentShader: HEAD + 'varying vec3 c;varying float u,o,a;void main(){float s=fract(flow*(.16+o*.22)+o*17.);s=dir>0.?s:1.-s;float g=exp(-sq((u-s*1.5+.25)*8.))*step(.62-band.y*.3-busy*.3,h1(o*91.));gl_FragColor=vec4(c*a*(1.+g*5.),1.);}' }));
-  const cells = new THREE.Points(G(np, nm, 2), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + ALIVE + `attribute vec2 m;varying vec3 c;varying float a,h;void main(){vec3 q=(bm*vec4(position,1.)).xyz;h=heart(q);float T=touch.w*exp(-sq(distance(q,touch.xyz*1.3))*3.),W=waves(q);q=alive(q);float f=pow(max(0.,sin(t*(.5+m.x*1.2)*(1.+busy)+m.x*70.)),24.);vec4 v=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;
-    float depth=clamp(1.1-(-v.z-length(cameraPosition))*.7,.45,1.5);gl_PointSize=(2.2+m.y*9.+f*4.+T*6.+W*4.+h*m.x*2.5+band.y*h*3.)*px*1.18*lensK/-v.z;float star=step(.72,m.x)*h;c=mix(mix(mood,vec3(.4,.39,1.),.62),vec3(1.),min(1.,star+f*.6+T*.6));a=(.3+star*.75+f*.7+T*.8+W*.6+band.y*h*.3)*depth*solid*smoothstep(.3,.9,born);}`,
-    fragmentShader: 'varying vec3 c;varying float a,h;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*a*(smoothstep(.62,.4,d)*.85+max(0.,1.-d)*max(0.,1.-d)*(.35+h*.5)),1.);}' }));
   // Light gathers at the heart and swells with the voice.
   const heart = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy*3.1;gl_Position=projectionMatrix*m;}', fragmentShader: HEAD + 'varying vec2 q;void main(){float d=length(q),k=pow(max(0.,1.-d),2.4);gl_FragColor=vec4((mix(mood,vec3(.36,.3,1.),.6)*k*.1+vec3(.7,.75,1.)*pow(k,3.)*.035)*(.8+band.x*1.6+band.y*.8)*mix(.25,1.,solid)*smoothstep(.1,.7,born),1.);}' }));
-  for (const m of [wires, cells, heart]) m.frustumCulled = false, m.renderOrder = ORDER.interior, root.add(m);
+  heart.frustumCulled = false; heart.renderOrder = ORDER.interior; root.add(heart);
 
   }
   /* ---------- the particles that carry it from the web into each form ---------- */
-  const n = COUNT, g = new THREE.BufferGeometry(), home = new Float32Array(n * 3), s = new Float32Array(n * 4), o = new Float32Array(n * 3), L = net.links;
+  const n = COUNT, g = new THREE.BufferGeometry(), home = scatter(ring, n), s = new Float32Array(n * 4), o = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
-    const [a, b] = L[rnd() * L.length | 0]; net.nodes[a].clone().lerp(net.nodes[b], rnd()).toArray(home, j * 3);
     const r = 3 + rnd() * 6, t = rnd() * 6.283; o.set([Math.cos(t) * r, (rnd() - .5) * 1.6 + Math.sin(t * 2) * .7, Math.sin(t) * r], j * 3); s.set([rnd(), rnd(), rnd(), rnd()], j * 4);
   }
   const at = [{ p: home, m: new Float32Array(n * 4) }, ...forms].map(({ p, m }) => ({ p: new THREE.BufferAttribute(p, 3), m: new THREE.BufferAttribute(m, 4) }));
@@ -146,7 +150,7 @@ beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); be
   const HALO=[{y:1.42,speed:.16},{y:-1.5,speed:-.13}];
   return {
     root,anchors,
-    get form(){return form},get shape(){return current},
+    get form(){return form},get shape(){return current},get size(){return pulse.size},
     // Which label of the open topic is in the picture now, or -1.
     get showing(){return form>=0&&form===1||form===2?(chosen>=0?chosen:turn%((details[form]||[]).length||1)):-1},
     get dreaming(){return dream&&current===picture(dream).key&&U.morph.value>.6?dream:null},
@@ -190,6 +194,14 @@ beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); be
       const pose=web?[.12+cam.pitch,cam.yaw+t*.05,0]:face?FACE(clock):POSE[Math.max(form,0)](clock),drag=web?0:cam.yaw-yaw;
       ['x','y','z'].forEach((axis,i)=>{const d=pose[i]+(i===1?drag:0)-mind.rotation[axis];mind.rotation[axis]+=wrap(d)*(web?k(8):k(5))});
       mind.updateMatrix();U.bm.value.copy(mind.matrix);
+      // At rest the core is small; it opens up to show what it has in mind.
+      const size=pulse.size=1+(OPEN-1)*U.obj.value;
+      U.size.value=size;root.scale.setScalar(K*size);
+      const u=tissue.uniforms,awake=U.solid.value*THREE.MathUtils.smoothstep(U.born.value,.05,.9);
+      tissue.root.matrix.copy(mind.matrix);tissue.root.visible=awake>.004;
+      u.uGrow.value=.35+.65*awake;u.uLit.value.fill(awake*(1+U.band.value.x*.8));u.uGlow.value=.42+U.band.value.y*2.4+U.busy.value*.8;
+      u.uClock.value.fill(U.flow.value*1.5);u.uTones.value[0].copy(U.mood.value).lerp(PALE,.04);
+      u.uLight.value.set(0,0,0).applyMatrix4(stage.camera.matrixWorldInverse);
       if(!still)U.orb.value+=dt*(held?.12:1);
       // Labels: technologies ride their rings, the others hang on a beam.
       const open=form>=0&&form===view.selected?STANDS[form]:[];
@@ -206,7 +218,7 @@ beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); be
           q.set(...mark.at);if(!still)q.y+=Math.sin(t*.9+i*2)*.05;if(narrow)q.x*=.8;
           if(!hidden){q.toArray(beamP,b*6+3);b++}
         }
-        q.multiplyScalar(K).project(stage.camera);
+        q.multiplyScalar(K*pulse.size).project(stage.camera);
         anchors.push({x:(q.x+1)/2*view.W,y:(1-q.y)/2*view.H,near,shown:view.focus*clamp(U.morph.value*2-.6,form===1||form===2?.75:0,1)*view.appear});
       });
       beams.geometry.attributes.position.needsUpdate=true;
