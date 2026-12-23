@@ -109,6 +109,10 @@ export function galaxy(host,nodes){
     for(const type of inputs)document.addEventListener(type,hurry,{capture:true,passive:true});
     entrance.on(name=>{if(name==='awake')for(const type of inputs)document.removeEventListener(type,hurry,{capture:true})});
     let lastLevel=0,lastRipple=-9;
+    // Calm: the visitor prefers reduced motion but chose to play the scene.
+    // It breathes shallower, fires less, drifts slower and leaves out the
+    // hologram, tap rings, dust field and parallax.
+    let calm=false;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
     const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
@@ -226,10 +230,10 @@ export function galaxy(host,nodes){
             // places, so with reduced motion the topics can be used at once.
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
             // Tags keep clear of the hologram the WebGL scene shows for a topic.
-            const obstacles=stage&&selected>=0&&!paused?[hologramBox(cam,mobile(),reading)]:[];
+            const obstacles=stage&&selected>=0&&!paused&&!calm?[hologramBox(cam,mobile(),reading)]:[];
             view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3,obstacles);
             if(stage){
-                Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,
+                Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,
                     space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
                 stage.render(view);
             }
@@ -301,8 +305,8 @@ export function galaxy(host,nodes){
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
         // Parallax: the camera leans a little toward the pointer.
-        cam.ox=-px*.1;cam.oy=-py*.07;
-        pointer[2]+=((pointerOver?1:0)-pointer[2])*(1-exp(-dt*4));
+        cam.ox=calm?0:-px*.1;cam.oy=calm?0:-py*.07;
+        pointer[2]+=((pointerOver&&!calm?1:0)-pointer[2])*(1-exp(-dt*4));
         while(taps.length&&t-taps[0][2]>TAP_LIFE)taps.shift();
         focus+=((selected>=0?1:0)-focus)*ease;
         cam.step(dt);
@@ -367,7 +371,7 @@ export function galaxy(host,nodes){
         if(drag&&!drag.moved&&e.type==='pointerup'){
             const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
             // A tap sends a ring out through the scene, then opens a topic if it hit one.
-            if(!paused){taps.push([x,y,t,1]);if(taps.length>MAX_TAPS)taps.shift()}
+            if(!paused&&!calm){taps.push([x,y,t,1]);if(taps.length>MAX_TAPS)taps.shift()}
             pick(x,y);
         }
         drag=null;
@@ -401,6 +405,7 @@ export function galaxy(host,nodes){
         director,
         boot:entrance,
         refresh(){labels.invalidate();if(paused)paint()},
+        calm(value){calm=!!value;cam.drift=calm?.015:.045},
         envelope(fn){readLevel=fn},
         // A real event from the speech engine (a word or sentence boundary)
         // while the system voice speaks: it sends a ripple and impulses out.

@@ -1919,3 +1919,52 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
     assert.deepEqual(problems,[]);
 });
 
+test('Orbit with reduced motion plays calmly when asked and follows a change of the setting at once',async t=>{
+    const p=await visit(t,{},'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+    await p.evaluate(()=>{
+        const {stage}=window.__orbitGL,render=stage.render.bind(stage);
+        stage.render=view=>{window.seen={calm:view.calm,paused:view.paused,t:view.t};return render(view)};
+    });
+    const look=()=>p.evaluate(()=>{
+        const {stage}=window.__orbitGL,{x,y}=stage.camera.position;
+        return {...window.seen,lean:Math.abs(x)+Math.abs(y),rings:stage.scene.getObjectByName('ripples').visible,
+            hologram:stage.scene.getObjectByName('hologram.points').visible};
+    });
+    // Empty space, where a tap opens nothing.
+    const spot=await p.evaluate(()=>{
+        for(let x=40;x<400;x+=30)for(let y=150;y<500;y+=30)if(document.elementFromPoint(x,y)?.matches('canvas'))return {x,y};
+    });
+    assert.equal(await p.locator('#motion').textContent(),'▷');
+    // Played anyway, the scene moves, but without parallax, tap rings or hologram.
+    await p.click('#motion');
+    await p.mouse.move(spot.x,spot.y);
+    await p.waitForTimeout(700);
+    let now=await look();
+    assert.deepEqual([now.calm,now.paused,now.t>.3,now.lean],[true,false,true,0]);
+    await p.mouse.click(spot.x,spot.y);
+    await p.waitForTimeout(120);
+    assert.equal((await look()).rings,false);
+    assert.ok(await p.locator('#panel').isHidden());
+    await p.locator('nav button').nth(2).click();
+    await p.waitForTimeout(1600);
+    assert.equal((await look()).hologram,false);
+    await p.click('#close');
+    // Turning reduced motion off brings them back at once.
+    // (Media query changes arrive with the next rendering update.)
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.waitForFunction(()=>window.seen.calm===false,null,{timeout:1000});
+    assert.equal(await p.locator('#motion').textContent(),'II');
+    await p.mouse.move(spot.x+5,spot.y);
+    await p.waitForTimeout(700);
+    now=await look();
+    assert.deepEqual([now.calm,now.paused],[false,false]);
+    assert.ok(now.lean>.02,'the camera leans '+now.lean);
+    await p.mouse.click(spot.x,spot.y);
+    await p.waitForTimeout(120);
+    assert.equal((await look()).rings,true);
+    // Turning it on again pauses the scene.
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.waitForFunction(()=>document.getElementById('motion').textContent==='▷',null,{timeout:1000});
+    assert.deepEqual([(await look()).paused,(await look()).calm],[true,true]);
+});

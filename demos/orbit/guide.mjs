@@ -17,7 +17,12 @@ const nodes=topics.map((topic,i)=>{
     return b;
 });
 const scene=galaxy(el('sky'),nodes);
-let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Reduced motion pauses the scene; playing it anyway runs it calmly. A change
+// of the system setting applies at once.
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=still.matches;
+scene.calm?.(still.matches);
+still.addEventListener?.('change',()=>{paused=still.matches;scene.calm?.(still.matches);sync()});
 function sync(){
     scene.pause(paused||document.hidden||consent.open);
     el('motion').textContent=paused?'▷':'II';
