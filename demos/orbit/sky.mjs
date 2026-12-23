@@ -7,13 +7,28 @@ import {tones} from './palette.mjs';
 import {makeLabels} from './labels.mjs';
 
 const {min,max,hypot,exp,round}=Math;
+// Which renderer draws the scene. WebGL2 is opt-in while it is being built;
+// ?renderer=webgl selects it and ?renderer=2d forces the Canvas 2D renderer.
+function preferred(){
+    const asked=new URLSearchParams(location.search).get('renderer');
+    return asked==='webgl'?'webgl':'2d';
+}
 // One animation loop renders Orbit's 3D scene: deep space, the topic regions
-// and the nucleus.
+// and the nucleus. WebGL2 draws it where available; Canvas 2D is the fallback.
 // It stops completely while paused or hidden, lowers its pixel budget if
-// frames are consistently slow, and caps phones at 30 frames per second.
+// frames are consistently slow, and caps Canvas 2D on phones at 30 frames per second.
 export function galaxy(host,nodes){
-    const canvas=host.querySelector('canvas'),c=canvas.getContext('2d');
-    if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){}};
+    let canvas=host.querySelector('canvas');
+    let c=null,stage=null,renderer='2d',context=null;
+    if(preferred()==='webgl'){
+        try{context=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance'})}catch{}
+        if(context)renderer='webgl';
+    }
+    if(renderer==='2d'){
+        c=canvas.getContext('2d');
+        if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){}};
+    }
+    host.dataset.renderer=renderer;
     let seed=1921;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     const cam=makeCamera();
@@ -46,12 +61,56 @@ export function galaxy(host,nodes){
     // Depth passes. The far side is hidden where the nucleus covers it.
     const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
     const front={front:true,shows(x,y,z){return z<=0}};
+    // Everything a renderer needs for one frame.
+    const view={cam,fx,t:0,dt:0,W:0,H:0,boot:1,grow:1,reach:1,appear:1,selected:-1,hovered:-1,focus:0,px:0,py:0,paused:true,
+        regions:brain.regions,fibers:strands.fibers,tones,lines:null};
+
+    // WebGL: load the stage, build its layers and compile them before the
+    // first frame. Any failure hands the canvas over to the Canvas 2D renderer.
+    if(renderer==='webgl'){
+        host.setAttribute('aria-busy','true');
+        import('./gl/scene.mjs')
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,fibers:strands.fibers,tones}))
+            .then(ready=>{
+                if(renderer!=='webgl'){ready.dispose();return}
+                stage=ready;
+                canvas.addEventListener('webglcontextlost',lost);
+                layout();
+                host.dataset.ready='';
+                host.removeAttribute('aria-busy');
+                if(!paused&&!raf)raf=requestAnimationFrame(tick);
+            },fallback);
+    }
+    function lost(event){
+        event.preventDefault();
+        fallback();
+    }
+    // Replace the WebGL canvas with a fresh one and continue in Canvas 2D.
+    function fallback(){
+        if(renderer!=='webgl')return;
+        canvas.removeEventListener('webglcontextlost',lost);
+        try{stage?.dispose()}catch{}
+        stage=null;context=null;
+        const fresh=canvas.cloneNode(false);
+        canvas.replaceWith(fresh);
+        canvas=fresh;
+        c=canvas.getContext('2d');
+        renderer='2d';
+        host.dataset.renderer='2d';
+        host.dataset.ready='';
+        host.removeAttribute('aria-busy');
+        bind();
+        layout();
+    }
+
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
         if(!W||!H)return;
         dpr=min(budget,devicePixelRatio||1,Math.sqrt(3400000/(W*H)));
-        canvas.width=round(W*dpr);canvas.height=round(H*dpr);
-        backdrop.render(W,H,dpr);
+        if(c){
+            canvas.width=round(W*dpr);canvas.height=round(H*dpr);
+            backdrop.render(W,H,dpr);
+        }else stage?.resize(W,H,dpr);
         labels.invalidate();
         paint();
     }
@@ -90,12 +149,23 @@ export function galaxy(host,nodes){
             while(fx.ripples.length&&t-fx.ripples[0][0]>1.2)fx.ripples.shift();
         }
         lastLevel=level;
-        c.setTransform(dpr,0,0,dpr,0,0);
-        backdrop.draw(c,px,py);
         frame();
         // The entrance: the nucleus ignites, fibres grow out, then regions appear.
-        const stage=(from,span)=>{const x=min(1,max(0,(boot-from)/span));return x*x*(3-2*x)};
-        const grow=stage(0,.45),reach=stage(.2,.55),appear=stage(.5,.5);
+        const phase=(from,span)=>{const x=min(1,max(0,(boot-from)/span));return x*x*(3-2*x)};
+        const grow=phase(0,.45),reach=phase(.2,.55),appear=phase(.5,.5);
+        if(c)draw2d(dt,grow,reach,appear,briefing);
+        else if(stage){
+            brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
+            Object.assign(view,{t,dt,W,H,boot,grow,reach,appear,selected,hovered,focus,px,py,paused});
+            view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3);
+            stage.render(view);
+        }else return;
+        if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
+    }
+    // The original Canvas 2D renderer.
+    function draw2d(dt,grow,reach,appear,briefing){
+        c.setTransform(dpr,0,0,dpr,0,0);
+        backdrop.draw(c,px,py);
         brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]));
         strands.update(cam,t,energy);
         dust.update(cam,t);
@@ -112,18 +182,19 @@ export function galaxy(host,nodes){
             brain.draw(c,pass,cam,appear,selected);
         }
         if(!briefing)labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
-        if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
     }
     function tick(now){
         raf=requestAnimationFrame(tick);
         const gap=now-last;
-        if(mobile()&&gap<30)return;
-        if(last && budget>1 && dpr>1){
+        if(c&&mobile()&&gap<30)return;
+        if(c&&last&&budget>1&&dpr>1){
             slow=gap>(mobile()?45:26)?slow+1:max(0,slow-2);
             if(slow>90){budget=1;slow=0;layout()}
         }
         const dt=last?min(.05,gap/1000):0;
         last=now;
+        // The WebGL scene waits for its first compiled frame before the entrance starts.
+        if(!c&&!stage)return;
         t+=dt;
         // The entrance follows wall-clock time so slow devices are not held in it.
         if(closing){
@@ -145,16 +216,18 @@ export function galaxy(host,nodes){
         cam.targetZoom=1;
         if(paused){cam.pitch=cam.restPitch;cam.snap();paint()}
     }
-    canvas.onwheel=e=>{
-        if(e.ctrlKey||e.metaKey)return;
-        e.preventDefault();
-        zoomBy(exp(-e.deltaY*.001));
-    };
-    canvas.ondblclick=reset;
-
     // One pointer turns the scene, two pinch to zoom, and a tap picks a topic.
     const pointers=new Map();
     let drag=null,pinch=0;
+    function bind(){
+        canvas.onwheel=e=>{
+            if(e.ctrlKey||e.metaKey)return;
+            e.preventDefault();
+            zoomBy(exp(-e.deltaY*.001));
+        };
+        canvas.ondblclick=reset;
+    }
+    bind();
     host.onpointerdown=e=>{
         if(e.target!==canvas)return;
         canvas.setPointerCapture(e.pointerId);
@@ -213,6 +286,7 @@ export function galaxy(host,nodes){
     new ResizeObserver(layout).observe(host);
     layout();
     return {
+        get renderer(){return renderer},
         refresh(){labels.invalidate();if(paused)paint()},
         envelope(fn){readLevel=fn},
         pause(value){
@@ -239,6 +313,13 @@ export function galaxy(host,nodes){
                 closed=done;closing||=performance.now();
                 setTimeout(()=>{closed?.();closed=null},700);
             });
+        },
+        // Release the GPU when AI Mode closes.
+        dispose(){
+            cancelAnimationFrame(raf);raf=null;paused=true;
+            canvas.removeEventListener('webglcontextlost',lost);
+            try{stage?.dispose()}catch{}
+            stage=null;
         }
     };
 }

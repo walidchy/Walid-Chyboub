@@ -61,8 +61,9 @@ export function makeRegions(rand){
         for(const [,i,j] of pairs.slice(0,3))bridges.push([A,i,B,j]);
     }
 
-    // Project every node for this frame. The clusters breathe gently.
-    function update(cam,time,selected,hovered,dt,energy){
+    // Project every node for this frame. The clusters breathe gently. The WebGL
+    // renderer projects neurons on the GPU and only needs each region's heart.
+    function update(cam,time,selected,hovered,dt,energy,hubsOnly=false){
         for(let i=0;i<regions.length;i++){
             const r=regions[i];
             r.lit+=((selected===i?1:hovered===i?.6:0)-r.lit)*(dt?1-Math.exp(-dt*8):1);
@@ -74,6 +75,7 @@ export function makeRegions(rand){
                 const pulse=max(0,sin(r.clock*r.rate[j]+r.phase[j]*7));
                 r.activity[j]=pulse**(28-energy*14);
                 if(r.activity[j]>.5)active++;
+                if(hubsOnly)continue;
                 const w=sin(time*.5+r.phase[j])*.018;
                 cam.project(r.base[j*3]*swell+w,r.base[j*3+1]*swell-w,r.base[j*3+2]*swell+w,r.at,j*4);
             }
