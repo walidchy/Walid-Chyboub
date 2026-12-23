@@ -131,7 +131,7 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
-    for (const [filter, count] of [['live',3], ['ai',3], ['security',2], ['full-stack',7], ['frontend',2], ['all',10]]) {
+    for (const [filter, count] of [['live',4], ['ai',3], ['security',2], ['full-stack',7], ['frontend',2], ['all',10]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
     }
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 68);
+    assert.equal(total, 69);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -486,14 +486,14 @@ test('swipe changes slides only at normal scale', async t => {
         el.dispatchEvent(new TouchEvent('touchend',{changedTouches:[finger(35)],cancelable:true}));
     });
     await swipe();
-    assert.equal(await p.textContent('.counter'),'2 / 6');
+    assert.equal(await p.textContent('.counter'),'2 / 7');
     await p.tap('.previous');
     await p.tap('.previous');
-    assert.equal(await p.textContent('.counter'),'6 / 6');
+    assert.equal(await p.textContent('.counter'),'7 / 7');
     await p.tap('.thumbnails-toggle');
     await p.tap('.plus');
     await swipe();
-    assert.equal(await p.textContent('.counter'),'6 / 6');
+    assert.equal(await p.textContent('.counter'),'7 / 7');
 });
 
 test('without scripts the intro stays hidden and gallery links resolve', async t => {
@@ -551,7 +551,7 @@ test('all cards keep working links, readable stacks and single-row actions', asy
     const p = await visit(t, {}, '/#archive');
     const cards = p.locator('.project-card');
     assert.equal(await cards.count(), 10);
-    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 3);
+    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 4);
     for (const card of await cards.all()) {
         const slug = await card.locator('.report').getAttribute('data-gallery');
         const actions = card.locator(':scope > .actions');
@@ -670,7 +670,7 @@ test('collection navigation and return to the originating card', async t => {
     await p.click('[data-filter=live]');
     await p.click('#moviesports summary');
     await p.click('.case-next');
-    assert.equal(await p.textContent('#viewer-title'),'Books Library');
+    assert.equal(await p.textContent('#viewer-title'),'NotebookCW');
     await p.click('.case-prev');
     await p.click('.case-prev');
     assert.equal(await p.textContent('#viewer-title'),'Daleel');
@@ -688,7 +688,7 @@ test('collection navigation and return to the originating card', async t => {
 
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
-    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','question','mobile']]) {
+    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone']]) {
         for (const [frame, key] of [['window',screen],['phone',phone]]) {
             const img = p.locator('#card-'+slug+' .'+frame+' img');
             assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
@@ -710,14 +710,14 @@ test('filtered search respects the selected collection', async t => {
     const p = await visit(t,{},'/#archive');
     await p.click('[data-filter=live]');
     await p.click('#search');
-    assert.equal(await p.locator('.result:visible').count(),3);
+    assert.equal(await p.locator('.result:visible').count(),4);
     await p.fill('#finder input','Sentinel');
     assert.match(await p.innerText('.no-results'),/Live demos/);
     await p.fill('#finder input','moviesports');
     await p.keyboard.press('Enter');
-    assert.equal(await p.textContent('.viewer-name'),'Project 1 / 3');
+    assert.equal(await p.textContent('.viewer-name'),'Project 1 / 4');
     await p.click('.case-next');
-    assert.equal(await p.textContent('#viewer-title'),'Books Library');
+    assert.equal(await p.textContent('#viewer-title'),'NotebookCW');
 });
 
 test('filter history restores the selected category and count', async t => {
@@ -738,7 +738,7 @@ test('a deep-linked preview returns keyboard focus to its card', async t => {
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => document.activeElement.matches('#moviesports summary'));
     assert.equal(new URL(p.url()).hash,'#card-moviesports');
-    assert.equal(await p.locator('.project-card:visible').count(),3);
+    assert.equal(await p.locator('.project-card:visible').count(),4);
 });
 
 test('conflicting card and filter URLs resolve to a visible card', async t => {
@@ -1079,18 +1079,27 @@ test('expanded portrait navigation survives small screens and rotation', async t
     assert.ok(await p.locator('.thumbnails-toggle:focus').count());
 });
 
-test('NotebookCW opens its six full screenshots from the phone in its cover', async t => {
+test('NotebookCW opens its seven full screenshots from the phone in its cover', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
     const cover = p.locator('#card-notebookcw .phone img');
     await cover.scrollIntoViewIfNeeded();
     await cover.evaluate(img => img.decode());
-    assert.equal(await cover.evaluate(img => img.naturalWidth),412);
+    assert.equal(await cover.evaluate(img => img.naturalWidth),780);
     await cover.click();
-    for (const key of ['question','briefing','quiz','start','welcome','mobile']) {
+    for (const key of ['answer','briefing','quiz','result','compare','welcome','phone']) {
         await p.locator('.lightbox:not([aria-busy]) img').waitFor();
         assert.equal(await p.getAttribute('.lightbox img','src'),'images/galleries/notebookcw/'+key+'.webp');
-        if (key !== 'mobile') await p.click('.next');
+        if (key !== 'phone') await p.click('.next');
     }
+});
+
+test('the NotebookCW demo answers a question and marks the sentence it cites', async t => {
+    const p = await visit(t,{},'/projects/notebookcw/');
+    await p.click('.case-head [href="/demos/notebookcw/"]');
+    await p.getByRole('button',{name:'Should I reread my notes or test myself?'}).click();
+    await p.locator('article .cite').first().click();
+    await p.locator('.reader mark').nth(3).waitFor();
+    assert.match(await p.textContent('.reader nav'),/Page 2 of 4/);
 });
 
 test('the DevBrain feature opens the full repository map', async t => {

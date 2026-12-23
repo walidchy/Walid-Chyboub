@@ -20,7 +20,7 @@
 
     const tours = {
         "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],
-        "notebookcw": [["Ask about two PDFs","question"],["Read a briefing","briefing"],["See a corrected quiz","quiz"],["Start with a sticky note","start"],["Open an empty notebook","welcome"],["Open it on a phone","mobile"]],
+        "notebookcw": [["Check an answer against its page","answer"],["Read the briefing","briefing"],["Take the quiz","quiz"],["See the mark and the reasons","result"],["Compare two sources","compare"],["Start a notebook","welcome"],["Open it on a phone","phone"]],
         "security-lab": [["View the static lab portal","portal"],["Compare the React form","react"],["Compare the Angular form","angular"]],
         "moviesports": [["Browse the film spotlight","home"],["Open a film","details"],["Check football tickets","football"],["Find a circuit","races"],["See the driver podium","drivers"],["Follow the team race","teams"],["Revisit what you saved","saved"],["Open it on a phone","mobile"]],
         "devbrain-ai": [["Read the repository as a map","overview"],["Open a method in its source","source"],["Follow a file to its imports","dependencies"],["Check what the answer cites","assistant"],["Measure functions against a limit","quality"],["Plan improvements on a board","tasks"],["Visit the public homepage","home"],["Look at the map on a phone","phone"]],

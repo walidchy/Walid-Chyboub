@@ -240,7 +240,7 @@
                     <div class="intro">
                         <p class="eyebrow">01 <span>/</span> Developer tools</p>
                         <h2>DevBrain AI</h2>
-                        <p>See a Git repository as a map, follow an import to its line and ask a local AI. Every citation opens the source, and an answer without one is marked.</p>
+                        <p>See a Git repository as a map and ask a local AI about it. Every citation opens its source line.</p>
                         <div class="actions">
                             <a class="pill" data-entry="info-devbrain-ai" href="projects/devbrain-ai/">Case study</a>
                             <a class="micro" href="https://github.com/walidchy/DevBrain-AI">GitHub</a>
@@ -452,23 +452,23 @@
                             </div>
                         </div>
                     </details>
-                    <details id="notebookcw" data-summary="Study PDFs in a ruled exercise book with questions, briefings and graded quizzes." data-tone="#8fb4ff" data-type="ai full-stack">
+                    <details id="notebookcw" data-summary="Ask your PDFs and open the exact sentence behind every answer." data-tone="#8fb4ff" data-type="ai full-stack live">
                         <summary><span class="micro">08</span><strong>NotebookCW</strong><span>Document AI</span></summary>
                         <div class="report" data-gallery="notebookcw">
-                            <img loading="lazy" src="images/previews/notebookcw.webp" data-full="images/galleries/notebookcw/question.webp" data-phone="mobile" alt="NotebookCW — Handwritten question about two PDFs with a sample answer below it">
+                            <img loading="lazy" src="images/previews/notebookcw.webp" data-full="images/galleries/notebookcw/answer.webp" data-phone="phone" alt="NotebookCW — An answer beside the page it cites, with the sentence marked">
                             <div class="report-text">
                                 <h3>NotebookCW</h3>
-                                <p>Students add text-based PDFs to a French-ruled exercise book, write questions in ink and take quizzes corrected in red. The gallery shows sample answers. The quality of generated text was not verified.</p>
-                                <div class="actions"><a class="pill" href="https://github.com/walidchy/NotebookCW">GitHub</a></div>
+                                <p>Students add PDFs, ask questions, get a one-page briefing or take a quiz marked out of 20. Every statement opens the page it comes from, with the sentence marked. The demo and the pictures use two sample PDFs with prepared answers.</p>
+                                <div class="actions"><a class="pill" href="/demos/notebookcw/">Live demo</a><a class="pill" href="https://github.com/walidchy/NotebookCW">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>React, Node.js, Express, Groq, pdf-parse</p>
+                                <p>React, TypeScript, PDF.js, Node.js, Express, Groq</p>
                                 <h4>Main features</h4>
-                                <ul><li>Drop up to eight PDFs into one notebook.</li><li>Ask questions or get a one-page briefing with a configured inference service.</li><li>Hand in a quiz and get it marked out of 20.</li></ul>
+                                <ul><li>Open the cited sentence on the real PDF page.</li><li>Rank the pages of a long notebook before asking the model.</li><li>Explain every quiz answer with its reason and its page.</li></ul>
                                 <h4>Architecture</h4>
-                                <p>React keeps a notebook ID in tab storage. Express extracts text with pdf-parse and holds sources in memory. Text generation sends context to Groq. Idle notebooks expire after an hour.</p>
+                                <p>The PDFs stay in the browser, where PDF.js draws them. Express reads their text page by page and holds it in memory for an hour. Groq receives only the pages chosen for a request.</p>
                                 <h4>Technical challenge</h4>
-                                <p>Long documents can exceed the input budget. The server caps combined context at 20,000 characters, so later passages may be omitted.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/NotebookCW#where-study-data-lives">Check PDF retention limits</a> <a class="setup-link" href="https://github.com/walidchy/NotebookCW#run-locally">Run NotebookCW locally</a></p>
+                                <p>A model can cite a page that does not support its statement. The API drops pages that do not exist, and the app looks for the closest sentence on the cited page. If none is close, it says so.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/NotebookCW#how-answers-are-checked">See how answers are checked</a> <a class="setup-link" href="https://github.com/walidchy/NotebookCW#run-locally">Run NotebookCW locally</a></p>
 
                             </div>
                         </div>
