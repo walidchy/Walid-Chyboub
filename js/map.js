@@ -20,6 +20,7 @@ if(directory.length){
         types:entry.dataset.type.split(' '),stack:entry.querySelector('h4 + p').textContent.split(', '),
         github:entry.querySelector('a[href*="github.com/"]')?.href,
         live:entry.querySelector('.actions a:not([href*="github.com/"])')?.href,
+        slug:entry.querySelector('.report').dataset.gallery,
         href:'/projects/'+entry.querySelector('.report').dataset.gallery+'/'
     }));
     document.querySelectorAll('.map-count,#map-total').forEach(el=>el.textContent=data.length);

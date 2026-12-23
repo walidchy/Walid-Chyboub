@@ -1,4 +1,5 @@
 import {planetButton} from './map.js';
+import {deepSky,loadGalaxy} from './space/support.mjs';
 // The homepage and Orbit share a chart controller. The scene is loaded only
 // once the visitor asks to fly. No renderer is needed for the project links.
 export function mountAtlas(map, projects, {viewer, paused, level, arrive, onAction, onClose}){
@@ -11,6 +12,10 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         spin:0,latitude:0,hover:-1,entrance:0,transit:0,quality:1,matching:null,voice:0};
     let chart,loading,trigger,raf,last=0,departure=0,opening=0,trip=0,transfer=null;
     let drag,speed=0,lastDrag=0,follow=true,view='system',slow=0,visits=0,blocked=false;
+    // The 3D galaxy, when this screen can draw it. It has its own controls and
+    // answers the same commands as the chart, which takes over if it cannot run.
+    let deep=null,capable=null;
+    const seen=new Set();
     const pointers=new Map();
     const all=projects.map((_,i)=>i);
     const filters=new Map([['',all],['AI & ML',all.filter(i=>projects[i].types.includes('ai'))]]);
@@ -33,7 +38,9 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
     }
     const current=()=>projects[state.selected];
     const route=()=>filters.get(select.value);
-    const describe=()=>({view,project:current(),filter:select.value,indices:route()});
+    const describe=()=>deep?
+        {view:deep.view(),project:projects[deep.selected],filter:deep.tech,indices:filters.get(deep.tech)}:
+        {view,project:current(),filter:select.value,indices:route()};
     function filter(key){
         select.value=filters.has(key)?key:'';
         state.matching=select.value?route():null;
@@ -72,6 +79,13 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         }
     }
     function choose(i,mode='system',notify=true,reason='select'){
+        if(deep){
+            if(mode==='planet')deep.visit(i);
+            else if(mode==='hole')deep.gaze(false);
+            else deep.home();
+            if(notify)onAction?.(describe(),reason);
+            return;
+        }
         if(departure)return;
         if(state.matching&&!state.matching.includes(i))filter('');
         const changed=i!==state.selected && view==='planet' && mode==='planet';
@@ -90,14 +104,25 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         if(notify)onAction?.(describe(),reason);
     }
     function step(delta,notify=true){
+        if(deep){
+            deep.step(delta,false);
+            if(notify)onAction?.(describe(),'select');
+            return;
+        }
         const ids=route();
         choose(ids[(ids.indexOf(state.selected)+delta+ids.length)%ids.length],view==='planet'?'planet':'system',notify);
     }
     function setFilter(key,notify=true){
+        if(deep){
+            deep.setTech(key,false);deep.home();
+            if(notify)onAction?.(describe(),'filter');
+            return;
+        }
         filter(key);
         choose(route()[0],'system',notify,'filter');
     }
     function reset(){
+        if(deep){deep.setTech('',false);return choose(deep.selected)}
         filter('');state.tilt=1;
         choose(state.selected);
     }
@@ -110,6 +135,7 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
     horizon.onpointerenter=()=>{state.hover=-2;update()};
     horizon.onpointerleave=()=>{state.hover=-1;update()};
     function update(){
+        if(deep)return deep.wake();
         if(chart && !raf && map.open && !viewer?.open && !document.hidden && !document.querySelector('#consent[open]'))raf=requestAnimationFrame(draw);
     }
     function draw(now){
@@ -217,7 +243,7 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         if(lastDrag&&performance.now()-lastDrag<180&&e.detail)e.stopPropagation();
     },true);
     map.addEventListener('keydown',e=>{
-        if(viewer?.open||e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey)return;
+        if(deep||viewer?.open||e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey)return;
         if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
             if(view==='hole'){state.angle+=e.key==='ArrowRight'?.25:-.25;update()}
             else step(e.key==='ArrowRight'?1:-1);
@@ -228,7 +254,9 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         e.preventDefault();
     });
     map.addEventListener('cancel',e=>{
-        if(view!=='system'){e.preventDefault();choose(state.selected)}
+        if(deep){
+            if(deep.mode!=='map'){e.preventDefault();deep.home()}
+        }else if(view!=='system'){e.preventDefault();choose(state.selected)}
     });
     function open(index=state.selected,neurons=null){
         state.neurons=neurons;
@@ -238,6 +266,10 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         if(!map.open)map.showModal();
         filter('');choose(index,'system',false);
         visits++;state.quality=1;
+        capable??=deepSky();
+        if(capable)openGalaxy();else openChart();
+    }
+    function openChart(){
         if(chart){opening=performance.now();resize();return}
         stage.setAttribute('aria-busy','true');
         const token=loading={};
@@ -254,6 +286,53 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
             present();
         }).finally(()=>{if(loading===token)stage.removeAttribute('aria-busy')});
     }
+    const exit=get('.map-close'),headline=exit.parentElement;
+    function openGalaxy(){
+        const token=loading={};
+        map.classList.add('galaxy');
+        loadGalaxy().then(createGalaxy=>{
+            if(!map.open||loading!==token)return;
+            const signals=new AbortController();
+            const scene=createGalaxy({
+                map,projects,filters,seen,viewer,paused,level,signal:signals.signal,
+                neurons:state.neurons,start:state.selected,guided:map.classList.contains('guided'),
+                arrive:(p,i)=>arrive(p,i),
+                notify:reason=>onAction?.(describe(),reason),
+                drawn:()=>map.classList.remove('boarding'),
+                lost:flat
+            });
+            // Commands given while the scene was loading.
+            const wanted=view;
+            deep=scene;dispose=()=>{signals.abort();scene.dispose()};
+            const focused=document.activeElement===exit;
+            map.querySelector('.deep [data-ui=exit]').append(exit);
+            if(focused||document.activeElement===document.body)exit.focus({preventScroll:true});
+            if(select.value)deep.setTech(select.value,false);
+            if(wanted==='planet')deep.visit(state.selected);
+            else if(wanted==='hole')deep.gaze(false);
+        }).catch(error=>{
+            if(loading!==token)return;
+            console.warn('Star Map opens as a 2D chart',error);
+            flat();
+        });
+    }
+    let dispose=null;
+    function clearGalaxy(){
+        const focused=document.activeElement===exit;
+        headline.append(exit);
+        if(focused)exit.focus({preventScroll:true});
+        dispose?.();dispose=deep=null;
+        map.querySelector('.deep')?.remove();
+        map.classList.remove('galaxy');
+    }
+    // The GPU refused or lost the scene: carry on with the chart.
+    function flat(){
+        const seenAt=deep&&describe();
+        capable=false;clearGalaxy();
+        if(!map.open)return;
+        if(seenAt){filter(seenAt.filter);choose(projects.indexOf(seenAt.project),seenAt.view,false)}
+        openChart();
+    }
     function resetFlight(){
         departure=0;state.flight=0;map.classList.remove('in-flight');
     }
@@ -261,6 +340,7 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         resetFlight();chart?.render(state);arrive(current(),state.selected);
     }
     launch.onclick=()=>{
+        if(deep)return deep.launch();
         if(departure)return;
         if(paused()||!chart)return land();
         speed=0;departure=performance.now();map.classList.add('in-flight');update();
@@ -270,6 +350,7 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
         if(map.open)return;
         resetFlight();
         map.classList.remove('boarding');
+        if(deep||map.classList.contains('galaxy'))clearGalaxy();
         state.voice=state.focus=state.hole=state.transit=state.time=0;state.neurons=null;
         transfer=null;loading=null;
         stage.removeAttribute('aria-busy');
