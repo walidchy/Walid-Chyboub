@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 69);
+    assert.equal(total, 71);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -430,7 +430,7 @@ test('Daleel case study opens a working bilingual demo', async t => {
     assert.match(await p.innerText('.case-head .eyebrow'), /^10 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
-    assert.equal(await p.textContent('.counter'), '3 / 6');
+    assert.equal(await p.textContent('.counter'), '3 / 8');
     await p.click('.case-head [href="/demos/daleel/"]');
     await p.fill('#query','قطار');
     await p.click('a[href="#train"]');
@@ -1038,12 +1038,12 @@ test('Daleel screen four fills 390px and scrolls to the final pixel', async t =>
     assert.deepEqual(await box.evaluate(el => {
         const img = el.querySelector('img');
         return [img.naturalWidth,img.naturalHeight,img.width,img.height,el.scrollTop,el.scrollWidth];
-    }),[390,1580,390,1580,0,390]);
+    }),[780,3942,390,1971,0,390]);
     await p.keyboard.press('PageDown');
     assert.ok(await box.evaluate(el => el.scrollTop > 0));
     await p.keyboard.press('End');
     assert.ok(await box.evaluate(el => el.scrollTop + el.clientHeight === el.scrollHeight));
-    assert.equal(await p.textContent('.counter'),'4 / 6');
+    assert.equal(await p.textContent('.counter'),'4 / 8');
 });
 
 test('portrait fit choices reset zoom and stay out of landscape slides', async t => {
