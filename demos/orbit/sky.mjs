@@ -70,7 +70,7 @@ export function galaxy(host,nodes){
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,fibers:strands.fibers,tones}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;

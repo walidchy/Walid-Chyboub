@@ -38,7 +38,7 @@ export async function createStage(canvas,context,{tier}){
     const layers=[];
     let W=1,H=1,dpr=1;
     // Uniform objects shared by reference, so one write updates every material.
-    const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1}};
+    const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1},uDolly:{value:9}};
     const stage={THREE,renderer,scene,world,camera,hud,post,tier,shared,
         get width(){return W},get height(){return H},get pixelRatio(){return dpr},
         // A layer is {update(view),resize?(stage),setTier?(tier),dispose?()}.
@@ -79,6 +79,8 @@ export async function createStage(canvas,context,{tier}){
             shared.uTime.value=view.t;
             shared.uFocal.value=view.cam.scale*view.cam.zoom*view.cam.distance;
             shared.uRatio.value=dpr;
+            // Zoom times distance: with depth, gives the 2D renderer's perspective factor.
+            shared.uDolly.value=view.cam.zoom*view.cam.distance;
             for(const layer of layers)layer.update?.(view,stage);
             renderer.autoClear=true;
             profiler?.poll();

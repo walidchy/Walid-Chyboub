@@ -149,5 +149,5 @@ export function makeRegions(rand){
     }
     // Live figures for a region's tag.
     const stats=i=>({neurons:regions[i].n,firing:regions[i].firing*100});
-    return {regions,update,draw,stats};
+    return {regions,bridges,update,draw,stats};
 }
