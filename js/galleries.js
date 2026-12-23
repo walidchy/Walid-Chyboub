@@ -10,6 +10,8 @@ const projectGalleries = {
         ["question", "Handwritten question about two PDFs with a sample answer below it"],
         ["briefing", "Sample briefing with highlighted headings, themes and a glossary"],
         ["quiz", "Sample quiz corrected in red and graded out of 20"],
+        ["start", "Questions to begin with, on sticky notes beside two PDFs"],
+        ["welcome", "Empty notebook ready for its first PDF"],
         ["mobile", "Corrected quiz on a phone, with the sources above the page"],
     ],
     'security-lab': [
@@ -18,11 +20,14 @@ const projectGalleries = {
         ["angular", "Signed-out Angular form with username and password fields"],
     ],
     'moviesports': [
-        ["home", "Movie spotlight with artwork and saved-film controls"],
-        ["details", "Movie details with synopsis and cast over the catalog"],
-        ["football", "Football schedule with a date selector and competition filters"],
-        ["basketball", "NBA matchups with start times in the viewer’s time zone"],
-        ["saved", "Saved movies and collection statistics on mobile"],
+        ["home", "Film spotlight with artwork, a trailer rail and eight collections"],
+        ["details", "Film details with rating, trailer, cast and similar titles"],
+        ["football", "Football matches as tickets under a week of days"],
+        ["races", "Formula 1 calendar with the outline of every circuit"],
+        ["drivers", "Driver championship with helmets in team colours"],
+        ["teams", "Team championship as a race, each car at its share of the points"],
+        ["saved", "Saved films and tickets on one page"],
+        ["mobile", "Saved films on a phone with navigation along the bottom"],
     ],
     'devbrain-ai': [
         ["assistant", "Check the uncited Ollama answer, then open the next screen to inspect the source."],

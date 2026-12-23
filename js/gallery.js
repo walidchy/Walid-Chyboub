@@ -22,7 +22,7 @@
         "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],
         "notebookcw": [["Ask about two PDFs","question"],["Read a briefing","briefing"],["See a corrected quiz","quiz"],["Open it on a phone","mobile"]],
         "security-lab": [["View the static lab portal","portal"],["Compare the React form","react"],["Compare the Angular form","angular"]],
-        "moviesports": [["Browse the film spotlight","home"],["Read the synopsis and cast","details"],["Check football fixtures","football"],["Find NBA tip-off times","basketball"],["View saved films on mobile","saved"]],
+        "moviesports": [["Browse the film spotlight","home"],["Open a film","details"],["Check football tickets","football"],["Find a circuit","races"],["See the driver podium","drivers"],["Revisit what you saved","saved"]],
         "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],
         "daleel": [["Browse eight services","directory"],["Read the French checklist","checklist"],["Review renewal in Darija","darija"],["Check remaining steps on mobile","mobile"],["Prepare a public job application","jobs"],["Plan a train trip in Darija","train"]],
         "sentinel-ai": [["Review event volume","dashboard"],["Read the event stream","live-events"],["Trace an alert","alert-investigation"],["Inspect the incident timeline","incident-timeline"],["Compare model scores","model-comparison"],["Check the mobile console","mobile-console"]],

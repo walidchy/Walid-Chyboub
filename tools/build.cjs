@@ -30,7 +30,7 @@ for (const [slug, frames] of Object.entries(galleries)) {
     if (slug === 'security-lab') {
         assert.deepEqual(frames.map(([key]) => key), ['portal','react','angular']);
     } else {
-        assert.ok(frames.length >= 4 && frames.length <= 6, slug+' needs four to six frames');
+        assert.ok(frames.length >= 5 && frames.length <= 8, slug+' needs five to eight frames');
     }
     assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
     const payloads = [];

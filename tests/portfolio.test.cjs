@@ -142,7 +142,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Enter');
         await p.locator('#viewer[open]').waitFor();
         const count = await p.locator('.thumbs button').count();
-        assert.ok(count >= 3 && count <= 6);
+        assert.ok(count >= 3 && count <= 8);
         const seen = new Set();
         for (let i=0; i<count; i++) {
             if (i) await p.keyboard.press('ArrowRight');
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 52);
+    assert.equal(total, 57);
 });
 
 test('About mounts a 3D stack and keeps the three project links', async t => {
@@ -460,14 +460,14 @@ test('swipe changes slides only at normal scale', async t => {
         el.dispatchEvent(new TouchEvent('touchend',{changedTouches:[finger(35)],cancelable:true}));
     });
     await swipe();
-    assert.equal(await p.textContent('.counter'),'2 / 4');
+    assert.equal(await p.textContent('.counter'),'2 / 6');
     await p.tap('.previous');
     await p.tap('.previous');
-    assert.equal(await p.textContent('.counter'),'4 / 4');
+    assert.equal(await p.textContent('.counter'),'6 / 6');
     await p.tap('.thumbnails-toggle');
     await p.tap('.plus');
     await swipe();
-    assert.equal(await p.textContent('.counter'),'4 / 4');
+    assert.equal(await p.textContent('.counter'),'6 / 6');
 });
 
 test('without scripts the intro stays hidden and gallery links resolve', async t => {
@@ -1053,14 +1053,14 @@ test('expanded portrait navigation survives small screens and rotation', async t
     assert.ok(await p.locator('.thumbnails-toggle:focus').count());
 });
 
-test('NotebookCW opens its four full screenshots from the phone in its cover', async t => {
+test('NotebookCW opens its six full screenshots from the phone in its cover', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
     const cover = p.locator('#card-notebookcw .phone img');
     await cover.scrollIntoViewIfNeeded();
     await cover.evaluate(img => img.decode());
     assert.equal(await cover.evaluate(img => img.naturalWidth),412);
     await cover.click();
-    for (const key of ['question','briefing','quiz','mobile']) {
+    for (const key of ['question','briefing','quiz','start','welcome','mobile']) {
         await p.locator('.lightbox:not([aria-busy]) img').waitFor();
         assert.equal(await p.getAttribute('.lightbox img','src'),'images/galleries/notebookcw/'+key+'.webp');
         if (key !== 'mobile') await p.click('.next');
