@@ -692,3 +692,13 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     #open-orbit {padding-inline:11px}
 }
 #system[aria-busy] .worlds { visibility:hidden }
+
+/* The menu fits the narrowest phones. */
+@media(max-width:374px) {
+    header.hud { padding-inline: 4px; gap: 3px }
+    header nav { gap: 6px }
+    header nav a { min-width: 0; letter-spacing: -.02em }
+    .controls { gap: 0 }
+    #search { width: 40px }
+    #motion { width: 34px }
+}
