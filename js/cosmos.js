@@ -321,7 +321,8 @@ function startSky() {
         gl.uniform1f(uniforms.journey, journey);
         gl.uniform1f(uniforms.pull, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        if (journey < .89 && state.heroVisible) core.draw(state,ratio);
+        // The 3D emblem (emblem-scene.mjs), once running, replaces the reactor rails.
+        if (journey < .89 && state.heroVisible && !document.documentElement.classList.contains('emblem')) core.draw(state,ratio);
         if (canvas.style.visibility !== 'visible') {
             canvas.style.visibility = 'visible';
             fallback(false);

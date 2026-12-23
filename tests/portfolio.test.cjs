@@ -2326,10 +2326,15 @@ test('Orbit meets an error with a coral flare that fades, and a calm scene only 
     };
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
-    const began=await fail();
+    await fail();
+    // The flare peaks on the first frames after the error and has faded by 400 ms.
+    const flare=await p.evaluate(()=>new Promise(resolve=>{
+        const u=window.__orbitGL.stage.scene.getObjectByName('rings').material.uniforms,start=performance.now();
+        let peak=0;
+        (function watch(){peak=Math.max(peak,u.uFlash.value);performance.now()-start<400?requestAnimationFrame(watch):resolve(peak)})();
+    }));
     const first=await rings();
-    assert.ok(Date.now()-began<400);
-    assert.ok(first.flash>.25,'the rings flare at the error: '+first.flash);
+    assert.ok(flare>.25,'the rings flare at the error: '+flare);
     assert.deepEqual([first.tint,first.weight>.8],['#ff9988',true]);
     await p.waitForTimeout(1600);
     const later=await rings();
@@ -2425,4 +2430,45 @@ for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network in
     assert.equal(log.at(-1).point,0);
     const took=log.at(-1).at-log[0].at;
     assert.ok(took>350&&took<700,'the collapse took '+Math.round(took)+' ms');
+});
+
+// The hero's WC emblem turns 3D on a hardware GPU: the mark is extruded,
+// the flat one fades beneath it, the reactor rails make way, and the emblem
+// leaves as the visitor scrolls into the work. A software renderer keeps the
+// flat emblem and never downloads three.js on the homepage.
+test('the hero emblem turns 3D on a hardware GPU and stays flat on a software renderer',async t=>{
+    const p=await visit(t,{viewport:{width:1440,height:900},reducedMotion:'no-preference'});
+    const gpu=await p.evaluate(()=>{
+        const gl=document.createElement('canvas').getContext('webgl2'),info=gl?.getExtension('WEBGL_debug_renderer_info');
+        return gl?String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)):'none';
+    });
+    if(/swiftshader|none/i.test(gpu))return t.skip('this browser renders WebGL2 in software');
+    await p.waitForFunction(()=>document.documentElement.classList.contains('emblem'),null,{timeout:20000});
+    const canvas=p.locator('#emblem');
+    assert.equal(await canvas.getAttribute('aria-hidden'),'true');
+    await p.waitForFunction(()=>Number(getComputedStyle(document.getElementById('emblem')).opacity)>.95,null,{timeout:5000});
+    await p.waitForFunction(()=>getComputedStyle(document.querySelector('.portal'),'::after').opacity==='0',null,{timeout:5000});
+    // The portal stays the link to the work, above the emblem.
+    assert.ok(await p.locator('.portal').evaluate(portal=>{
+        const {x,y,width,height}=portal.getBoundingClientRect();
+        return document.elementFromPoint(x+width/2,y+height/2).closest('.portal')===portal;
+    }));
+    await p.evaluate(()=>document.getElementById('devbrain-ai').scrollIntoView());
+    await p.waitForFunction(()=>getComputedStyle(document.getElementById('emblem')).visibility==='hidden');
+    const software=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+    try{
+        const page=await software.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
+        const errors=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        await serve(page);
+        await page.goto(origin+'/');
+        await page.locator('#cosmos').waitFor({state:'visible',timeout:30000});
+        await page.waitForTimeout(2500);
+        assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('emblem')),false);
+        assert.equal(await page.locator('#emblem').count(),0);
+        const scripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
+        assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('emblem-scene')),[]);
+        assert.ok(await page.locator('.portal').evaluate(portal=>getComputedStyle(portal,'::after').opacity!=='0'));
+        assert.deepEqual(errors,[]);
+    }finally{await software.close()}
 });

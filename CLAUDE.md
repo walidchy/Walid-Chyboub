@@ -14,12 +14,15 @@ If you have a separate task in progress, keep your local edits. Run `git status 
 | Codex, `299a684` | Added the shared Star Map controller, planet close-ups, technology paths, a star-field worker and an interactive event horizon. |
 | Codex, `91d0f32` | Connected Orbit to the map with local voice and text commands, a neuron-to-star transition, five narrated clips, project routes and return to AI Mode. |
 | Codex, `12f877a` | Kept the scene inspector usable without GPU timers and tested both renderers, mobile layouts, audio interruption and the handoff between scenes. |
+| Claude, `b5a0cc7` through `2a6922e` | Gave errors a coral flare, made closing AI Mode implode the network into a point of light, released the AI Mode frame as soon as it closes and stopped repainting a closing scene. |
+| Claude, hero emblem | Turned the homepage WC emblem 3D on hardware GPUs (`js/emblem.mjs` loads `js/emblem-scene.mjs` once the hero is on screen). The flat emblem and reactor rails stay as the fallback. |
 
 ## Where the work overlaps
 
 - **Assistant controls** in `demos/orbit/index.html`, `orbit.css` and `guide.mjs`. The tour moves the existing question bar and voice control into the map and restores them on return. Keep one microphone consent flow, mute preference and audio player. The homepage map opens silently.
 - **Rendering** in `demos/orbit/sky.mjs` and `gl/stage.mjs`. Preserve Orbit's renderer selection, motion preferences and disposal alongside `departure()`, `level()` and `arrive()`. The neural scene pauses during the tour. The map waits for its first frame before the transition.
 - **Project data** in `tools/build.cjs`. The homepage directory and map dialog generate `dist/demos/orbit/expedition.json`. Edit the source entries and check `demos/orbit/knowledge.mjs` and the recorded answers if project names or facts change. Both entry points use `js/atlas.js`.
+- **Hero emblem** in `js/cosmos.js`, `js/script.js` and `css/style.css`. `script.js` calls `window.drawEmblem` after `drawCosmos`. While `html.emblem` is set, `cosmos.js` skips the reactor rails and the portal's flat mark fades out. Software renderers and `static-sky` keep the flat emblem.
 - **Tests** in `tests/portfolio.test.cjs` and the four Orbit PNGs under `tests/screenshots/`. Review visual changes on desktop and phone before updating the affected baselines. The two Star Map PNGs cover the separate map.
 
 ## Quick verification

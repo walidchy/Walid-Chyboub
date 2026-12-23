@@ -300,6 +300,7 @@ function frame(now) {
     }
     indicate(Math.round(target));
     window.drawCosmos?.(paused ? { ...state, journey: active } : state);
+    window.drawEmblem?.(paused ? { ...state, journey: active } : state, paused);
     if (ctx) drawStars();
     if (ctx && !state.painted) {
         state.painted = true;
@@ -344,6 +345,7 @@ window.addEventListener('orbit:ready', () => {
     schedule();
 });
 window.addEventListener('scroll', schedule, { passive: true });
+window.addEventListener('orbit:emblem', schedule);
 document.addEventListener('visibilitychange', schedule);
 document.addEventListener('close', schedule, true);
 const observer = new ResizeObserver(measure);
