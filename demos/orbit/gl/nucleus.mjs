@@ -4,7 +4,7 @@
 // it darkens what lies behind it and adds a Fresnel limb whose colour depends
 // on the viewing angle, Orbit's state and the voice.
 import {THREE,ORDER} from './stage.mjs';
-import {linear} from './glsl.mjs';
+import {linear,noise as noiseChunk} from './glsl.mjs';
 
 // Nucleus radius in world units, as in core.mjs.
 export const R=.78;
@@ -70,13 +70,101 @@ export function makeNucleus(stage,{shared}){
     membrane.renderOrder=ORDER.membrane;
     group.add(membrane);
 
+    // Layer 1, the inner intelligence: particles in families that share an
+    // orbital plane. The planes precess, so streams cross, separate and meet
+    // again; within a family, particles bunch and spread along the orbit, and
+    // a magnetic undulation and turbulence keep every path curved and alive.
+    // Inner particles turn faster than outer ones. Speed is integrated on the
+    // CPU (uFlow), so changes of state never make particles jump backwards.
+    const MAX=30000,FAMILIES=18;
+    const seeds=new Float32Array(MAX*4),orbit=new Float32Array(MAX*4);
+    {
+        let s=4049;
+        const rand=()=>((s=s*16807%2147483647)/2147483647);
+        const gauss=()=>(rand()+rand()+rand()-1.5)/1.5;
+        // Each current has a radius band, a few travelling packets and a width.
+        const families=Array.from({length:FAMILIES},(_,f)=>({
+            r:R*(.2+.68*((f*.618034)%1)),width:R*(.012+.04*rand()),lift:.05+.25*rand(),
+            packets:Array.from({length:2+Math.floor(rand()*3)},()=>({at:rand()*Math.PI*2,spread:.35+rand()*1.4}))}));
+        for(let i=0;i<MAX;i++){
+            // A share of particles is a faint diffuse haze between the currents.
+            if(rand()<.24){
+                seeds.set([rand(),rand(),rand()*.55,FAMILIES+Math.floor(rand()*4)],i*4);
+                orbit.set([R*(.08+.82*Math.pow(rand(),.7)),rand()*Math.PI*2,(rand()-.5)*1.4,.25+rand()*.3],i*4);
+                continue;
+            }
+            const f=Math.floor(rand()*FAMILIES),fam=families[f];
+            const packet=fam.packets[Math.floor(rand()*fam.packets.length)];
+            const along=gauss();
+            seeds.set([rand(),rand(),rand(),f],i*4);
+            orbit.set([fam.r+gauss()*fam.width,packet.at+along*packet.spread,fam.lift*(rand()-.5),
+                1-Math.min(1,Math.abs(along))*.75],i*4);
+        }
+    }
+    const particles=new THREE.BufferGeometry();
+    particles.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MAX*3),3));
+    particles.setAttribute('aSeed',new THREE.BufferAttribute(seeds,4));
+    particles.setAttribute('aOrbit',new THREE.BufferAttribute(orbit,4));
+    u.uFlow={value:0};u.uIntro={value:1};u.uHigh={value:0};u.uStir={value:0};
+    const inner=new THREE.Points(particles,new THREE.ShaderMaterial({
+        transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
+        vertexShader:`attribute vec4 aSeed,aOrbit;
+        uniform float uTime,uFlow,uIntro,uScale,uFocal,uRatio,uEnergy,uHigh,uStir,uGrow;
+        varying vec3 vC;varying float vA;
+        ${noiseChunk}${linear}
+        mat3 axisAngle(vec3 a,float t){a=normalize(a);float c=cos(t),s=sin(t),k=1.-c;
+            return mat3(c+a.x*a.x*k,a.y*a.x*k+a.z*s,a.z*a.x*k-a.y*s, a.x*a.y*k-a.z*s,c+a.y*a.y*k,a.z*a.y*k+a.x*s, a.x*a.z*k+a.y*s,a.y*a.z*k-a.x*s,c+a.z*a.z*k);}
+        void main(){
+            float fam=aSeed.w,r=aOrbit.x,t=uTime;
+            // Each family's plane precesses on its own slow clock.
+            vec3 axis=normalize(vec3(sin(fam*2.39+t*.05),cos(fam*1.71)*1.3,sin(fam*3.17-t*.04)));
+            float dir=mod(fam,3.)<1.?-1.:1.;
+            float omega=(.35+1.1*(1.-r/${R.toFixed(3)}))*dir;
+            // Packets stretch and gather as they travel.
+            float theta=aOrbit.y+uFlow*omega+.22*sin(aOrbit.y*2.+t*.31+fam);
+            vec3 p=vec3(cos(theta),sin(theta),0.)*r;
+            // Magnetic undulation out of the plane, then turbulence.
+            p.z=aOrbit.z*r*sin(theta*2.+fam+t*.6);
+            vec3 q=axisAngle(axis,fam*.57)*p;
+            q+=vec3(snoise(q*2.6+t*.23),snoise(q*2.6+17.+t*.19),snoise(q*2.6-9.+t*.21))*(.012+.05*uStir)*r;
+            // Keep every particle inside the membrane.
+            float l=length(q);q*=min(1.,${(R*.94).toFixed(3)}/max(l,1e-4));
+            // The entrance gathers particles from far away along spiral paths.
+            float k=clamp((uIntro-aSeed.x*.45)/.55,0.,1.);k=1.-pow(1.-k,3.);
+            q=axisAngle(axis,(1.-k)*5.)*q*mix(6.5+aSeed.y*4.,1.,k);
+            vec4 mv=modelViewMatrix*vec4(q*uScale,1.);
+            gl_Position=projectionMatrix*mv;
+            float size=(.0075+aSeed.z*aSeed.z*.014)*(1.+uHigh*.6);
+            gl_PointSize=max(1.,size*uFocal/-mv.z*uRatio);
+            float core=1.-l/${R.toFixed(3)};
+            vec3 c=mix(lin(vec3(.25,.75,1.)),lin(vec3(.62,.5,1.)),step(.82,aSeed.y));
+            c=mix(c,lin(vec3(.85,.98,1.)),core*core*.6);
+            float flicker=.65+.35*sin(t*(2.+aSeed.x*5.)+aSeed.y*40.);
+            vC=c;
+            // aOrbit.w is brightest at the head of a packet and fades along its tail.
+            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*1.2+uHigh*.8)*k*uGrow;
+        }`,
+        fragmentShader:`varying vec3 vC;varying float vA;
+        void main(){float d=length(gl_PointCoord-.5)*2.;float k=max(0.,1.-d);gl_FragColor=vec4(vC*vA*k*k,1.);}`
+    }));
+    inner.frustumCulled=false;
+    inner.renderOrder=ORDER.interior;
+    group.add(inner);
+    const BUDGET={high:30000,medium:12000,low:3500};
+    function setTier(tier){particles.setDrawRange(0,BUDGET[tier]||BUDGET.medium)}
+    setTier(stage.tier);
+
     return {
-        group,uniforms:u,
+        group,uniforms:u,setTier,
         update(view){
             const {fx}=view;
             u.uGrow.value=view.grow;
+            u.uIntro.value=view.grow;
             u.uEnergy.value=fx.signal?fx.energy:0;
             u.uLow.value=fx.signal?fx.bands[0]:0;
+            u.uHigh.value=fx.signal?fx.bands[2]:0;
+            u.uStir.value=fx.mood.thinking;
+            u.uFlow.value+=view.dt*(.6+fx.mood.thinking*1.6+(fx.signal?fx.energy:0)*.9);
             group.scale.setScalar(.55+.45*view.grow);
         }
     };
