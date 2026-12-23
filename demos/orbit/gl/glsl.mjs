@@ -33,26 +33,3 @@ float hash3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.545312
 export const linear=`vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
 // Soft round sprite for points: 1 at the centre, 0 at the rim.
 export const disc=`float disc(vec2 p){float d=length(p-.5)*2.;return clamp(1.-d,0.,1.);}`;
-// Screen-space ribbons: WebGL ignores line width, so thin lines are strips of
-// two vertices per sample, pushed apart along the projected normal by a width
-// in CSS pixels. A pixel of fringe on each side is anti-aliased in the
-// fragment shader; lines narrower than a pixel fade instead of shrinking.
-// q is a neighbouring point on the curve and flip is -1 when it lies behind.
-export const ribbon=`
-uniform vec2 uView;
-varying float vAcross,vHalf;
-vec4 ribbon(vec3 p,vec3 q,float side,float width,float flip){
-    vec4 a=projectionMatrix*modelViewMatrix*vec4(p,1.);
-    vec4 b=projectionMatrix*modelViewMatrix*vec4(q,1.);
-    vec2 d=(b.xy/b.w-a.xy/a.w)*uView*flip;
-    float l=length(d);
-    d=l>1e-6?d/l:vec2(1.,0.);
-    vHalf=max(width,1.)*.5;
-    float h=vHalf+1.;
-    vAcross=side*h;
-    a.xy+=vec2(-d.y,d.x)*side*h*2./uView*a.w;
-    return a;
-}`;
-export const ribbonEdge=`
-varying float vAcross,vHalf;
-float ribbonEdge(float width){return clamp(vHalf+.5-abs(vAcross),0.,1.)*min(width,1.);}`;

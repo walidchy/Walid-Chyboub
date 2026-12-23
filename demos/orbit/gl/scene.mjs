@@ -11,8 +11,6 @@ import {makeBreath} from './breath.mjs';
 import {makeRings} from './rings.mjs';
 import {makeAtmosphere} from './atmosphere.mjs';
 import {makeClusters} from './clusters.mjs';
-import {makeFibers} from './fibers.mjs';
-import {makeImpulses} from './impulses.mjs';
 import {makeRipples,touchUniforms} from './ripples.mjs';
 import {makePoint} from './point.mjs';
 
@@ -33,9 +31,7 @@ export async function createScene(canvas,context,data){
     const mind=stage.add(await makeMind(stage,{pulse,tones:data.tones,details:data.details,dreams:data.dreams}));
     stage.add(makeRings(stage,{pulse,root:mind.root}));
     stage.add(makeAtmosphere(stage,{shared}));
-    const fibers=stage.add(makeFibers(stage,{shared,regions:data.regions,fibers:data.fibers,tones:data.tones}));
-    stage.add(makeImpulses(stage,{shared,fibers,regions:data.regions,tones:data.tones}));
-    stage.add(makeClusters(stage,{shared,regions:data.regions,bridges:data.bridges,tones:data.tones,touched}));
+    stage.add(makeClusters(stage,{pulse,regions:data.regions,tones:data.tones}));
     stage.add(makeTendrils(stage,{pulse,regions:data.regions}));
     // The projects' windows circle the core while Projects is open.
     const windows=makePanels({projects:data.projects||[],marked:p=>p.ai,tone:data.tones[0],pink:data.ai,U:pulse.uniforms,parent:mind.root});

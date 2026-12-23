@@ -123,7 +123,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     // Everything a renderer needs for one frame.
     const view={cam,fx,t:0,dt:0,W:0,H:0,space:1,gather:1,grow:1,reach:1,appear:1,flash:0,fade:1,exposure:1,
         selected:-1,highlight:-1,hovered:-1,focus:0,px:0,py:0,paused:true,pointer,taps,
-        regions:brain.regions,fibers:strands.fibers,tones,lines:null};
+        tones,lines:null};
     // Topic tags stay hidden until the regions they label have appeared.
     host.style.setProperty('--appear','0');
 
@@ -132,7 +132,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones,ai,projects,details,dreams,tier:governor.tier}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,ai,projects,details,dreams,tier:governor.tier}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
@@ -257,7 +257,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
                     leaving:closing>0,point,space:v.space,gather:v.gather,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
                 marks.place(stage.mind.form===selected&&!closing?selected:-1,stage.mind.anchors,stage.mind.showing);
-                marks.think(closing?null:stage.mind.dreaming,cam.coreX,cam.coreY+core.radius(cam,1)*1.5);
+                marks.think(closing?null:stage.mind.dreaming,cam.coreX,cam.coreY+core.radius(cam,1)*stage.mind.size*1.5);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
