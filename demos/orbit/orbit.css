@@ -157,14 +157,21 @@ body.tour #content a{font-size:13px}
  body.tour #content a{margin-top:3px}
 }
 
-/* The HUD assembles itself after the core ignites. */
+/* The HUD settles in at the interface phase of the entrance (boot.mjs). */
 @media(prefers-reduced-motion:no-preference){
- header,aside{animation:hud-drop .8s .55s cubic-bezier(.2,.7,.2,1) both}
- .console{animation:hud-rise .8s .75s cubic-bezier(.2,.7,.2,1) both}
- main:before,main:after{animation:hud-frame 1.2s .35s ease-out both}
- @keyframes hud-drop{from{opacity:0;transform:translateY(-10px)}}
- @keyframes hud-rise{from{opacity:0;transform:translate(-50%,14px)}}
- @keyframes hud-frame{from{opacity:0;inset:120px 8vw 60px}}
+ header,aside,.console{transition:opacity .7s ease-out,transform .8s cubic-bezier(.2,.7,.2,1)}
+ aside{transition-delay:.1s}
+ .console{transition-delay:.18s}
+ main:before,main:after{transition:opacity .9s ease-out,inset 1.1s cubic-bezier(.2,.7,.2,1)}
+ body[data-booting] :is(header,aside){opacity:0;transform:translateY(-10px)}
+ body[data-booting] .console{opacity:0;transform:translate(-50%,14px)}
+ body[data-booting] main:before,body[data-booting] main:after{opacity:0;inset:120px 8vw 60px}
+ /* Should the script never reveal it, the HUD appears on its own. */
+ body[data-booting] :is(header,aside){animation:hud-late .6s 4s forwards}
+ body[data-booting] .console{animation:hud-late-console .6s 4s forwards}
+ body[data-booting] main:before,body[data-booting] main:after{animation:hud-late .6s 4s forwards}
+ @keyframes hud-late{to{opacity:1;transform:none}}
+ @keyframes hud-late-console{to{opacity:1;transform:translateX(-50%)}}
 }
 
 /* The browser controls the final permission prompt. */

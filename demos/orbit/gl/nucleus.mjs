@@ -1,6 +1,7 @@
 // The nucleus, in layers. Its far hemisphere is drawn first as an opaque dark
 // interior that writes depth, so fibres and regions behind the core are hidden
-// while anything inside it stays visible. The membrane in front is translucent:
+// while anything inside it stays visible. Before the core ignites the interior
+// is transparent, so the stars behind it show while particles gather. The membrane in front is translucent:
 // it darkens what lies behind it and adds a Fresnel limb whose colour depends
 // on the viewing angle, Orbit's state and the voice.
 import {THREE,ORDER} from './stage.mjs';
@@ -20,7 +21,7 @@ export function makeNucleus(stage,{shared}){
     // The interior: the inside of the far hemisphere, slightly brighter toward
     // the limb, like looking into deep water.
     const interior=new THREE.Mesh(new THREE.SphereGeometry(R,96,64),new THREE.ShaderMaterial({
-        side:THREE.BackSide,uniforms:u,
+        side:THREE.BackSide,transparent:true,premultipliedAlpha:true,uniforms:u,
         vertexShader:`uniform float uScale;varying vec3 vN,vV;
         void main(){
             vec4 w=modelMatrix*vec4(position*uScale,1.);
@@ -31,7 +32,7 @@ export function makeNucleus(stage,{shared}){
         void main(){
             float edge=1.-abs(dot(vN,vV));
             vec3 c=mix(lin(vec3(.008,.024,.09)),lin(vec3(.02,.09,.29)),pow(edge,2.2));
-            gl_FragColor=vec4(c*uGrow,1.);
+            gl_FragColor=vec4(c*uGrow,uGrow);
         }`
     }));
     interior.name='nucleus.interior';
@@ -141,11 +142,11 @@ export function makeNucleus(stage,{shared}){
     particles.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MAX*3),3));
     particles.setAttribute('aSeed',new THREE.BufferAttribute(seeds,4));
     particles.setAttribute('aOrbit',new THREE.BufferAttribute(orbit,4));
-    u.uFlow={value:0};u.uIntro={value:1};u.uHigh={value:0};u.uStir={value:0};u.uDensity={value:1};
+    u.uFlow={value:0};u.uIntro={value:1};u.uHigh={value:0};u.uStir={value:0};u.uDensity={value:1};u.uSeen={value:1};
     const inner=new THREE.Points(particles,new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
         vertexShader:`attribute vec4 aSeed,aOrbit;
-        uniform float uTime,uFlow,uIntro,uScale,uFocal,uRatio,uEnergy,uHigh,uStir,uGrow,uDensity;
+        uniform float uTime,uFlow,uIntro,uScale,uFocal,uRatio,uEnergy,uHigh,uStir,uSeen,uDensity;
         varying vec3 vC;varying float vA;
         ${noiseChunk}${linear}
         mat3 axisAngle(vec3 a,float t){a=normalize(a);float c=cos(t),s=sin(t),k=1.-c;
@@ -170,7 +171,8 @@ export function makeNucleus(stage,{shared}){
             q=axisAngle(axis,(1.-k)*5.)*q*mix(6.5+aSeed.y*4.,1.,k);
             vec4 mv=modelViewMatrix*vec4(q*uScale,1.);
             gl_Position=projectionMatrix*mv;
-            float size=(.0075+aSeed.z*aSeed.z*.014)*(1.+uHigh*.6);
+            // Particles still on their way in are larger, so the gathering reads.
+            float size=(.0075+aSeed.z*aSeed.z*.014)*(1.+uHigh*.6)*(1.+2.2*(1.-k));
             gl_PointSize=max(1.,size*uFocal/-mv.z*uRatio);
             float core=1.-l/${R.toFixed(3)};
             vec3 c=mix(lin(vec3(.25,.75,1.)),lin(vec3(.62,.5,1.)),step(.82,aSeed.y));
@@ -178,7 +180,7 @@ export function makeNucleus(stage,{shared}){
             float flicker=.65+.35*sin(t*(2.+aSeed.x*5.)+aSeed.y*40.);
             vC=c;
             // aOrbit.w is brightest at the head of a packet and fades along its tail.
-            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*.6+uHigh*.4)*k*uGrow*uDensity;
+            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*.6+uHigh*.4)*(.6+.4*k)*min(1.,uIntro*3.)*uSeen*uDensity;
         }`,
         fragmentShader:`varying vec3 vC;varying float vA;
         void main(){float d=length(gl_PointCoord-.5)*2.;float k=max(0.,1.-d);gl_FragColor=vec4(vC*vA*k*k,1.);}`
@@ -197,7 +199,11 @@ export function makeNucleus(stage,{shared}){
         update(view){
             const {fx}=view;
             u.uGrow.value=view.grow;
-            u.uIntro.value=view.grow;
+            // The entrance: particles gather toward the centre, then the core
+            // ignites with a brief flash.
+            const flash=view.flash||0;
+            u.uIntro.value=view.gather??view.grow;
+            u.uSeen.value=(.8*(view.gather??1)+.2*view.grow)*(view.fade??1)*(1+flash*.9);
             u.uEnergy.value=fx.signal?fx.energy:0;
             u.uLow.value=fx.signal?fx.bands[0]:0;
             u.uHigh.value=fx.signal?fx.bands[2]:0;
@@ -216,7 +222,7 @@ export function makeNucleus(stage,{shared}){
             const b=view.breath;
             view.coreScale=(.55+.45*view.grow)*(1+b.scale*.01);
             group.scale.setScalar(view.coreScale);
-            u.uGlow.value=1+b.rim*.06;
+            u.uGlow.value=(1+b.rim*.06)*(1+flash*1.3);
             u.uDensity.value=1+b.density*.08;
         }
     };

@@ -6,6 +6,7 @@ import {makeFibers} from './fibers.mjs';
 import {tones} from './palette.mjs';
 import {makeLabels} from './labels.mjs';
 import {makeDirector} from './director.mjs';
+import {makeBoot} from './boot.mjs';
 import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 
 const {min,max,hypot,exp,round}=Math;
@@ -28,7 +29,7 @@ export function galaxy(host,nodes){
     }
     if(renderer==='2d'){
         c=canvas.getContext('2d');
-        if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){},director:null};
+        if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){},director:null,boot:null};
     }
     host.dataset.renderer=renderer;
     // Quality: ?quality=high|medium|low pins a tier; otherwise it starts from
@@ -55,7 +56,7 @@ export function galaxy(host,nodes){
     }
     const labels=makeLabels(host,nodes,brain,hover);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
-    let energy=0,readLevel,boot=0,started=0,slow=0,closing=0,closed=null;
+    let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1;
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
@@ -65,15 +66,39 @@ export function galaxy(host,nodes){
     // The director keeps Orbit's state; its blended weights are the scene's mood.
     const director=makeDirector();
     const fx={energy:0,bands:new Float32Array(3),samples:null,ripples:[],
-        signal:false,ringTime:0,fiberTime:0,mood:director.weights};
+        signal:false,ringTime:0,fiberTime:0,mood:director.weights,wake:-1};
+    // The entrance, from darkness to consciousness (boot.mjs). It runs at a
+    // brisker pace once it has been seen in this session.
+    let repeat=false;
+    try{repeat=sessionStorage.getItem('orbit:awake')==='1'}catch{}
+    // ?boot=<ms> holds the entrance at one moment, for development and tests.
+    const held=new URLSearchParams(location.search).get('boot');
+    const entrance=makeBoot({repeat,hold:held!==null&&isFinite(held)?+held:null});
+    entrance.on(name=>{
+        // The core's first pulse runs over the membrane as it ignites.
+        if(name==='ignition'&&!paused)fx.ripples.push([t,1,.9,'ignition']);
+        if(name==='consciousness'){
+            director.booted();
+            // The network wakes: a volley of impulses to every cluster.
+            if(!paused)fx.wake=t;
+            try{sessionStorage.setItem('orbit:awake','1')}catch{}
+        }
+    });
+    // A key or a tap during the entrance plays the rest of it quickly.
+    const hurry=()=>entrance.skip(),inputs=['pointerdown','keydown'];
+    for(const type of inputs)document.addEventListener(type,hurry,{capture:true,passive:true});
+    entrance.on(name=>{if(name==='awake')for(const type of inputs)document.removeEventListener(type,hurry,{capture:true})});
     let lastLevel=0,lastRipple=-9;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
     const back={front:false,x:0,y:0,r2:0,shows(x,y,z){return z>0&&(x-this.x)**2+(y-this.y)**2>this.r2}};
     const front={front:true,shows(x,y,z){return z<=0}};
     // Everything a renderer needs for one frame.
-    const view={cam,fx,t:0,dt:0,W:0,H:0,boot:1,grow:1,reach:1,appear:1,selected:-1,hovered:-1,focus:0,px:0,py:0,paused:true,
+    const view={cam,fx,t:0,dt:0,W:0,H:0,space:1,gather:1,grow:1,reach:1,appear:1,flash:0,fade:1,exposure:1,
+        selected:-1,hovered:-1,focus:0,px:0,py:0,paused:true,
         regions:brain.regions,fibers:strands.fibers,tones,lines:null};
+    // Topic tags stay hidden until the regions they label have appeared.
+    host.style.setProperty('--appear','0');
 
     // WebGL: load the stage, build its layers and compile them before the
     // first frame. Any failure hands the canvas over to the Canvas 2D renderer.
@@ -85,6 +110,7 @@ export function galaxy(host,nodes){
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
                 canvas.addEventListener('webglcontextlost',lost);
+                entrance.ready();
                 layout();
                 host.dataset.ready='';
                 host.removeAttribute('aria-busy');
@@ -110,6 +136,7 @@ export function galaxy(host,nodes){
         delete host.dataset.quality;
         host.dataset.ready='';
         host.removeAttribute('aria-busy');
+        entrance.ready();
         bind();
         layout();
     }
@@ -167,20 +194,24 @@ export function galaxy(host,nodes){
         }
         lastLevel=level;
         frame();
-        // The entrance: the nucleus ignites, fibres grow out, then regions appear.
-        const phase=(from,span)=>{const x=min(1,max(0,(boot-from)/span));return x*x*(3-2*x)};
-        const grow=phase(0,.45),reach=phase(.2,.55),appear=phase(.5,.5);
-        if(c)draw2d(dt,grow,reach,appear,briefing);
+        // The entrance sets how far each part has formed. Closing reverses it:
+        // the regions fade first, then the fibres retract and the core goes out.
+        const v=entrance.values;
+        const phase=(from,span)=>{const x=min(1,max(0,(collapse-from)/span));return x*x*(3-2*x)};
+        const fade=phase(0,.45);
+        const grow=min(v.grow,fade),reach=min(v.reach,phase(.2,.55)),appear=min(v.appear,phase(.5,.5));
+        if(c)draw2d(dt,grow,reach,appear,briefing,v.space);
         else if(stage){
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
-            Object.assign(view,{t,dt,W,H,boot,grow,reach,appear,selected,hovered,focus,px,py,paused});
+            Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,hovered,focus,px,py,paused,
+                space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
             view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3);
             stage.render(view);
         }else return;
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
     }
     // The original Canvas 2D renderer.
-    function draw2d(dt,grow,reach,appear,briefing){
+    function draw2d(dt,grow,reach,appear,briefing,space){
         c.setTransform(dpr,0,0,dpr,0,0);
         backdrop.draw(c,px,py);
         brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]));
@@ -198,6 +229,8 @@ export function galaxy(host,nodes){
             strands.draw(c,pass,grow,selected,tones,fx.fiberTime,max(energy*.7,fx.bands[2]),reach);
             brain.draw(c,pass,cam,appear,selected);
         }
+        // Deep space comes out of darkness at the start of the entrance.
+        if(space<1){c.fillStyle='rgba(0,0,0,'+(1-space).toFixed(3)+')';c.fillRect(0,0,W,H)}
         if(!briefing)labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
     }
     function tick(now){
@@ -215,16 +248,16 @@ export function galaxy(host,nodes){
             if(slow>90){budget=1;slow=0;layout()}
         }
         const dt=last?min(.05,gap/1000):0;
+        // The entrance follows wall-clock time, so slow devices are not held in
+        // it; its timeline waits for the WebGL scene's first compiled frame.
+        entrance.step(last?min(250,gap):0);
         last=now;
-        // The WebGL scene waits for its first compiled frame before the entrance starts.
         if(!c&&!stage)return;
         t+=dt;
-        // The entrance follows wall-clock time so slow devices are not held in it.
         if(closing){
-            boot=max(0,1-(now-closing)/480);
-            if(!boot){closed?.();closed=null}
-        }else if(boot<1){started||=now;boot=min(1,(now-started)/2200)}
-        if(boot>=1&&!closing&&!director.ready)director.booted();
+            collapse=max(0,1-(now-closing)/480);
+            if(!collapse){closed?.();closed=null}
+        }
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
         focus+=((selected>=0?1:0)-focus)*ease;
@@ -308,10 +341,12 @@ export function galaxy(host,nodes){
     }
 
     new ResizeObserver(layout).observe(host);
+    if(renderer==='2d')entrance.ready();
     layout();
     return {
         get renderer(){return renderer},
         director,
+        boot:entrance,
         refresh(){labels.invalidate();if(paused)paint()},
         envelope(fn){readLevel=fn},
         // A real event from the speech engine (a word or sentence boundary)
@@ -324,7 +359,7 @@ export function galaxy(host,nodes){
             paused=value;cancelAnimationFrame(raf);raf=null;last=0;
             if(paused){
                 // Reduced motion and pausing show the finished scene without its entrance.
-                boot=1;director.booted();cam.snap();paint();
+                entrance.finish();cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
         },
         // Turn the selected region toward the viewer, just left of the nucleus.

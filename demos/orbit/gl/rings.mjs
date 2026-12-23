@@ -23,7 +23,7 @@ const COUNT={high:5,medium:4,low:3};
 export function makeRings(stage,{shared}){
     const {world}=stage;
     const n=ORBITS.length;
-    const u={...shared,uView:{value:new THREE.Vector2(1,1)},uGrow:{value:0},uEnergy:{value:0},uLow:{value:0},
+    const u={...shared,uView:{value:new THREE.Vector2(1,1)},uGrow:{value:0},uFlash:{value:0},uEnergy:{value:0},uLow:{value:0},
         uThinking:{value:0},
         uTurn:{value:new Float32Array(n)},uTilt:{value:new Float32Array(n)},uSpin:{value:new Float32Array(n)},
         uColor:{value:ORBITS.map(o=>new THREE.Color(o.color))},
@@ -51,7 +51,7 @@ export function makeRings(stage,{shared}){
             gl_Position=ribbon(p,q,aStrip.y,width,1.);
         }`,
         fragmentShader:`varying float vU,vStyle,vIndex;
-        uniform float uGrow,uEnergy,uLow,uThinking,uMoodWeight,uTime;uniform float uSpin[${n}];
+        uniform float uGrow,uFlash,uEnergy,uLow,uThinking,uMoodWeight,uTime;uniform float uSpin[${n}];
         uniform vec3 uColor[${n}];uniform vec3 uMood;
         ${ribbonEdge}
         void main(){
@@ -83,7 +83,7 @@ export function makeRings(stage,{shared}){
             // A faint holographic shimmer along the ring.
             level*=.9+.1*sin(vU*420.+uTime*3.);
             // THREE.Color uniforms are already linear.
-            gl_FragColor=vec4(color*level*uGrow*ribbonEdge(width),1.);
+            gl_FragColor=vec4(color*level*uGrow*(1.+uFlash*2.2)*ribbonEdge(width),1.);
         }`
     });
     let mesh;
@@ -105,6 +105,8 @@ export function makeRings(stage,{shared}){
             const {fx,dt}=view;
             u.uView.value.set(view.W,view.H);
             u.uGrow.value=view.grow;
+            // The rings flash in as the core ignites.
+            u.uFlash.value=view.flash||0;
             u.uEnergy.value=fx.signal?fx.energy:0;
             u.uLow.value=fx.signal?fx.bands[0]:0;
             u.uThinking.value=fx.mood.thinking;

@@ -43,14 +43,26 @@ function setState(state){
 }
 document.body.dataset.state||='standby';
 beacon();
+// The entrance announces its phases (boot.mjs). The HUD settles in at the
+// interface phase, and the greeting waits for consciousness.
+const entrance=scene.boot;
+function phase(name){
+    if(name==='hud')delete document.body.dataset.booting;
+    else document.body.dataset.phase=name;
+}
+phase(entrance?.phase??'awake');
+if(!entrance||entrance.hud)phase('hud');
+entrance?.on(phase);
 function status(text,state){
     el('status').textContent=text;
     setState(state||(text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby'));
 }
-let leaving=false,greetingTimer,stepTimer;
+let leaving=false,greetingTimer,stepTimer,greetingDue=false;
+// Muting, a question, a topic or leaving cancels a greeting not yet spoken.
+function hush(){clearTimeout(greetingTimer);greetingDue=false}
 function stopAll(){
     leaving=true;
-    clearTimeout(greetingTimer);
+    hush();
     recognition?.stopInput();
     silence();
     scene.pause(true);
@@ -62,7 +74,7 @@ window.addEventListener('message',event=>{
 async function exit(){
     if(leaving)return;
     leaving=true;
-    clearTimeout(greetingTimer);
+    hush();
     recognition?.stopInput();silence();
     await scene.shutdown();
     stopAll();
@@ -162,7 +174,7 @@ function setVoice(value){
     el('sound').setAttribute('aria-pressed',String(voice));
 }
 el('sound').onclick=()=>{
-    clearTimeout(greetingTimer);
+    hush();
     setVoice(!voice);
     try{localStorage.setItem('orbit:muted',String(!voice))}catch{}
     if(!voice){
@@ -227,7 +239,7 @@ function answer(item){
     if(voice)speak(item);
 }
 function show(item){
-    clearTimeout(greetingTimer);
+    hush();
     current=item;
     request++;recognition?.stopInput();
     silence();
@@ -254,7 +266,7 @@ function show(item){
 
 }
 function closeAnswer(){
-    clearTimeout(greetingTimer);
+    hush();
     tour(false);request++;silence();recognition?.stopInput();
     highlight(-1);el('panel').hidden=true;
     status('Ask about Walid or select a topic');
@@ -360,12 +372,20 @@ async function listen(){
 
 window.addEventListener('pagehide',stopAll);
 
-// Voice is on from the start. AI Mode greets the visitor once the core has lit,
-// when the click that opened it lets the page play sound.
+// Voice is on from the start. Orbit greets the visitor for the time of day
+// when its network becomes conscious, near the end of the entrance, if the
+// click that opened AI Mode lets the page play sound. Muted, it stays quiet.
 try{voice=localStorage.getItem('orbit:muted')!=='true'}catch{}
 setVoice(voice);
-if(voice&&(parent!==window||navigator.userActivation?.hasBeenActive))greetingTimer=setTimeout(()=>{
-    if(document.hidden||leaving||!voice||clip||touring||recognition||!el('panel').hidden)return;
-    const hour=new Date().getHours();
-    speak(greetings[hour<12?0:hour<18?1:2],null,true);
-},paused?250:1700);
+greetingDue=voice&&(parent!==window||!!navigator.userActivation?.hasBeenActive);
+function greet(){
+    if(!greetingDue)return;
+    greetingDue=false;
+    greetingTimer=setTimeout(()=>{
+        if(document.hidden||leaving||!voice||clip||touring||recognition||!el('panel').hidden)return;
+        const hour=new Date().getHours();
+        speak(greetings[hour<12?0:hour<18?1:2],null,true);
+    },paused?250:0);
+}
+if(!entrance||entrance.awake)greet();
+else entrance.on(name=>{if(name==='consciousness')greet()});

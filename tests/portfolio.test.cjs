@@ -1469,3 +1469,179 @@ test('Orbit keeps the controls and topics on screen in phone landscape',async t=
         await p.click('#close');
     }
 });
+
+test('Orbit boot runs six timed phases in order, waits for the scene, skips and shortens on repeat',async()=>{
+    const {makeBoot,PHASES,END}=await import('../demos/orbit/boot.mjs');
+    assert.deepEqual(PHASES,[['darkness',0,300],['attraction',300,900],['ignition',900,1500],
+        ['expansion',1500,2200],['interface',2200,2800],['consciousness',2800,3500]]);
+    // A simulated clock: frames of 16 ms unless a test says otherwise.
+    function run(options={}){
+        let now=0;
+        const boot=makeBoot({...options,clock:()=>now});
+        const seen=[];
+        boot.on(name=>seen.push({name,elapsed:boot.elapsed,now}));
+        return {boot,seen,get now(){return now},
+            frames(n,ms=16){for(let i=0;i<n;i++){now+=ms;boot.step(ms)}},
+            until(name,ms=16){for(let i=0;i<2000&&!seen.some(s=>s.name===name);i++){now+=ms;boot.step(ms)}}};
+    }
+    const order=['attraction','ignition','expansion','interface','consciousness','awake'];
+    // The timeline holds in darkness until the scene can render.
+    const first=run();
+    first.frames(40);
+    assert.equal(first.boot.phase,'darkness');
+    assert.equal(first.boot.values.space,0);
+    assert.equal(first.boot.hud,false);
+    first.boot.ready();
+    const start=first.now;
+    first.until('awake');
+    assert.deepEqual(first.seen.map(s=>s.name).filter(n=>n!=='hud'),order);
+    for(const [name,from] of PHASES.slice(1)){
+        const at=first.seen.find(s=>s.name===name).elapsed;
+        assert.ok(at>=from&&at<from+17,name+' began at '+at);
+    }
+    // The HUD settles in with the interface phase, and the whole entrance takes 3.5 s.
+    assert.equal(first.seen.findIndex(s=>s.name==='hud'),first.seen.findIndex(s=>s.name==='interface')-1);
+    const total=first.seen.at(-1).now-start;
+    assert.ok(total>=END&&total<END+40,'first visit took '+total);
+    assert.deepEqual(Object.values(first.boot.values).slice(0,6),[1,1,1,1,1,1]);
+    assert.equal(first.boot.values.flash,0);
+    // The ignition flash peaks inside the ignition phase and is gone by its end.
+    const flash=run();
+    flash.boot.ready();
+    let peak=0,peakAt=0;
+    for(let i=0;i<120;i++){flash.frames(1);if(flash.boot.values.flash>peak){peak=flash.boot.values.flash;peakAt=flash.boot.elapsed}}
+    assert.ok(peak>.5&&peakAt>900&&peakAt<1100,JSON.stringify([peak,peakAt]));
+    flash.until('expansion');
+    assert.equal(flash.boot.values.flash,0);
+    // A repeat visit, or a slow start, plays the entrance in under half the time.
+    for(const options of [{repeat:true},{}]){
+        const brisk=run(options);
+        if(!options.repeat)brisk.frames(100);
+        brisk.boot.ready();
+        const from=brisk.now;
+        brisk.until('awake');
+        const took=brisk.now-from;
+        assert.ok(took>1500&&took<1700,JSON.stringify(options)+' took '+took);
+        assert.equal(brisk.boot.brisk,true);
+    }
+    // A key or a tap plays the rest quickly, announcing every phase once.
+    const skipped=run();
+    skipped.boot.ready();
+    skipped.until('attraction');
+    skipped.boot.skip();
+    const at=skipped.now;
+    skipped.until('awake');
+    assert.ok(skipped.now-at<500,'skip took '+(skipped.now-at));
+    assert.deepEqual(skipped.seen.map(s=>s.name).filter(n=>n!=='hud'),order);
+    // A frame of two seconds advances the timeline by at most 100 ms.
+    const hitch=run();
+    hitch.boot.ready();
+    hitch.frames(1,2000);
+    assert.ok(hitch.boot.elapsed<=100,'elapsed '+hitch.boot.elapsed);
+    // The HUD appears three seconds after opening even if the scene never renders.
+    const stuck=run();
+    stuck.frames(186);
+    assert.equal(stuck.boot.hud,false);
+    stuck.frames(2);
+    assert.equal(stuck.boot.hud,true);
+    assert.equal(stuck.boot.phase,'darkness');
+    // Finishing jumps to the end and still announces each phase once.
+    const done=run();
+    done.boot.finish();
+    assert.deepEqual(done.seen.map(s=>s.name),['hud',...order]);
+    done.boot.finish();done.frames(10);
+    assert.equal(done.seen.length,7);
+    // A held entrance stays at one moment and keeps the HUD hidden.
+    const held=run({hold:1200});
+    held.boot.ready();
+    held.frames(400);
+    assert.equal(held.boot.phase,'ignition');
+    assert.equal(held.boot.elapsed,1200);
+    assert.equal(held.boot.hud,false);
+});
+
+test('Orbit enters through its phases, shows the HUD at the interface and remembers the session',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    // Record every change of phase and HUD inside Orbit, with what is on screen.
+    await p.addInitScript(()=>{
+        if(!location.pathname.startsWith('/demos/orbit/'))return;
+        window.phases=[];
+        new MutationObserver(()=>{
+            const body=document.body;
+            if(!body?.dataset.phase)return;
+            const look=selector=>+getComputedStyle(document.querySelector(selector)).opacity;
+            window.phases.push({phase:body.dataset.phase,hud:!('booting' in body.dataset),at:performance.now(),
+                state:document.getElementById('state').textContent,header:look('header'),tags:look('#sky nav')});
+        }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-phase','data-booting']});
+    });
+    const enter=async()=>{
+        await p.goto(origin+'/demos/orbit/');
+        await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:12000});
+        return p.evaluate(()=>window.phases);
+    };
+    const first=await enter();
+    const names=first.map(r=>r.phase).filter((name,i,all)=>name!==all[i-1]);
+    assert.deepEqual(names,['darkness','attraction','ignition','expansion','interface','consciousness','awake']);
+    // The HUD and the topic tags are hidden at first and the beacon says so.
+    assert.deepEqual([first[0].hud,first[0].header,first[0].tags,first[0].state],[false,0,0,'INITIALIZING']);
+    // The HUD is revealed with the interface phase, before consciousness.
+    const reveal=first.find(r=>r.hud);
+    assert.ok(['expansion','interface'].includes(reveal.phase),reveal.phase);
+    assert.equal(first.find(r=>r.phase==='interface').state,'INITIALIZING');
+    assert.equal(await p.locator('#state').textContent(),'STANDBY');
+    await p.waitForFunction(()=>+getComputedStyle(document.querySelector('header')).opacity===1);
+    assert.equal(await p.evaluate(()=>sessionStorage.getItem('orbit:awake')),'1');
+    const firstTook=first.at(-1).at-first[0].at;
+    assert.ok(firstTook>=3000,'first entrance took '+firstTook);
+    // The same session enters again at a brisker pace.
+    const again=await enter();
+    const againTook=again.at(-1).at-again[0].at;
+    assert.ok(againTook<firstTook*.7,'repeat took '+againTook+' after '+firstTook);
+    // A key plays the rest of the entrance quickly.
+    await p.evaluate(()=>sessionStorage.clear());
+    await p.goto(origin+'/demos/orbit/');
+    await p.waitForFunction(()=>['attraction','ignition'].includes(document.body.dataset.phase));
+    const pressed=await p.evaluate(()=>performance.now());
+    await p.keyboard.press('Shift');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    const rest=await p.evaluate(()=>window.phases.at(-1).at)-pressed;
+    assert.ok(rest<1500,'skipping took '+rest);
+});
+
+test('Orbit greets for the time of day only once its network is conscious, and stays quiet when muted',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(()=>{
+        if(!location.pathname.startsWith('/demos/orbit/'))return;
+        new MutationObserver(()=>{
+            if(document.body?.dataset.phase==='consciousness')parent.postMessage('conscious:'+(performance.timeOrigin+performance.now()),'*');
+        }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-phase']});
+    });
+    const clips=[];
+    p.on('request',request=>{if(request.url().endsWith('.mp3'))clips.push([request.url(),Date.now()])});
+    await p.evaluate(()=>{window.conscious=0;addEventListener('message',e=>{if(String(e.data).startsWith('conscious:'))window.conscious=+e.data.slice(10)})});
+    await p.click('#open-orbit');
+    await p.waitForFunction(()=>window.conscious>0,null,{timeout:12000});
+    await p.waitForTimeout(600);
+    const conscious=await p.evaluate(()=>window.conscious);
+    assert.equal(clips.length,1,JSON.stringify(clips));
+    assert.match(clips[0][0],/good-(morning|afternoon|evening)\.mp3$/);
+    assert.ok(clips[0][1]>=conscious-50,'the greeting started '+(conscious-clips[0][1])+' ms before consciousness');
+    // Muted, Orbit enters without a word.
+    const f=p.frameLocator('#assistant iframe');
+    await f.locator('#sound').click();
+    await f.locator('#exit').click();
+    await p.locator('#assistant').waitFor({state:'hidden'});
+    clips.length=0;
+    await p.evaluate(()=>{window.conscious=0});
+    await p.click('#open-orbit');
+    await p.waitForFunction(()=>window.conscious>0,null,{timeout:12000});
+    await p.waitForTimeout(600);
+    assert.deepEqual(clips,[]);
+});
+
+test('Orbit with reduced motion starts awake with its HUD in place',async t=>{
+    const p=await visit(t,{},'/demos/orbit/');
+    assert.deepEqual(await p.evaluate(()=>[document.body.dataset.phase,'booting' in document.body.dataset,
+        +getComputedStyle(document.querySelector('header')).opacity,+getComputedStyle(document.querySelector('#sky nav')).opacity]),['awake',false,1,1]);
+    assert.equal(await p.locator('#state').textContent(),'STANDBY');
+});

@@ -48,7 +48,7 @@ export function makeAtmosphere(stage,{shared}){
             const {fx}=view;
             u.uRadius.value=R*(view.coreScale||1);
             u.uGrow.value=view.grow;
-            u.uLevel.value=(1+view.breath.atmosphere*.1)*(1+(fx.signal?fx.energy*.35:0));
+            u.uLevel.value=(1+view.breath.atmosphere*.1)*(1+(fx.signal?fx.energy*.35:0))*(1+(view.flash||0)*1.6);
             let best='listening';
             for(const key of ['thinking','error'])if(fx.mood[key]>fx.mood[best])best=key;
             u.uMood.value.copy(moodColors[best]);

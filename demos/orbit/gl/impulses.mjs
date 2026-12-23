@@ -100,7 +100,7 @@ export function makeImpulses(stage,{shared,fibers,regions,tones}){
     }
     buildHeads(stage.tier);
 
-    let now=0,acc=0,lastRipple=-1,lastSelected=-1;
+    let now=0,acc=0,lastRipple=-1,lastSelected=-1,lastWake=-1;
     const pending=[],active=[];
     let calm=false;
     // Start an impulse on a fibre if one of its two slots is free.
@@ -167,11 +167,20 @@ export function makeImpulses(stage,{shared,fibers,regions,tones}){
             }
             // Listening: the microphone's level draws impulses in toward the core.
             if(listening>.5&&fx.signal&&rand()<dt*(1+fx.energy*10))random('medium',-1,.6+fx.energy);
-            // Voice onsets from the analyser launch long impulses outward.
+            // Voice onsets from the analyser launch long impulses outward. The
+            // pulse of the core's ignition is not a voice onset.
             const rip=fx.ripples[fx.ripples.length-1];
             if(rip&&rip[0]!==lastRipple){
                 lastRipple=rip[0];
-                if(rip[1]>0)for(let i=0;i<(calm?1:3);i++)random('long',1,.7+Math.min(.5,rip[2]));
+                if(rip[1]>0&&!rip[3])for(let i=0;i<(calm?1:3);i++)random('long',1,.7+Math.min(.5,rip[2]));
+            }
+            // Consciousness: the network wakes with a volley to every cluster,
+            // which answers in its own manner.
+            if(fx.wake>=0&&fx.wake!==lastWake){
+                lastWake=fx.wake;
+                if(!calm)byRegion.forEach(({inner},i)=>{
+                    if(inner.length)for(let j=0;j<2;j++)pending.push({at:now+i*.08+j*.11,line:pick(inner),band:'long',strength:1,depth:0});
+                });
             }
             // A topic coming into focus sends a volley to its cluster.
             if(view.selected!==lastSelected){
