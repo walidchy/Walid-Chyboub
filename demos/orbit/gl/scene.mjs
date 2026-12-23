@@ -12,6 +12,7 @@ import {makeClusters} from './clusters.mjs';
 import {makeFibers} from './fibers.mjs';
 import {makeImpulses} from './impulses.mjs';
 import {makeRipples,touchUniforms} from './ripples.mjs';
+import {makeHologram} from './hologram.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:data.tier||'medium'});
@@ -32,6 +33,7 @@ export async function createScene(canvas,context,data){
     const fibers=stage.add(makeFibers(stage,{shared,regions:data.regions,fibers:data.fibers,tones:data.tones}));
     stage.add(makeImpulses(stage,{shared,fibers,regions:data.regions,tones:data.tones}));
     stage.add(makeClusters(stage,{shared,regions:data.regions,bridges:data.bridges,tones:data.tones,touched}));
+    stage.add(makeHologram(stage,{shared,tones:data.tones}));
     stage.add(makeRipples(stage,{shared,touched}));
     stage.add(makeHud(stage,data));
     stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,1);

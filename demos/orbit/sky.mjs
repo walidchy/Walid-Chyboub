@@ -9,6 +9,7 @@ import {makeDirector} from './director.mjs';
 import {makeBoot} from './boot.mjs';
 import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
+import {hologramBox} from './holograms.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // Which renderer draws the scene. WebGL2 is opt-in while it is being built;
@@ -208,9 +209,11 @@ export function galaxy(host,nodes){
         if(c)draw2d(dt,grow,reach,appear,briefing,v.space);
         else if(stage){
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
-            Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,px,py,paused,
+            Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,
                 space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
-            view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3);
+            // Tags keep clear of the hologram the WebGL scene shows for a topic.
+            const obstacles=selected>=0&&!paused?[hologramBox(cam,mobile(),reading)]:[];
+            view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3,obstacles);
             stage.render(view);
         }else return;
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}

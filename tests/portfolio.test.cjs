@@ -1748,3 +1748,94 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
     const scripts=await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(path=>path.endsWith('.js')||path.endsWith('.mjs')));
     assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
 });
+
+test('Orbit hologram shapes are complete, distinct and lighter on phones',async()=>{
+    const {buildShape,SHAPES,BUDGET,KIND,PLACE,hologramBox}=await import('../demos/orbit/holograms.mjs');
+    assert.deepEqual(SHAPES,['windows','network','helix','timeline','cap','envelope']);
+    const kinds=new Map([[0,KIND.float],[1,KIND.signal],[2,KIND.signal],[3,KIND.signal],[4,KIND.sway],[5,KIND.wave]]);
+    const outlines=[];
+    for(let i=0;i<SHAPES.length;i++){
+        const core=[-PLACE.desktop.x,-PLACE.desktop.y,-PLACE.desktop.z];
+        const full=buildShape(i,BUDGET.high,{core});
+        assert.equal(full.target.length,BUDGET.high*3);
+        assert.equal(full.meta.length,BUDGET.high*4);
+        const own=[];
+        for(let k=0;k<BUDGET.high;k++){
+            const [x,y,z]=full.target.subarray(k*3,k*3+3),kind=full.meta[k*4+3];
+            assert.ok([x,y,z].every(Number.isFinite));
+            if(kind===KIND.beam)continue;
+            // Everything but the beam stands within the hologram's frame.
+            assert.ok(Math.abs(x)<=.9&&y>=-.8&&y<=.75&&Math.abs(z)<=.65,SHAPES[i]+' '+[x,y,z]);
+            if(kind!==KIND.base)own.push([x,y,z]);
+        }
+        const present=new Set(Array.from({length:BUDGET.high},(_,k)=>full.meta[k*4+3]));
+        assert.ok(present.has(kinds.get(i)),SHAPES[i]+' animates');
+        assert.ok(present.has(KIND.base)&&present.has(KIND.beam));
+        outlines.push(own);
+        // Phones: fewer points, no beam.
+        const phone=buildShape(i,BUDGET.mobile,{detail:false});
+        assert.equal(phone.target.length,BUDGET.mobile*3);
+        assert.ok(!Array.from({length:BUDGET.mobile},(_,k)=>phone.meta[k*4+3]).includes(KIND.beam));
+    }
+    // No two shapes are alike: the cells they occupy in a grid of 1/16 units
+    // overlap by under 35% (Jaccard; the closest pair is about 20%).
+    const grid=points=>{const cells=new Set();for(const [x,y,z] of points)cells.add(Math.round(x*16)+','+Math.round(y*16)+','+Math.round(z*8));return cells};
+    const grids=outlines.map(grid);
+    for(let a=0;a<grids.length;a++)for(let b=a+1;b<grids.length;b++){
+        const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
+        assert.ok(shared/(grids[a].size+grids[b].size-shared)<.35,SHAPES[a]+' looks like '+SHAPES[b]);
+    }
+    // The hologram's box lies right of the nucleus, and more to the left during the briefing.
+    const cam={cx:500,cy:400,scale:120,zoom:1,distance:8.2,ox:0,oy:0};
+    const box=hologramBox(cam,false),reading=hologramBox(cam,false,1);
+    assert.ok(box.x>500+.78*120&&box.w>150&&box.h>150,JSON.stringify(box));
+    assert.ok(reading.x<box.x);
+    assert.ok(hologramBox(cam,true).w<box.w);
+});
+
+test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it on close',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
+    assert.equal(await p.locator('#sky').getAttribute('data-renderer'),'webgl');
+    const hologram=()=>p.evaluate(()=>{
+        const {stage}=window.__orbitGL;
+        const points=stage.scene.getObjectByName('hologram.points');
+        const u=points.material.uniforms;
+        // The shape's box on screen, from its points as the scene projects them.
+        const v=new stage.THREE.Vector3(),array=points.geometry.attributes.position.array;
+        let left=1e9,top=1e9,right=-1e9,bottom=-1e9;
+        points.updateMatrixWorld(true);
+        for(let i=0;i<array.length;i+=30){
+            v.set(array[i],array[i+1],array[i+2]).applyMatrix4(points.matrixWorld).project(stage.camera);
+            const x=(v.x*.5+.5)*stage.width,y=(.5-v.y*.5)*stage.height;
+            left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        }
+        return {visible:points.visible,tone:'#'+u.uTone.value.getHexString(),forming:u.uEnd.value<0,box:{left,top,right,bottom}};
+    });
+    const tones=['#4dc3ff','#ff4a6e','#36f2a8','#9a6bff','#ffae42','#ff5fd2'];
+    for(const i of [2,4]){
+        await p.locator('nav button').nth(i).click();
+        await p.waitForTimeout(1600);
+        const h=await hologram();
+        assert.equal(h.visible,true);
+        assert.equal(h.tone,tones[i]);
+        // It stands right of the nucleus, clear of every topic tag.
+        const tags=await p.locator('nav button').evaluateAll(b=>b.map(e=>e.getBoundingClientRect().toJSON()));
+        for(const r of tags){
+            const apart=r.right<=h.box.left||r.left>=h.box.right||r.bottom<=h.box.top||r.top>=h.box.bottom;
+            assert.ok(apart,'tag '+JSON.stringify(r)+' covers the hologram '+JSON.stringify(h.box));
+        }
+    }
+    await p.click('#close');
+    assert.equal((await hologram()).forming,false);
+    await p.waitForFunction(()=>!window.__orbitGL.stage.scene.getObjectByName('hologram.points').visible,null,{timeout:5000});
+    // With reduced motion there is no hologram.
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+    await p.locator('nav button').nth(2).click();
+    await p.waitForTimeout(500);
+    assert.equal((await hologram()).visible,false);
+});
