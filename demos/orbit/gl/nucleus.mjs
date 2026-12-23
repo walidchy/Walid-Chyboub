@@ -37,18 +37,42 @@ export function makeNucleus(stage,{shared}){
     interior.renderOrder=ORDER.occluder;
     group.add(interior);
 
-    // The membrane: premultiplied output, so one draw both darkens what is
-    // behind it (alpha) and adds the limb's light (colour).
+    // Layer 2, the plasma membrane: premultiplied output, so one draw both
+    // darkens what is behind it (alpha) and adds light (colour). Its surface
+    // is alive: veins of plasma flow across it, the silhouette moves gently,
+    // and ripples run over it at real voice onsets (outward while Orbit
+    // speaks, inward while it listens).
+    u.uFront={value:new THREE.Vector3(0,0,1)};
+    u.uRip={value:Array.from({length:4},()=>new THREE.Vector4())};
     const membrane=new THREE.Mesh(new THREE.SphereGeometry(R,128,96),new THREE.ShaderMaterial({
         transparent:true,premultipliedAlpha:true,depthWrite:false,uniforms:u,
-        vertexShader:`uniform float uScale;varying vec3 vN,vV,vVN;
+        vertexShader:`uniform float uScale,uTime,uEnergy;uniform vec3 uFront;uniform vec4 uRip[4];
+        varying vec3 vN,vV,vVN,vP;varying float vRip;
+        ${noiseChunk}
         void main(){
-            vec4 w=modelMatrix*vec4(position*uScale,1.);
+            vec3 n=normalize(position);
+            // Ripples: x is the start time, y the direction, z the strength.
+            float rip=0.,angle=acos(clamp(dot(n,uFront),-1.,1.));
+            for(int i=0;i<4;i++){
+                vec4 r=uRip[i];
+                if(r.z<=0.)continue;
+                float age=uTime-r.x;
+                if(age<0.||age>1.2)continue;
+                float at=r.y>0.?age*2.4:1.7-age*1.4;
+                rip+=exp(-pow((angle-at)*14.,2.))*(1.-age/1.2)*r.z;
+            }
+            vRip=rip;
+            float swell=snoise(n*1.8+vec3(0.,uTime*.11,uTime*.07))*.008+rip*.018;
+            vec3 pos=position*(1.+swell);
+            vP=n;
+            vec4 w=modelMatrix*vec4(pos*uScale,1.);
             vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);
             vVN=normalize(normalMatrix*normal);
             gl_Position=projectionMatrix*viewMatrix*w;
         }`,
-        fragmentShader:`varying vec3 vN,vV,vVN;uniform float uGrow,uGlow,uEnergy,uLow;uniform vec3 uTint;${linear}
+        fragmentShader:`varying vec3 vN,vV,vVN,vP;varying float vRip;
+        uniform float uGrow,uGlow,uEnergy,uLow,uTime;uniform vec3 uTint;
+        ${noiseChunk}${linear}
         void main(){
             float facing=max(dot(vN,vV),0.),f=1.-facing;
             // A light from the upper left of the view, as on the original globe.
@@ -61,9 +85,19 @@ export function makeNucleus(stage,{shared}){
                 +cyan*pow(f,4.)*(.22+2.*side*side)
                 +ice*edge*(.25+2.4*side*side)
                 +violet*pow(f,3.)*(1.-side)*.42;
-            c*=uGlow*(1.+uEnergy*.8+uLow*.5);
+            // Plasma: thin veins where warped noise crosses zero, flowing slowly.
+            vec3 p=vP*2.3;
+            float warp=fbm(p+vec3(0.,uTime*.06,uTime*.03));
+            float vein=pow(1.-abs(snoise(p*1.6+warp*1.4+vec3(uTime*.09,-uTime*.05,uTime*.07))),18.);
+            float fine=pow(1.-abs(snoise(p*3.4-warp+vec3(-uTime*.12,uTime*.08,0.))),26.);
+            // Currents come and go in patches instead of covering the surface.
+            float patches=smoothstep(.05,.55,fbm(p*.7+vec3(uTime*.04,0.,-uTime*.03)));
+            float plasma=(vein*.9+fine*.5)*patches;
+            c+=mix(blue,cyan,.6)*plasma*(.03+.55*f*f)*(1.+uEnergy*1.2);
+            c+=mix(cyan,ice,.35)*vRip*(.04+.6*f*f);
+            c*=uGlow*(1.+uEnergy*.35+uLow*.25);
             // The centre stays darker than the limb, preserving depth.
-            float a=mix(.42,.0,pow(f,1.5));
+            float a=mix(.42,0.,pow(f,1.5))+plasma*.03*(1.-f);
             gl_FragColor=vec4(c*uGrow,a*uGrow);
         }`
     }));
@@ -142,7 +176,7 @@ export function makeNucleus(stage,{shared}){
             float flicker=.65+.35*sin(t*(2.+aSeed.x*5.)+aSeed.y*40.);
             vC=c;
             // aOrbit.w is brightest at the head of a packet and fades along its tail.
-            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*1.2+uHigh*.8)*k*uGrow;
+            vA=(.04+.26*aSeed.z*aSeed.z+core*.06)*aOrbit.w*flicker*(1.+uEnergy*.6+uHigh*.4)*k*uGrow;
         }`,
         fragmentShader:`varying vec3 vC;varying float vA;
         void main(){float d=length(gl_PointCoord-.5)*2.;float k=max(0.,1.-d);gl_FragColor=vec4(vC*vA*k*k,1.);}`
@@ -154,6 +188,7 @@ export function makeNucleus(stage,{shared}){
     function setTier(tier){particles.setDrawRange(0,BUDGET[tier]||BUDGET.medium)}
     setTier(stage.tier);
 
+    const toLocal=new THREE.Matrix3();
     return {
         group,uniforms:u,setTier,
         update(view){
@@ -165,6 +200,14 @@ export function makeNucleus(stage,{shared}){
             u.uHigh.value=fx.signal?fx.bands[2]:0;
             u.uStir.value=fx.mood.thinking;
             u.uFlow.value+=view.dt*(.6+fx.mood.thinking*1.6+(fx.signal?fx.energy:0)*.9);
+            // The point of the membrane nearest the camera, in the nucleus's frame.
+            toLocal.setFromMatrix4(world.matrix).transpose();
+            u.uFront.value.set(0,0,1).applyMatrix3(toLocal).normalize();
+            const rips=fx.ripples,slots=u.uRip.value;
+            for(let i=0;i<4;i++){
+                const r=rips[rips.length-1-i];
+                if(r)slots[i].set(r[0],r[1],Math.min(.8,.2+r[2]*.7),1);else slots[i].set(0,0,0,0);
+            }
             group.scale.setScalar(.55+.45*view.grow);
         }
     };

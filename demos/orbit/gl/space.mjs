@@ -125,11 +125,14 @@ export function makeSpace(stage,{rand}){
                 float a=uTime*aDust.x,c=cos(a),s=sin(a);
                 vec3 q=vec3(position.x*c-position.z*s,position.y+sin(uTime*.07+aDust.y*9.)*.08,position.x*s+position.z*c);
                 vec4 mv=modelViewMatrix*vec4(q,1.);
-                gl_Position=projectionMatrix*mv;
                 float depth=-mv.z;
-                gl_PointSize=max(1.,(.012+aDust.y*.02)*uFocal/depth*uRatio);
                 // Fade near the camera and far away, so dust never pops.
                 vA=smoothstep(2.,4.5,depth)*(1.-smoothstep(16.,22.,depth))*(.18+.5*aDust.y)*uFade;
+                // Grains too close to see are dropped before they rasterise:
+                // their sprites would grow without bound and cost fill rate.
+                if(vA<.004){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
+                gl_Position=projectionMatrix*mv;
+                gl_PointSize=clamp((.012+aDust.y*.02)*uFocal/depth*uRatio,1.,6.*uRatio);
             }`,
             fragmentShader:`varying float vA;${disc}${linear}
             void main(){float k=disc(gl_PointCoord);gl_FragColor=vec4(lin(vec3(.75,.89,1.))*k*vA,1.);}`
