@@ -34,6 +34,15 @@ main{height:max(550px,100dvh);position:relative;overflow:hidden;background:#0205
 #sky{position:absolute;inset:0;touch-action:none;cursor:crosshair}
 #sky:active{cursor:grabbing}
 canvas{width:100%;height:100%;display:block}
+/* While the WebGL scene compiles, a seed of light holds the place where the
+   core will ignite, so the screen is never simply black. It fades as the
+   entrance's darkness begins. */
+#sky::before{content:'';position:absolute;left:50%;top:47%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .45s ease-out;
+  background:radial-gradient(circle,#effdff 0 1.5px,#8ff0ffc0 2.5px,#198cff40 16px,#198cff12 38px,#198cff00 66px)}
+#sky[data-renderer=webgl]:not([data-ready])::before{opacity:.95}
+@media (max-width:920px){#sky::before{top:42%}}
+@media (prefers-reduced-motion:no-preference){#sky[data-renderer=webgl]:not([data-ready])::before{animation:seed 1.9s ease-in-out infinite}}
+@keyframes seed{50%{transform:scale(1.3);opacity:.5}}
 /* The scene takes keys when focused; its ring sits inside the screen's edge. */
 #sky canvas:focus{outline:none}
 #sky canvas:focus-visible{outline:2px solid #87edffc0;outline-offset:-6px}

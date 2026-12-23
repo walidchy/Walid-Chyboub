@@ -2102,3 +2102,27 @@ test('Orbit topic tones follow the brief and stay distinct where glows add up',a
         assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>=.14,tones[i]+' and '+tones[j]+' are too alike');
     }
 });
+
+test('Orbit shows a seed of light where the core will ignite while WebGL compiles',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    // Hold the scene's code back, as a slow network or a cold GPU would.
+    await p.route('**/orbit/gl/scene.mjs',async route=>{await new Promise(done=>setTimeout(done,1500));await route.fallback()});
+    await p.goto(origin+'/demos/orbit/?renderer=webgl');
+    await p.waitForTimeout(500);
+    const seed=()=>p.evaluate(()=>{
+        const s=getComputedStyle(document.getElementById('sky'),'::before');
+        return {opacity:+s.opacity,x:parseFloat(s.left),y:parseFloat(s.top),pulse:s.animationName};
+    });
+    const waiting=await seed();
+    assert.equal(await p.locator('#sky').getAttribute('data-ready'),null);
+    assert.ok(waiting.opacity>.3,'the seed shows while the scene compiles');
+    assert.equal(waiting.pulse,'seed');
+    // It sits where the nucleus will appear (centred, 47% down on desktops).
+    assert.ok(Math.abs(waiting.x-600)<2&&Math.abs(waiting.y-800*.47)<2,JSON.stringify(waiting));
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
+    await p.waitForFunction(()=>+getComputedStyle(document.getElementById('sky'),'::before').opacity===0,null,{timeout:2000});
+    // Canvas 2D draws at once and never needs it.
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.locator('#sky[data-ready]').waitFor();
+    assert.equal((await seed()).opacity,0);
+});
