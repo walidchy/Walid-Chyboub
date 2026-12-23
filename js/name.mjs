@@ -128,4 +128,4 @@ export function mount() {
     if (!root.classList.contains('paused') && scrollY < innerHeight * .3) { sweep = performance.now(); run(); }
 }
 // Once the page has settled; the headline never waits for this.
-document.fonts.ready.then(() => (window.requestIdleCallback || setTimeout)(mount));
+document.fonts.ready.then(() => window.requestIdleCallback ? requestIdleCallback(mount,{timeout:2500}) : setTimeout(mount));
