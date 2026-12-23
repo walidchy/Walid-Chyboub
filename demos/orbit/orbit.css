@@ -59,7 +59,7 @@ input:focus{outline:none}
 #wave{display:block;width:160px;height:24px;margin:0 auto 6px}
 
 /* Answers open as a HUD card on the right. */
-#panel{position:absolute;z-index:2;top:92px;right:2.6vw;width:min(400px,31vw);max-height:calc(100% - 290px);overflow:auto;padding:16px 22px 20px;border:1px solid var(--line);border-top:2px solid var(--state);border-radius:3px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:0 22px 75px #0009}
+#panel{position:absolute;z-index:2;top:92px;right:2.6vw;width:min(400px,31vw);max-height:calc(100% - 290px);overflow:auto;padding:16px 22px 20px;border:1px solid var(--line);border-top:2px solid var(--state);border-radius:3px;background:#040b1ce8;box-shadow:0 22px 75px #0009}
 #panel .tag{padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #659dda33}
 #close{position:absolute;top:8px;right:10px;font-size:22px;width:34px;height:34px}
 h2{font-size:22px;margin:0;letter-spacing:-.03em}
@@ -70,7 +70,7 @@ p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 
 /* Topic tags float beside their regions; phones dock them in a grid. */
 #sky nav{position:absolute;inset:0;pointer-events:none;opacity:var(--appear,1)}
-#sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1cc4;backdrop-filter:blur(6px);font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#eaf6ff;text-align:left;white-space:nowrap;will-change:transform}
+#sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1ce0;font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#eaf6ff;text-align:left;white-space:nowrap;will-change:transform}
 #sky nav button:after{content:attr(data-stats);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#8fb3d6}
 #sky nav button:hover,#sky nav button:focus-visible,#sky nav button[aria-pressed=true]{color:var(--tone);background:#07162ee8;box-shadow:0 0 22px color-mix(in srgb,var(--tone) 32%,transparent)}
 #sky nav.docked{inset:auto 3% calc(3% + 104px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
