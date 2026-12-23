@@ -3,7 +3,7 @@ import levels from './levels.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,ai,isAI,details,lookup,briefing,greetings,counts,captions,projects} from './knowledge.mjs';
+import {topics,ai,isAI,details,signs,dreams,lookup,briefing,greetings,counts,captions,projects} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
 el('project-count').textContent=counts.projects;
 el('intern-count').textContent=counts.internships;
@@ -18,8 +18,13 @@ const nodes=topics.map((topic,i)=>{
     b.onclick=()=>answer(topic);
     return b;
 });
-const scene=galaxy(el('sky'),nodes,{details,projects:projects.map(p=>({title:p.title,ai:isAI(p)})),
-    choose:({title})=>answer(projects.find(p=>p.title===title))});
+const scene=galaxy(el('sky'),nodes,{details,signs,dreams,projects:projects.map(p=>({title:p.title,ai:isAI(p)})),
+    choose:({title,project,topic})=>answer(topic?topics[topic]:project||projects.find(p=>p.title===title))});
+// What the core pictures beside its topics: the time of day in a greeting, a
+// name, and each figure of the briefing at the moment it is spoken.
+const dayPart=()=>{const hour=new Date().getHours();return hour<12?0:hour<18?1:2};
+const DAY=[{icon:'morning',tone:'#ffc27a'},{icon:'day',tone:'#ffd86b'},{icon:'night',tone:'#a9b8ff'}];
+const PICTURES={'About Walid':{text:'Walid',tone:'#7be3ff'},CV:{icon:'cv',tone:'#7be3ff'},GitHub:{icon:'github',tone:'#e8f0ff'}};
 // Reduced motion pauses the scene; playing it anyway runs it calmly. A change
 // of the system setting applies at once.
 const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -130,15 +135,22 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
     if(recording){
         const rows=el('cards').lastElementChild.querySelectorAll('div');
         const {cues}=current;
+        let said=-1;
         player.ontimeupdate=()=>{
-            rows.forEach((row,i)=>row.classList.toggle('reading',
-                player.currentTime>=cues[i] && player.currentTime<(cues[i+1]??player.duration)));
+            let reading=-1;
+            rows.forEach((row,i)=>{
+                const now=player.currentTime>=cues[i] && player.currentTime<(cues[i+1]??player.duration);
+                row.classList.toggle('reading',now);
+                if(now)reading=i;
+            });
+            if(reading!==said){said=reading;scene.imagine?.(reading<0?null:{text:current.metrics[reading][0],tone:'#9be8ff'})}
         };
     }
     player.onended=()=>{
         if(clip!==player)return;
         scene.envelope(null);
         analysis?.close();analysis=null;
+        if(recording||quiet)scene.imagine?.(null);
         if(recording)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
         status('Ready');
         done?.();
@@ -149,7 +161,7 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
         if(clip!==player)return;
         analysis?.close();analysis=null;
         scene.envelope(null);
-        if(quiet){clip=null;status('Voice on · Ask about Walid or select a topic');return}
+        if(quiet){clip=null;scene.imagine?.(null);status('Voice on · Ask about Walid or select a topic');return}
         const failed=()=>{
             if(clip!==player)return;
             status(flight?.active()?text:'Voice unavailable · Read the response on screen','error');
@@ -197,12 +209,12 @@ el('sound').onclick=()=>{
     }
     if(!voice){
         if(touring)closeAnswer();
-        silence();status('Voice off');return;
+        silence();if(el('panel').hidden)scene.imagine?.(null);
+        status('Voice off');return;
     }
     recognition?.stopInput();
     if(touring){clearTimeout(stepTimer);speak(current,advance);return}
-    const hour=new Date().getHours();
-    speak(el('panel').hidden?greetings[hour<12?0:hour<18?1:2]:current);
+    if(el('panel').hidden){scene.imagine?.(DAY[dayPart()]);speak(greetings[dayPart()],null,true)}else speak(current);
 };
 function tour(value){
     touring=value;
@@ -237,6 +249,8 @@ function playStep(i){
     else {
         status('Briefing '+(i+1)+' of '+briefing.length+' · Voice off');
         stepTimer=setTimeout(advance,levels['briefing-'+(i+1)].length*50);
+        // Read in silence, each figure still appears at its moment.
+        item.cues.forEach((at,n)=>setTimeout(()=>{if(touring&&!voice&&current===item)scene.imagine?.({text:item.metrics[n][0],tone:'#9be8ff'})},at*1000));
     }
 }
 function startTour(){
@@ -307,6 +321,7 @@ function show(item){
     el('panel').hidden=false;
     highlight(topic>=0?topic:0);
     scene.show?.({project:projects.findIndex(p=>p.title===item.title),spot:item===ai?p=>p.ai:null});
+    scene.imagine?.(PICTURES[item.title]||null);
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;copy.textContent=item.answer;
     el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
@@ -334,11 +349,12 @@ function closeAnswer(){
     hush();
     tour(false);request++;silence();recognition?.stopInput();
     // The panel closes before the scene turns back, so the tags return at once.
-    el('panel').hidden=true;highlight(-1);scene.show?.();
+    el('panel').hidden=true;highlight(-1);scene.show?.();scene.imagine?.(null);
     status('Ask about Walid or select a topic');
 }
 el('close').onclick=()=>{endTalk();closeAnswer()};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition){endTalk();closeAnswer()}else exit()}});
+el('ask').addEventListener('input',()=>scene.stir?.());
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const q=el('ask').value.trim();
@@ -475,8 +491,8 @@ function greet(){
     greetingDue=false;
     greetingTimer=setTimeout(()=>{
         if(document.hidden||leaving||!voice||clip||touring||recognition||!el('panel').hidden)return;
-        const hour=new Date().getHours();
-        speak(greetings[hour<12?0:hour<18?1:2],null,true);
+        scene.imagine?.(DAY[dayPart()]);
+        speak(greetings[dayPart()],null,true);
     },paused?250:0);
 }
 if(!entrance||entrance.awake)greet();
