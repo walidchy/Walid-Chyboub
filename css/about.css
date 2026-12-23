@@ -1,3 +1,7 @@
 /* About, below the first screen: what I do, my path and my stack. */
 /* The rows below are wider than the screen; the column must not grow with them. */
 #about { grid-template-columns: minmax(0,1fr) }
+.bio-links { gap: 12px }
+.bio-links .pill { padding-inline: 22px; gap: 10px; font: 600 15px 'Space Grotesk', sans-serif; letter-spacing: 0; text-transform: none }
+.bio-links .pill.quiet { background: #0b1228a8; border-color: #aebedf66; color: white }
+.bio-links .pill.quiet:hover { background: #16213f; color: white; border-color: var(--accent) }
