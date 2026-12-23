@@ -34,6 +34,7 @@ export function makeNucleus(stage,{shared}){
             gl_FragColor=vec4(c*uGrow,1.);
         }`
     }));
+    interior.name='nucleus.interior';
     interior.renderOrder=ORDER.occluder;
     group.add(interior);
 
@@ -101,6 +102,7 @@ export function makeNucleus(stage,{shared}){
             gl_FragColor=vec4(c*uGrow,a*uGrow);
         }`
     }));
+    membrane.name='nucleus.membrane';
     membrane.renderOrder=ORDER.membrane;
     group.add(membrane);
 
@@ -181,6 +183,7 @@ export function makeNucleus(stage,{shared}){
         fragmentShader:`varying vec3 vC;varying float vA;
         void main(){float d=length(gl_PointCoord-.5)*2.;float k=max(0.,1.-d);gl_FragColor=vec4(vC*vA*k*k,1.);}`
     }));
+    inner.name='nucleus.particles';
     inner.frustumCulled=false;
     inner.renderOrder=ORDER.interior;
     group.add(inner);

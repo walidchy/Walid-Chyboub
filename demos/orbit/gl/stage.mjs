@@ -5,9 +5,8 @@
 // puts the nucleus at the same screen point as the Canvas 2D renderer. Topic
 // tags, hit tests and leader lines therefore agree with both renderers.
 import * as THREE from '/js/vendor/three/three.module.min.js';
-import {EffectComposer} from '/js/vendor/three/postprocessing/EffectComposer.js';
-import {RenderPass} from '/js/vendor/three/postprocessing/RenderPass.js';
-import {OutputPass} from '/js/vendor/three/postprocessing/OutputPass.js';
+import {makePost} from './post.mjs';
+import {makeProfiler} from './profiler.mjs';
 
 export {THREE};
 
@@ -18,9 +17,9 @@ export const ORDER={space:-10,occluder:0,interior:1,membrane:2,scene:3,front:4};
 export async function createStage(canvas,context,{tier}){
     const renderer=new THREE.WebGLRenderer({canvas,context,antialias:false,powerPreference:'high-performance'});
     renderer.setClearColor(0x02050f,1);
-    // Neutral tone mapping keeps the hues of the glows and only rolls off highlights.
-    renderer.toneMapping=THREE.NeutralToneMapping;
-    renderer.toneMappingExposure=1;
+    // The scene renders linear into a half-float target; post.mjs tone maps
+    // and encodes it. Only the HUD draws straight to the screen, in sRGB.
+    renderer.toneMapping=THREE.NoToneMapping;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     const scene=new THREE.Scene();
     // Everything in Orbit's world coordinates hangs from this group. Its matrix
@@ -32,31 +31,29 @@ export async function createStage(canvas,context,{tier}){
     // Screen-space overlay for HUD lines, in CSS pixels from the top left.
     const hud=new THREE.Scene();
     const hudCamera=new THREE.OrthographicCamera(0,1,0,-1,-1,1);
-    const composer=new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene,camera));
-    const output=new OutputPass();
-    composer.addPass(output);
+    const post=makePost(renderer);
+    post.setTier(tier);
+    // Development timings: ?glprofile exposes them as window.__orbitGL.
+    const profiler=new URLSearchParams(location.search).has('glprofile')?makeProfiler(renderer):null;
     const layers=[];
     let W=1,H=1,dpr=1;
     // Uniform objects shared by reference, so one write updates every material.
     const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1}};
-    const stage={THREE,renderer,scene,world,camera,hud,composer,tier,shared,
+    const stage={THREE,renderer,scene,world,camera,hud,post,tier,shared,
         get width(){return W},get height(){return H},get pixelRatio(){return dpr},
         // A layer is {update(view),resize?(stage),setTier?(tier),dispose?()}.
         add(layer){layers.push(layer);return layer},
-        // Passes that belong between the scene and the output pass.
-        insertPass(pass){composer.insertPass(pass,composer.passes.indexOf(output))},
         resize(width,height,ratio){
             W=Math.max(1,width);H=Math.max(1,height);dpr=ratio;
             renderer.setPixelRatio(dpr);
             renderer.setSize(W,H,false);
-            composer.setPixelRatio(dpr);
-            composer.setSize(W,H);
+            post.setSize(Math.round(W*dpr),Math.round(H*dpr));
             hudCamera.right=W;hudCamera.bottom=-H;hudCamera.updateProjectionMatrix();
             for(const layer of layers)layer.resize?.(stage);
         },
         setTier(next){
             stage.tier=next;
+            post.setTier(next);
             for(const layer of layers)layer.setTier?.(next,stage);
         },
         // Match camera.mjs: x1 = x cos(yaw) - z sin(yaw), z1 = x sin(yaw) + z cos(yaw),
@@ -84,11 +81,21 @@ export async function createStage(canvas,context,{tier}){
             shared.uRatio.value=dpr;
             for(const layer of layers)layer.update?.(view,stage);
             renderer.autoClear=true;
-            composer.render(view.dt);
+            profiler?.poll();
+            profiler?.begin('scene');
+            renderer.setRenderTarget(post.sceneTarget);
+            renderer.render(scene,camera);
+            profiler?.end();
+            profiler?.begin('post');
+            post.render(view.exposure??1);
+            profiler?.end();
             if(hud.children.length){
+                profiler?.begin('hud');
                 renderer.autoClear=false;
                 renderer.setRenderTarget(null);
                 renderer.render(hud,hudCamera);
+                renderer.autoClear=true;
+                profiler?.end();
             }
         },
         // Compile every program before the first visible frame.
@@ -102,11 +109,11 @@ export async function createStage(canvas,context,{tier}){
             layers.length=0;
             scene.traverse(o=>{o.geometry?.dispose?.();for(const m of [o.material].flat())m?.dispose?.()});
             hud.traverse(o=>{o.geometry?.dispose?.();for(const m of [o.material].flat())m?.dispose?.()});
-            for(const pass of composer.passes)pass.dispose?.();
-            composer.dispose?.();
+            post.dispose();
             renderer.dispose();
             renderer.forceContextLoss();
         }
     };
+    if(profiler)window.__orbitGL={stage,profiler};
     return stage;
 }

@@ -65,6 +65,7 @@ export function makeSpace(stage,{rand}){
             gl_FragColor=vec4(col*uFade,1.);
         }`
     }));
+    backdrop.name='space.backdrop';
     backdrop.frustumCulled=false;
     backdrop.renderOrder=ORDER.space;
     scene.add(backdrop);
@@ -146,6 +147,7 @@ export function makeSpace(stage,{rand}){
         for(const o of [stars,dust])if(o){world.remove(o);o.geometry.dispose();o.material.dispose()}
         const n=COUNTS[tier]||COUNTS.medium;
         stars=starField(n.stars);dust=dustField(n.dust);
+        stars.name='space.stars';dust.name='space.dust';
         world.add(stars,dust);
     }
     build(stage.tier);
