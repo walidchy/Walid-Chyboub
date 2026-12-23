@@ -1,15 +1,15 @@
 import {makeCore} from './core.mjs';
-import {makeCamera} from './camera.mjs';
+import {makeCamera,FOCUS_DISTANCE} from './camera.mjs';
 import {makeBackdrop,makeDust} from './backdrop.mjs';
 import {makeRegions} from './regions.mjs';
 import {makeFibers} from './fibers.mjs';
-import {tones} from './palette.mjs';
+import {tones,ai} from './palette.mjs';
+import {makeMarks} from './marks.mjs';
 import {makeLabels} from './labels.mjs';
 import {makeDirector} from './director.mjs';
 import {makeBoot} from './boot.mjs';
 import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
-import {hologramBox} from './holograms.mjs';
 import {POINT_RADIUS,pointLevel,pointSprite} from './point.mjs';
 
 const {min,max,hypot,exp,round}=Math;
@@ -25,7 +25,7 @@ function preferred(){
 // and the nucleus. WebGL2 draws it where available; Canvas 2D is the fallback.
 // It stops completely while paused or hidden, lowers its pixel budget if
 // frames are consistently slow, and caps Canvas 2D on phones at 30 frames per second.
-export function galaxy(host,nodes){
+export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
     let canvas=host.querySelector('canvas');
     let c=null,stage=null,renderer='2d',context=null;
     const choice=preferred();
@@ -72,6 +72,8 @@ export function galaxy(host,nodes){
         if(paused)paint();
     }
     const labels=makeLabels(host,nodes,brain,hover);
+    // What floats around the core while a topic is open.
+    const marks=makeMarks(host,details,{choose,hold:value=>stage?.mind.hold(value),point:i=>stage?.windows.hover(i)});
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1,gone=false;
     // Pointer parallax, eased toward the pointer position.
@@ -111,8 +113,8 @@ export function galaxy(host,nodes){
     entrance.on(name=>{if(name==='awake')for(const type of inputs)document.removeEventListener(type,hurry,{capture:true})});
     let lastLevel=0,lastRipple=-9,lastState='';
     // Calm: the visitor prefers reduced motion but chose to play the scene.
-    // It breathes shallower, fires less, drifts slower and leaves out the
-    // hologram, tap rings, dust field and parallax.
+    // It breathes shallower, fires less, drifts slower, changes form at once
+    // and leaves out tap rings, dust field, sparks and parallax.
     let calm=false;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
@@ -130,10 +132,11 @@ export function galaxy(host,nodes){
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones,tier:governor.tier}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones,ai,projects,tier:governor.tier}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
+                present();
                 canvas.addEventListener('webglcontextlost',lost);
                 entrance.ready();
                 layout();
@@ -179,6 +182,8 @@ export function galaxy(host,nodes){
         labels.invalidate();
         paint();
     }
+    let shown={project:-1,spot:null};
+    function present(){stage?.windows.choose(shown.project);stage?.windows.mark(shown.spot)}
     // How far closing has gone (1 open, 0 closed), eased between two points.
     const closed01=(from,span)=>{const x=min(1,max(0,(collapse-from)/span));return x*x*(3-2*x)};
     function frame(){
@@ -186,9 +191,9 @@ export function galaxy(host,nodes){
         // Closing implodes the network: it falls toward the core, for both
         // renderers, by shrinking the scale the camera projects with.
         cam.implode=max(.025,closed01(.06,.7));
-        cam.scale=(m?min(W*.2,H*.115)*(1-focus*.18):min(H*.135,W*.13)*(1+focus*.06))*cam.implode;
+        cam.scale=(m?min(W*.29,H*.145)*(1-focus*.14):min(H*.27,W*.168))*cam.implode;
         // Desktop answers open on the right, phone answers rise from the bottom.
-        cam.cx=W/2-(m?0:focus*(1-reading*.75)*min(W*.15,260));
+        cam.cx=W/2-(m?0:focus*(1-reading*.75)*min(W*.14,250));
         cam.cy=m?H*(.42-focus*.17):H*.47;
         cam.prepare();
     }
@@ -215,6 +220,7 @@ export function galaxy(host,nodes){
         fx.measured=!!bands;
         for(let i=0;i<3;i++)fx.bands[i]=follow(fx.bands[i],bands?bands[i]:0,.04,.2);
         fx.samples=readLevel?.wave?.()||null;
+        fx.spectrum=readLevel?.spectrum?.()||null;
         director.step(paused?0:dt);
         // Integrate speed. Multiplying elapsed session time by a changing
         // amplitude makes signals jump backwards at the end of every word.
@@ -241,13 +247,12 @@ export function galaxy(host,nodes){
             // While the WebGL scene compiles the tags already take their
             // places, so with reduced motion the topics can be used at once.
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
-            // Tags keep clear of the hologram the WebGL scene shows for a topic.
-            const obstacles=stage&&selected>=0&&!paused&&!calm?[hologramBox(cam,mobile(),reading)]:[];
-            view.lines=briefing?null:labels.place(cam,W,H,appear>.3,obstacles);
+            view.lines=briefing?null:labels.place(cam,W,H,appear>.3);
             if(stage){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,
                     leaving:closing>0,point,space:v.space,gather:v.gather,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
+                marks.place(stage.mind.form===selected&&!closing?selected:-1,stage.mind.anchors);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
@@ -370,7 +375,10 @@ export function galaxy(host,nodes){
         if(!pointers.has(e.pointerId)){
             if(e.target===canvas&&e.pointerType==='mouse'){
                 const box=canvas.getBoundingClientRect();
-                hover(regionAt(e.clientX-box.left,e.clientY-box.top));
+                const x=e.clientX-box.left,y=e.clientY-box.top,front=windowAt(x,y);
+                stage?.windows.hover(front);
+                hover(front>=0?-1:regionAt(x,y));
+                if(front>=0)canvas.style.cursor='pointer';
             }
             return;
         }
@@ -419,12 +427,16 @@ export function galaxy(host,nodes){
         let best=-1,gap=Infinity;
         brain.regions.forEach((r,i)=>{
             const [hx,hy,hk]=r.hub,d=hypot(x-hx,y-hy);
-            if(d<cam.scale*cam.zoom*hk*.6&&d<gap){gap=d;best=i}
+            if(d<cam.scale*cam.zoom*hk*.4&&d<gap){gap=d;best=i}
         });
         return best;
     }
-    // A tap on a region opens its topic, like its tag.
+    // The project window under the point while Projects is open.
+    const windowAt=(x,y)=>stage?.windows.pick(x,y,view,stage.camera)??-1;
+    // A tap on a window opens its project, and one on a region its topic, like its tag.
     function pick(x,y){
+        const front=windowAt(x,y);
+        if(front>=0){choose?.(projects[front]);return true}
         const i=regionAt(x,y);
         if(i>=0)nodes[i].click();
         return i>=0;
@@ -436,6 +448,8 @@ export function galaxy(host,nodes){
     layout();
     return {
         get renderer(){return renderer},
+        // Bring one project's window forward, or light the ones that match.
+        show({project=-1,spot=null}={}){shown={project,spot};present()},
         director,
         boot:entrance,
         level(){return readLevel?.()||0},
@@ -476,15 +490,16 @@ export function galaxy(host,nodes){
                 entrance.finish();cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
         },
-        // Turn the selected region toward the viewer, just left of the nucleus.
+        // Lean toward the selected topic; the core takes its form.
         select(i){
             if(i===selected&&!paused)return;
             selected=i;
             // The last topic stays highlighted while its focus eases out.
             if(i>=0)highlight=i;
-            // The camera glides to the topic in 700 to 1200 ms and Orbit is
+            // The camera leans to the topic in 700 to 1200 ms and Orbit is
             // focusing for as long; closing glides back to the visitor's pose.
-            if(i>=0){const [x,y,z]=brain.regions[i].dir;director.focus(cam.face(x,y,z,-.62))}
+            // It turns only a little: the core in the middle holds the topic's form.
+            if(i>=0){const [x,y]=brain.regions[i].center;director.focus(cam.turn({yaw:-x*.17,pitch:.1+y*.05,distance:FOCUS_DISTANCE}))}
             else{cam.restore();director.focus(0)}
             labels.invalidate();
             // A paused scene repaints once more after the answer panel settles.

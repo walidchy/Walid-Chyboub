@@ -3,7 +3,7 @@ import levels from './levels.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,lookup,briefing,greetings,counts,captions,projects} from './knowledge.mjs';
+import {topics,ai,isAI,details,lookup,briefing,greetings,counts,captions,projects} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
 el('project-count').textContent=counts.projects;
 el('intern-count').textContent=counts.internships;
@@ -18,7 +18,8 @@ const nodes=topics.map((topic,i)=>{
     b.onclick=()=>answer(topic);
     return b;
 });
-const scene=galaxy(el('sky'),nodes);
+const scene=galaxy(el('sky'),nodes,{details,projects:projects.map(p=>({title:p.title,ai:isAI(p)})),
+    choose:({title})=>answer(projects.find(p=>p.title===title))});
 // Reduced motion pauses the scene; playing it anyway runs it calmly. A change
 // of the system setting applies at once.
 const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,6 +71,7 @@ let leaving=false,greetingTimer,stepTimer,greetingDue=false;
 function hush(){clearTimeout(greetingTimer);greetingDue=false}
 function stopAll(){
     leaving=true;
+    endTalk();
     hush();
     recognition?.stopInput();
     silence();
@@ -140,6 +142,7 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
         if(recording)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
         status('Ready');
         done?.();
+        if(!done)talkOn();
     };
     player.play().catch(async()=>{
 
@@ -292,7 +295,7 @@ function highlight(i){
 function answer(item){
     tour(false);
     show(item);
-    if(voice)speak(item);
+    if(voice)speak(item);else talkOn();
 }
 function show(item){
     hush();
@@ -300,10 +303,10 @@ function show(item){
     request++;recognition?.stopInput();
     silence();
     const topic=item.topic??topics.indexOf(item);
-    const ai=topics[1].links.some(([title])=>title===item.title);
     // The panel opens before the scene turns, so the tags make room for it at once.
     el('panel').hidden=false;
-    highlight(topic>=0?topic:ai?1:0);
+    highlight(topic>=0?topic:0);
+    scene.show?.({project:projects.findIndex(p=>p.title===item.title),spot:item===ai?p=>p.ai:null});
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;copy.textContent=item.answer;
     el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
@@ -317,10 +320,10 @@ function show(item){
         return a;
     }));
     const project=projects.find(p=>p.title===item.title);
-    if(!touring&&(project||topic===0||topic===1)){
+    if(!touring&&(project||topic===0||item===ai)){
         const explore=document.createElement('button');
         explore.textContent=project?'Visit planet':'Explore in Star Map';
-        explore.onclick=()=>navigate(project?'Visit '+project.title:topic===1?'Show AI projects':'Take me on a journey');
+        explore.onclick=()=>navigate(project?'Visit '+project.title:item===ai?'Show AI projects':'Take me on a journey');
         el('content').append(explore);
     }
     el('panel').scrollTop=0;
@@ -331,15 +334,16 @@ function closeAnswer(){
     hush();
     tour(false);request++;silence();recognition?.stopInput();
     // The panel closes before the scene turns back, so the tags return at once.
-    el('panel').hidden=true;highlight(-1);
+    el('panel').hidden=true;highlight(-1);scene.show?.();
     status('Ask about Walid or select a topic');
 }
-el('close').onclick=closeAnswer;
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
+el('close').onclick=()=>{endTalk();closeAnswer()};
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition){endTalk();closeAnswer()}else exit()}});
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const q=el('ask').value.trim();
     if(!q)return;
+    endTalk();
     el('ask').blur();el('ask').value='';
     ask(q);
 };
@@ -375,8 +379,13 @@ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 el('mic').hidden=!Recognition;
 el('mic').onclick=()=>{
     if(flight?.active()&&!recognition)flight.pause();
-    if(recognition){recognition.stopInput();return}
-    if(consented)return listen();
+    if(recognition||talking){
+        const input=recognition;
+        endTalk();
+        if(input)input.stopInput();else status('Stopped');
+        return;
+    }
+    if(consented){talking=true;return listen()}
     closeAnswer();
     consent.showModal();
     sync();
@@ -384,13 +393,26 @@ el('mic').onclick=()=>{
 el('cancel-mic').onclick=()=>{consent.close();el('ask').focus()};
 consent.onclose=sync;
 el('allow-mic').onclick=()=>{
-    consented=true;
+    consented=talking=true;
     consent.close();
     listen();
 };
-async function listen(){
+// A spoken conversation: after answering aloud, Orbit listens again until the
+// visitor presses the microphone, types, closes the answer or says nothing.
+let talking=false,talkTimer;
+function endTalk(){talking=false;clearTimeout(talkTimer);if(!recognition)micLit(false)}
+function micLit(on){
+    el('mic').classList.toggle('active',on);
+    el('mic').setAttribute('aria-label',on?'Stop listening':'Start voice input');
+}
+function talkOn(){
+    clearTimeout(talkTimer);
+    if(!talking||leaving||flight?.active())return;
+    talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},350);
+}
+async function listen(again=false){
     if(leaving||recognition)return;
-    closeAnswer();
+    if(again)silence();else closeAnswer();
     let rec;
     try{rec=recognition=new Recognition()}
     catch{return status('Voice unavailable · Type your question','error')}
@@ -402,9 +424,9 @@ async function listen(){
         clearMeter=null;
         if(recognition!==rec)return;
         analysis?.close();analysis=null;
-        scene.envelope(null);recognition=null;el('mic').classList.remove('active');el('mic').setAttribute('aria-label','Start voice input')};
+        scene.envelope(null);recognition=null;micLit(talking)};
     rec.stopInput=()=>{stop();rec.abort();status('Stopped')};
-    rec.onstart=()=>{if(recognition!==rec)return;status('Listening…');el('mic').classList.add('active');el('mic').setAttribute('aria-label','Stop listening')};
+    rec.onstart=()=>{if(recognition!==rec)return;status('Listening…');micLit(true)};
     rec.onresult=e=>{
         if(recognition!==rec)return;
         const result=e.results[e.resultIndex];
@@ -413,9 +435,10 @@ async function listen(){
         stop();ask(words);
     };
     rec.onerror=e=>{
+        if(recognition===rec)talking=false;
         if(recognition===rec)status(e.error==='aborted'?'Stopped':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
     };
-    rec.onend=()=>{if(recognition!==rec)return;stop();if(el('status').textContent.startsWith('Listening'))status('Try again or type a question')};
+    rec.onend=()=>{if(recognition!==rec)return;talking=false;stop();if(el('status').textContent.startsWith('Listening'))status('Try again or type a question')};
     try{
         status('Starting microphone…');
         if(navigator.mediaDevices?.getUserMedia && window.AudioContext && !paused){
@@ -424,14 +447,15 @@ async function listen(){
             const {meter}=await import('./meter.mjs');
             if(recognition!==rec)return stop();
             // The scene listens to the microphone's measured level and bands.
-            let micLevel=0,micBands=null;
+            let micLevel=0,micBands=null,micSpectrum=null;
             const mic=()=>micLevel;
             mic.bands=()=>micBands;
-            clearMeter=await meter(stream,(level,bands)=>{if(recognition===rec){micLevel=level;micBands=bands;scene.envelope(mic)}});
+            mic.spectrum=()=>micSpectrum;
+            clearMeter=await meter(stream,(level,bands,spectrum)=>{if(recognition===rec){micLevel=level;micBands=bands;micSpectrum=spectrum;scene.envelope(mic)}});
             if(recognition!==rec)return stop();
             rec.start(stream.getAudioTracks()[0]);
         }else rec.start();
-    }catch{if(recognition===rec){stop();status('Voice unavailable · Type your question','error')}}
+    }catch{if(recognition===rec){talking=false;stop();status('Voice unavailable · Type your question','error')}}
 };
 
 // Leaving the page, or AI Mode removing it, releases the GPU at once rather

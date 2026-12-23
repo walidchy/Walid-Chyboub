@@ -7,7 +7,7 @@
 // take a trace of the state's tint.
 import {THREE,ORDER} from './stage.mjs';
 import {linear} from './glsl.mjs';
-import {R} from './nucleus.mjs';
+import {R} from '../core.mjs';
 import {moodTint} from './mood.mjs';
 
 const HAZE=3.6;
@@ -47,7 +47,7 @@ export function makeAtmosphere(stage,{shared}){
     return {
         update(view){
             const {fx}=view;
-            u.uRadius.value=R*(view.coreScale||1);
+            u.uRadius.value=R*(.55+.45*view.grow)*(1+view.breath.scale*.01);
             u.uGrow.value=view.grow;
             const tint=moodTint(fx,view.t);
             u.uLevel.value=(1+view.breath.atmosphere*.1)*(1+(fx.signal?fx.energy*.35:0))*(1+(view.flash||0)*1.6)*(1+tint.flare*1.2);

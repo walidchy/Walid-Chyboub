@@ -15,7 +15,7 @@ const easeInOut=x=>x<.5?4*x*x*x:1-(2-2*x)**3/2;
 
 export function makeCamera(){
     const cam={
-        yaw:-.4,pitch:.1,zoom:1,
+        yaw:0,pitch:.1,zoom:1,
         // Where the camera is easing to, as {yaw,pitch}, or null to drift.
         aim:null,
         // A timed glide in progress, the pose to return to after a focus, and
@@ -23,7 +23,8 @@ export function makeCamera(){
         glide:null,saved:null,returning:null,
         restPitch:.1,userZoom:1,targetZoom:1,
         velocity:0,     // yaw momentum left by a drag, radians per second
-        drift:.045,     // idle turn, radians per second
+        drift:.045,     // how briskly it sways while idle
+        swing:0,        // the sway's own clock
         holding:false,  // a drag is in progress
         resting:false,  // the pointer rests on a topic tag, so hold still
         distance:DISTANCE,
@@ -51,8 +52,11 @@ export function makeCamera(){
                 cam.yaw+=wrap(cam.aim.yaw-cam.yaw)*ease;
                 cam.pitch+=(cam.aim.pitch-cam.pitch)*ease;
             }else if(!cam.holding){
-                const idle=cam.resting?0:cam.drift*max(0,1-abs(cam.velocity)/.5);
-                cam.yaw+=(cam.velocity+idle)*dt;
+                // The scene sways about its front instead of turning on, so the
+                // topics stay around the core; after a drag it drifts back.
+                const idle=cam.resting?0:max(0,1-abs(cam.velocity)/.5);
+                cam.swing+=dt*idle;
+                cam.yaw+=cam.velocity*dt+wrap(sin(cam.swing*cam.drift*3.6)*.3-cam.yaw)*(1-exp(-dt*cam.drift*9))*idle;
                 cam.velocity*=exp(-dt*2.2);
                 cam.pitch+=(cam.restPitch-cam.pitch)*(1-exp(-dt*1.2));
             }
@@ -82,10 +86,12 @@ export function makeCamera(){
     // radians to the right, tilting so regions above or below swing forward,
     // and move closer. The pose before the first focus is kept for restore(),
     // also when a new topic interrupts the way back.
-    cam.face=(x,y,z,side=0)=>{
+    cam.face=(x,y,z,side=0)=>cam.turn({yaw:atan2(x,z)-(PI-side),pitch:max(-.5,min(.5,-y*.42)),distance:FOCUS_DISTANCE});
+    // Turn to a pose and hold it until restore(), remembering where to return.
+    cam.turn=pose=>{
         cam.saved||=cam.returning||{yaw:cam.yaw,pitch:cam.pitch,distance:cam.distance};
         cam.returning=null;
-        cam.aim={yaw:atan2(x,z)-(PI-side),pitch:max(-.5,min(.5,-y*.42)),distance:FOCUS_DISTANCE};
+        cam.aim=pose;
         cam.velocity=0;
         return cam.glideTo(cam.aim);
     };

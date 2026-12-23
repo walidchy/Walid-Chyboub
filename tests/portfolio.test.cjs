@@ -1169,7 +1169,7 @@ test('AI Mode opens from home, plays the briefing and exits to the same portfoli
 test('Orbit matches questions and offers direct evidence', async t=>{
     const p=await visit(t,{},'/demos/orbit/');
     await p.locator('nav button').first().waitFor();
-    assert.equal(await p.locator('nav button').count(),6);
+    assert.equal(await p.locator('nav button').count(),5);
     for (const [question,heading] of [
         ['Show me his AI projects','AI projects'],['What technologies does he master?','Skills'],
         ['Where did he study?', 'Education'],['Was he an intern?', 'Experience'],
@@ -1328,10 +1328,10 @@ test('Orbit and Star Map use the portfolio data for project and internship total
     const totals=[slugs.length,internships.length].map(n=>String(n).padStart(2,'0'));
     assert.deepEqual(await f.locator('#project-count,#intern-count').allTextContents(),totals);
     assert.deepEqual(briefing[0].metrics.map(row=>row[0]),totals);
-    for(const item of internships)assert.ok(topics[3].answer.includes(item.company));
+    for(const item of internships)assert.ok(topics[2].answer.includes(item.company));
 });
 
-test('Orbit spaces six tags apart during rotation, with and without an answer',async t=>{
+test('Orbit spaces five tags apart during rotation, with and without an answer',async t=>{
     const p=await visit(t,{viewport:{width:1024,height:650}},'/demos/orbit/');
     await p.locator('nav button').first().waitFor();
     const tags=p.locator('nav button');
@@ -1355,7 +1355,7 @@ test('Orbit spaces six tags apart during rotation, with and without an answer',a
         for(let i=0;i<=16;i++){
             await p.mouse.move(60+i*55,220+Math.sin(i*.5)*132);
             const rects=await tags.evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
-            assert.equal(rects.length,6);
+            assert.equal(rects.length,5);
             poses.add(JSON.stringify(rects));
             const right=answer?(await p.locator('#panel').boundingBox()).x:1024;
             for(const [j,a] of rects.entries()){
@@ -1469,7 +1469,7 @@ for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]])for(co
             await document.fonts.ready;
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         });
-        assert.equal(await f.locator('nav button:visible').count(),6);
+        assert.equal(await f.locator('nav button:visible').count(),5);
         assert.equal(await f.locator('#sound').textContent(),'Voice off');
         await compareOrbitScreen(p,'orbit-'+size+(renderer==='webgl'?'-webgl':''));
     });
@@ -1771,116 +1771,121 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
     assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
 });
 
-test('Orbit hologram shapes are complete, distinct and lighter on phones',async()=>{
-    const {buildShape,SHAPES,BUDGET,KIND,PLACE,hologramBox}=await import('../demos/orbit/holograms.mjs');
-    assert.deepEqual(SHAPES,['windows','network','helix','timeline','cap','envelope']);
-    const kinds=new Map([[0,KIND.float],[1,KIND.signal],[2,KIND.signal],[3,KIND.signal],[4,KIND.sway],[5,KIND.wave]]);
-    const outlines=[];
-    for(let i=0;i<SHAPES.length;i++){
-        const core=[-PLACE.desktop.x,-PLACE.desktop.y,-PLACE.desktop.z];
-        const full=buildShape(i,BUDGET.high,{core});
-        assert.equal(full.target.length,BUDGET.high*3);
-        assert.equal(full.meta.length,BUDGET.high*4);
-        const own=[];
-        for(let k=0;k<BUDGET.high;k++){
-            const [x,y,z]=full.target.subarray(k*3,k*3+3),kind=full.meta[k*4+3];
-            assert.ok([x,y,z].every(Number.isFinite));
-            if(kind===KIND.beam)continue;
-            // Everything but the beam stands within the hologram's frame.
-            assert.ok(Math.abs(x)<=.9&&y>=-.8&&y<=.75&&Math.abs(z)<=.65,SHAPES[i]+' '+[x,y,z]);
-            if(kind!==KIND.base)own.push([x,y,z]);
+test('Orbit has a complete, distinct and moving form for each topic, and a resting web',async t=>{
+    const p=await visit(t,{},'/demos/orbit/?renderer=2d');
+    const report=await p.evaluate(async()=>{
+        const {makeForm,makeNet,BUILDERS,NET}=await import('/demos/orbit/gl/forms.mjs');
+        const COUNT=6000,forms=BUILDERS.map((_,i)=>makeForm(i,COUNT));
+        const cells=({p})=>{const set=new Set();for(let i=0;i<p.length;i+=3)set.add([0,1,2].map(k=>Math.round(p[i+k]*10)).join());return set};
+        const grids=forms.map(cells),alike=[];
+        for(let a=0;a<grids.length;a++)for(let b=a+1;b<grids.length;b++){
+            const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
+            alike.push(shared/(grids[a].size+grids[b].size-shared));
         }
-        const present=new Set(Array.from({length:BUDGET.high},(_,k)=>full.meta[k*4+3]));
-        assert.ok(present.has(kinds.get(i)),SHAPES[i]+' animates');
-        assert.ok(present.has(KIND.base)&&present.has(KIND.beam));
-        outlines.push(own);
-        // Phones: fewer points, no beam.
-        const phone=buildShape(i,BUDGET.mobile,{detail:false});
-        assert.equal(phone.target.length,BUDGET.mobile*3);
-        assert.ok(!Array.from({length:BUDGET.mobile},(_,k)=>phone.meta[k*4+3]).includes(KIND.beam));
+        const net=makeNet(600);
+        return {alike,forms:forms.map(({p,m})=>({points:p.length/3,motion:m.length/4,finite:p.every(Number.isFinite)&&m.every(Number.isFinite),
+                widest:p.reduce((most,v)=>Math.max(most,Math.abs(v)),0),moving:m.filter((v,i)=>i%4===0&&v>0).length})),
+            net:{nodes:net.nodes.length,links:net.links.length,widest:Math.max(...net.nodes.map(n=>n.length())),radius:NET}};
+    });
+    assert.equal(report.forms.length,5);
+    for(const form of report.forms){
+        assert.deepEqual([form.points,form.motion,form.finite],[6000,6000,true]);
+        assert.ok(form.widest<1.7,'a form reaches '+form.widest);
+        assert.ok(form.moving>300,'part of every form keeps moving: '+form.moving);
     }
-    // No two shapes are alike: the cells they occupy in a grid of 1/16 units
-    // overlap by under 35% (Jaccard; the closest pair is about 20%).
-    const grid=points=>{const cells=new Set();for(const [x,y,z] of points)cells.add(Math.round(x*16)+','+Math.round(y*16)+','+Math.round(z*8));return cells};
-    const grids=outlines.map(grid);
-    for(let a=0;a<grids.length;a++)for(let b=a+1;b<grids.length;b++){
-        const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
-        assert.ok(shared/(grids[a].size+grids[b].size-shared)<.35,SHAPES[a]+' looks like '+SHAPES[b]);
-    }
-    // The hologram's box lies right of the nucleus, and more to the left during the briefing.
-    const cam={cx:500,cy:400,scale:120,zoom:1,distance:8.2,ox:0,oy:0};
-    const box=hologramBox(cam,false),reading=hologramBox(cam,false,1);
-    assert.ok(box.x>500+.78*120&&box.w>150&&box.h>150,JSON.stringify(box));
-    assert.ok(reading.x<box.x);
-    assert.ok(hologramBox(cam,true).w<box.w);
+    for(const share of report.alike)assert.ok(share<.35,'two forms look alike: '+share);
+    assert.equal(report.net.nodes,600);
+    assert.ok(report.net.links>600);
+    assert.ok(report.net.widest<=report.net.radius);
 });
 
-test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it on close',async t=>{
+test('Orbit takes the form of a topic, carries its real content and becomes the web again on close',async t=>{
     const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
-    assert.equal(await p.locator('#sky').getAttribute('data-renderer'),'webgl');
-    const hologram=()=>p.evaluate(()=>{
-        const {stage}=window.__orbitGL;
-        const points=stage.scene.getObjectByName('hologram.points');
-        const u=points.material.uniforms;
-        // The shape's box on screen, from its points as the scene projects them.
-        const v=new stage.THREE.Vector3(),array=points.geometry.attributes.position.array;
-        let left=1e9,top=1e9,right=-1e9,bottom=-1e9;
-        points.updateMatrixWorld(true);
-        for(let i=0;i<array.length;i+=30){
-            v.set(array[i],array[i+1],array[i+2]).applyMatrix4(points.matrixWorld).project(stage.camera);
-            const x=(v.x*.5+.5)*stage.width,y=(.5-v.y*.5)*stage.height;
-            left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
-        }
-        return {visible:points.visible,tone:'#'+u.uTone.value.getHexString(),forming:u.uEnd.value<0,box:{left,top,right,bottom}};
-    });
-    const {tones}=await import('../demos/orbit/palette.mjs');
-    for(const i of [2,4]){
+    const {details,projects}=await import('../demos/orbit/knowledge.mjs');
+    const settled=form=>p.waitForFunction(form=>{
+        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
+        return stage.mind.form===form&&u.morph.value===1;
+    },form,{timeout:20000});
+    await settled(-1);
+    for(const i of [1,2,4,0]){
         await p.locator('nav button').nth(i).click();
-        await p.waitForTimeout(1600);
-        const h=await hologram();
-        assert.equal(h.visible,true);
-        assert.equal(h.tone,tones[i]);
-        // It stands right of the nucleus, clear of every topic tag.
-        const tags=await p.locator('nav button').evaluateAll(b=>b.map(e=>e.getBoundingClientRect().toJSON()));
-        for(const r of tags){
-            const apart=r.right<=h.box.left||r.left>=h.box.right||r.bottom<=h.box.top||r.top>=h.box.bottom;
-            assert.ok(apart,'tag '+JSON.stringify(r)+' covers the hologram '+JSON.stringify(h.box));
-        }
+        await settled(i);
+        await p.waitForFunction(n=>document.querySelectorAll('#marks>*').length===n,details[i].length,{timeout:5000});
+        assert.deepEqual(await p.locator('#marks>*').allTextContents(),details[i].map(d=>d.label));
     }
-    // Closing starts the dissolve with the next frame, and the shape fades out.
-    // Measure from the actual click, independent of Playwright actionability
-    // checks. On SwiftShader wall time also includes CPU rasterisation.
-    await p.evaluate(()=>{
-        const {stage}=window.__orbitGL;
-        document.getElementById('close').addEventListener('click',()=>{
-            const render=stage.render.bind(stage);
-            const start=performance.now();
-            stage.render=view=>{
-                render(view);
-                const u=stage.scene.getObjectByName('hologram.points').material.uniforms;
-                window.dissolve={firstFrame:u.uEnd.value===view.t,elapsed:performance.now()-start};
-                stage.render=render;
-            };
-        },{once:true});
+    // Projects: a window for each, and choosing one opens that project.
+    await p.waitForFunction(n=>{
+        const {stage}=window.__orbitGL;let shown=0;
+        for(let i=0;i<n;i++)if(stage.scene.getObjectByName('window.'+i)?.visible)shown++;
+        return shown===n;
+    },projects.length,{timeout:20000});
+    await p.locator('#marks button',{hasText:'LifeOS'}).evaluate(b=>b.click());
+    assert.equal(await p.innerText('#content h2'),'LifeOS');
+    // A question about AI opens Projects, where the AI work is.
+    await p.fill('#ask','Show me his AI projects');
+    await p.press('#ask','Enter');
+    assert.equal(await p.innerText('#content h2'),'AI projects');
+    assert.equal(await p.locator('nav button[aria-pressed=true]').textContent(),'Projects');
+    // Changing one's mind half way never cuts a change short: it finishes, then the next begins.
+    const jumps=await p.evaluate(async()=>{
+        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms,tags=document.querySelectorAll('nav button');
+        let last=u.morph.value,cut=0;
+        const render=stage.render.bind(stage);
+        stage.render=view=>{render(view);const m=u.morph.value;if(m<last&&last<1)cut++;last=m};
+        for(const i of [2,3,1,4,3]){tags[i].click();await new Promise(done=>setTimeout(done,260))}
+        stage.render=render;
+        return cut;
     });
+    assert.equal(jumps,0);
+    await settled(3);
     await p.click('#close');
-    await p.waitForFunction(()=>window.dissolve);
-    const timing=await p.evaluate(()=>({...window.dissolve,software:/swiftshader|llvmpipe|software/i.test(
-        window.__orbitGL.stage.renderer.getContext().getParameter(0x9246))}));
-    assert.ok(timing.firstFrame,'the dissolve must begin on the first frame after closing');
-    if(!timing.software)assert.ok(timing.elapsed<250,'the dissolve began '+timing.elapsed+' ms after closing');
-    assert.equal((await hologram()).forming,false);
-    await p.waitForFunction(()=>!window.__orbitGL.stage.scene.getObjectByName('hologram.points').visible,null,{timeout:5000});
-    // With reduced motion there is no hologram.
+    await settled(-1);
+    assert.equal(await p.locator('#marks>*').count(),0);
+    // With reduced motion the core holds the form at once.
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
-    await p.locator('nav button').nth(2).click();
-    await p.waitForTimeout(500);
-    assert.equal((await hologram()).visible,false);
+    await p.locator('nav button').nth(3).click();
+    await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(()=>{
+        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
+        return [stage.mind.form,u.morph.value,u.solid.value];
+    }),[3,1,0]);
+});
+
+test('Orbit keeps a spoken conversation going until the microphone is turned off',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(()=>{
+        window.starts=0;
+        window.SpeechRecognition=class {
+            start(){window.starts++;window.input=this;this.onstart()}
+            abort(){this.onend?.()}
+        };
+        try{localStorage.setItem('orbit:muted','true')}catch{}
+    });
+    await p.goto(origin+'/demos/orbit/');
+    await p.click('#mic');
+    await p.click('#allow-mic');
+    await p.waitForFunction(()=>window.starts===1);
+    const say=words=>p.evaluate(words=>{const result=[{transcript:words}];result.isFinal=true;window.input.onresult({resultIndex:0,results:[result]})},words);
+    await say('what technologies does he use');
+    assert.equal(await p.innerText('#content h2'),'Skills');
+    // It listens again, with the answer still open.
+    await p.waitForFunction(()=>window.starts===2,null,{timeout:4000});
+    assert.equal(await p.innerText('#content h2'),'Skills');
+    await say('how can I contact him');
+    assert.equal(await p.innerText('#content h2'),'Contact');
+    assert.equal(await p.locator('#mic').getAttribute('aria-label'),'Stop listening');
+    await p.click('#mic');
+    await p.waitForTimeout(700);
+    assert.ok(await p.evaluate(()=>window.starts)<=3);
+    const starts=await p.evaluate(()=>window.starts);
+    await p.waitForTimeout(700);
+    assert.equal(await p.evaluate(()=>window.starts),starts,'the microphone stays off');
+    assert.equal(await p.locator('#mic').getAttribute('aria-label'),'Start voice input');
 });
 
 test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL is missing or lost',async t=>{
@@ -1913,12 +1918,12 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
         const gl=document.createElement('canvas').getContext('webgl2'),info=gl?.getExtension('WEBGL_debug_renderer_info');
         return gl?String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)):'none';
     });
-    assert.equal(await sky.getAttribute('data-renderer'),/swiftshader|none/i.test(gpu)?'2d':'webgl',gpu);
+    assert.equal(await sky.getAttribute('data-renderer'),/swiftshader|llvmpipe|none/i.test(gpu)?'2d':'webgl',gpu);
     await p.goto(origin+'/demos/orbit/?renderer=webgl');
     await p.waitForFunction(()=>'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
     assert.equal(await sky.getAttribute('data-renderer'),'webgl');
     assert.ok(['low','medium','high'].includes(await sky.getAttribute('data-quality')));
-    await p.locator('nav button').nth(3).click();
+    await p.locator('nav button').nth(2).click();
     assert.equal(await p.innerText('#content h2'),'Experience');
     // A lost context hands the scene to Canvas 2D without losing the answer.
     await p.evaluate(()=>document.querySelector('#sky canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
@@ -1926,7 +1931,7 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
     assert.equal(await p.locator('#sky canvas').count(),1);
     assert.equal(await p.innerText('#content h2'),'Experience');
     await p.click('#close');
-    await p.locator('nav button').nth(5).click();
+    await p.locator('nav button').nth(4).click();
     assert.equal(await p.innerText('#content h2'),'Contact');
     // Without WebGL2 at all, Orbit starts in 2D.
     await p.addInitScript(()=>{
@@ -1949,14 +1954,14 @@ test('Orbit with reduced motion plays calmly when asked and follows a change of 
     const look=()=>p.evaluate(()=>{
         const {stage}=window.__orbitGL,{x,y}=stage.camera.position;
         return {...window.seen,lean:Math.abs(x)+Math.abs(y),rings:stage.scene.getObjectByName('ripples').visible,
-            hologram:stage.scene.getObjectByName('hologram.points').visible};
+            form:stage.mind.form,morph:stage.scene.getObjectByName('mind.particles').material.uniforms.morph.value};
     });
     // Empty space, where a tap opens nothing.
     const spot=await p.evaluate(()=>{
         for(let x=40;x<400;x+=30)for(let y=150;y<500;y+=30)if(document.elementFromPoint(x,y)?.matches('canvas'))return {x,y};
     });
     assert.equal(await p.locator('#motion').textContent(),'▷');
-    // Played anyway, the scene moves, but without parallax, tap rings or hologram.
+    // Played anyway, the scene moves, but without parallax or tap rings, and changes form at once.
     await p.click('#motion');
     await p.mouse.move(spot.x,spot.y);
     await p.waitForTimeout(700);
@@ -1967,8 +1972,9 @@ test('Orbit with reduced motion plays calmly when asked and follows a change of 
     assert.equal((await look()).rings,false);
     assert.ok(await p.locator('#panel').isHidden());
     await p.locator('nav button').nth(2).click();
-    await p.waitForTimeout(1600);
-    assert.equal((await look()).hologram,false);
+    await p.waitForTimeout(500);
+    now=await look();
+    assert.deepEqual([now.form,now.morph],[2,1]);
     await p.click('#close');
     // Turning reduced motion off brings them back at once.
     // (Media query changes arrive with the next rendering update.)
@@ -2096,8 +2102,7 @@ test('Orbit tags carry facts about their topics, never figures from the animatio
     const {captions,projects,internships,topics}=await import('../demos/orbit/knowledge.mjs');
     assert.equal(captions.length,topics.length);
     assert.equal(captions[0],projects.length+' projects');
-    assert.equal(captions[1],topics[1].links.length+' projects');
-    assert.ok(captions[3].startsWith(internships.length+' internships'));
+    assert.ok(captions[2].startsWith(internships.length+' internships'));
     for(const text of captions)assert.doesNotMatch(text,/%|neuron|firing|cpu|load|confidence|accuracy/i);
     const p=await visit(t,{},'/demos/orbit/');
     await p.locator('#sky[data-ready]').waitFor({timeout:30000});
@@ -2106,9 +2111,10 @@ test('Orbit tags carry facts about their topics, never figures from the animatio
 });
 
 test('Orbit topic tones follow the brief and stay distinct where glows add up',async()=>{
-    const {tones}=await import('../demos/orbit/palette.mjs');
-    // AI pink, Skills turquoise, Experience violet and Education gold as given.
-    assert.deepEqual([tones[1],tones[2],tones[3],tones[4]],['#ff4fa3','#31f7aa','#925cff','#ffb451']);
+    const {tones,ai}=await import('../demos/orbit/palette.mjs');
+    // Skills turquoise, Experience violet and Education gold as given, and pink for AI windows.
+    assert.deepEqual([tones[1],tones[2],tones[3],ai],['#31f7aa','#925cff','#ffb451','#ff4fa3']);
+    assert.equal(tones.length,5);
     // OKLab's colour plane, which additive glows leave intact while they wash
     // lightness toward white: no two topics closer than 0.14.
     const linear=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
@@ -2218,7 +2224,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await ask('Take me back to AI Mode');
     await f.locator('main #ask').waitFor();
     assert.equal(await f.locator('header #sound').textContent(),'Voice off');
-    assert.equal(await f.locator('nav button:visible').count(),6);
+    assert.equal(await f.locator('nav button:visible').count(),5);
     await ask('Open DevBrain AI');
     await f.locator('#content button').click();
     assert.equal(await f.locator('.field-notes h3').textContent(),'DevBrain AI');
@@ -2312,7 +2318,7 @@ test('Animated journey waits for its first sky, suspends Orbit and releases the 
     assert.equal(await p.locator('#system canvas').evaluate(c=>c.width),1);
 });
 test('Orbit meets an error with a coral flare that fades, and a calm scene only with the tint',async t=>{
-    const p=await visit(t,{reducedMotion:'no-preference'});
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.route('https://api.github.com/**',route=>route.abort());
     const rings=()=>p.evaluate(()=>{
@@ -2352,8 +2358,8 @@ test('Orbit meets an error with a coral flare that fades, and a calm scene only 
     assert.equal(calm.tint,'#ff9988');
 });
 
-// Leaving AI Mode: the interface folds away, the hologram fades with the topic
-// tags, the network falls into the core, which leaves a point of light that
+// Leaving AI Mode: the interface folds away, the topic
+// tags fade, the network falls into the core, which leaves a point of light that
 // flares and goes out. Deep space does not fall in.
 for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network into a point of light in '+(renderer==='2d'?'Canvas 2D':'WebGL2'),async t=>{
     const p=await visit(t,{viewport:{width:1366,height:768},reducedMotion:'no-preference'});
@@ -2384,12 +2390,11 @@ for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network in
             stage.render=view=>{
                 const drawn=render(view);
                 if(view.leaving){
-                    const h=stage.scene.getObjectByName('hologram.points').material.uniforms;
                     log.push({at:performance.now(),ui:+getComputedStyle(ui).opacity,
                         focal:stage.camera.projectionMatrix.elements[0]*view.W/2,
                         distant:stage.distant.projection.elements[0]*view.W/2,
                         flash:view.flash,point:stage.hud.getObjectByName('point').material.opacity,
-                        hologram:h.uLeave.value,dissolving:h.uEnd.value>=0});
+                        labels:document.querySelectorAll('#marks>*').length});
                 }
                 return drawn;
             };
@@ -2417,9 +2422,8 @@ for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network in
         return;
     }
     assert.ok(log.length>=8,'frames while leaving: '+log.length);
-    // The hologram dissolves at once and has faded before the core flares.
-    assert.equal(log[0].dissolving,true);
-    assert.equal(peak.hologram,0);
+    // The labels around the core are gone before it flares.
+    assert.equal(peak.labels,0);
     // The network falls toward the core: its view shrinks to a few percent,
     // and the point flares once it is below a third. Deep space stays.
     const smallest=Math.min(...log.map(f=>f.focal));
@@ -2442,7 +2446,7 @@ test('the hero emblem turns 3D on a hardware GPU and stays flat on a software re
         const gl=document.createElement('canvas').getContext('webgl2'),info=gl?.getExtension('WEBGL_debug_renderer_info');
         return gl?String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)):'none';
     });
-    if(/swiftshader|none/i.test(gpu))return t.skip('this browser renders WebGL2 in software');
+    if(/swiftshader|llvmpipe|none/i.test(gpu))return t.skip('this browser renders WebGL2 in software');
     await p.waitForFunction(()=>document.documentElement.classList.contains('emblem'),null,{timeout:20000});
     const canvas=p.locator('#emblem');
     assert.equal(await canvas.getAttribute('aria-hidden'),'true');

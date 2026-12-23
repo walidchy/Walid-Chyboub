@@ -1,24 +1,22 @@
-// The six topic regions: clusters of neurons floating in 3D around the nucleus,
+// The five topic regions: clusters of neurons floating in 3D around the nucleus,
 // one per topic and in the topic palette, each lit by a soft haze.
 import {tones,glow} from './palette.mjs';
 import {gauss} from './camera.mjs';
 const {sin,min,max,hypot}=Math;
 
-// Directions in topic order: Projects upper right, AI projects at the top,
-// Skills below, Experience to the right, Education upper left, Contact lower left.
-const directions=[[.72,-.58,.38],[.05,-.98,-.18],[.04,.97,-.22],[.92,.32,.05],[-.86,-.45,-.12],[-.78,.52,.34]]
-    .map(v=>{const l=hypot(...v);return v.map(n=>n/l)});
-const counts=[58,52,54,48,46,42];
-export const DISTANCE=2.05;
+// Where each region floats, in topic order: Projects upper left, Skills upper
+// right, Experience lower right, Education at the top, Contact lower left.
+const centers=[[-1.83,-.65,-.05],[1.85,-.63,.05],[1.73,.63,-.1],[.14,-1.13,.29],[-1.73,.6,-.19]];
+const counts=[84,82,78,76,76];
+// How far neurons spread from their region's heart.
+const SPREAD=.19;
 // Each cluster has a way of thinking, written into its neurons' firing phases
 // and rates so both renderers and the live statistics share it. Projects fire
-// in four ordered groups; AI projects fire fast and branch; Skills fire
-// together; Experience fires as a wave along its timeline; Education rises
+// in four ordered groups; Skills fire together; Experience fires as a wave along its timeline; Education rises
 // from bottom to top; Contact sends waves outward from its heart.
 // signals: how many run along the mesh; hop: how fast they hop.
 export const PERSONALITIES=[
     {name:'structured',signals:6,hop:1},
-    {name:'branching',signals:9,hop:1.45},
     {name:'synchronized',signals:5,hop:.9},
     {name:'sequential',signals:6,hop:1},
     {name:'progressive',signals:6,hop:.85},
@@ -33,7 +31,6 @@ function rhythm(kind,j,ox,oy,oz,dir){
         // A quarter-step offset keeps every group off its peak at the start,
         // so the still frame shown under reduced motion is calm.
         case 'structured':return [((j%4)*Math.PI/2+Math.PI/4)/7,.8];
-        case 'branching':return [hash(j)*Math.PI*2/7,1.1+hash(j+.5)*.9];
         case 'synchronized':return [hash(j+.25)*.012,.85];
         // Waves get a little jitter, so a crest reads as a travelling band
         // rather than neighbouring flares merging into one.
@@ -65,9 +62,9 @@ function mesh(base,n){
 }
 
 export function makeRegions(rand){
-    const regions=directions.map((dir,i)=>{
+    const regions=centers.map((center,i)=>{
         const n=counts[i];
-        const center=dir.map(v=>v*DISTANCE);
+        const reach=hypot(...center),dir=center.map(v=>v/reach);
         const base=new Float32Array(n*3);
         const phase=new Float32Array(n);
         const fire=new Float32Array(n),rate=new Float32Array(n);
@@ -75,7 +72,7 @@ export function makeRegions(rand){
         const weight=new Float32Array(n);
         for(let j=0;j<n;j++){
             // Spread across the sphere's surface more than along its radius.
-            let ox=gauss(rand)*.34,oy=gauss(rand)*.34,oz=gauss(rand)*.34;
+            let ox=gauss(rand)*SPREAD,oy=gauss(rand)*SPREAD,oz=gauss(rand)*SPREAD;
             const along=ox*dir[0]+oy*dir[1]+oz*dir[2];
             ox-=dir[0]*along*.55;oy-=dir[1]*along*.55;oz-=dir[2]*along*.55;
             base[j*3]=center[0]+ox;base[j*3+1]=center[1]+oy;base[j*3+2]=center[2]+oz;
@@ -148,7 +145,7 @@ export function makeRegions(rand){
             }
             c.stroke();
             const [hx,hy,hk,hz]=r.hub;
-            if(pass.front===(hz<=0))glow(c,hx,hy,cam.scale*cam.zoom*hk*.95,r.color,(.11+.08*r.lit)*tone*fade(hz));
+            if(pass.front===(hz<=0))glow(c,hx,hy,cam.scale*cam.zoom*hk*.5,r.color,(.11+.08*r.lit)*tone*fade(hz));
             for(let j=0;j<r.n;j++){
                 const k=at[j*4+2],z=at[j*4+3];
                 if(!pass.shows(at[j*4],at[j*4+1],z))continue;

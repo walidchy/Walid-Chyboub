@@ -1,0 +1,77 @@
+// What every layer of the living core shares: one set of uniforms that turns
+// Orbit's state, its voice and the pointer into numbers the shaders read, and
+// the GLSL that reads them. The core is modelled in its own units (y up, z
+// toward the viewer, glass radius 1.62); K scales it to Orbit's world.
+import {THREE} from './stage.mjs';
+import {R as CORE} from '../core.mjs';
+import {moodTint} from './mood.mjs';
+
+export const R=1.62,K=CORE/R;
+export const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
+const REST='#3f7dff';
+const MOODS={listening:'#2bf5c0',thinking:'#8f7bff',error:'#ff9988'};
+
+export const HEAD = `uniform float t,born,dim,busy,dir,px,flow,lensK;uniform float focus[5];uniform vec3 band,mood,tone[5];uniform vec4 wave[5];uniform vec2 view;uniform vec3 mouse,objTone;uniform vec4 touch;uniform mat4 bm;uniform float solid,morph,obj;
+float near(vec4 c){vec2 d=(c.xy/c.w*.5+.5)*view-mouse.xy;return exp(-dot(d,d)/7000.)*mouse.z;}
+vec4 push(vec4 c,float px){vec2 d=(c.xy/c.w*.5+.5)*view-mouse.xy;c.xy+=normalize(d+1e-4)*near(c)*px*2./view*c.w;return c;}
+float sq(float x){return x*x;}
+float h1(float n){return fract(sin(n)*43758.5453);}
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float waves(vec3 p){float s=0.;for(int i=0;i<5;i++){float a=t-wave[i].w;if(a>0.&&a<2.2){float d=distance(p,wave[i].xyz)-a*1.7;s+=exp(-d*d*(d>0.?260.:26.))*(1.-a/2.2);}}return s;}`;
+
+export function makePulse(stage,{shared,regions,tones}){
+    const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+    const u={t:shared.uTime,px:shared.uRatio,lensK:{value:1},born:{value:0},dim:{value:0},busy:{value:0},dir:{value:1},flow:{value:0},
+        focus:{value:new Float32Array(regions.length)},tone:{value:tones.map(t=>new THREE.Color(t))},band:{value:v()},mood:{value:new THREE.Color(REST)},
+        wave:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,0,-99))},view:{value:new THREE.Vector2(1,1)},mouse:{value:v()},
+        // Where the pointer touches the glass (direction, strength).
+        touch:{value:new THREE.Vector4(0,0,1,0)},
+        // The form the core holds: bm turns it, solid shows the resting web,
+        // morph runs from one form to the next, obj is 1 away from the web.
+        bm:{value:new THREE.Matrix4()},solid:{value:1},morph:{value:1},obj:{value:0},objTone:{value:new THREE.Color('#ffffff')},
+        orb:{value:0},spec:{value:new Float32Array(48)}};
+    const moods=Object.fromEntries(Object.entries(MOODS).map(([k,c])=>[k,new THREE.Color(c)])),rest=new THREE.Color(REST);
+    let slot=0,lastRipple=-1,lastIdle=0,seed=5381;
+    const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+    // A ring of light across the core, from a point on its glass.
+    function wave(x,y,z){const l=Math.hypot(x,y,z)||1;u.wave.value[slot++%5].set(x/l*R,y/l*R,z/l*R,u.t.value)}
+    return {
+        uniforms:u,wave,
+        update(view){
+            const {fx,dt,cam,t}=view,ease=r=>dt?1-Math.exp(-dt*r):1;
+            u.view.value.set(view.W,view.H);
+            u.lensK.value=cam.scale*cam.zoom*cam.distance*K*.847/101;
+            // The entrance and the way out: particles gather, the core lights, fibres reach.
+            u.born.value=view.gather*.35*view.fade+view.grow*.3+view.reach*.35;
+            const hovered=view.selected<0&&view.hovered>=0?.55:0;
+            u.dim.value=Math.max(view.focus,u.dim.value+(hovered-u.dim.value)*ease(4));
+            regions.forEach((r,i)=>{u.focus.value[i]=r.lit});
+            // Bands are measured. With only a loudness, the voice moves the core as a whole.
+            if(fx.measured)u.band.value.set(fx.bands[0],fx.bands[1],fx.bands[2]);
+            else u.band.value.set(fx.energy*.7,fx.energy*.5,0);
+            const tint=moodTint(fx,t);
+            u.mood.value.copy(rest).lerp(moods[tint.key],tint.weight);
+            u.busy.value=fx.mood.thinking*(1-.8*fx.mood.error);
+            u.dir.value=fx.mood.listening>.5?-1:1;
+            u.flow.value+=dt*(1+u.busy.value*2+u.band.value.y*2.2)*(view.calm?.4:1);
+            const spec=u.spec.value,freq=fx.spectrum;
+            for(let i=0;i<48;i++){
+                const level=freq?Math.max(0,freq[Math.min(freq.length-1,2+Math.floor(i*i*.055+i*.9))]/255-.12)*1.15:0;
+                spec[i]+=(level-spec[i])*(dt?1-Math.exp(-dt*(level>spec[i]?30:8)):1);
+            }
+            // Real voice onsets, the ignition and errors cross the core as waves.
+            const rip=fx.ripples[fx.ripples.length-1];
+            if(rip&&rip[0]!==lastRipple){lastRipple=rip[0];wave(rand()-.5,rand()-.5,.9)}
+            if(!view.calm&&!view.paused&&t-lastIdle>4.5){lastIdle=t;if(!fx.signal)wave(rand()-.5,rand()-.5,rand()-.2)}
+            // The pointer, and where its ray meets the glass.
+            const [px,py,presence]=view.pointer,on=view.calm||view.paused?0:presence;
+            u.mouse.value.set(px,view.H-py,on);
+            const f=cam.scale*cam.zoom*cam.distance,d=[(px-cam.cx)/f,-(py-cam.cy)/f,-1],o=[cam.ox||0,-(cam.oy||0),cam.distance];
+            const l=Math.hypot(...d),b=(d[0]*o[0]+d[1]*o[1]+d[2]*o[2])/l,c=o[0]**2+o[1]**2+o[2]**2-CORE*CORE,h=b*b-c,T=u.touch.value;
+            const hit=h>0&&on>.2;
+            if(hit){const s=(-b-Math.sqrt(h))/l,k=ease(12);T.x+=((o[0]+d[0]*s)/CORE-T.x)*k;T.y+=((o[1]+d[1]*s)/CORE-T.y)*k;T.z+=((o[2]+d[2]*s)/CORE-T.z)*k}
+            T.w+=((hit?1:0)-T.w)*ease(7);
+        }
+    };
+}

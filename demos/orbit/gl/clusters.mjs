@@ -1,4 +1,4 @@
-// The six topic regions in WebGL: clusters of neurons around the nucleus, each
+// The five topic regions in WebGL: clusters of neurons around the nucleus, each
 // in its topic colour. Positions, the gentle swell and every neuron's firing
 // are computed in the vertex shader from the same formulas and clocks as
 // regions.mjs, so the GPU and the tag statistics always agree. Mesh links and
@@ -20,8 +20,8 @@ float a2(float a){return pow(clamp(a,0.,1.),2.2);}
 `;
 const neuron=`
 uniform float uTime,uDolly,uRatio,uAppear,uEnergy,uFocus;
-uniform float uClock[6],uLit[6];
-uniform vec3 uTones[6];
+uniform float uClock[5],uLit[5];
+uniform vec3 uTones[5];
 vec3 neuronAt(vec3 base,float phase,float region){
     float swell=1.+.025*sin(uTime*.6+region*1.3);
     float w=sin(uTime*.5+phase)*.018;
@@ -41,7 +41,7 @@ float shade(int region){return 1.-.45*uFocus+.75*uLit[region];}
 export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
     const {world}=stage;
     const u={...shared,uView:{value:new THREE.Vector2(1,1)},uPointer:touched.uPointer,uTap:touched.uTap,uAppear:{value:0},uEnergy:{value:0},uFocus:{value:0},
-        uClock:{value:new Float32Array(6)},uLit:{value:new Float32Array(6)},uFiring:{value:new Float32Array(6)},uTones:{value:tones.map(t=>new THREE.Color(t))}};
+        uClock:{value:new Float32Array(5)},uLit:{value:new Float32Array(5)},uFiring:{value:new Float32Array(5)},uTones:{value:tones.map(t=>new THREE.Color(t))}};
     const group=new THREE.Group();
     world.add(group);
 
@@ -68,6 +68,9 @@ export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
             int region=int(aNeuron.w+.5);
             vec4 mv=modelViewMatrix*vec4(neuronAt(position,aNeuron.x,aNeuron.w),1.);
             gl_Position=projectionMatrix*mv;
+            // The pointer parts the neurons around it and lights them.
+            vec3 touched=touchAt(screenPx(gl_Position));
+            gl_Position=nudge(gl_Position,touched.xy);
             float fire=firing(aFire,aNeuron.z,region);
             float k=uDolly/-mv.z;
             // The 2D renderer's sizes in CSS px: a glow of 4 to 10, a firing
@@ -76,7 +79,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
             float radius=max(glow,flare);
             gl_PointSize=max(2.,radius*2.*uRatio);
             // A tap ring brightens the neurons it crosses.
-            vTone=shade(region)*uAppear*depthFade(mv)*(1.+tapLift(screenPx(gl_Position))*1.2);
+            vTone=shade(region)*uAppear*depthFade(mv)*(1.+tapLift(screenPx(gl_Position))*1.2+touched.z);
             vColor=uTones[region];
             vRatio=glow/radius;
             vFire=fire>.06?fire:0.;
@@ -132,7 +135,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
             vec4 mv=modelViewMatrix*vec4(p,1.);
             vColor=uTones[ra];
             // Thin lines keep their own linear levels: alpha^2.2 would erase them.
-            vAlpha=bridge?.022*uAppear*depthFade(mv):(.05+.11*lit)*shade(ra)*uAppear*depthFade(mv);
+            vAlpha=bridge?.03*uAppear*depthFade(mv):(.13+.2*lit)*shade(ra)*uAppear*depthFade(mv);
         }`,
         fragmentShader:`varying vec3 vColor;varying float vAlpha,vWidth;${ribbonEdge}${look}
         void main(){gl_FragColor=vec4(vColor*vAlpha*ribbonEdge(vWidth),1.);}`
@@ -153,13 +156,13 @@ export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
     const hubs=new THREE.Mesh(hubGeometry,new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
         vertexShader:`attribute vec3 aCenter;attribute float aRegion;varying vec2 vP;varying vec3 vColor;varying float vAlpha,vRegion;
-        uniform float uFiring[6];
+        uniform float uFiring[5];
         ${neuron}
         void main(){
             int region=int(aRegion+.5);
             vec4 mv=modelViewMatrix*vec4(aCenter,1.);
             vP=position.xy;
-            mv.xy+=position.xy*.95;
+            mv.xy+=position.xy*.5;
             gl_Position=projectionMatrix*mv;
             vColor=uTones[region];
             // The heart glows with the region's measured firing rate.
@@ -171,7 +174,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
             float d=length(vP);
             vec3 c=vColor*a2(profile(d)*vAlpha);
             // Contact reaches out: thin waves leave its heart and fade as they spread.
-            if(vRegion>4.5){
+            if(vRegion>3.5){
                 for(int k=0;k<2;k++){
                     float w=fract(uTime*.28+float(k)*.5);
                     c+=vColor*exp(-pow(abs((d-w)*22.),2.))*(1.-w)*(1.-w)*.06*vAlpha*4.;

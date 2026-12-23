@@ -12,7 +12,7 @@
 import {THREE,ORDER} from './stage.mjs';
 import {ribbon} from './glsl.mjs';
 import {strips} from './strips.mjs';
-import {R} from './nucleus.mjs';
+import {R} from '../core.mjs';
 
 const BRANCHES={high:64,medium:32,low:0};
 const HAIRS={high:340,medium:150,low:60};
@@ -89,7 +89,7 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:u,
         vertexShader:`attribute vec2 aStrip;attribute float aIndex;
         ${fiberCurve}${ribbon}
-        uniform float uReach,uFocus,uHighlight,uDolly;uniform vec3 uTones[6];
+        uniform float uReach,uFocus,uHighlight,uDolly;uniform vec3 uTones[5];
         uniform sampler2D uImpulses;
         varying float vS,vLineW,vHaloW,vTone,vKind;varying vec3 vColor;
         // Up to two impulses per fibre: head position along it, strength and direction.
@@ -130,7 +130,7 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
         }`,
         fragmentShader:`varying float vS,vLineW,vHaloW,vTone,vKind;varying vec3 vColor;varying float vAcross,vHalf;
         varying vec3 vImp0,vImp1;
-        uniform float uReach,uGrow,uBreath;uniform vec3 uTones[6];
+        uniform float uReach,uGrow,uBreath;uniform vec3 uTones[5];
         // An impulse lights the fibre: a sharp front and a tail that fades behind it.
         float trail(vec3 imp){
             if(imp.x<-1.)return 0.;
@@ -142,7 +142,7 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
             float line=clamp(vLineW*.5+.5-a,0.,1.)*min(vLineW,1.);
             float halo=vHaloW>0.?exp(-a*a/(vHaloW*vHaloW*.25)*2.)*.12*(1.-vS/.42):0.;
             // Brightness falls along the fibre; hairs and branches are fainter.
-            float level=vKind<.5?mix(.16,.07,vS):vKind<1.5?mix(.12,.05,vS):vKind<2.5?mix(.09,.0,vS):mix(.09,.035,vS);
+            float level=vKind<.5?mix(.1,.05,vS):vKind<1.5?mix(.06,.03,vS):vKind<2.5?mix(.09,.0,vS):mix(.09,.035,vS);
             level*=1.+uBreath*.08;
             // Growth: fibres extend from the core during the entrance.
             float grown=smoothstep(uReach+.015,uReach-.05,vS);

@@ -16,7 +16,7 @@ export async function meter(stream,signal) {
         analyser.getByteTimeDomainData(samples);
         let peak=0;
         for(const v of samples)peak=Math.max(peak,Math.abs(v-128));
-        signal(Math.min(1,peak/58),reader.bands());
+        signal(Math.min(1,peak/58),reader.bands(),reader.spectrum());
         pen.clearRect(0,0,320,48);
         pen.strokeStyle='#8cecff';
         pen.lineWidth=2;

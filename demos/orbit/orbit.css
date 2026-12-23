@@ -4,6 +4,7 @@ body{margin:0;color:#f6f6fd;font:16px 'Space Grotesk',sans-serif;background:#020
 body[data-state=listening]{--state:#31f7aa}
 body[data-state=error]{--state:#ff9988}
 body[data-state=error] #status{color:var(--state)}
+body[data-state=listening] #status{color:#8ff3ff}
 body[data-state=thinking]{--state:#ffb451}
 body[data-state=speaking]{--state:#c9fbff}
 a,button{color:inherit;font:inherit;background:none;cursor:pointer;border:0;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -88,9 +89,19 @@ p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 #sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1ce0;font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#eaf6ff;text-align:left;white-space:nowrap;will-change:transform}
 #sky nav button:after{content:attr(data-caption);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#8fb3d6}
 #sky nav button:hover,#sky nav button:focus-visible,#sky nav button[aria-pressed=true]{color:var(--tone);background:#07162ee8;box-shadow:0 0 22px color-mix(in srgb,var(--tone) 32%,transparent)}
-#sky nav.docked{inset:auto 3% calc(3% + 104px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#sky nav.docked{inset:auto 3% calc(3% + 104px);display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#sky nav.docked button{grid-column:span 2}
+#sky nav.docked button:nth-child(n+4){grid-column:span 3}
 #sky nav.docked button{position:static;text-align:center;padding:9px 2px;font-size:10px;letter-spacing:.06em;border-radius:6px;background:#071427d0}
 #sky nav.docked button:after{display:none}
+
+/* What floats around the core while a topic is open (marks.mjs). */
+#marks{position:absolute;inset:0;pointer-events:none}
+#marks>*{position:absolute;left:0;top:0;min-height:30px;padding:5px 13px;border:1px solid color-mix(in srgb,var(--tone) 60%,transparent);border-radius:16px;background:#040c20e6;font:500 14px/1.35 'Space Grotesk',sans-serif;color:#f2f8ff;white-space:nowrap;pointer-events:auto;opacity:0}
+#marks>:is(a,button):hover{background:var(--tone);color:#04101f}
+#marks>.unseen{width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;pointer-events:none}
+@media(max-width:920px){#marks>*{font-size:12px;padding:3px 9px;min-height:26px}}
+body.tour #marks>span{display:none}
 
 /* Briefing cards. */
 #cards{position:absolute;z-index:2;top:96px;left:2.6vw;width:min(250px,20vw);pointer-events:none;font:11px var(--mono)}
@@ -210,6 +221,7 @@ body.tour #content a{font-size:13px}
  header{padding:8px 2%;gap:10px;font-size:11px}
  .beacon{position:static;transform:none;padding:6px 10px;font-size:9px}
  #sky nav.docked{inset:60px auto 10px 2%;width:clamp(112px,17%,165px);grid-template-columns:1fr;align-content:center}
+ #sky nav.docked button:nth-child(n){grid-column:auto}
  #sky nav.docked button{min-height:34px}
  main:has(#panel:not([hidden])) nav,main:has(#wave:not([hidden])) nav{visibility:visible}
  body.tour #sky nav{display:none}

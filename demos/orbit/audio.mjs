@@ -51,7 +51,8 @@ export function bandReader(analyser,sampleRate){
     return {
         level(){read();return level},
         bands(){read();return bands},
-        wave(){read();return time}
+        wave(){read();return time},
+        spectrum(){read();return freq}
     };
 }
 
@@ -68,6 +69,7 @@ export function analyse(player){
             level(){return player.paused?0:reader.level()},
             bands:reader.bands,
             wave:reader.wave,
+            spectrum:reader.spectrum,
             close(){try{source.disconnect();analyser.disconnect()}catch{}}
         };
     }catch{return null}

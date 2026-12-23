@@ -3,7 +3,7 @@
 // Medium (350-700 ms) carry from the nucleus most of the way to a cluster.
 // Long (700-1400 ms) run the whole fibre: voice onsets, a topic in focus.
 // An impulse that reaches a cluster can set off more, in the manner of the
-// cluster's personality: AI projects branch into several at once, Skills fire
+// cluster's personality: Skills fire
 // a synchronised volley, Experience passes one along in sequence, Education
 // builds in strength, Projects keep an even step, and Contact sends them out
 // into space. The fibre shader draws each impulse's front and tail from a
@@ -20,7 +20,6 @@ const SIZE={aP0:3,aP1:3,aP2:3,aP3:3,aBend:3,aOff:3,aMeta:4,aBranch:4};
 // How each personality answers an arrival: follow-ups, delay (s), length, strength, depth.
 const CHAIN={
     structured:{count:[1,2],delay:[.15,.15],band:'medium',gain:.85,depth:3},
-    branching:{count:[2,3],delay:[.03,.09],band:'short',gain:.75,depth:3},
     synchronized:{count:[3,3],delay:[.06,.06],band:'medium',gain:.8,depth:2},
     sequential:{count:[1,1],delay:[.12,.12],band:'medium',gain:.95,depth:5},
     progressive:{count:[1,1],delay:[.1,.18],band:'medium',gain:1.1,depth:4},
@@ -59,7 +58,7 @@ export function makeImpulses(stage,{shared,fibers,regions,tones}){
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
         uniforms:{...shared,uSway:fibers.uniforms.uSway,uGrow:{value:0},uTones:{value:tones.map(t=>new THREE.Color(t))}},
         vertexShader:`attribute vec4 aImp;attribute vec2 aRange;
-        uniform float uDolly,uRatio,uGrow;uniform vec3 uTones[6];
+        uniform float uDolly,uRatio,uGrow;uniform vec3 uTones[5];
         varying vec3 vColor;varying float vA,vFlash;
         ${fiberCurve}
         void main(){

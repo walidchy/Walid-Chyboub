@@ -76,7 +76,7 @@ export function makeLabels(host,nodes,brain,hover){
             const [hx,hy,hk]=r.hub;
             let dx=hx-cam.coreX,dy=hy-cam.coreY;
             const l=hypot(dx,dy)||1;dx/=l;dy/=l;
-            const reach=cam.scale*cam.zoom*hk*.62+26;
+            const reach=cam.scale*cam.zoom*hk*.34+26;
             const ax=hx+dx*reach,ay=hy+dy*reach;
             const {w,h}=box[i];
             let x=dx<0?ax-w:ax,y=ay-h/2;
