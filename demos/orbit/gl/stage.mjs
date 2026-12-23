@@ -18,7 +18,8 @@ export const ORDER={space:-10,occluder:0,interior:1,membrane:2,scene:3,front:4};
 export async function createStage(canvas,context,{tier}){
     const renderer=new THREE.WebGLRenderer({canvas,context,antialias:false,powerPreference:'high-performance'});
     renderer.setClearColor(0x02050f,1);
-    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    // Neutral tone mapping keeps the hues of the glows and only rolls off highlights.
+    renderer.toneMapping=THREE.NeutralToneMapping;
     renderer.toneMappingExposure=1;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     const scene=new THREE.Scene();
