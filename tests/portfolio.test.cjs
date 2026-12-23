@@ -2001,3 +2001,50 @@ test('Orbit turns, tilts and zooms from the keyboard, but not while the visitor 
     assert.deepEqual(await rects(),before);
     assert.equal(await p.evaluate(()=>scrollY),0);
 });
+
+test('AI Mode opens and closes ten times without keeping GPU contexts, frames or memory',async t=>{
+    const p=await visit(t,{viewport:{width:1366,height:768}});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    const warnings=[];
+    p.on('console',message=>{if(message.type()!=='log'&&/webgl|context/i.test(message.text()))warnings.push(message.text())});
+    const cdp=await p.context().newCDPSession(p);
+    const heap=async()=>{await cdp.send('HeapProfiler.collectGarbage');return (await cdp.send('Runtime.getHeapUsage')).usedSize};
+    let start=0;
+    for(let i=0;i<10;i++){
+        await p.click('#open-orbit');
+        await p.locator('#assistant iframe.ready').waitFor();
+        const f=p.frameLocator('#assistant iframe');
+        await f.locator('#sky[data-ready]').waitFor({timeout:30000});
+        // Hold the scene's WebGL context, if it has one, to look at it after closing.
+        const webgl=await p.evaluate(()=>{
+            const canvas=document.querySelector('#assistant iframe').contentDocument.querySelector('#sky canvas');
+            window.held=canvas.getContext('webgl2');
+            return !!window.held;
+        });
+        await f.locator('#exit').click();
+        await p.locator('#assistant').waitFor({state:'hidden'});
+        assert.equal(await p.locator('#assistant iframe').count(),0);
+        if(webgl)assert.equal(await p.evaluate(()=>window.held.isContextLost()),true,'cycle '+(i+1)+' left its GPU context alive');
+        await p.evaluate(()=>{window.held=null});
+        if(i===0)start=await heap();
+    }
+    const grown=(await heap())-start;
+    assert.ok(grown<4e6,'the heap grew by '+(grown/1e6).toFixed(1)+' MB over nine more visits');
+    assert.deepEqual(warnings,[]);
+});
+
+test('Orbit lets its GPU go when the page is left, even when kept for the back button, and restarts if restored',async t=>{
+    const p=await visit(t,{},'/demos/orbit/?renderer=webgl');
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
+    // Kept in the back-forward cache, a page stays attached: Orbit releases the context itself.
+    assert.equal(await p.evaluate(()=>{
+        const gl=document.querySelector('#sky canvas').getContext('webgl2');
+        dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+        return gl.isContextLost();
+    }),true);
+    // Restored from that cache, it starts again from scratch.
+    await p.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await p.waitForFunction(()=>performance.getEntriesByType('navigation')[0]?.type==='reload',null,{timeout:10000});
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
+    assert.equal(await p.evaluate(()=>document.querySelector('#sky canvas').getContext('webgl2').isContextLost()),false);
+});

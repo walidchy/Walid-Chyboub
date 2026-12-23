@@ -377,7 +377,11 @@ async function listen(){
     }catch{if(recognition===rec){stop();status('Voice unavailable · Type your question','error')}}
 };
 
-window.addEventListener('pagehide',stopAll);
+// Leaving the page, or AI Mode removing it, releases the GPU at once rather
+// than whenever the context is collected. A page kept in the back-forward
+// cache comes back released, so it starts afresh.
+window.addEventListener('pagehide',()=>{stopAll();scene.dispose()});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 
 // Voice is on from the start. Orbit greets the visitor for the time of day
 // when its network becomes conscious, near the end of the entrance, if the
