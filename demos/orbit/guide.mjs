@@ -27,11 +27,22 @@ sync();
 document.fonts.ready.then(()=>scene.refresh());
 el('motion').onclick=()=>{paused=!paused;sync()};
 document.addEventListener('visibilitychange',sync);
-// The beacon and the scene follow Orbit's state: standby, listening, thinking or speaking.
-function setState(state){
-    el('state').textContent=state.toUpperCase();
-    document.body.dataset.state=state;
+// The beacon and the scene follow Orbit's state. The guide reports standby,
+// listening, thinking, speaking or error; the scene's director adds
+// initializing, focusing and closing, and blends between all of them.
+const director=scene.director;
+function beacon(){
+    el('state').textContent=director?director.label:document.body.dataset.state.toUpperCase();
+    if(director)document.body.dataset.orbit=director.state;
 }
+director?.listen(beacon);
+function setState(state){
+    document.body.dataset.state=state;
+    director?.report(state);
+    beacon();
+}
+document.body.dataset.state||='standby';
+beacon();
 function status(text,state){
     el('status').textContent=text;
     setState(state||(text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby'));

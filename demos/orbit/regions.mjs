@@ -30,16 +30,20 @@ export const PERSONALITIES=[
 const hash=x=>{x=Math.sin(x*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
 function rhythm(kind,j,ox,oy,oz,dir){
     switch(kind){
-        case 'structured':return [(j%4)*Math.PI/2/7,.8];
+        // A quarter-step offset keeps every group off its peak at the start,
+        // so the still frame shown under reduced motion is calm.
+        case 'structured':return [((j%4)*Math.PI/2+Math.PI/4)/7,.8];
         case 'branching':return [hash(j)*Math.PI*2/7,1.1+hash(j+.5)*.9];
         case 'synchronized':return [hash(j+.25)*.012,.85];
+        // Waves get a little jitter, so a crest reads as a travelling band
+        // rather than neighbouring flares merging into one.
         case 'sequential':{
             // Along a direction across the region, like a timeline.
             const ax=-dir[1],ay=dir[0],l=hypot(ax,ay)||1;
-            return [-(ox*ax+oy*ay)/l*6/7,.75];
+            return [(-(ox*ax+oy*ay)/l*6+(hash(j+.33)-.5)*1.4)/7,.75];
         }
-        case 'progressive':return [oy*5/7,.55];
-        default:return [-hypot(ox,oy,oz)*9/7,1.05];
+        case 'progressive':return [(oy*5+(hash(j+.44)-.5)*1.4)/7,.55];
+        default:return [(-hypot(ox,oy,oz)*9+(hash(j+.55)-.5)*1.4)/7,1.05];
     }
 }
 

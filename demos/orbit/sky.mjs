@@ -5,6 +5,7 @@ import {makeRegions} from './regions.mjs';
 import {makeFibers} from './fibers.mjs';
 import {tones} from './palette.mjs';
 import {makeLabels} from './labels.mjs';
+import {makeDirector} from './director.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // Which renderer draws the scene. WebGL2 is opt-in while it is being built;
@@ -26,7 +27,7 @@ export function galaxy(host,nodes){
     }
     if(renderer==='2d'){
         c=canvas.getContext('2d');
-        if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){}};
+        if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){},director:null};
     }
     host.dataset.renderer=renderer;
     let seed=1921;
@@ -54,8 +55,10 @@ export function galaxy(host,nodes){
     let focus=0,nodesHidden=true,reading=0;
     // What the scene reacts to: the voice signal and Orbit's state. Each state
     // weight eases in and out so changes of state blend.
+    // The director keeps Orbit's state; its blended weights are the scene's mood.
+    const director=makeDirector();
     const fx={energy:0,bands:new Float32Array(3),samples:null,ripples:[],
-        signal:false,ringTime:0,fiberTime:0,mood:{listening:0,thinking:0,speaking:0,error:0}};
+        signal:false,ringTime:0,fiberTime:0,mood:director.weights};
     let lastLevel=0,lastRipple=-9;
     const mobile=()=>W<=920;
     // Depth passes. The far side is hidden where the nucleus covers it.
@@ -126,7 +129,7 @@ export function galaxy(host,nodes){
         if(!W)return;
         const briefing=document.body.classList.contains('tour');
         reading+=((briefing?1:0)-reading)*(dt?1-exp(-dt*4):1);
-        const state=document.body.dataset.state||'standby';
+        const state=director.state;
         // Only a real signal moves the scene to the voice. Without one (the
         // browser's speech fallback) speaking shows as a steady glow.
         const level=readLevel?readLevel()||0:state==='speaking'?.14:0;
@@ -137,7 +140,7 @@ export function galaxy(host,nodes){
         const bands=readLevel?.bands?.();
         for(let i=0;i<3;i++)fx.bands[i]+=((bands?bands[i]:level*(1-i*.2))-fx.bands[i])*smooth;
         fx.samples=readLevel?.wave?.()||null;
-        for(const key in fx.mood)fx.mood[key]+=((state===key?1:0)-fx.mood[key])*(paused?1:1-exp(-dt*6));
+        director.step(paused?0:dt);
         // Integrate speed. Multiplying elapsed session time by a changing
         // amplitude makes signals jump backwards at the end of every word.
         fx.ringTime+=dt*(1+fx.mood.thinking*2.6+fx.mood.listening*.32);
@@ -201,6 +204,7 @@ export function galaxy(host,nodes){
             boot=max(0,1-(now-closing)/480);
             if(!boot){closed?.();closed=null}
         }else if(boot<1){started||=now;boot=min(1,(now-started)/2200)}
+        if(boot>=1&&!closing&&!director.ready)director.booted();
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
         focus+=((selected>=0?1:0)-focus)*ease;
@@ -287,27 +291,29 @@ export function galaxy(host,nodes){
     layout();
     return {
         get renderer(){return renderer},
+        director,
         refresh(){labels.invalidate();if(paused)paint()},
         envelope(fn){readLevel=fn},
         pause(value){
             paused=value;cancelAnimationFrame(raf);raf=null;last=0;
             if(paused){
                 // Reduced motion and pausing show the finished scene without its entrance.
-                boot=1;cam.snap();paint();
+                boot=1;director.booted();cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
         },
         // Turn the selected region toward the viewer, just left of the nucleus.
         select(i){
             if(i===selected&&!paused)return;
             selected=i;
-            if(i>=0){const [x,y,z]=brain.regions[i].dir;cam.face(x,y,z,-.62)}
-            else cam.release();
+            if(i>=0){const [x,y,z]=brain.regions[i].dir;cam.face(x,y,z,-.62);director.focus(1000)}
+            else{cam.release();director.focus(0)}
             labels.invalidate();
             // A paused scene repaints once more after the answer panel settles.
             if(paused){focus=i>=0?1:0;cam.snap();paint();requestAnimationFrame(()=>{if(paused){labels.invalidate();paint()}})}
         },
         // Collapse the scene before leaving AI Mode. Paused scenes leave at once.
         shutdown(){
+            director.close();
             if(paused||!W)return Promise.resolve();
             return new Promise(done=>{
                 closed=done;closing||=performance.now();
