@@ -60,7 +60,7 @@ export function makeFibers(rand,regions){
         }
     }
     // Bands along each curve: white-hot, pale blue, then the region's colour.
-    const bands=[[0,6,'#e6f6ff',.34,1.1],[6,12,'#9ed9ff',.22,.9],[12,SEGMENTS,null,.2,.7]];
+    const bands=[[0,6,'#e8f1fd',.34,1.1],[6,12,'#a7c8f6',.22,.9],[12,SEGMENTS,null,.2,.7]];
     // Only the segments on this pass's side of the nucleus are stroked.
     function stroke(c,from,to,filter,pass){
         c.beginPath();
@@ -96,7 +96,7 @@ export function makeFibers(rand,regions){
                 c.lineTo(at[offset],at[offset+1]);
             }
             c.stroke();
-            glow(c,x,y,8+energy*6,p<.5?'#bfefff':colors[f.region],(.55+energy*.4)*fadeIn*grow);
+            glow(c,x,y,8+energy*6,p<.5?'#c5dbf9':colors[f.region],(.55+energy*.4)*fadeIn*grow);
             c.globalAlpha=fadeIn*grow;c.fillStyle='#ffffff';c.fillRect(x-1,y-1,2,2);
         }
     }
@@ -104,7 +104,7 @@ export function makeFibers(rand,regions){
         c.globalCompositeOperation='lighter';
         c.lineCap='round';
         // A wide faint stroke under the core end makes the fibres glow.
-        c.globalAlpha=.05*grow;c.lineWidth=4;c.strokeStyle='#7fd0ff';
+        c.globalAlpha=.05*grow;c.lineWidth=4;c.strokeStyle='#8bb6f3';
         stroke(c,0,8,null,pass);
         // During the entrance the fibres grow outward from the core.
         const tip=Math.ceil(SEGMENTS*reach);

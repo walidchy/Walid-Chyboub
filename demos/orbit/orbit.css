@@ -1,33 +1,32 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#87edff;--mono:'JetBrains Mono',monospace;--line:#74c8ff38;--glass:#040b1cd0;--state:#6cfffb}
+:root{color-scheme:dark;--gold:#c9e0fc;--mono:'JetBrains Mono',monospace;--line:#a9caf238;--glass:#070c16d6;--state:#b9d7fb}
 body{margin:0;color:#f6f6fd;font:16px 'Space Grotesk',sans-serif;background:#02050f}
-body[data-state=listening]{--state:#31f7aa}
+body[data-state=listening]{--state:#d4e6fd}
 body[data-state=error]{--state:#ff9988}
 body[data-state=error] #status{color:var(--state)}
-body[data-state=listening] #status{color:#8ff3ff}
-body[data-state=thinking]{--state:#ffb451}
-body[data-state=speaking]{--state:#c9fbff}
+body[data-state=listening] #status{color:#d4e6fd}
+body[data-state=thinking]{--state:#dbe7ff}
+body[data-state=speaking]{--state:#f0f7fe}
 a,button{color:inherit;font:inherit;background:none;cursor:pointer;border:0;text-decoration:none;-webkit-tap-highlight-color:transparent}
 button:hover,a:hover{color:var(--gold)}
 /* A press lights the control itself instead of the browser's grey tap box. */
 button:active,a:active{color:var(--gold);filter:brightness(1.35)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
-.tag{font:10px var(--mono);letter-spacing:.2em;color:#7fd8ff}
+.tag{font:10px var(--mono);letter-spacing:.2em;color:#90bff9}
 
 /* Header: exit and identity mark, live state beacon, tools. */
 header,.tools,.quick,form{display:flex;align-items:center}
-header{position:absolute;inset:0 0 auto;z-index:3;gap:22px;padding:14px 2.6vw;font:12px var(--mono);color:#bce6ff;background:linear-gradient(#02050fe6,#02050f00)}
+header{position:absolute;inset:0 0 auto;z-index:3;gap:22px;padding:14px 2.6vw;font:12px var(--mono);color:#cce2fc;background:linear-gradient(#02050fe6,#02050f00)}
 header button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:#07142899}
 .brand{font-size:15px;color:white;letter-spacing:.22em}
-.brand small{display:block;color:#7f9fc0;letter-spacing:.17em;font-size:9px;margin-top:4px}
+.brand small{display:block;color:#85a1c3;letter-spacing:.17em;font-size:9px;margin-top:4px}
 .beacon{position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font:10px var(--mono);letter-spacing:.24em;color:var(--state);padding:8px 16px;border:1px solid color-mix(in srgb,var(--state) 35%,transparent);border-radius:2px;background:#030a1ab8;transition:color .4s,border-color .4s,box-shadow .4s}
 .beacon i{width:6px;height:6px;border-radius:50%;background:var(--state);box-shadow:0 0 10px var(--state)}
 body:not([data-state=standby]) .beacon{box-shadow:0 0 22px color-mix(in srgb,var(--state) 22%,transparent)}
 .tools{margin-left:auto;gap:6px}
-#view{border-color:#ffce854f;color:#ffe0aa;background:#281d1680}
-#sound{background:#0c3453;color:#86f5ff}
-#mic.active,#sound[aria-pressed=true]{color:#75f4fe;background:#0a3445}
+#sound{background:#1a2a44;color:#ebf4fe}
+#mic.active,#sound[aria-pressed=true]{color:#f0f7fe;background:#1d3354}
 #motion,#full{font-size:16px;width:40px;padding:0}
 
 /* The stage and its HUD frame. */
@@ -39,55 +38,55 @@ canvas{width:100%;height:100%;display:block}
    core will ignite, so the screen is never simply black. It fades as the
    entrance's darkness begins. */
 #sky::before{content:'';position:absolute;left:50%;top:47%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .45s ease-out;
-  background:radial-gradient(circle,#effdff 0 1.5px,#8ff0ffc0 2.5px,#198cff40 16px,#198cff12 38px,#198cff00 66px)}
+  background:radial-gradient(circle,#f0f7fe 0 1.5px,#a0c8fac0 2.5px,#2c86f440 16px,#2c86f412 38px,#2c86f400 66px)}
 #sky[data-renderer=webgl]:not([data-ready])::before{opacity:.95}
 @media (max-width:920px){#sky::before{top:42%}}
 @media (prefers-reduced-motion:no-preference){#sky[data-renderer=webgl]:not([data-ready])::before{animation:seed 1.9s ease-in-out infinite}}
 @keyframes seed{50%{transform:scale(1.3);opacity:.5}}
 /* The scene takes keys when focused; its ring sits inside the screen's edge. */
 #sky canvas:focus{outline:none}
-#sky canvas:focus-visible{outline:2px solid #87edffc0;outline-offset:-6px}
-main:before,main:after{content:'';pointer-events:none;position:absolute;z-index:1;inset:74px 1.6vw 18px;border:1px solid #86cdff55;clip-path:polygon(0 0,22px 0,22px 100%,0 100%,0 calc(100% - 22px),100% calc(100% - 22px),100% 100%,calc(100% - 22px) 100%,calc(100% - 22px) 0,100% 0,100% 22px,0 22px)}
-main:after{inset:78px calc(1.6vw + 4px) 22px;border-color:#86cdff22}
+#sky canvas:focus-visible{outline:2px solid #98c4fac0;outline-offset:-6px}
+main:before,main:after{content:'';pointer-events:none;position:absolute;z-index:1;inset:74px 1.6vw 18px;border:1px solid #97c3fa55;clip-path:polygon(0 0,22px 0,22px 100%,0 100%,0 calc(100% - 22px),100% calc(100% - 22px),100% 100%,calc(100% - 22px) 100%,calc(100% - 22px) 0,100% 0,100% 22px,0 22px)}
+main:after{inset:78px calc(1.6vw + 4px) 22px;border-color:#97c3fa22}
 
 /* Identity, compact in the lower left. */
 aside{position:absolute;z-index:2;left:2.6vw;bottom:34px;width:220px;font:11px var(--mono);padding-left:12px;border-left:1px solid var(--line)}
 h1{margin:8px 0 2px;font:500 24px/1.05 'Space Grotesk',sans-serif;letter-spacing:-.03em}
-aside p{margin:0 0 8px;color:#9fb9d6;font:11px/1.45 var(--mono)}
+aside p{margin:0 0 8px;color:#a7bdd9;font:11px/1.45 var(--mono)}
 .facts{display:flex;gap:16px}
-.facts span{color:#8fb0ce;font-size:10px;letter-spacing:.08em}
+.facts span{color:#96b1d1;font-size:10px;letter-spacing:.08em}
 .facts b{font-weight:400;color:#fff;margin-left:4px}
-#stats{padding:0;color:#74ecff;min-height:32px;font-size:11px}
+#stats{padding:0;color:#86b9f9;min-height:32px;font-size:11px}
 
 /* The question bar with a subtitle-style status line above it. */
 .console{position:absolute;z-index:2;bottom:30px;left:50%;transform:translateX(-50%);width:min(44vw,580px)}
-#status{text-align:center;margin:0 auto 14px;max-width:44em;font:400 17px/1.4 'Space Grotesk',sans-serif;color:#eef6ff;text-shadow:0 0 18px #3fb8ff66,0 1px 2px #000}
-form{gap:4px;border:1px solid #70d6ff4d;padding:5px;border-radius:26px;background:#050b18e0;box-shadow:0 10px 50px #0008,inset 0 0 24px #1a6fd015;transition:border-color .3s}
-form:focus-within{border-color:#87edffaa}
+#status{text-align:center;margin:0 auto 14px;max-width:44em;font:400 17px/1.4 'Space Grotesk',sans-serif;color:#f0f7fe;text-shadow:0 0 18px #529bf666,0 1px 2px #000}
+form{gap:4px;border:1px solid #82b7f84d;padding:5px;border-radius:26px;background:#050b18e0;box-shadow:0 10px 50px #0008,inset 0 0 24px #1b6fd615;transition:border-color .3s}
+form:focus-within{border-color:#98c4faaa}
 form button{display:grid;place-items:center;width:38px;height:38px;border-radius:50%}
 #send{background:var(--gold);font-size:21px;color:#061018}
 input{min-width:0;flex:1;background:none;border:0;font-family:inherit;font-size:15px;padding:8px 6px;color:white}
 input::placeholder{color:#8f9bb5}
 input:focus{outline:none}
 .quick{justify-content:center;gap:6px;margin-top:10px}
-.quick>*{padding:0 10px;min-height:32px;display:grid;place-items:center;font:11px var(--mono);letter-spacing:.06em;color:#9fb4cf}
+.quick>*{padding:0 10px;min-height:32px;display:grid;place-items:center;font:11px var(--mono);letter-spacing:.06em;color:#a6bad3}
 #wave{display:block;width:160px;height:24px;margin:0 auto 6px}
 
 /* Answers open as a HUD card on the right. */
 #panel{position:absolute;z-index:2;top:92px;right:2.6vw;width:min(400px,31vw);max-height:calc(100% - 290px);overflow:auto;padding:16px 22px 20px;border:1px solid var(--line);border-top:2px solid var(--state);border-radius:3px;background:#040b1ce8;box-shadow:0 22px 75px #0009}
-#panel .tag{padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #659dda33}
+#panel .tag{padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #6d9fdc33}
 #close{position:absolute;top:8px;right:10px;font-size:22px;width:34px;height:34px}
 h2{font-size:22px;margin:0;letter-spacing:-.03em}
 p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 #content p{font-size:15px}
-#content .note{display:block;margin-top:12px;font:11px var(--mono);letter-spacing:.06em;color:#8fb3d6}
-#content button{font-size:13px;color:#a2eeff;padding:8px 12px;border-color:#70d7ff66;margin-top:10px}
+#content .note{display:block;margin-top:12px;font:11px var(--mono);letter-spacing:.06em;color:#97b4d9}
+#content button{font-size:13px;color:#b3d3fb;padding:8px 12px;border-color:#82b7f866;margin-top:10px}
 #content a{color:var(--gold);display:inline-block;margin:8px 18px 2px 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 
 /* Topic tags float beside their regions; phones dock them in a grid. */
 #sky nav{position:absolute;inset:0;pointer-events:none;opacity:var(--appear,1)}
-#sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1ce0;font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#eaf6ff;text-align:left;white-space:nowrap;will-change:transform}
-#sky nav button:after{content:attr(data-caption);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#8fb3d6}
+#sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1ce0;font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#f0f7fe;text-align:left;white-space:nowrap;will-change:transform}
+#sky nav button:after{content:attr(data-caption);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#97b4d9}
 #sky nav button:hover,#sky nav button:focus-visible,#sky nav button[aria-pressed=true]{color:var(--tone);background:#07162ee8;box-shadow:0 0 22px color-mix(in srgb,var(--tone) 32%,transparent)}
 #sky nav.docked{inset:auto 3% calc(3% + 104px);display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 #sky nav.docked button{grid-column:span 2}
@@ -97,11 +96,11 @@ p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 
 /* What floats around the core while a topic is open (marks.mjs). */
 #marks{position:absolute;inset:0;pointer-events:none}
-#marks>*{position:absolute;left:0;top:0;min-height:30px;padding:5px 13px;border:1px solid color-mix(in srgb,var(--tone) 60%,transparent);border-radius:16px;background:#040c20e6;font:500 14px/1.35 'Space Grotesk',sans-serif;color:#f2f8ff;white-space:nowrap;pointer-events:auto;opacity:0}
+#marks>*{position:absolute;left:0;top:0;min-height:30px;padding:5px 13px;border:1px solid color-mix(in srgb,var(--tone) 60%,transparent);border-radius:16px;background:#040c20e6;font:500 14px/1.35 'Space Grotesk',sans-serif;color:#f0f7fe;white-space:nowrap;pointer-events:auto;opacity:0}
 #marks>:is(a,button):hover{background:var(--tone);color:#04101f}
 #marks>.now{background:color-mix(in srgb,var(--tone) 30%,#040c20);border-color:var(--tone);box-shadow:0 0 22px color-mix(in srgb,var(--tone) 45%,transparent)}
 /* What the core is daydreaming about; it opens that project. */
-#thought{position:absolute;left:0;top:0;min-height:36px;padding:7px 17px;border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);border-radius:18px;background:#040c20cc;font:500 15px/1.35 'Space Grotesk',sans-serif;color:#f2f8ff;white-space:nowrap;animation:thought .7s ease-out}
+#thought{position:absolute;left:0;top:0;min-height:36px;padding:7px 17px;border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);border-radius:18px;background:#040c20cc;font:500 15px/1.35 'Space Grotesk',sans-serif;color:#f0f7fe;white-space:nowrap;animation:thought .7s ease-out}
 #thought:hover{background:var(--tone);color:#04101f}
 @keyframes thought{from{opacity:0}}
 #marks>.unseen{width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;pointer-events:none}
@@ -110,12 +109,12 @@ body.tour #marks>span{display:none}
 
 /* Briefing cards. */
 #cards{position:absolute;z-index:2;top:96px;left:2.6vw;width:min(250px,20vw);pointer-events:none;font:11px var(--mono)}
-#cards article{background:var(--glass);border:1px solid #3794cf66;border-left:2px solid var(--gold);padding:13px 15px;margin-bottom:10px;border-radius:3px}
+#cards article{background:var(--glass);border:1px solid #3d7fd166;border-left:2px solid var(--gold);padding:13px 15px;margin-bottom:10px;border-radius:3px}
 #cards h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px;color:var(--gold)}
-#cards div{border-top:1px solid #90cbff22;display:flex;align-items:center;justify-content:space-between;color:#aacfee;min-height:28px}
+#cards div{border-top:1px solid #a1c9fa22;display:flex;align-items:center;justify-content:space-between;color:#b4cff0;min-height:28px}
 #cards b{color:white;font-size:14px}
-#cards .reading{background:#0f9cd135;color:white}
-#cards .reading b{color:#86f5ff;text-shadow:0 0 9px #7af4ff88}
+#cards .reading{background:#0f69d735;color:white}
+#cards .reading b{color:#97c3fa;text-shadow:0 0 9px #8bbcf988}
 body.tour aside{display:none}
 /* Keep all six shortcuts operable while the metric cards occupy the sides. */
 @media(min-width:921px){
@@ -124,7 +123,7 @@ body.tour aside{display:none}
  body.tour #sky nav button:after,body.tour .quick{display:none}
  body.tour .console{bottom:78px}
 }
-body.tour h2{font:12px var(--mono);color:#9defee;letter-spacing:.06em}
+body.tour h2{font:12px var(--mono);color:#a7c8f1;letter-spacing:.06em}
 body.tour #content a{font-size:13px}
 
 @media(prefers-reduced-motion:no-preference){
@@ -209,15 +208,15 @@ body.tour #content a{font-size:13px}
 }
 
 /* The browser controls the final permission prompt. */
-#consent{width:min(398px,92%);padding:26px 26px 22px;border:1px solid #568bb6aa;border-top:2px solid var(--gold);border-radius:7px;background:linear-gradient(130deg,#0b2240,#050b1b 72%);color:#eef9ff;box-shadow:0 25px 100px #020410aa}
+#consent{width:min(398px,92%);padding:26px 26px 22px;border:1px solid #5c85b8aa;border-top:2px solid var(--gold);border-radius:7px;background:linear-gradient(130deg,#0b2240,#050b1b 72%);color:#f0f7fe;box-shadow:0 25px 100px #020410aa}
 #consent::backdrop{background:#00071bbb;backdrop-filter:blur(8px)}
-#consent svg{color:var(--gold);filter:drop-shadow(0 0 8px #7deaff66)}
+#consent svg{color:var(--gold);filter:drop-shadow(0 0 8px #8ebef966)}
 #consent h2{margin:13px 0 8px;font-size:24px;letter-spacing:-.03em}
-#consent p{font:15px/1.55 'Space Grotesk',sans-serif;color:#c5d7ec;margin:0 0 22px}
+#consent p{font:15px/1.55 'Space Grotesk',sans-serif;color:#cfddef;margin:0 0 22px}
 #consent div{display:flex;gap:10px;flex-wrap:wrap}
 #consent button{padding:0 12px;min-height:44px;border-radius:5px;font:12px var(--mono);border:1px solid var(--line);flex:1 1 auto;white-space:nowrap}
 #allow-mic{background:var(--gold);color:#06121f}
-#allow-mic:hover{background:#bbf7ff}
+#allow-mic:hover{background:#cbe1fc}
 
 /* Landscape phones and shallow windows have room beside the scene. */
 @media(min-width:541px) and (max-height:549px){

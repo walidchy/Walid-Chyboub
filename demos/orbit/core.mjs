@@ -19,23 +19,23 @@ export function makeCore(rand){
         grad.addColorStop(0,color);grad.addColorStop(.2,color+'65');grad.addColorStop(1,color+'00');
         g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2);
     }
-    paintGlow(-90,-10,300,'#095cff');
+    paintGlow(-90,-10,300,'#3877d0');
     g.beginPath();g.arc(0,0,204,0,tau);
-    g.fillStyle='#020f36';g.fill();
+    g.fillStyle='#0c192c';g.fill();
     g.save();g.clip();
     const surface=g.createRadialGradient(84,28,15,75,30,310);
-    for(const [f,c] of [[0,'#03091e'],[.52,'#061441'],[.76,'#103eae'],[.86,'#058cff'],[.91,'#7affff'],[.94,'#ffffff']])surface.addColorStop(f,c);
+    for(const [f,c] of [[0,'#080f19'],[.52,'#112136'],[.76,'#2e5790'],[.86,'#3475d0'],[.91,'#86b4f3'],[.94,'#ffffff']])surface.addColorStop(f,c);
     g.fillStyle=surface;g.fillRect(-205,-205,410,410);
     for(let i=0;i<4300;i++){
         const x=rand()*410-205,y=rand()*410-205;
-        g.globalAlpha=rand()*.5;g.fillStyle='#6adfff';g.fillRect(x,y,1.8,1.8);
+        g.globalAlpha=rand()*.5;g.fillStyle='#77aaf2';g.fillRect(x,y,1.8,1.8);
     }
     g.restore();
     g.globalAlpha=1;
-    g.strokeStyle='#74faff';g.lineWidth=2;g.stroke();
+    g.strokeStyle='#81b0f2';g.lineWidth=2;g.stroke();
     g.globalCompositeOperation='lighter';
-    paintGlow(-195,-50,106,'#44ffff');
-    paintGlow(-118,162,65,'#178aff');
+    paintGlow(-195,-50,106,'#5595ee');
+    paintGlow(-118,162,65,'#437fd3');
 
     // Points on the surface, as longitude, latitude and brightness.
     const points=Array.from({length:620},()=>[rand()*tau,asin(rand()*2-1),rand()]);
@@ -49,14 +49,14 @@ export function makeCore(rand){
     });
     const shellAt=new Float32Array(shell.length*2);
     const shellTier=new Int8Array(shell.length);
-    const shellTones=['#3fa6ff','#8ff2ff','#ffffff'];
+    const shellTones=['#5092ee','#99bff5','#ffffff'];
     // A soft ring sprite for the bright rim, baked once.
     const ring=document.createElement('canvas');
     ring.width=ring.height=256;
     {
         const r=ring.getContext('2d');
         const grad=r.createRadialGradient(128,128,0,128,128,128);
-        for(const [f,color] of [[0,'#2fd8ff00'],[.68,'#2fd8ff00'],[.79,'#4fe6ff40'],[.84,'#c8ffffd0'],[.88,'#4fd4ff55'],[1,'#1a8cff00']])grad.addColorStop(f,color);
+        for(const [f,color] of [[0,'#578cd700'],[.68,'#578cd700'],[.79,'#5f9bef40'],[.84,'#cde0fad0'],[.88,'#5f9bef55'],[1,'#4681d300']])grad.addColorStop(f,color);
         r.fillStyle=grad;r.fillRect(0,0,256,256);
     }
     // The speech-reactive waveform around the nucleus.
@@ -65,13 +65,13 @@ export function makeCore(rand){
     // Three orbital rings in tilted planes around the nucleus, each with bright
     // arcs. They are drawn in the depth passes so the globe hides their far side.
     const orbits=[
-        {rad:1.36,tilt:.42,turn:0,speed:.24,color:'#7fe9ff'},
-        {rad:1.55,tilt:-.66,turn:1.9,speed:-.17,color:'#8f9bff'},
-        {rad:1.74,tilt:.2,turn:3.7,speed:.12,color:'#4dc3ff'}];
+        {rad:1.36,tilt:.42,turn:0,speed:.24,color:'#8bb6f3'},
+        {rad:1.55,tilt:-.66,turn:1.9,speed:-.17,color:'#99bff5'},
+        {rad:1.74,tilt:.2,turn:3.7,speed:.12,color:'#5d9aef'}];
     const STEPS=72;
     const orbitAt=orbits.map(()=>new Float32Array((STEPS+1)*4));
     // Colours of the states the rings take on.
-    const moodColor={listening:'#31f7aa',thinking:'#ffb451',error:'#ff9988'};
+    const moodColor={listening:'#a8c9f6',thinking:'#deebfc',error:'#ff9988'};
 
     // A narrow band of charged particles winds over the surface. The paths
     // share a magnetic axis, but each latitude travels at a different rate.
@@ -86,7 +86,7 @@ export function makeCore(rand){
         c.beginPath();c.arc(cam.coreX,cam.coreY,r,0,tau);c.clip();
         for(let belt=0;belt<2;belt++){
             const dir=belt?-1:1;
-            c.strokeStyle=belt?'#645dff':'#00c5ff';
+            c.strokeStyle=belt?'#6ca3f0':'#3073cf';
             c.lineWidth=Math.max(.55,r*.007);
             c.globalAlpha=(.14+strength*.17)*grow;
             c.beginPath();
@@ -101,7 +101,7 @@ export function makeCore(rand){
                     if(stream[3]>=0){visible=false;continue}
                     if(visible)c.lineTo(stream[0],stream[1]);else c.moveTo(stream[0],stream[1]);
                     if(k%23===0 && j%3===0){
-                        c.fillStyle='#b0ffff';c.fillRect(stream[0]-1,stream[1]-1,2,2);
+                        c.fillStyle='#b7d2f8';c.fillRect(stream[0]-1,stream[1]-1,2,2);
                     }
                     visible=true;
                 }
@@ -166,7 +166,7 @@ export function makeCore(rand){
         const r=radius(cam,grow),cx=cam.coreX,cy=cam.coreY;
         const breath=1+.012*sin(time*.72)+energy*.03;
         c.globalCompositeOperation='lighter';
-        glow(c,cx,cy,r*2.9,'#0a3cb4',(.2+.06*sin(time*.5)+energy*.2)*grow);
+        glow(c,cx,cy,r*2.9,'#2a5694',(.2+.06*sin(time*.5)+energy*.2)*grow);
         c.globalCompositeOperation='source-over';c.globalAlpha=1;
         const gs=r*breath*800/204;
         c.drawImage(globe,cx-gs/2,cy-gs/2,gs,gs);
@@ -174,7 +174,7 @@ export function makeCore(rand){
         aurora(c,cam,time,r*breath,fx,grow);
         // The sphere turns on its own axis while the camera orbits it.
         const spin=time*.13,size=R*(.55+.45*grow)*breath;
-        c.fillStyle='#9ff4ff';
+        c.fillStyle='#a8c9f6';
         for(const [lon,lat,k] of points){
             const l=lon+spin,cl=cos(lat);
             cam.project(sin(l)*cl*size,-sin(lat)*size,cos(l)*cl*size,p);
@@ -214,15 +214,15 @@ export function makeCore(rand){
         const rr=r*breath*(1.05/.84);
         c.globalAlpha=(.5+.12*sin(time*1.4)+energy*.4)*grow;
         c.drawImage(ring,cx-rr,cy-rr,rr*2,rr*2);
-        glow(c,cx-r*.82,cy-r*.2,r*1.05,'#0970ff',(.55+.2*sin(time*2))*grow);
-        glow(c,cx-r*.95,cy-r*.12,r*.45,'#44ffff',(.35+energy*.5)*grow);
+        glow(c,cx-r*.82,cy-r*.2,r*1.05,'#3877d0',(.55+.2*sin(time*2))*grow);
+        glow(c,cx-r*.95,cy-r*.12,r*.45,'#5595ee',(.35+energy*.5)*grow);
         // Speech flares the limb outward.
         if(energy>.01&&fx.signal){
             c.save();
             // A bright meridian follows the turning volume during speech.
             const sweep=-cos(time*1.34);
             c.translate(cx+r*sweep,cy);c.scale(.29+.12*sweep*sweep,1);
-            glow(c,0,0,r*2.1,'#32ffff',energy*.86);
+            glow(c,0,0,r*2.1,'#598ed8',energy*.86);
             glow(c,0,0,r*1.5,'#ffffff',energy*.63);
             c.restore();
         }
@@ -249,7 +249,7 @@ export function makeCore(rand){
             const a=i/wave.length*PI*2,w=r*(1.3+wave[i%wave.length]);
             if(i)c.lineTo(cx+cos(a)*w,cy+sin(a)*w);else c.moveTo(cx+cos(a)*w,cy+sin(a)*w);
         }
-        c.strokeStyle=fx.mood.listening>.5?moodColor.listening:fx.mood.thinking>.5?moodColor.thinking:'#5ff6ff';
+        c.strokeStyle=fx.mood.listening>.5?moodColor.listening:fx.mood.thinking>.5?moodColor.thinking:'#6da4f1';
         c.lineWidth=1+energy*1.6;
         c.globalAlpha=(.16+energy*.6)*grow;c.stroke();
         // Ripples: outward from voice onsets while speaking, inward while listening.
@@ -257,7 +257,7 @@ export function makeCore(rand){
             const age=(time-start)/1.1;
             if(age<0||age>1)continue;
             const w=dir>0?r*(1.12+age*1.5):r*(2.5-age*1.3);
-            c.strokeStyle=dir>0?'#bff6ff':moodColor.listening;
+            c.strokeStyle=dir>0?'#c5dbf9':moodColor.listening;
             c.lineWidth=1.2;
             c.globalAlpha=(1-age)*(.25+strength*.6)*grow;
             c.beginPath();c.arc(cx,cy,w,0,PI*2);c.stroke();
