@@ -61,18 +61,18 @@ header nav { position: absolute; left: 50%; transform: translateX(-50%) }
 .hero { overflow-x: clip; align-items: end; text-align: center; padding-bottom: max(var(--clearance), 10.5svh) }
 .hero .stage { position: relative; margin-block: 0 }
 .clocks {
-    opacity: .68;
+    opacity: .85;
     position:absolute; inset:17% 10% auto; display:flex; justify-content:space-between;
-    font:500 10px/1.7 var(--mono); text-align:left; text-transform:uppercase; letter-spacing:.18em;
+    font:500 13px/1.7 var(--mono); text-align:left; letter-spacing:.02em;
     color:#99e5ff; pointer-events:none;
 }
-.clocks b { display:block; color:#fff; font-size:clamp(12px,.95vw,16px); font-weight:400; letter-spacing:.1em }
+.clocks b { display:block; color:#fff; font-size:clamp(13px,1vw,17px); font-weight:400; letter-spacing:.02em }
 .clocks span:last-child { text-align:right }
 .clocks span::before { content:''; display:block; width:34px; height:1px; background:#6dd8ff91; margin-bottom:9px }
 .clocks span:last-child::before { margin-left:auto }
 @media (max-width:780px) {
-    .clocks { inset:12% 6% auto; font-size:8px }
-    .clocks b { font-size:11px }
+    .clocks { inset:12% 6% auto; font-size:12px }
+    .clocks b { font-size:12px }
     .clocks span::before { display:none }
 }
 @media (max-height:560px), (max-aspect-ratio: 1/1) and (min-width:540px) { .clocks { display:none } }

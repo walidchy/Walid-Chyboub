@@ -150,17 +150,15 @@ function schedule() {
     }
 }
 
-const timepieces = document.querySelectorAll('.clocks b');
-const lastSeconds = [-1,-1];
+// The time where Walid is, whatever the visitor's own zone.
+const localTime = document.querySelector('.clocks b');
+const rabat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+let lastSecond = -1;
 function updateClocks() {
-    const counter = seconds => [Math.floor(seconds/3600)%100,Math.floor(seconds/60)%60,Math.floor(seconds)%60]
-        .map(n=>String(n).padStart(2,'0')).join(':');
-    for (const [i,time] of [state.time*7+3759,state.probeTime+537].entries()) {
-        const seconds = Math.floor(time);
-        if (lastSeconds[i] === seconds) continue;
-        lastSeconds[i] = seconds;
-        timepieces[i].textContent = counter(seconds);
-    }
+    const second = Math.floor(Date.now() / 1000);
+    if (second === lastSecond) return;
+    lastSecond = second;
+    localTime.textContent = rabat.format();
 }
 function drawProbe() {
     const {cx,cy,radius,probeTime:t,journey,width} = state;
