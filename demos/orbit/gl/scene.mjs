@@ -30,7 +30,7 @@ export async function createScene(canvas,context,data){
     stage.add(makeSpace(stage,{rand,touched}));
     // The core: a web of neurons in glass that takes the form of a topic.
     const pulse=stage.add(makePulse(stage,{shared,regions:data.regions,tones:data.tones}));
-    const mind=stage.add(await makeMind(stage,{pulse,tones:data.tones}));
+    const mind=stage.add(await makeMind(stage,{pulse,tones:data.tones,details:data.details,dreams:data.dreams}));
     stage.add(makeRings(stage,{pulse,root:mind.root}));
     stage.add(makeAtmosphere(stage,{shared}));
     const fibers=stage.add(makeFibers(stage,{shared,regions:data.regions,fibers:data.fibers,tones:data.tones}));

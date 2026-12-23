@@ -1,12 +1,13 @@
-// The living core: a web of glowing neurons inside a sphere of glass. When a
-// topic is hovered or opened the web dissolves into particles, and they become
-// that topic's form (forms.mjs): an engine for Projects, a live stack for
-// Skills, a rocket for Experience, a book for Education and the Earth for
-// Contact. Forms keep moving once they have settled. The core stands in view
-// space, so a form always faces the visitor; dragging still turns it.
+// The living core: a web of glowing neurons inside a sphere of glass. It
+// pictures what Orbit is about: when a topic opens, or a project, technology or
+// number comes up, the web dissolves into particles and they take its shape
+// (forms.mjs, pictures.mjs). Left alone, it daydreams about Walid's work. The
+// core stands in view space, so a form always faces the visitor; dragging still
+// turns it.
 import {THREE,ORDER} from './stage.mjs';
 import {HEAD,ADD,R,K} from './pulse.mjs';
-import {makeNet,makeForm,BUILDERS,LIVE,ORBITS,orbitPoint,rnd} from './forms.mjs';
+import {makeNet,makeForm,makeSecond,makePicture,BUILDERS,LIVE,rnd} from './forms.mjs';
+import {readPictures} from './pictures.mjs';
 import {ribbonGeo} from './ribbons.mjs';
 
 const POINTS={high:34000,medium:16000,low:6000},CELLS={high:1500,medium:1000,low:600};
@@ -18,15 +19,17 @@ const ALIVE = `vec3 alive(vec3 p){float r=length(p);p+=.03*sin(p.yzx*5.+t*vec3(.
   vec3 e=touch.xyz*${(R * .8).toFixed(3)};float d=distance(p,e);p=mix(p,e,touch.w*.42*exp(-d*d*2.4));p*=mix(.12,1.,smoothstep(0.,1.,solid))*smoothstep(.05,.9,born);return min(1.,${(R * .965).toFixed(3)}/length(p))*p;}
   float heart(vec3 p){return exp(-dot(p,p)*3.);}`;
 
-export async function makeMind(stage,{pulse,tones}){
+export async function makeMind(stage,{pulse,tones,details=[],dreams=[]}){
   const U=pulse.uniforms,root=new THREE.Group(),gyro=[];
   root.name='mind';root.scale.setScalar(K);stage.scene.add(root);
   // Built for the first tier; a lower tier later draws a part of it. Work is
   // split so that the page stays responsive while the core is prepared.
   const COUNT=POINTS[stage.tier]||POINTS.medium,net=makeNet(CELLS[stage.tier]||CELLS.medium);
   await pause();
+  await Promise.all([readPictures(),document.fonts.load('700 60px "Space Grotesk"').catch(()=>{})]);
   const forms=[];
   for(let i=0;i<BUILDERS.length;i++){forms.push(makeForm(i,COUNT));await pause()}
+  forms.push(makeSecond(COUNT));await pause();
 
   /* ---------- the resting web ---------- */
   {
@@ -53,9 +56,31 @@ export async function makeMind(stage,{pulse,tones}){
   }
   const at = [{ p: home, m: new Float32Array(n * 4) }, ...forms].map(({ p, m }) => ({ p: new THREE.BufferAttribute(p, 3), m: new THREE.BufferAttribute(m, 4) }));
   g.setAttribute('s', new THREE.BufferAttribute(s, 4)); g.setAttribute('o', new THREE.BufferAttribute(o, 3));
-  const put = (from, to) => { g.setAttribute('position', at[from].p); g.setAttribute('ma', at[from].m); g.setAttribute('to', at[to].p); g.setAttribute('mb', at[to].m); };
-  let current = 0; put(0, 0);
-  const reshape = k => { k++; if (k === current) return; put(current, k); U.src.value = current ? 1 : 0; U.dst.value = k ? 1 : 0; current = k; U.morph.value = 0; if (k) U.objTone.value.set(tones[k - 1]); };
+  // A shape is 'web', a form ('form:2') or a picture. Pictures are drawn when
+  // they are first needed; two slots take turns holding them, since only the
+  // shape being left and the one being reached are ever on the GPU's mind.
+  const FORMS=Object.fromEntries(['web',...BUILDERS.map((_,i)=>'form:'+i),'form:2b'].map((key,i)=>[key,at[i]]));
+  const slots=[0,1].map(()=>({p:new THREE.BufferAttribute(new Float32Array(n*3),3),m:new THREE.BufferAttribute(new Float32Array(n*4),4)})),drawn=new Map();
+  let slot=0,current='web',now=FORMS.web;
+  function shapeOf(key,what){
+    if(FORMS[key])return FORMS[key];
+    let cells=drawn.get(key);
+    if(!cells){drawn.set(key,cells=makePicture(what,n));if(drawn.size>14)drawn.delete(drawn.keys().next().value)}
+    const into=slots[slot^=1];
+    into.p.array.set(cells.p);into.m.array.set(cells.m);into.p.needsUpdate=into.m.needsUpdate=true;
+    return into;
+  }
+  const put=(from,to)=>{g.setAttribute('position',from.p);g.setAttribute('ma',from.m);g.setAttribute('to',to.p);g.setAttribute('mb',to.m)};
+  put(now,now);
+  const tint=new THREE.Color('#ffffff');
+  function reshape(key,what,tone){
+    if(tone)tint.set(tone);
+    if(key===current)return;
+    const next=shapeOf(key,what);
+    put(now,next);U.src.value=current==='web'?0:1;U.dst.value=key==='web'?0:1;
+    if(current==='web')U.objTone.value.copy(tint);
+    current=key;now=next;U.morph.value=0;
+  }
   U.src = { value: 0 }; U.dst = { value: 0 };
   const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + ALIVE + LIVE + `uniform float src,dst;attribute vec4 s,ma,mb;attribute vec3 to,o;varying vec3 c;
     void main(){float b=clamp((born*1.45-s.x*.45),0.,1.);b=b*b*(3.-2.*b);float a=(1.-b)*(3.5+s.y*2.),ga,gb;mat4 mv=modelViewMatrix*bm;
@@ -78,9 +103,9 @@ export async function makeMind(stage,{pulse,tones}){
   const glass = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: vs, fragmentShader: HEAD + `varying vec3 n,v,p;void main(){vec3 N=normalize(n),V=normalize(v);float f=1.-max(dot(N,V),0.),key=dot(N.xy,normalize(vec2(-.8,.55)))*.5+.5;
     vec3 L=mix(vec3(.02,.3,1.),mood,.45);float a=n3(p*2.2+vec3(0.,t*.16,t*.1)),b=n3(p*5.+a*3.-t*.2);float vein=pow(1.-abs(b*2.-1.),14.)*smoothstep(.45,.75,a);float W=waves(p),T=touch.w*exp(-sq(distance(normalize(p),touch.xyz)*3.2));
     vec3 c=L*pow(f,2.6)*(.35+1.5*key*key)+vec3(.65,.93,1.)*pow(f,8.)*(.3+2.6*key*key)+vec3(.4,.1,.9)*pow(f,3.)*(1.-key)*.5+L*vein*(.03+.5*f*f)*(1.+band.y*3.)+mix(L,vec3(1.),.3)*W*(.05+.7*f*f)+L*T*.22;
-    gl_FragColor=vec4(c*(1.+band.x*.6)*smoothstep(.12,.5,born),1.);}` })); glass.renderOrder = ORDER.membrane;
+    gl_FragColor=vec4(c*(1.+band.x*.6)*smoothstep(.12,.5,born)*(1.-obj*.62),1.);}` })); glass.renderOrder = ORDER.membrane;
   // A geodesic shield that lights where a wave passes or a finger rests.
-  const shield = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(R * 1.012, 8)), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + `varying float a;void main(){float W=waves(position);float T=touch.w*exp(-sq(distance(normalize(position),touch.xyz)*2.6));vec3 q=position*(1.+W*.03+band.x*.045+T*.03);vec4 m=modelViewMatrix*vec4(q,1.);float f=1.-abs(dot(normalize(normalMatrix*normalize(position)),normalize(-m.xyz)));a=(.004+.07*f*f+W*.5+T*.45+busy*.08*n3(position*4.+t)+band.y*.1*f)*smoothstep(.3,.7,born);gl_Position=projectionMatrix*m;}`, fragmentShader: HEAD + 'varying float a;void main(){gl_FragColor=vec4(mix(mood,vec3(.7,.9,1.),.25)*a,1.);}' })); shield.renderOrder = ORDER.membrane;
+  const shield = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(R * 1.012, 8)), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + `varying float a;void main(){float W=waves(position);float T=touch.w*exp(-sq(distance(normalize(position),touch.xyz)*2.6));vec3 q=position*(1.+W*.03+band.x*.045+T*.03);vec4 m=modelViewMatrix*vec4(q,1.);float f=1.-abs(dot(normalize(normalMatrix*normalize(position)),normalize(-m.xyz)));a=(.004+.07*f*f+W*.5+T*.45+busy*.08*n3(position*4.+t)+band.y*.1*f)*smoothstep(.3,.7,born);gl_Position=projectionMatrix*m;}`, fragmentShader: HEAD + 'varying float a;void main(){gl_FragColor=vec4(mix(mood,vec3(.7,.9,1.),.25)*a*(1.-obj*.7),1.);}' })); shield.renderOrder = ORDER.membrane;
   inside.name = 'mind.interior'; glass.name = 'mind.glass'; root.add(inside, glass, shield);
 
 
@@ -99,45 +124,90 @@ export async function makeMind(stage,{pulse,tones}){
 beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); beams.geometry.setAttribute('a', new THREE.BufferAttribute(beamA, 1)); beams.frustumCulled = false; beams.renderOrder = ORDER.front; root.add(beams);
 
   const mind=new THREE.Object3D();mind.scale.setScalar(1.06);
-  let form=-1,asked=-1,hold=0,yaw=0,held=false;
+  let form=-1,asked='web',hold=0,yaw=0,held=false;
+  // What the core has in mind: a picture asked for by the page, the chosen
+  // project, and which technology or company of an open topic is shown.
+  let cue=null,project=null,chosen=-1,turn=0,since=0,quiet=0,dream=null,dreamt=0;
+  const picture=({icon,text,tone})=>({key:'picture:'+(icon||'')+'|'+(text||''),what:{icon,text},tone});
+  function wanted(topic){
+    if(cue)return {...picture(cue),tone:cue.tone||tones[Math.max(topic,0)]};
+    if(topic<0)return dream?{...picture(dream),tone:dream.tone||'#7be3ff'}:{key:'web'};
+    if(topic===0&&project)return {...picture(project),tone:project.tone||tones[0]};
+    const list=details[topic]||[],i=chosen>=0?chosen:turn%(list.length||1);
+    if(topic===1&&list[i]?.icon)return picture(list[i]);
+    if(topic===2&&i===1)return {key:'form:2b',tone:tones[2]};
+    return {key:'form:'+topic,tone:tones[topic]};
+  }
   const q=V(0,0,0),anchors=[];
-  // How each form stands, and how it sways.
-  const POSE=[t=>[.5,t*.22,0],()=>[0,0,0],t=>[.04,Math.sin(t*.4)*.5,-.3],t=>[.42,Math.sin(t*.32)*.34,0],t=>[.42,Math.sin(t*.3)*.3,0]];
+  // How each form stands, and how it sways. Pictures face the visitor.
+  const FACE=t=>[.04,Math.sin(t*.45)*.42,0];
+  const POSE=[t=>[.5,t*.22,0],FACE,t=>[.2,Math.sin(t*.32)*.42,0],t=>[.42,Math.sin(t*.32)*.34,0],t=>[.1,Math.sin(t*.36)*.3,0]];
+  // Technologies ride two rings, one above the picture and one below.
+  const HALO=[{y:1.42,speed:.16},{y:-1.5,speed:-.13}];
   return {
-    root,get form(){return form},hold(value){held=value},
-    // Labels that float around an open form: where each stands on screen now.
-    anchors,
+    root,anchors,
+    get form(){return form},get shape(){return current},
+    // Which label of the open topic is in the picture now, or -1.
+    get showing(){return form>=0&&form===1||form===2?(chosen>=0?chosen:turn%((details[form]||[]).length||1)):-1},
+    get dreaming(){return dream&&current===picture(dream).key&&U.morph.value>.6?dream:null},
+    hold(value){held=value},
+    // Show one technology or company; -1 lets them take turns again.
+    point(i){chosen=i;since=0},
+    // Picture a word, a number or an icon until told otherwise.
+    imagine(what){cue=what||null;quiet=0;if(what)dream=null},
+    focus(what){project=what||null},
+    stir(){quiet=0;dream=null},
     setTier(tier){pts.geometry.setDrawRange(0,Math.min(COUNT,POINTS[tier]||POINTS.medium))},
     update(view){
-      const {dt,t,cam}=view,still=view.paused||view.calm,k=r=>dt&&!view.paused?1-Math.exp(-dt*r):1;
-      const want=view.leaving?form:view.selected>=0?view.selected:view.hovered;
-      hold=want===asked?hold+dt:0;asked=want;
-      const ready=view.paused||view.reach>.98&&hold>(view.selected>=0?0:want<0?.5:.14);
+      const {dt,t,cam,fx}=view,still=view.paused||view.calm,k=r=>dt&&!view.paused?1-Math.exp(-dt*r):1;
+      const topic=view.leaving?form:view.selected>=0?view.selected:view.hovered;
+      // Topics with several pictures show them in turn, unless one was chosen.
+      if(topic!==form&&view.selected!==form){chosen=-1;turn=0;since=0}
+      if(form===1||form===2){since+=held||still||chosen>=0||U.morph.value<1?0:dt;if(since>(form===1?2.6:6.5)){since=0;turn++}}
+      // Left alone for a while, the core daydreams: a picture, then rest again.
+      const busy=fx.signal||fx.mood.thinking>.05||fx.mood.listening>.05||fx.mood.error>.05;
+      if(topic>=0||busy||cue||still||view.leaving||view.reach<1)quiet=0,dream=null;else quiet+=dt;
+      if(!dream&&quiet>9&&dreams.length){dream=dreams[dreamt++%dreams.length];quiet=0}
+      else if(dream&&quiet>6){dream=null;quiet=1.5}
+      const want=view.leaving?{key:current}:wanted(topic);
+      hold=want.key===asked?hold+dt:0;asked=want.key;
+      const ready=view.paused||view.reach>.98&&hold>(view.selected>=0||cue?0:topic<0?.5:.14);
       // A change of heart hurries the current change along, so nothing jumps.
-      if(want!==form&&ready&&(U.morph.value>=1||still)){form=want;yaw=cam.yaw;reshape(form);if(form>=0&&!still)pulse.wave(...HOMES[form])}
-      U.morph.value=still?1:Math.min(1,U.morph.value+dt/(want!==form?.5:1.25));
-      U.obj.value+=((form>=0?1:0)-U.obj.value)*k(3.2);
-      const whole=form<0&&U.morph.value>.45;
+      if((want.key!==current||topic!==form)&&ready&&(U.morph.value>=1||still)){
+        if(topic!==form){form=topic;yaw=cam.yaw}
+        const fresh=want.key!==current;
+        reshape(want.key,want.what,want.tone);
+        if(fresh&&want.key!=='web'&&!still)pulse.wave(...(HOMES[form]||[rnd()-.5,rnd()-.5,1]));
+      }else if(want.key===current&&want.tone)tint.set(want.tone);
+      U.objTone.value.lerp(tint,k(4.5));
+      U.morph.value=still?1:Math.min(1,U.morph.value+dt/(want.key!==current?.5:1.25));
+      const web=current==='web';
+      U.obj.value+=((web?0:1)-U.obj.value)*k(3.2);
+      const whole=web&&U.morph.value>.45;
       U.solid.value=still?Number(whole):clamp(U.solid.value+(whole?dt/1.1:-dt/.45),0,1);
       if(cam.glide)yaw=cam.yaw;
-      const turn=form<0?[.12+cam.pitch,cam.yaw+t*.05,0]:POSE[form](still?0:t),drag=form<0?0:cam.yaw-yaw;
-      ['x','y','z'].forEach((axis,i)=>{const d=turn[i]+(i===1?drag:0)-mind.rotation[axis];mind.rotation[axis]+=wrap(d)*(form<0?k(8):k(5))});
+      const clock=still?0:t,face=current.startsWith('picture:');
+      const pose=web?[.12+cam.pitch,cam.yaw+t*.05,0]:face?FACE(clock):POSE[Math.max(form,0)](clock),drag=web?0:cam.yaw-yaw;
+      ['x','y','z'].forEach((axis,i)=>{const d=pose[i]+(i===1?drag:0)-mind.rotation[axis];mind.rotation[axis]+=wrap(d)*(web?k(8):k(5))});
       mind.updateMatrix();U.bm.value.copy(mind.matrix);
       if(!still)U.orb.value+=dt*(held?.12:1);
-      // Labels: technologies ride their orbits, the others hang on a beam.
+      // Labels: technologies ride their rings, the others hang on a beam.
       const open=form>=0&&form===view.selected?STANDS[form]:[];
-      beamP.fill(0);anchors.length=0;let b=0,o=0;
-      const slots=form===1?ORBITS.flatMap((orbit,r)=>Array.from({length:orbit.n},(_,j)=>[r,j/orbit.n*Math.PI*2])):[];
+      beamP.fill(0);anchors.length=0;let b=0;
+      const half=Math.ceil(open.length/2),narrow=view.W<700;
       open.forEach((mark,i)=>{
         let near=.8;
-        if(form===1){const [r,a]=slots[o++];orbitPoint(r,a+ORBITS[r].speed*U.orb.value,q).applyMatrix4(mind.matrix);near=clamp(.5+q.z/4,0,1)}
-        else{
-          q.set(...mark.from).applyMatrix4(mind.matrix).toArray(beamP,b*6);
-          q.set(...mark.at);if(!still)q.y+=Math.sin(t*.9+i*2)*.05;if(view.W<700)q.x*=.8;
-          q.toArray(beamP,b*6+3);b++;
+        if(form===1){
+          const ring=HALO[i<half?0:1],count=i<half?half:open.length-half,a=(i<half?i:i-half)/count*Math.PI*2+ring.speed*U.orb.value;
+          q.set(Math.cos(a)*(narrow?1.5:2),ring.y+Math.sin(a)*(narrow?.42:.2)*Math.sign(ring.y),Math.sin(a)*1.3);near=clamp(.55+q.z/2.9,0,1);
+        }else{
+          const hidden=form===2&&i!==this.showing;
+          if(!hidden){q.set(...mark.from).applyMatrix4(mind.matrix).toArray(beamP,b*6)}
+          q.set(...mark.at);if(!still)q.y+=Math.sin(t*.9+i*2)*.05;if(narrow)q.x*=.8;
+          if(!hidden){q.toArray(beamP,b*6+3);b++}
         }
         q.multiplyScalar(K).project(stage.camera);
-        anchors.push({x:(q.x+1)/2*view.W,y:(1-q.y)/2*view.H+(form===1?24:0),near,shown:view.focus*clamp(U.morph.value*2-.6,0,1)*view.appear});
+        anchors.push({x:(q.x+1)/2*view.W,y:(1-q.y)/2*view.H,near,shown:view.focus*clamp(U.morph.value*2-.6,form===1||form===2?.75:0,1)*view.appear});
       });
       beams.geometry.attributes.position.needsUpdate=true;
       beams.material.uniforms.on.value+=((b&&U.morph.value>.8?1:0)-beams.material.uniforms.on.value)*k(5);
@@ -145,10 +215,10 @@ beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); be
   };
 }
 // Where each form's labels stand and which part of it they belong to, in the
-// order of details in knowledge.mjs. Technologies ride their orbits instead.
-const STANDS=[[],Array(9).fill({}),
-  [{at:[1.95,.55,.5],from:[.3,.4,.2]},{at:[-1.95,-.5,.5],from:[-.32,-.3,.2]}],
+// order of details in knowledge.mjs. Technologies ride their rings instead.
+const STANDS=[[],Array(12).fill({}),
+  [{at:[-1.75,1.45,.5],from:[-.39,.86,.42]},{at:[1.75,1.45,.5],from:[0,1.3,.1]}],
   [{at:[1.45,1.6,.4],from:[.1,.85,0]},{at:[-2.05,.35,.6],from:[-.5,.55,0]},{at:[2.05,.35,.6],from:[.5,.55,0]}],
-  [{at:[-2.05,.7,.5],from:[0,.35,1.32]},{at:[2,.75,.5],from:[0,.35,1.32]},{at:[1.55,-1.5,.7],from:[0,.35,1.32]}]];
+  [{at:[-1.95,-1.05,.5],from:[-1.08,-.6,.1]},{at:[0,-1.62,.6],from:[0,-.82,.1]},{at:[1.95,-1.05,.5],from:[1.08,-.6,.1]}]];
 // The side of the glass each topic's wave starts from.
 const HOMES=[[-1,.36,0],[1,.34,0],[1,-.36,0],[.1,1,-.2],[-1,-.35,.1]];

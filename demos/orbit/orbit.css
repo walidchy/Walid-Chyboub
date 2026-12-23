@@ -99,6 +99,11 @@ p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 #marks{position:absolute;inset:0;pointer-events:none}
 #marks>*{position:absolute;left:0;top:0;min-height:30px;padding:5px 13px;border:1px solid color-mix(in srgb,var(--tone) 60%,transparent);border-radius:16px;background:#040c20e6;font:500 14px/1.35 'Space Grotesk',sans-serif;color:#f2f8ff;white-space:nowrap;pointer-events:auto;opacity:0}
 #marks>:is(a,button):hover{background:var(--tone);color:#04101f}
+#marks>.now{background:color-mix(in srgb,var(--tone) 30%,#040c20);border-color:var(--tone);box-shadow:0 0 22px color-mix(in srgb,var(--tone) 45%,transparent)}
+/* What the core is daydreaming about; it opens that project. */
+#thought{position:absolute;left:0;top:0;min-height:36px;padding:7px 17px;border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);border-radius:18px;background:#040c20cc;font:500 15px/1.35 'Space Grotesk',sans-serif;color:#f2f8ff;white-space:nowrap;animation:thought .7s ease-out}
+#thought:hover{background:var(--tone);color:#04101f}
+@keyframes thought{from{opacity:0}}
 #marks>.unseen{width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;pointer-events:none}
 @media(max-width:920px){#marks>*{font-size:12px;padding:3px 9px;min-height:26px}}
 body.tour #marks>span{display:none}

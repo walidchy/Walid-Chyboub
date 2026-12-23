@@ -25,7 +25,7 @@ function preferred(){
 // and the nucleus. WebGL2 draws it where available; Canvas 2D is the fallback.
 // It stops completely while paused or hidden, lowers its pixel budget if
 // frames are consistently slow, and caps Canvas 2D on phones at 30 frames per second.
-export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
+export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],choose}={}){
     let canvas=host.querySelector('canvas');
     let c=null,stage=null,renderer='2d',context=null;
     const choice=preferred();
@@ -46,7 +46,7 @@ export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
     }
     if(renderer==='2d'){
         c=canvas.getContext('2d');
-        if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){},director:null,boot:null};
+        if(!c)return {pause(){},select(){},envelope(){},refresh(){},imagine(){},stir(){},async shutdown(){},dispose(){},director:null,boot:null};
     }
     host.dataset.renderer=renderer;
     // Quality: ?quality=high|medium|low pins a tier; otherwise it starts from
@@ -73,7 +73,7 @@ export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
     }
     const labels=makeLabels(host,nodes,brain,hover);
     // What floats around the core while a topic is open.
-    const marks=makeMarks(host,details,{choose,hold:value=>stage?.mind.hold(value),point:i=>stage?.windows.hover(i)});
+    const marks=makeMarks(host,details,{choose,hold:value=>stage?.mind.hold(value),point(i){if(selected===0)stage?.windows.hover(i);else stage?.mind.point(i)}});
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1,gone=false;
     // Pointer parallax, eased toward the pointer position.
@@ -132,7 +132,7 @@ export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones,ai,projects,tier:governor.tier}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones,ai,projects,details,dreams,tier:governor.tier}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
@@ -182,8 +182,12 @@ export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
         labels.invalidate();
         paint();
     }
-    let shown={project:-1,spot:null};
-    function present(){stage?.windows.choose(shown.project);stage?.windows.mark(shown.spot)}
+    let shown={project:-1,spot:null},pictured=null;
+    function present(){
+        if(!stage)return;
+        stage.windows.choose(shown.project);stage.windows.mark(shown.spot);
+        stage.mind.focus(signs[shown.project]);stage.mind.imagine(pictured);
+    }
     // How far closing has gone (1 open, 0 closed), eased between two points.
     const closed01=(from,span)=>{const x=min(1,max(0,(collapse-from)/span));return x*x*(3-2*x)};
     function frame(){
@@ -252,7 +256,8 @@ export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,
                     leaving:closing>0,point,space:v.space,gather:v.gather,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
-                marks.place(stage.mind.form===selected&&!closing?selected:-1,stage.mind.anchors);
+                marks.place(stage.mind.form===selected&&!closing?selected:-1,stage.mind.anchors,stage.mind.showing);
+                marks.think(closing?null:stage.mind.dreaming,cam.coreX,cam.coreY+core.radius(cam,1)*1.5);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
@@ -450,6 +455,10 @@ export function galaxy(host,nodes,{details=[],projects=[],choose}={}){
         get renderer(){return renderer},
         // Bring one project's window forward, or light the ones that match.
         show({project=-1,spot=null}={}){shown={project,spot};present()},
+        // Picture what is being said: {text} or {icon}, and null to let it go.
+        imagine(what){pictured=what;stage?.mind.imagine(what);if(paused)paint()},
+        // A key pressed in the question bar crosses the core like a thought.
+        stir(){stage?.mind.stir();if(!paused&&!calm)fx.ripples.push([t,1,.35])},
         director,
         boot:entrance,
         level(){return readLevel?.()||0},
