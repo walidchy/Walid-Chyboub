@@ -73,7 +73,7 @@ export function galaxy(host,nodes){
     }
     const labels=makeLabels(host,nodes,brain,hover);
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
-    let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1;
+    let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1,gone=false;
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     // Touch: where a mouse rests over the scene (x, y, presence) and the
@@ -470,6 +470,8 @@ export function galaxy(host,nodes){
         pause(value){
             paused=value;cancelAnimationFrame(raf);raf=null;last=0;
             if(paused){
+                // Leaving AI Mode stops here: a closing scene is not repainted.
+                if(closing||gone)return;
                 // Reduced motion and pausing show the finished scene without its entrance.
                 entrance.finish();cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
@@ -499,7 +501,7 @@ export function galaxy(host,nodes){
         },
         // Release the GPU when AI Mode closes.
         dispose(){
-            cancelAnimationFrame(raf);raf=null;paused=true;
+            cancelAnimationFrame(raf);raf=null;paused=true;gone=true;
             canvas.removeEventListener('webglcontextlost',lost);
             try{stage?.dispose()}catch{}
             stage=null;
