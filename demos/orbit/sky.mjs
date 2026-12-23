@@ -6,6 +6,7 @@ import {makeFibers} from './fibers.mjs';
 import {tones} from './palette.mjs';
 import {makeLabels} from './labels.mjs';
 import {makeDirector} from './director.mjs';
+import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // Which renderer draws the scene. WebGL2 is opt-in while it is being built;
@@ -30,6 +31,12 @@ export function galaxy(host,nodes){
         if(!c)return {pause(){},select(){},envelope(){},refresh(){},async shutdown(){},dispose(){},director:null};
     }
     host.dataset.renderer=renderer;
+    // Quality: ?quality=high|medium|low pins a tier; otherwise it starts from
+    // the device and adapts to measured frame times.
+    const device=describeDevice(context);
+    const pinned=new URLSearchParams(location.search).get('quality');
+    const governor=makeGovernor(TIERS.includes(pinned)?pinned:startTier(device),{mobile:device.mobile,fixed:TIERS.includes(pinned)});
+    if(renderer==='webgl')host.dataset.quality=governor.tier;
     let seed=1921;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     const cam=makeCamera();
@@ -73,7 +80,7 @@ export function galaxy(host,nodes){
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,bridges:brain.bridges,fibers:strands.fibers,tones,tier:governor.tier}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
@@ -100,6 +107,7 @@ export function galaxy(host,nodes){
         c=canvas.getContext('2d');
         renderer='2d';
         host.dataset.renderer='2d';
+        delete host.dataset.quality;
         host.dataset.ready='';
         host.removeAttribute('aria-busy');
         bind();
@@ -109,7 +117,9 @@ export function galaxy(host,nodes){
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
         if(!W||!H)return;
-        dpr=min(budget,devicePixelRatio||1,Math.sqrt(3400000/(W*H)));
+        // Desktops render at up to twice CSS resolution, phones 1.5 times, the low tier once.
+        const cap=c?budget:governor.tier==='low'?1:device.mobile?1.5:2;
+        dpr=min(cap,devicePixelRatio||1,Math.sqrt(3400000/(W*H)));
         if(c){
             canvas.width=round(W*dpr);canvas.height=round(H*dpr);
             backdrop.render(W,H,dpr);
@@ -194,6 +204,12 @@ export function galaxy(host,nodes){
         raf=requestAnimationFrame(tick);
         const gap=now-last;
         if(c&&mobile()&&gap<30)return;
+        if(stage&&last){
+            // The governor watches real frame intervals and moves between tiers.
+            const next=governor.frame(gap);
+            if(next){stage.setTier(next);host.dataset.quality=next;layout()}
+            if(governor.cap30&&gap<30)return;
+        }
         if(c&&last&&budget>1&&dpr>1){
             slow=gap>(mobile()?45:26)?slow+1:max(0,slow-2);
             if(slow>90){budget=1;slow=0;layout()}

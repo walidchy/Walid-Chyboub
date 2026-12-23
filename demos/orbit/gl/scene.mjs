@@ -13,7 +13,7 @@ import {makeFibers} from './fibers.mjs';
 import {makeImpulses} from './impulses.mjs';
 
 export async function createScene(canvas,context,data){
-    const stage=await createStage(canvas,context,{tier:'high'});
+    const stage=await createStage(canvas,context,{tier:data.tier||'medium'});
     // Seeded, so every visit and every test sees the same sky.
     let seed=7919;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
