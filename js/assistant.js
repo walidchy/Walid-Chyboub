@@ -62,10 +62,10 @@
         closing=true;
         frame?.contentWindow.postMessage('orbit-stop',location.origin);
         leaveFullscreen();
-        if(still.matches) return modal.close();
+        if(still.matches) return shut();
         modal.classList.remove('entering');
         modal.classList.add('leaving');
-        settle(modal,'iris-close',()=>modal.close());
+        settle(modal,'iris-close',shut);
     }
 
     // Leaving full screen (Escape, or the browser's own control) leaves AI Mode
@@ -85,7 +85,14 @@
         if(!frame || event.origin!==location.origin || event.source!==frame.contentWindow) return;
         if(event.data==='orbit-close') close();
     });
-    modal.onclose=()=>{
+    // The dialog's close event comes a task later; release Orbit and its GPU
+    // context at once, and again from the event should anything else close it.
+    function shut(){
+        modal.close();
+        closed();
+    }
+    function closed(){
+        if(!frame&&!document.documentElement.classList.contains('ai-mode')) return;
         modal.classList.remove('entering','leaving');
         frame?.remove();
         frame=null;
@@ -94,5 +101,7 @@
         document.documentElement.classList.remove('ai-mode');
         if(Math.abs(scrollY-scroll)>1) scrollTo({top:scroll,behavior:'instant'});
         button.focus({preventScroll:true});
-    };
+    }
+    // A close event left over from a session already reopened changes nothing.
+    modal.onclose=()=>{if(!modal.open) closed()};
 })();
