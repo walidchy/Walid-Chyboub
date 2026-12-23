@@ -1,16 +1,10 @@
+import { hardware } from '../gpu.mjs';
 // The 3D galaxy traces its black hole per pixel, so it asks for a hardware GPU
 // with WebGL 2. ?mapRenderer=webgl or ?mapRenderer=2d forces either map.
 export function deepSky(){
     const forced=new URLSearchParams(location.search).get('mapRenderer');
     if(forced==='2d'||!forced&&navigator.connection?.saveData)return false;
-    try{
-        const gl=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:forced!=='webgl'});
-        if(!gl)return false;
-        const info=gl.getExtension('WEBGL_debug_renderer_info');
-        const name=String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'');
-        gl.getExtension('WEBGL_lose_context')?.loseContext();
-        return forced==='webgl'||!/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-    }catch{return false}
+    return hardware({strict:forced!=='webgl',software:forced==='webgl'});
 }
 
 let sheet;
