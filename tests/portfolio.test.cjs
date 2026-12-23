@@ -1847,7 +1847,11 @@ test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it 
             assert.ok(apart,'tag '+JSON.stringify(r)+' covers the hologram '+JSON.stringify(h.box));
         }
     }
+    // Closing starts the dissolve with the next frame, and the shape fades out.
+    const closed=Date.now();
     await p.click('#close');
+    await p.waitForFunction(()=>window.__orbitGL.stage.scene.getObjectByName('hologram.points').material.uniforms.uEnd.value>=0,null,{timeout:1000});
+    assert.ok(Date.now()-closed<250,'the dissolve began '+(Date.now()-closed)+' ms after closing');
     assert.equal((await hologram()).forming,false);
     await p.waitForFunction(()=>!window.__orbitGL.stage.scene.getObjectByName('hologram.points').visible,null,{timeout:5000});
     // With reduced motion there is no hologram.
@@ -1914,3 +1918,4 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
     assert.equal(await sky.getAttribute('data-renderer'),'2d');
     assert.deepEqual(problems,[]);
 });
+
