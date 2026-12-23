@@ -27,5 +27,22 @@
     // Nothing runs while it is out of sight.
     const sight = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('resting', !e.isIntersecting)));
     bands.forEach(band => sight.observe(band.el));
+    // Scrolling pushes the headline along, then it settles back.
+    const headline = bands[0];
+    let lastY = scrollY, push = 0, raf = 0;
+    function settle() {
+        raf = 0;
+        push *= .92;
+        if (Math.abs(push) < .02) push = 0;
+        headline.track.getAnimations()[0]?.updatePlaybackRate(1 + push);
+        if (push) raf = requestAnimationFrame(settle);
+    }
+    addEventListener('scroll', () => {
+        const moved = Math.abs(scrollY - lastY);
+        lastY = scrollY;
+        if (root.classList.contains('paused') || headline.el.classList.contains('resting')) return;
+        push = Math.min(5, push + moved * .012);
+        raf ||= requestAnimationFrame(settle);
+    }, { passive: true });
     // next step
 })();
