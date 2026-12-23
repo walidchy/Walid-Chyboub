@@ -279,7 +279,7 @@
                         </div>
                     </div>
                     <a class="display" data-entry="info-lifeos" href="projects/lifeos/" aria-label="Explore LifeOS">
-                        <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" alt="LifeOS dashboard with daily priorities and habit check-ins">
+                        <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" alt="LifeOS dashboard: the sun over the Atlas, with the day’s classes and events on its path">
                     </a>
                 </div>
             </section>
@@ -348,22 +348,22 @@
                     <details id="info-lifeos" data-summary="Plan study sessions, manage tasks and track a monthly budget." data-tone="#ffb68b" data-type="full-stack">
                         <summary><span class="micro">03</span><strong>LifeOS</strong><span>Productivity</span></summary>
                         <div class="report" data-gallery="lifeos">
-                            <img loading="lazy" src="images/galleries/lifeos/dashboard.webp" data-full="images/galleries/lifeos/dashboard.webp" data-phone="study" alt="LifeOS — Daily priorities and habit check-ins on the dashboard">
+                            <img loading="lazy" src="images/galleries/lifeos/dashboard.webp" data-full="images/galleries/lifeos/dashboard.webp" data-phone="phone" alt="LifeOS — The day as the path of the sun, with classes and events where they fall">
                             <div class="report-text">
                                 <h3>LifeOS</h3>
-                                <p>Students can start with today’s priorities, schedule the week and check spending against a budget in a self-hosted workspace.</p>
+                                <p>A private workspace for the whole day: classes, plans, money, habits and notes. The view is drawn from a roof in Marrakech. Its sky follows the hour, and the day’s plans lie on the path of the sun.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/lifeos">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>React, TypeScript, Laravel, PostgreSQL, Laravel Sanctum, Recharts</p>
                                 <h4>Main features</h4>
-                                <ul><li>Review tasks and habit check-ins on the dashboard.</li><li>Schedule study sessions and track academic goals.</li><li>Compare expenses by category and keep private notes.</li></ul>
+                                <ul><li>See the day’s classes and events on the path of the sun.</li><li>Plan the week as a timetable, and track grades, goals and habits.</li><li>Compare spending with budgets and keep a private journal.</li></ul>
                                 <h4>Architecture</h4>
                                 <p>React calls a Laravel API authenticated with Sanctum. PostgreSQL stores user records and preferences. Recharts renders spending trends.</p>
                                 <h4>Technical challenge</h4>
                                 <p>Shared infrastructure has to keep personal data separate. API requests use the signed-in account to scope records, including finance categories and workspace preferences.</p>
                                 <h4 data-jump="Browser and API checks">Results</h4>
-                                <p>The test suite includes <strong>24 Playwright scenarios</strong> and 65 HTTP checks. One test takes the app offline to check that the service worker shows the fallback page and keeps private API responses out of the cache. Mobile coverage uses Chromium emulation. <a class="evidence" href="https://github.com/walidchy/lifeos/blob/main/docs/FINAL_REPORT.md">Read the verification report</a></p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/lifeos#plan-a-study-week">Plan a study week</a> <a class="setup-link" href="https://github.com/walidchy/lifeos#choose-a-workspace">Choose a workspace</a></p>
+                                <p>The test suite includes <strong>27 Playwright scenarios</strong> and 65 HTTP checks. One test takes the app offline to check that the service worker shows the fallback page and keeps private API responses out of the cache. Mobile coverage uses Chromium emulation. <a class="evidence" href="https://github.com/walidchy/lifeos/blob/main/docs/status.md">See what is tested</a></p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/lifeos#what-it-holds">What it holds</a> <a class="setup-link" href="https://github.com/walidchy/lifeos#three-ways-to-start">Three ways to start</a></p>
 
                             </div>
                         </div>
@@ -563,7 +563,7 @@
                     </article>
                     <article>
                         <svg aria-hidden="true"><use href="/images/tech.svg#shield"/></svg>
-                        <div><h4>Tested before it ships</h4><p>LifeOS has 24 Playwright scenarios and 65 HTTP checks. One of them makes sure private data never lands in the offline cache.</p><a href="/projects/lifeos/">See LifeOS</a></div>
+                        <div><h4>Tested before it ships</h4><p>LifeOS has 27 Playwright scenarios and 65 HTTP checks. One of them makes sure private data never lands in the offline cache.</p><a href="/projects/lifeos/">See LifeOS</a></div>
                     </article>
                 </div>
                 <div class="path">

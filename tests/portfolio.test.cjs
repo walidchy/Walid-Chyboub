@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 64);
+    assert.equal(total, 66);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -688,7 +688,7 @@ test('collection navigation and return to the originating card', async t => {
 
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
-    for (const [slug, screen, phone] of [['lifeos','dashboard','study'],['notebookcw','question','mobile']]) {
+    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','question','mobile']]) {
         for (const [frame, key] of [['window',screen],['phone',phone]]) {
             const img = p.locator('#card-'+slug+' .'+frame+' img');
             assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
@@ -769,7 +769,7 @@ test('rapid slide changes keep only the newest decoded frame', async t => {
         for (const n of [4,2,0,5,1,3]) buttons[n].click();
     });
     await p.locator('.lightbox:not([aria-busy]) img').waitFor();
-    assert.match(await p.getAttribute('.lightbox img','src'),/finance\.webp$/);
+    assert.match(await p.getAttribute('.lightbox img','src'),/timetable\.webp$/);
     assert.equal(await p.innerText('figcaption'),await p.getAttribute('.lightbox img','alt'));
     assert.equal(new URL(p.url()).hash,'#screen/4');
 });
