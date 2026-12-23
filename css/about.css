@@ -41,3 +41,15 @@
 .practice a { display: inline-block; margin-top: 10px; padding-block: 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-size: 15px }
 .practice a:hover { color: white }
 @media(hover:hover) { .practice article:hover { border-color: #7edfff80 } :root:not(.paused) .practice article:hover { transform: translateX(6px) } }
+
+/* A flight path: studies are open rings, internships are solid planets. */
+.path ol { position: relative; list-style: none; margin: 0; padding: 0 0 0 34px }
+.path ol::before { content: ''; position: absolute; left: 8px; top: 12px; bottom: 30px; width: 2px; border-radius: 2px; background: linear-gradient(#57f4ff,#577eff 45%,#b78aff80) }
+.path li { position: relative; padding-bottom: 28px }
+.path li::before { content: ''; position: absolute; left: -34px; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #8db6ff; background: #050817 }
+.path li.work::before { background: radial-gradient(circle at 32% 30%,#fff,#7edfff 36%,#2b4fa8 80%); border-color: #050817; box-shadow: 0 0 14px #57b8ff99 }
+.path li.now::before { border-color: #8bffcf; box-shadow: 0 0 0 5px #4affb822, 0 0 14px #4affb8 }
+.path .when { font: 500 13px/1.6 var(--mono); color: var(--accent) }
+#about .path h4 { margin: 2px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3 }
+.path p { margin: 6px 0 0; color: var(--muted); font-size: 16px; line-height: 1.55; text-wrap: pretty }
+.path .where { margin-top: 2px; color: #e6edff }
