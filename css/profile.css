@@ -165,3 +165,8 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
     content: ''; grid-column: 1/-1; width: min(100%, 53svh, 620px);
     aspect-ratio: 14/11; margin: auto;
 }
+
+/* Links that stand alone are at least 40 px tall, without moving their text. */
+.report-text a, .practice a, .email-row a, .mobile-links a, .notice a:not(.pill), #delivery-note a { position: relative }
+:is(.report-text a, .practice a, .email-row a, .mobile-links a, .notice a:not(.pill), #delivery-note a)::after { content: ''; position: absolute; inset: 50% -6px auto; height: 40px; transform: translateY(-50%) }
+.feature .actions .micro { padding-block: 11px }
