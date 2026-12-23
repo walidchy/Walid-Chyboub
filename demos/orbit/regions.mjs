@@ -187,6 +187,5 @@ export function makeRegions(rand){
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
     // Live figures for a region's tag.
-    const stats=i=>({neurons:regions[i].n,firing:regions[i].firing*100});
-    return {regions,bridges,update,draw,stats};
+    return {regions,bridges,update,draw};
 }

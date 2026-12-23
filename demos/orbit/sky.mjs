@@ -231,7 +231,7 @@ export function galaxy(host,nodes){
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
             // Tags keep clear of the hologram the WebGL scene shows for a topic.
             const obstacles=stage&&selected>=0&&!paused&&!calm?[hologramBox(cam,mobile(),reading)]:[];
-            view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3,obstacles);
+            view.lines=briefing?null:labels.place(cam,W,H,appear>.3,obstacles);
             if(stage){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,
                     space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
@@ -275,7 +275,7 @@ export function galaxy(host,nodes){
         }
         // Deep space comes out of darkness at the start of the entrance.
         if(space<1){c.fillStyle='rgba(0,0,0,'+(1-space).toFixed(3)+')';c.fillRect(0,0,W,H)}
-        if(!briefing)labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
+        if(!briefing)labels.draw(c,labels.place(cam,W,H,appear>.3),tones,appear);
     }
     function tick(now){
         raf=requestAnimationFrame(tick);

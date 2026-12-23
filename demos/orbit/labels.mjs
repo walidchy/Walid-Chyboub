@@ -1,5 +1,5 @@
 // Topic tags that float beside their regions, joined to them by leader lines,
-// with live neuron counts and firing rates. On phones the same buttons fall
+// with a line of facts about each topic. On phones the same buttons fall
 // back to a static grid. Positions are whole pixels and only written when they
 // change, so a resting tag is perfectly still.
 const {hypot,min,max,round}=Math;
@@ -8,7 +8,7 @@ export function makeLabels(host,nodes,brain,hover){
     const nav=host.querySelector('nav');
     const box=nodes.map(()=>({x:NaN,y:NaN,w:0,h:0}));
     const lines=new Float32Array(nodes.length*4);
-    let docked=false,lastStats=-Infinity,measured=false,panel=null,panelCheck=0;
+    let docked=false,measured=false,panel=null,panelCheck=0;
     nodes.forEach((b,i)=>{
         b.setAttribute('aria-label',b.textContent);
         // Resting on a tag lights its region and holds the scene still.
@@ -32,15 +32,6 @@ export function makeLabels(host,nodes,brain,hover){
         }
         if(panel&&panel.left>W*.45)right=Math.floor(min(right,panel.left-14));
         return {left:18,top:84,right,bottom:H-196};
-    }
-    function stats(now){
-        if(now-lastStats<600)return;
-        lastStats=now;
-        nodes.forEach((b,i)=>{
-            const {neurons,firing}=brain.stats(i);
-            b.dataset.stats=neurons+' neurons · firing '+firing.toFixed(1)+'%';
-        });
-        measured=false;
     }
     // Try the desired anchor first. When projected clusters cross, or a tag
     // would cover an obstacle such as a hologram, search the free edges of
@@ -70,7 +61,7 @@ export function makeLabels(host,nodes,brain,hover){
         return [bestX,bestY];
     }
     // Place every tag beside its region and return the leader lines to draw.
-    function place(cam,W,H,now,visible,obstacles=[]){
+    function place(cam,W,H,visible,obstacles=[]){
         const mobile=W<=920||H<550;
         if(mobile!==docked){
             docked=mobile;
@@ -79,7 +70,6 @@ export function makeLabels(host,nodes,brain,hover){
             measured=false;
         }
         if(mobile)return null;
-        stats(now);
         if(!measured)measure();
         const area=safe(W,H);
         brain.regions.forEach((r,i)=>{

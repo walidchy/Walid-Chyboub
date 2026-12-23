@@ -76,7 +76,7 @@ p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 /* Topic tags float beside their regions; phones dock them in a grid. */
 #sky nav{position:absolute;inset:0;pointer-events:none;opacity:var(--appear,1)}
 #sky nav button{position:absolute;left:0;top:0;pointer-events:auto;display:block;padding:7px 12px 7px 11px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-left:2px solid var(--tone);border-radius:2px;background:#030a1ce0;font:600 11px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#eaf6ff;text-align:left;white-space:nowrap;will-change:transform}
-#sky nav button:after{content:attr(data-stats);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#8fb3d6}
+#sky nav button:after{content:attr(data-caption);display:block;margin-top:3px;font:400 9.5px var(--mono);letter-spacing:.05em;text-transform:none;color:#8fb3d6}
 #sky nav button:hover,#sky nav button:focus-visible,#sky nav button[aria-pressed=true]{color:var(--tone);background:#07162ee8;box-shadow:0 0 22px color-mix(in srgb,var(--tone) 32%,transparent)}
 #sky nav.docked{inset:auto 3% calc(3% + 104px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 #sky nav.docked button{position:static;text-align:center;padding:9px 2px;font-size:10px;letter-spacing:.06em;border-radius:6px;background:#071427d0}

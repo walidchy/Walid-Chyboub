@@ -2,7 +2,7 @@ import levels from './levels.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,lookup,briefing,greetings,counts} from './knowledge.mjs';
+import {topics,lookup,briefing,greetings,counts,captions} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
 el('project-count').textContent=counts.projects;
 el('intern-count').textContent=counts.internships;
@@ -11,6 +11,7 @@ const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
     const b=document.createElement('button');
     b.textContent=topic.title;
+    b.dataset.caption=captions[i];
     b.style.setProperty('--tone',tones[i]);
     nav.append(b);
     b.onclick=()=>answer(topic);

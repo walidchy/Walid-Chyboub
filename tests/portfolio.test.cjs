@@ -2071,3 +2071,16 @@ test('Orbit draws nothing while its page is hidden and carries on when it is sho
     await show(false);
     assert.ok(await counted(400)>5);
 });
+
+test('Orbit tags carry facts about their topics, never figures from the animation',async t=>{
+    const {captions,projects,internships,topics}=await import('../demos/orbit/knowledge.mjs');
+    assert.equal(captions.length,topics.length);
+    assert.equal(captions[0],projects.length+' projects');
+    assert.equal(captions[1],topics[1].links.length+' projects');
+    assert.ok(captions[3].startsWith(internships.length+' internships'));
+    for(const text of captions)assert.doesNotMatch(text,/%|neuron|firing|cpu|load|confidence|accuracy/i);
+    const p=await visit(t,{},'/demos/orbit/');
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
+    const shown=()=>p.locator('nav button').evaluateAll(buttons=>buttons.map(b=>getComputedStyle(b,'::after').content));
+    assert.deepEqual(await shown(),captions.map(text=>JSON.stringify(text)));
+});

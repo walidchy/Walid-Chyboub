@@ -32,6 +32,16 @@ export const topics=[
  record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid is studying for a master’s degree in software engineering and artificial intelligence at ENSIAS. He previously studied information systems and full-stack development.',[cv]),
  record('Contact','email contact hire hiring available reach freelance contacter embauche get touch تواصل','Walid is open to full-stack, software engineering and AI work. You can reach him by email or LinkedIn.',[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']])
 ];
+// The line under each topic tag: facts from the records above, never figures
+// from the animation.
+export const captions=[
+    projects.length+' projects',
+    topics[1].links.length+' projects',
+    'React · Laravel · Python',
+    internships.length+' internships · 2026',
+    'Master’s · ENSIAS',
+    'Email · LinkedIn'
+];
 export const index=[...topics,
  record('About Walid','walid chyboub about who developer introduction profile profil tell me about walid شكون','Walid is a full-stack developer and software engineer. He builds web and mobile apps, and works on AI tools for developers and students.',[['About','/#about'],cv]),
  record('CV','cv resume curriculum vitae download telecharger','Walid’s French CV includes his internships, education, skills and languages.',[cv]),
