@@ -99,7 +99,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .build > p { max-width: 65ch; line-height: 1.7; text-wrap: pretty }
 .build > p:first-of-type { font: 14px/1.9 var(--mono); color: white }
 .evidence { color: var(--tone); text-decoration: underline; text-underline-offset: 4px }
-.report-copy h4 { font-size: 12px }
+.report-copy h4 { font-size: 13px }
 .report-copy ul { line-height: 1.65 }
 
 .tour button {
@@ -139,8 +139,8 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 }
 @media (max-width:600px) {
     .viewer-bar { gap: 11px; height: 60px }
-    .viewer-bar .micro { letter-spacing: 0; font-size: 11px }
-    .viewer-bar .viewer-name { font-size: 10px }
+    .viewer-bar .micro { letter-spacing: 0; font-size: 12px }
+    .viewer-bar .viewer-name { font-size: 12px }
     .viewer-bar button:not(.dismiss) { min-height: 44px }
     .viewer-bar .dismiss { font-size: 21px; width: 42px; height: 42px }
     .viewer-body { height: calc(100dvh - 60px) }
@@ -178,7 +178,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 .thumbs { overscroll-behavior-x: contain }
 
 .tour button { gap: 15px; min-height: 48px }
-.tour button::after { content: attr(data-position); font: 11px var(--mono); color: var(--muted) }
+.tour button::after { content: attr(data-position); font: 13px var(--mono); color: var(--muted) }
 .tour button[aria-pressed=true]::after { color: inherit }
 .filmstrip figcaption { line-height: 1.45; text-wrap: pretty }
 

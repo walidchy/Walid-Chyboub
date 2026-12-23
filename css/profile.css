@@ -159,7 +159,7 @@ input::placeholder, textarea::placeholder { color: #9ba3ba }
 }
 #skills.stack-ready a::after, #skills.stack-ready a span:first-child { color: var(--signal) }
 #skills.stack-ready .decision { font-weight: 500; font-family: inherit; font-size: clamp(16px,1.5vw,22px); line-height:1.2 }
-#skills.stack-ready small { font-size: clamp(11px,1vw,13px) }
+#skills.stack-ready small { font-size: 13px }
 #skills.stack-ready:not(:has(canvas))::before {
     content: ''; grid-column: 1/-1; width: min(100%, 53svh, 620px);
     aspect-ratio: 14/11; margin: auto;
