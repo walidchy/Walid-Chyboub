@@ -1,28 +1,21 @@
-// The living core: neurons in a sphere of glass (neurons.mjs). It
-// pictures what Orbit is about: when a topic opens, or a project, technology or
-// number comes up, the neurons dissolve into particles and they take its shape
-// (forms.mjs, pictures.mjs). Left alone, it daydreams about Walid's work. The
-// core stands in view space, so a form always faces the visitor; dragging still
-// turns it.
+// What the core has in mind. At rest the core is only its threads (threads.mjs)
+// and a haze of particles along them. When a topic opens, or a project, technology
+// or number comes up, the threads make room and the particles take its shape
+// (forms.mjs, pictures.mjs). Left alone, it daydreams about Walid's work. A form
+// always faces the visitor; dragging still turns it.
 import {THREE,ORDER} from './stage.mjs';
-import {HEAD,ADD,R,K,REST,OPEN} from './pulse.mjs';
-import {makeTissue,scatter} from './neurons.mjs';
+import {HEAD,ADD,R,K,OPEN} from './pulse.mjs';
+import {restingPoints} from './threads.mjs';
 import {makeForm,makeSecond,makePicture,BUILDERS,LIVE,rnd} from './forms.mjs';
 import {readPictures} from './pictures.mjs';
-import {ribbonGeo} from './ribbons.mjs';
 
-const POINTS={high:34000,medium:16000,low:6000},CELLS={high:9,medium:8,low:6};
-const PALE=new THREE.Color('#bfe4ff');
+const POINTS={high:34000,medium:16000,low:6000};
 const pause=()=>new Promise(resolve=>setTimeout(resolve));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-// Where a neuron is right now: it drifts, swells with the voice, and leans toward a finger on the glass.
-const V=(x,y,z)=>new THREE.Vector3(x,y,z),C=h=>new THREE.Color(h),clamp=THREE.MathUtils.clamp;
-const ALIVE = `vec3 alive(vec3 p){float r=length(p);p+=.03*sin(p.yzx*5.+t*vec3(.7,.9,.8));p*=1.+.018*sin(t*1.15)+band.x*.05+band.y*.075*sin(r*8.-t*10.)+waves(p)*.05;
-  vec3 e=touch.xyz*${(R * .8).toFixed(3)};float d=distance(p,e);p=mix(p,e,touch.w*.42*exp(-d*d*2.4));p*=mix(.12,1.,smoothstep(0.,1.,solid))*smoothstep(.05,.9,born);return min(1.,${(R * .965).toFixed(3)}/length(p))*p;}
-  float heart(vec3 p){return exp(-dot(p,p)*3.);}`;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp;
 
-export async function makeMind(stage,{pulse,tones,details=[],dreams=[]}){
-  const U=pulse.uniforms,root=new THREE.Group(),gyro=[];
+export async function makeMind(stage,{pulse,threads,tones,details=[],dreams=[]}){
+  const U=pulse.uniforms,root=new THREE.Group();
   root.name='mind';root.scale.setScalar(K);stage.scene.add(root);
   // Built for the first tier; a lower tier later draws a part of it. Work is
   // split so that the page stays responsive while the core is prepared.
@@ -32,29 +25,8 @@ export async function makeMind(stage,{pulse,tones,details=[],dreams=[]}){
   for(let i=0;i<BUILDERS.length;i++){forms.push(makeForm(i,COUNT));await pause()}
   forms.push(makeSecond(COUNT));await pause();
 
-  /* ---------- the resting tissue ---------- */
-  // One large neuron at the centre and a shell of smaller ones wired to it.
-  const heartCell={at:[0,0,0],size:1.95,region:0,seed:.02,rate:.16,gain:1.1,kind:0},ring=[heartCell],wires=[];
-  const count=CELLS[stage.tier]||CELLS.medium;
-  for(let i=0;i<count;i++){
-    const y=1-2*(i+.5)/count,a=i*2.39996+.4,q=Math.sqrt(1-y*y),r=.8+rnd()*.12;
-    ring.push({at:[Math.cos(a)*q*r,y*r,Math.sin(a)*q*r],size:.78+rnd()*.16,region:0,rate:.16,seed:.5+rnd()*.3,gain:.8,kind:1+i%2});
-  }
-  ring.slice(1).forEach((c,i)=>{
-    const next=ring[1+(i+2)%count],bend=()=>[(rnd()-.5)*.3,(rnd()-.5)*.3,(rnd()-.5)*.3];
-    wires.push({from:[0,0,0],to:c.at,bend:bend(),cell:heartCell,radius:.021},{from:c.at,to:next.at,bend:next.at.map((v,k)=>(v+c.at[k])*.18),cell:c,radius:.014});
-  });
-  const tissue=makeTissue(stage,{pulse,cells:ring,axons:wires,tones:[REST],kinds:3,seed:523,forks:[3,2,2],arms:[7,9],fall:.62,shine:.12,name:'mind.cells',order:ORDER.interior});
-  tissue.root.matrixAutoUpdate=false;root.add(tissue.root);
-  await pause();
-  {
-  // Light gathers at the heart and swells with the voice.
-  const heart = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy*3.1;gl_Position=projectionMatrix*m;}', fragmentShader: HEAD + 'varying vec2 q;void main(){float d=length(q),k=pow(max(0.,1.-d),2.4);gl_FragColor=vec4((mix(mood,vec3(.36,.3,1.),.6)*k*.1+vec3(.7,.75,1.)*pow(k,3.)*.035)*(.8+band.x*1.6+band.y*.8)*mix(.25,1.,solid)*smoothstep(.1,.7,born),1.);}' }));
-  heart.frustumCulled = false; heart.renderOrder = ORDER.interior; root.add(heart);
-
-  }
   /* ---------- the particles that carry it from the web into each form ---------- */
-  const n = COUNT, g = new THREE.BufferGeometry(), home = scatter(ring, n), s = new Float32Array(n * 4), o = new Float32Array(n * 3);
+  const n = COUNT, g = new THREE.BufferGeometry(), home = restingPoints(threads, n), s = new Float32Array(n * 4), o = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
     const r = 3 + rnd() * 6, t = rnd() * 6.283; o.set([Math.cos(t) * r, (rnd() - .5) * 1.6 + Math.sin(t * 2) * .7, Math.sin(t) * r], j * 3); s.set([rnd(), rnd(), rnd(), rnd()], j * 4);
   }
@@ -86,48 +58,30 @@ export async function makeMind(stage,{pulse,tones,details=[],dreams=[]}){
     current=key;now=next;U.morph.value=0;
   }
   U.src = { value: 0 }; U.dst = { value: 0 };
-  const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + ALIVE + LIVE + `uniform float src,dst;attribute vec4 s,ma,mb;attribute vec3 to,o;varying vec3 c;
+  const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + LIVE + `uniform float src,dst;attribute vec4 s,ma,mb;attribute vec3 to,o;varying vec3 c;
     void main(){float b=clamp((born*1.45-s.x*.45),0.,1.);b=b*b*(3.-2.*b);float a=(1.-b)*(3.5+s.y*2.),ga,gb;mat4 mv=modelViewMatrix*bm;
     float k=clamp(morph*1.5-s.x*.5,0.,1.);k=k*k*(3.-2.*k);float mid=k*(1.-k)*4.;vec3 A=(bm*vec4(live(position,ma,mv,ga),1.)).xyz,B=(bm*vec4(live(to,mb,mv,gb),1.)).xyz;float glow=mix(ga,gb,k),form=mix(src,dst,k);
     vec3 q=mix(A,B,k);float sw=mid*(1.2+s.y);q.xz=mat2(cos(sw),-sin(sw),sin(sw),cos(sw))*q.xz;q=mix(q,normalize(q+(s.xyz-.5)*.4)*(1.05+s.z*.4),mid*.6);
     q=mix(o,q,b);q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz;q.y+=sin(b*3.14)*(s.z-.5)*1.8;q*=1.+band.x*.03;
-    float W=waves(q);vec4 m=modelViewMatrix*vec4(q,1.);gl_Position=push(projectionMatrix*m,8.*form);float g=near(gl_Position),h=heart(q);
+    float W=waves(q),h=exp(-dot(q,q)*3.);vec4 m=modelViewMatrix*vec4(q,1.);gl_Position=push(projectionMatrix*m,8.*form);float g=near(gl_Position);
     gl_PointSize=(.85+s.z*s.z*1.1+W*1.8+(1.-b)*1.2+band.z*1.2*s.x+form*(.5+min(glow,2.)*.35)+mid*.7+g)*px*lensK/-m.z;
-    vec3 rest=mix(mix(mood,vec3(.4,.4,1.),.5),vec3(1.),h*.7)*(.03+s.z*.05),shape=mix(objTone,vec3(.85,.95,1.),.1+.45*step(.84,s.w)+.25*clamp(glow-1.2,0.,1.))*(.2+s.z*.32)*glow;
+    vec3 rest=mix(mood,vec3(1.),h*.7)*(.02+s.z*.04),shape=mix(objTone,vec3(.85,.95,1.),.1+.45*step(.84,s.w)+.25*clamp(glow-1.2,0.,1.))*(.2+s.z*.32)*glow;
     c=(mix(rest,shape,max(form,mid*.35))+mix(mood,objTone,form)*(W*.8+(1.-b)*.3+band.z*s.x*.6+g*.35*min(glow,1.)+mid*.16))*smoothstep(0.,.12,born);}`,
     fragmentShader: 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(0.,1.-d),1.6),1.);}' }));
   pts.frustumCulled = false; pts.name = 'mind.particles'; pts.renderOrder = ORDER.interior; root.add(pts);
 
-  /* ---------- the glass ---------- */
-  {
-  // The far inside of the glass is dark and writes depth: what lies behind the core stays hidden, the brain inside shows.
-  const ball = new THREE.SphereGeometry(R, 96, 64), vs = HEAD + `varying vec3 n,v,p;void main(){p=position;float W=waves(p);vec3 q=p*(1.+W*.02+band.x*.045+band.y*.012*sin(p.y*22.+t*9.))*smoothstep(.1,.55,born);vec4 m=modelViewMatrix*vec4(q,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}`;
-  const inside = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, vertexShader: vs, fragmentShader: HEAD + `varying vec3 n,v,p;void main(){if(born<.1)discard;float f=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(vec3(.001,.006,.03)+mix(vec3(.012,.025,.2),mood*.1,.3)*sq(f)*(.6+band.x)+vec3(.006,.008,.045)*n3(p*2.+t*.15),1.);}` }));
-  inside.renderOrder = ORDER.occluder;
-  const glass = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: vs, fragmentShader: HEAD + `varying vec3 n,v,p;void main(){vec3 N=normalize(n),V=normalize(v);float f=1.-max(dot(N,V),0.),key=dot(N.xy,normalize(vec2(-.8,.55)))*.5+.5;
-    vec3 L=mix(vec3(.02,.3,1.),mood,.45);float a=n3(p*2.2+vec3(0.,t*.16,t*.1)),b=n3(p*5.+a*3.-t*.2);float vein=pow(1.-abs(b*2.-1.),14.)*smoothstep(.45,.75,a);float W=waves(p),T=touch.w*exp(-sq(distance(normalize(p),touch.xyz)*3.2));
-    vec3 c=L*pow(f,2.6)*(.35+1.5*key*key)+vec3(.65,.93,1.)*pow(f,8.)*(.3+2.6*key*key)+vec3(.4,.1,.9)*pow(f,3.)*(1.-key)*.5+L*vein*(.03+.5*f*f)*(1.+band.y*3.)+mix(L,vec3(1.),.3)*W*(.05+.7*f*f)+L*T*.22;
-    gl_FragColor=vec4(c*(1.+band.x*.6)*smoothstep(.12,.5,born)*(1.-obj*.62),1.);}` })); glass.renderOrder = ORDER.membrane;
-  // A geodesic shield that lights where a wave passes or a finger rests.
-  const shield = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(R * 1.012, 8)), new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + `varying float a;void main(){float W=waves(position);float T=touch.w*exp(-sq(distance(normalize(position),touch.xyz)*2.6));vec3 q=position*(1.+W*.03+band.x*.045+T*.03);vec4 m=modelViewMatrix*vec4(q,1.);float f=1.-abs(dot(normalize(normalMatrix*normalize(position)),normalize(-m.xyz)));a=(.004+.07*f*f+W*.5+T*.45+busy*.08*n3(position*4.+t)+band.y*.1*f)*smoothstep(.3,.7,born);gl_Position=projectionMatrix*m;}`, fragmentShader: HEAD + 'varying float a;void main(){gl_FragColor=vec4(mix(mood,vec3(.7,.9,1.),.25)*a*(1.-obj*.7),1.);}' })); shield.renderOrder = ORDER.membrane;
-  inside.name = 'mind.interior'; glass.name = 'mind.glass'; root.add(inside, glass, shield);
+  /* ---------- the space it opens ---------- */
+  // Darkness gathers behind a form, so that it stands out from the threads
+  // around it, and a hairline of light closes the shell.
+  const shade=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=position.xy*1.16;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=q*'+(R*K).toFixed(4)+'*length(modelMatrix[0].xyz)/'+K.toFixed(5)+';gl_Position=projectionMatrix*m;}',
+    fragmentShader:HEAD+'varying vec2 q;void main(){float d=length(q),w=fwidth(d);float rim=exp(-abs(d-1.)*46.)*.28+smoothstep(w*1.6,0.,abs(d-1.))*.5,up=.35+.65*smoothstep(-1.,1.,q.y-q.x*.6);gl_FragColor=vec4(mix(mood,vec3(1.),.35)*rim*up*obj,smoothstep(1.02,.9,d)*.8*obj);gl_FragColor.a=max(gl_FragColor.a,rim*up*obj);}'}));
+  shade.frustumCulled=false;shade.name='mind.shade';shade.renderOrder=ORDER.occluder;root.add(shade);
 
-
-  // A plasma globe: arcs jump from the heart to the glass and gather under the pointer.
-  const arcs = Array.from({ length: 16 }, (_, i) => ({ m: [i, rnd(), rnd(), rnd()], w: .9 + rnd() * 1.1 }));
-  const bolt = new THREE.Mesh(ribbonGeo(arcs, 44, { m: 4, u: 3 }), new THREE.ShaderMaterial({ uniforms: U, ...ADD, side: THREE.DoubleSide, vertexShader: HEAD + `attribute vec4 m;attribute vec3 u;varying float x,w,a;
-    vec3 at(float k){vec3 d=normalize(vec3(sin(t*.31+m.y*40.),sin(t*.23+m.z*33.)*.8,cos(t*.27+m.w*27.)));float g=touch.w*step(m.x,13.);vec3 e=normalize(mix(d,touch.xyz+(m.yzw-.5)*.12,g*.985)),b=normalize(mix(e,(m.wyz-.5)*2.,mix(.4,.78,g)))*.3;
-    vec3 j=vec3(n3(vec3(k*7.,t*3.1,m.x*5.)),n3(vec3(k*7.+9.,t*2.7,m.x*7.)),n3(vec3(k*7.+21.,t*3.4,m.x*3.)))-.5;vec3 z=vec3(n3(vec3(k*24.,floor(t*16.),m.x)),n3(vec3(k*24.+5.,floor(t*16.),m.x)),n3(vec3(k*24.+11.,floor(t*16.),m.x)))-.5;return mix(b,e*${(R * .985).toFixed(3)},k)+(j*mix(.42,.3,g)+z*.05)*sin(k*3.1416);}
-    void main(){float s=u.x,e=s<.98?.02:-.02;vec4 A=projectionMatrix*modelViewMatrix*vec4(at(s),1.),B=projectionMatrix*modelViewMatrix*vec4(at(s+e),1.);vec2 d=normalize((B.xy/B.w-A.xy/A.w)*view*sign(e)+1e-5);
-    float live=step(h1(floor(t*2.6+m.y*9.)+m.x*13.),.2+busy*.5+band.y*.7);live=max(live*.3*(1.-obj),touch.w*.7*step(m.x,13.)*(1.-obj));w=u.z*(1.+touch.w*.5);x=u.y*(w*.5+5.);A.xy+=vec2(-d.y,d.x)*x*2./view*A.w;gl_Position=A;a=live*(.65+.35*h1(floor(t*22.)+m.x))*smoothstep(.5,.9,born);}`,
-    fragmentShader: HEAD + `varying float x,w,a;void main(){float d=abs(x);gl_FragColor=vec4((mix(mix(mood,objTone,obj*.7),vec3(1.),.65)*clamp(w*.5+.6-d,0.,1.)*.9+mix(mood,objTone,obj*.7)*exp(-d*d*.22)*.32)*a,1.);}` })); bolt.frustumCulled = false; bolt.renderOrder = ORDER.interior; root.add(bolt);
-
-  }
   // Beams tie each floating label to the part of the form it belongs to.
   const beamP = new Float32Array(3 * 6), beamA = new Float32Array([0, 1, 0, 1, 0, 1]), beams = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { ...U, on: { value: 0 } }, ...ADD, vertexShader: 'attribute float a;varying float v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: HEAD + 'uniform float on;varying float v;void main(){float h=fract(t*.55)*1.4,d=h-v;gl_FragColor=vec4((objTone*(.35+.4*v)+(objTone+.6)*(d>0.?exp(-d*9.):0.)*1.6)*on,1.);}' }));
 beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); beams.geometry.setAttribute('a', new THREE.BufferAttribute(beamA, 1)); beams.frustumCulled = false; beams.renderOrder = ORDER.front; root.add(beams);
 
-  const mind=new THREE.Object3D();mind.scale.setScalar(1.06);
+  const mind=new THREE.Object3D();mind.scale.setScalar(1.04);
   let form=-1,asked='web',hold=0,yaw=0,held=false;
   // What the core has in mind: a picture asked for by the page, the chosen
   // project, and which technology or company of an open topic is shown.
@@ -135,10 +89,10 @@ beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); be
   const picture=({icon,text,tone})=>({key:'picture:'+(icon||'')+'|'+(text||''),what:{icon,text},tone});
   function wanted(topic){
     if(cue)return {...picture(cue),tone:cue.tone||tones[Math.max(topic,0)]};
-    if(topic<0)return dream?{...picture(dream),tone:dream.tone||'#7be3ff'}:{key:'web'};
+    if(topic<0)return dream?{...picture(dream),tone:dream.tone||tones[0]}:{key:'web'};
     if(topic===0&&project)return {...picture(project),tone:project.tone||tones[0]};
     const list=details[topic]||[],i=chosen>=0?chosen:turn%(list.length||1);
-    if(topic===1&&list[i]?.icon)return picture(list[i]);
+    if(topic===1&&list[i]?.icon)return {...picture(list[i]),tone:tones[1]};
     if(topic===2&&i===1)return {key:'form:2b',tone:tones[2]};
     return {key:'form:'+topic,tone:tones[topic]};
   }
@@ -191,17 +145,12 @@ beams.geometry.setAttribute('position', new THREE.BufferAttribute(beamP, 3)); be
       U.solid.value=still?Number(whole):clamp(U.solid.value+(whole?dt/1.1:-dt/.45),0,1);
       if(cam.glide)yaw=cam.yaw;
       const clock=still?0:t,face=current.startsWith('picture:');
-      const pose=web?[.12+cam.pitch,cam.yaw+t*.05,0]:face?FACE(clock):POSE[Math.max(form,0)](clock),drag=web?0:cam.yaw-yaw;
+      const pose=web?[cam.pitch,cam.yaw,0]:face?FACE(clock):POSE[Math.max(form,0)](clock),drag=web?0:cam.yaw-yaw;
       ['x','y','z'].forEach((axis,i)=>{const d=pose[i]+(i===1?drag:0)-mind.rotation[axis];mind.rotation[axis]+=wrap(d)*(web?k(8):k(5))});
       mind.updateMatrix();U.bm.value.copy(mind.matrix);
       // At rest the core is small; it opens up to show what it has in mind.
       const size=pulse.size=1+(OPEN-1)*U.obj.value;
       U.size.value=size;root.scale.setScalar(K*size);
-      const u=tissue.uniforms,awake=U.solid.value*THREE.MathUtils.smoothstep(U.born.value,.05,.9);
-      tissue.root.matrix.copy(mind.matrix);tissue.root.visible=awake>.004;
-      u.uGrow.value=.35+.65*awake;u.uLit.value.fill(awake*(1+U.band.value.x*.8));u.uGlow.value=.42+U.band.value.y*2.4+U.busy.value*.8;
-      u.uClock.value.fill(U.flow.value*1.5);u.uTones.value[0].copy(U.mood.value).lerp(PALE,.04);
-      u.uLight.value.set(0,0,0).applyMatrix4(stage.camera.matrixWorldInverse);
       if(!still)U.orb.value+=dt*(held?.12:1);
       // Labels: technologies ride their rings, the others hang on a beam.
       const open=form>=0&&form===view.selected?STANDS[form]:[];

@@ -1,16 +1,15 @@
 // Assembles Orbit's WebGL scene from its layers and compiles it before the
-// first frame. The layers share Orbit's data: the six regions and the fibres.
+// first frame. The layers share Orbit's data: the five regions of its mind.
 import {createStage} from './stage.mjs';
 import {makeHud} from './hud.mjs';
 import {makeSpace} from './space.mjs';
 import {makePulse} from './pulse.mjs';
 import {makeMind} from './mind.mjs';
 import {makePanels} from './windows.mjs';
-import {makeTendrils} from './tendrils.mjs';
 import {makeBreath} from './breath.mjs';
 import {makeRings} from './rings.mjs';
 import {makeAtmosphere} from './atmosphere.mjs';
-import {makeClusters} from './clusters.mjs';
+import {makeThreads} from './threads.mjs';
 import {makeRipples,touchUniforms} from './ripples.mjs';
 import {makePoint} from './point.mjs';
 
@@ -26,15 +25,15 @@ export async function createScene(canvas,context,data){
     // The breath updates first: the layers after it read view.breath.
     stage.add(makeBreath());
     stage.add(makeSpace(stage,{rand,touched}));
-    // The core: a web of neurons in glass that takes the form of a topic.
+    // One network of threads: the core and the five topics are wound from it.
     const pulse=stage.add(makePulse(stage,{shared,regions:data.regions,tones:data.tones}));
-    const mind=stage.add(await makeMind(stage,{pulse,tones:data.tones,details:data.details,dreams:data.dreams}));
+    const net=stage.add(makeThreads(stage,{pulse,regions:data.regions}));
+    // The core pictures what Orbit talks about inside it.
+    const mind=stage.add(await makeMind(stage,{pulse,threads:net.threads,tones:data.tones,details:data.details,dreams:data.dreams}));
     stage.add(makeRings(stage,{pulse,root:mind.root}));
     stage.add(makeAtmosphere(stage,{shared}));
-    stage.add(makeClusters(stage,{pulse,regions:data.regions,tones:data.tones}));
-    stage.add(makeTendrils(stage,{pulse,regions:data.regions}));
     // The projects' windows circle the core while Projects is open.
-    const windows=makePanels({projects:data.projects||[],marked:p=>p.ai,tone:data.tones[0],pink:data.ai,U:pulse.uniforms,parent:mind.root});
+    const windows=makePanels({projects:data.projects||[],tone:data.tones[0],U:pulse.uniforms,parent:mind.root});
     document.fonts.load('600 60px "Space Grotesk"').then(windows.draw,windows.draw);
     stage.add({
         update(view){
