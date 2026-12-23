@@ -10,7 +10,7 @@ export const LOOK = {
   'sentinel-ai': { r: 1.45, orbit: 14.6, a: 1.72, tilt: -.06, kind: 1, c: ['#04302e', '#12b891', '#b9ffe9'], escort: 'shield' },
   'lifeos': { r: 1.75, orbit: 18.8, a: 2.35, tilt: .07, kind: 0, c: ['#5c2c08', '#e39a3c', '#ffecc2'], ring: 2, escort: 'moons' },
   'autosphere': { r: 1.15, orbit: 9.9, a: 3.3, tilt: -.07, kind: 4, c: ['#3a0d08', '#d2502f', '#ffc7a3'], escort: 'cars' },
-  'food-relay': { r: 1.2, orbit: 14.8, a: 3.62, tilt: .09, kind: 1, c: ['#063018', '#27b562', '#d8ffd0'], escort: 'relay' },
+  'food-relay': { r: 1.2, orbit: 14.8, a: 3.62, tilt: .09, kind: 1, c: ['#3a1450', '#e9a21c', '#ffedb0'], escort: 'relay' },
   'moviesports': { r: 1.25, orbit: 19.6, a: 4.0, tilt: -.08, kind: 0, c: ['#3d0b45', '#d254d6', '#ffd4f7'], escort: 'beam' },
   'security-lab': { r: 1.05, orbit: 10.4, a: 5.15, tilt: .1, kind: 2, c: ['#120504', '#ff5a1c', '#ffd27a'], escort: 'shield' },
   'notebookcw': { r: 1.4, orbit: 15.2, a: 5.55, tilt: -.05, kind: 3, c: ['#071c4d', '#3f8dff', '#e2f0ff'], ring: 1, escort: 'pages' },

@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 66);
+    assert.equal(total, 68);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -380,7 +380,7 @@ test('shared screenshot opens the intended workflow and can be copied', async t 
     const path = '/#food-relay/screen/3';
     const p = await visit(t,{},path);
     assert.equal(await p.locator('#viewer-title').innerText(), 'Food Relay');
-    assert.equal(await p.locator('.counter').textContent(), '3 / 6');
+    assert.equal(await p.locator('.counter').textContent(), '3 / 8');
     await p.evaluate(() => { navigator.clipboard.writeText = async value => window.link = value; });
     await p.click('.share-frame');
     assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
@@ -792,7 +792,7 @@ test('magnified arrow keys pan and Escape restores the expand control', async t 
     const x = await p.locator('.lightbox').evaluate(el=>el.scrollLeft);
     await p.keyboard.press('ArrowRight');
     assert.ok(await p.locator('.lightbox').evaluate(el=>el.scrollLeft)>x);
-    assert.equal(await p.textContent('.counter'),'1 / 6');
+    assert.equal(await p.textContent('.counter'),'1 / 8');
     await p.keyboard.press('Escape');
     assert.ok(await p.locator('.thumbnails-toggle').evaluate(el=>document.activeElement===el));
 });

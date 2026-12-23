@@ -389,23 +389,23 @@
                             </div>
                         </div>
                     </details>
-                    <details id="food-relay" data-summary="Coordinate food donations from pickup to confirmed receipt." data-tone="#78ebbc" data-year="2026" data-type="full-stack">
+                    <details id="food-relay" data-summary="Coordinate food donations from pickup to confirmed receipt." data-tone="#ffcf3a" data-year="2026" data-type="full-stack">
                         <summary><span class="micro">05</span><strong>Food Relay</strong><span>Food rescue</span></summary>
                         <div class="report" data-gallery="food-relay">
-                            <img loading="lazy" src="images/previews/food-relay.webp" data-full="images/galleries/food-relay/dashboard.webp" data-phone="mobile-receipt" alt="Food Relay — Coordinator dashboard with urgent pickups">
+                            <img loading="lazy" src="images/previews/food-relay.webp" data-full="images/galleries/food-relay/dashboard.webp" data-phone="phone" alt="Food Relay — The overview: every stop of the relay, with the crates that wait there">
                             <div class="report-text">
                                 <h3>Food Relay</h3>
-                                <p>Donors offer food, coordinators schedule collection and receiving sites confirm what arrived. The dashboard flags overdue receipts and unresolved shortages.</p>
+                                <p>Donors offer food, a coordinator plans its way and kitchens confirm what arrived. The overview is the street the food travels: a stall, a sorting room, a van and a kitchen, each with the crates that wait there.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/food-relay">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>Laravel, React, PostgreSQL, Docker Compose, Caddy</p>
                                 <h4>Main features</h4>
-                                <ul><li>Confirm pickup windows and review dispatch instructions.</li><li>Schedule private follow-ups for missing receipts.</li><li>Record partial deliveries and reconcile shortages in English or French.</li></ul>
+                                <ul><li>Plan pickups and follow each delivery until its receipt.</li><li>Log calls about late receipts and schedule the next one.</li><li>Resolve shortages and read the totals, in English or French.</li></ul>
                                 <h4>Architecture</h4>
                                 <p>React presents role-specific views. Laravel checks organization access and records donation changes in PostgreSQL. The deployment uses Docker Compose and Caddy.</p>
                                 <h4>Technical challenge</h4>
                                 <p>A pickup and a receipt can disagree. The workflow keeps the discrepancy open for follow-up, and the server locks the donation row during updates to prevent conflicting edits.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/food-relay#reconcile-a-delivery">Reconcile a delivery</a> <a class="setup-link" href="https://github.com/walidchy/food-relay#choose-a-setup">Choose a setup</a></p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/food-relay#follow-one-donation">Follow one donation</a> <a class="setup-link" href="https://github.com/walidchy/food-relay#choose-a-setup">Choose a setup</a></p>
 
                             </div>
                         </div>

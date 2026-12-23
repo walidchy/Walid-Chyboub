@@ -78,12 +78,14 @@ const projectGalleries = {
         ["phone", "The showroom on a phone"],
     ],
     'food-relay': [
-        ["dashboard", "Coordinator dashboard with urgent pickups"],
-        ["pickups", "Pickup planner showing a confirmed collection time"],
-        ["dispatch", "Site instructions and receipt deadlines"],
-        ["receipt-followups", "Dispatch queue with a scheduled receipt follow-up"],
-        ["discrepancies", "Partial delivery with the remaining discrepancy highlighted"],
-        ["mobile-receipt", "French receipt confirmation on a phone"],
+        ["dashboard", "The overview: every stop of the relay, with the crates that wait there"],
+        ["pickups", "The pickup planner, one crate label for each donation"],
+        ["dispatch", "Deliveries on the road, one late and one on time"],
+        ["record", "One donation: how far it has come and where its quantity went"],
+        ["discrepancies", "Thirteen of fifteen crates arrived, and the form for the other two"],
+        ["reports", "Quantities by unit and by week"],
+        ["sign-in", "The street from the market stall to the kitchen"],
+        ["phone", "The same street on a phone"],
     ],
 };
 

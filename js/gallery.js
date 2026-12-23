@@ -28,7 +28,7 @@
         "sentinel-ai": [["Read a week on the watch","dashboard"],["Search the event stream","live-events"],["See when alerts were raised","alert-timeline"],["Check the evidence of an alert","alert-investigation"],["Compare models by their false alarms","model-comparison"],["Follow an incident to its conclusion","case-files"],["Visit the public page","homepage"],["Check the mobile console","mobile-console"]],
         "lifeos": [["Follow the day","dashboard"],["Try a sample day","home"],["Plan the month","calendar"],["See the week’s classes","timetable"],["Compare spending","finance"],["Look back in the journal","journal"],["Finish after sunset","evening"],["Carry it on a phone","phone"]],
         "autosphere": [["Pick a car on the stage","homepage"],["Choose a vehicle type","catalog"],["Open one vehicle","vehicle"],["Review the rental quote","booking"],["Follow the fleet on the dial","operations"],["Manage the inventory","fleet"],["Read the receipts","finance"],["Use it on a phone","phone"]],
-        "food-relay": [["Review urgent pickups","dashboard"],["Confirm a collection window","pickups"],["Read dispatch instructions","dispatch"],["Follow up on an overdue receipt","receipt-followups"],["Reconcile a shortage","discrepancies"],["Confirm receipt in French","mobile-receipt"]]
+        "food-relay": [["See what waits at each stop","dashboard"],["Plan the pickups","pickups"],["Follow the deliveries","dispatch"],["Open one donation","record"],["Resolve a shortage","discrepancies"],["Read the report","reports"],["Sign in by role","sign-in"],["Carry it on a phone","phone"]]
     };
 
     const copyLink = get('.share-frame');
