@@ -71,7 +71,7 @@ export function makeCore(rand){
     const STEPS=72;
     const orbitAt=orbits.map(()=>new Float32Array((STEPS+1)*4));
     // Colours of the states the rings take on.
-    const moodColor={listening:'#36f2a8',thinking:'#ffae42',error:'#ff9988'};
+    const moodColor={listening:'#31f7aa',thinking:'#ffb451',error:'#ff9988'};
 
     // A narrow band of charged particles winds over the surface. The paths
     // share a magnetic axis, but each latitude travels at a different rate.

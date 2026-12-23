@@ -1833,7 +1833,7 @@ test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it 
         }
         return {visible:points.visible,tone:'#'+u.uTone.value.getHexString(),forming:u.uEnd.value<0,box:{left,top,right,bottom}};
     });
-    const tones=['#4dc3ff','#ff4a6e','#36f2a8','#9a6bff','#ffae42','#ff5fd2'];
+    const {tones}=await import('../demos/orbit/palette.mjs');
     for(const i of [2,4]){
         await p.locator('nav button').nth(i).click();
         await p.waitForTimeout(1600);
@@ -2083,4 +2083,22 @@ test('Orbit tags carry facts about their topics, never figures from the animatio
     await p.locator('#sky[data-ready]').waitFor({timeout:30000});
     const shown=()=>p.locator('nav button').evaluateAll(buttons=>buttons.map(b=>getComputedStyle(b,'::after').content));
     assert.deepEqual(await shown(),captions.map(text=>JSON.stringify(text)));
+});
+
+test('Orbit topic tones follow the brief and stay distinct where glows add up',async()=>{
+    const {tones}=await import('../demos/orbit/palette.mjs');
+    // AI pink, Skills turquoise, Experience violet and Education gold as given.
+    assert.deepEqual([tones[1],tones[2],tones[3],tones[4]],['#ff4fa3','#31f7aa','#925cff','#ffb451']);
+    // OKLab's colour plane, which additive glows leave intact while they wash
+    // lightness toward white: no two topics closer than 0.14.
+    const linear=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
+    const plane=hex=>{
+        const n=parseInt(hex.slice(1),16),[r,g,b]=[n>>16,n>>8&255,n&255].map(linear);
+        const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+        return [1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s];
+    };
+    for(let i=0;i<tones.length;i++)for(let j=i+1;j<tones.length;j++){
+        const [a,b]=[plane(tones[i]),plane(tones[j])];
+        assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>=.14,tones[i]+' and '+tones[j]+' are too alike');
+    }
 });

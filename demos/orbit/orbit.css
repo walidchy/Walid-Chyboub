@@ -1,10 +1,10 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#87edff;--mono:'JetBrains Mono',monospace;--line:#74c8ff38;--glass:#040b1cd0;--state:#6cfffb}
 body{margin:0;color:#f6f6fd;font:16px 'Space Grotesk',sans-serif;background:#02050f}
-body[data-state=listening]{--state:#36f2a8}
+body[data-state=listening]{--state:#31f7aa}
 body[data-state=error]{--state:#ff9988}
 body[data-state=error] #status{color:var(--state)}
-body[data-state=thinking]{--state:#ffae42}
+body[data-state=thinking]{--state:#ffb451}
 body[data-state=speaking]{--state:#c9fbff}
 a,button{color:inherit;font:inherit;background:none;cursor:pointer;border:0;text-decoration:none;-webkit-tap-highlight-color:transparent}
 button:hover,a:hover{color:var(--gold)}

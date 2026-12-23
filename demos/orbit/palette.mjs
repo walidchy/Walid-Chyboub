@@ -1,6 +1,12 @@
 // Orbit's shared look: one colour per topic, in the order of the topic list,
 // and glows drawn from cached sprites so that each costs a single drawImage.
-export const tones=['#4dc3ff','#ff4a6e','#36f2a8','#9a6bff','#ffae42','#ff5fd2'];
+// The brief's palette: AI pink, Skills turquoise, Experience violet and
+// Education gold as given. Projects is a lighter electric blue than the core's
+// #198cff so the cluster stays apart from the nucleus. Contact is a vivid
+// magenta that keeps clear of both AI's pink and Experience's violet: in
+// OKLab's colour plane, which additive glows leave intact, no two tones are
+// closer than 0.147 (the previous palette's closest pair was 0.128).
+export const tones=['#2f9bff','#ff4fa3','#31f7aa','#925cff','#ffb451','#f53dff'];
 
 const sprites=new Map();
 // A soft radial falloff in one colour. Colours are seven-character hex strings.
