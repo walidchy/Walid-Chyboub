@@ -240,14 +240,14 @@
                     <div class="intro">
                         <p class="eyebrow">01 <span>/</span> Developer tools</p>
                         <h2>DevBrain AI</h2>
-                        <p>Ask a local AI about a Git repository. Open the source lines it found and see when an answer is missing a citation.</p>
+                        <p>See a Git repository as a map, follow an import to its line and ask a local AI. Every citation opens the source, and an answer without one is marked.</p>
                         <div class="actions">
                             <a class="pill" data-entry="info-devbrain-ai" href="projects/devbrain-ai/">Case study</a>
                             <a class="micro" href="https://github.com/walidchy/DevBrain-AI">GitHub</a>
                         </div>
                     </div>
                     <a class="display" data-entry="info-devbrain-ai" href="projects/devbrain-ai/" aria-label="Explore DevBrain AI">
-                        <img loading="lazy" decoding="async" src="images/previews/devbrain-ai.webp" alt="DevBrain AI flags an uncited Ollama answer and shows retrieved report.ts and README lines">
+                        <img loading="lazy" decoding="async" src="images/previews/devbrain-ai.webp" alt="DevBrain AI shows the 41 files of a sample repository as a map beside its languages">
                     </a>
                 </div>
             </section>
@@ -263,7 +263,7 @@
                         </div>
                     </div>
                     <a class="display" data-entry="info-sentinel-ai" href="projects/sentinel-ai/" aria-label="Explore Sentinel AI">
-                        <img loading="lazy" decoding="async" src="images/previews/sentinel-ai.webp" alt="Sentinel AI security dashboard showing synthetic event volume, alerts, and recent incidents">
+                        <img loading="lazy" decoding="async" src="images/previews/sentinel-ai.webp" alt="Sentinel AI security overview with a 24-hour watch of synthetic events, failed responses and alerts">
                     </a>
                 </div>
             </section>
@@ -300,41 +300,41 @@
                     </div>
                 </div>
                 <div class="directory">
-                    <details id="info-devbrain-ai" data-summary="Search a Git repository locally and check AI answers against the source." data-tone="#ac97ff" data-type="ai full-stack">
+                    <details id="info-devbrain-ai" data-summary="Search a Git repository locally and check AI answers against the source." data-tone="#7ea6ff" data-type="ai full-stack">
                         <summary><span class="micro">01</span><strong>DevBrain AI</strong><span>Developer tools</span></summary>
                         <div class="report" data-gallery="devbrain-ai">
-                            <img loading="lazy" src="images/previews/devbrain-ai.webp" data-full="images/galleries/devbrain-ai/assistant.webp" data-phone="guide" alt="DevBrain AI — Local Ollama answer with evidence from Orbit Ledger">
+                            <img loading="lazy" src="images/previews/devbrain-ai.webp" data-full="images/galleries/devbrain-ai/overview.webp" data-phone="phone" alt="DevBrain AI — Repository map of the Orbit Ledger sample with its languages">
                             <div class="report-text">
                                 <h3>DevBrain AI</h3>
-                                <p>Developers exploring unfamiliar code can inspect imports and check the evidence behind an answer. The bundled Orbit Ledger example works without a private checkout.</p>
+                                <p>Developers exploring unfamiliar code see a repository as a map, follow a file to its imports and check the evidence behind an answer. The bundled Orbit Ledger sample works without a private checkout.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/DevBrain-AI">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>Next.js, Spring Boot, PostgreSQL, Ollama, TypeScript, Python</p>
                                 <h4>Main features</h4>
-                                <ul><li>Scan a working tree without executing project code.</li><li>Jump to symbols and follow direct dependencies.</li><li>Ask a local model a question and reopen cited lines.</li></ul>
+                                <ul><li>Map every indexed file without executing project code.</li><li>Follow a symbol or an import to its exact line.</li><li>Ask a local model a question and open the lines it cites.</li></ul>
                                 <h4>Architecture</h4>
                                 <p>Next.js forwards requests to Spring Boot. Workers use the Python AST and TypeScript compiler to index symbols. PostgreSQL holds scans, embeddings and conversations.</p>
                                 <h4>Technical challenge</h4>
                                 <p>Keyword search can miss related code with different names. The optional Ollama integration combines text matches with embedding similarity and links passages to file ranges. Answers currently arrive in one response.</p>
                                 <h4 data-jump="Citation check">Results</h4>
-                                <p>When I asked Ollama about <code>report.ts</code> in the Orbit Ledger demo, it returned an answer without a citation. DevBrain marked it <strong>unverified</strong> and kept the retrieved code available for inspection. Finding a relevant file alone doesn’t prove the answer is correct. <a class="evidence" href="https://github.com/walidchy/DevBrain-AI/blob/main/PROGRESS.md">Read the test notes</a></p>
+                                <p>A test run asks a local 1.5B model two questions about the Orbit Ledger sample. One answer named all six retrieved passages. The other named none, so DevBrain marked it <strong>unverified</strong> and kept the retrieved code available for inspection. A citation shows where the model looked, and a reader still has to check the claim. <a class="evidence" href="https://github.com/walidchy/DevBrain-AI/blob/main/PROGRESS.md">Read the test notes</a></p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/DevBrain-AI#first-scan">Walk through a first scan</a> <a class="setup-link" href="https://github.com/walidchy/DevBrain-AI#getting-started">Set up the local workbench</a></p>
 
                             </div>
                         </div>
                     </details>
-                    <details id="info-sentinel-ai" data-summary="Investigate simulated alerts and compare models on a separate network dataset." data-tone="#66dfff" data-type="ai security full-stack">
+                    <details id="info-sentinel-ai" data-summary="Investigate simulated alerts and compare models on a separate network dataset." data-tone="#4fe3b5" data-type="ai security full-stack">
                         <summary><span class="micro">02</span><strong>Sentinel AI</strong><span>Cybersecurity</span></summary>
                         <div class="report" data-gallery="sentinel-ai">
-                            <img loading="lazy" src="images/previews/sentinel-ai.webp" data-full="images/galleries/sentinel-ai/dashboard.webp" data-phone="mobile-console" alt="Sentinel AI — Event volume and severity in the synthetic demo">
+                            <img loading="lazy" src="images/previews/sentinel-ai.webp" data-full="images/galleries/sentinel-ai/dashboard.webp" data-phone="mobile-console" alt="Sentinel AI — A 24-hour watch with the events, failures and alerts of a synthetic week">
                             <div class="report-text">
                                 <h3>Sentinel AI</h3>
-                                <p>Analysts can trace an alert from the dashboard to the events behind it, document an incident and compare detectors in ML Studio. The dashboard uses synthetic application traffic.</p>
+                                <p>A 24-hour watch shows when application events arrive, when they fail and which alerts they raise. Analysts open an alert, see each measurement against its usual range and follow the incident to a recorded conclusion. The demo uses synthetic application traffic.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/Sentinel-AI">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>React, FastAPI, Python, scikit-learn, PostgreSQL, TypeScript, SQLAlchemy, Recharts</p>
                                 <h4>Main features</h4>
-                                <ul><li>Inspect event volume, severity and detection evidence.</li><li>Record investigation steps on an incident timeline.</li><li>Compare model errors before approving a detector.</li></ul>
+                                <ul><li>Read events, failures and alerts by hour of the day.</li><li>Follow an alert to its measurements, its events and its incident.</li><li>Compare models by F1 and false alarms before approving one.</li></ul>
                                 <h4>Architecture</h4>
                                 <p>FastAPI stores sanitized events in PostgreSQL. Rules and an approved model score time windows. React streams console updates. A separate CPU pipeline evaluates network flows offline.</p>
                                 <h4>Technical challenge</h4>

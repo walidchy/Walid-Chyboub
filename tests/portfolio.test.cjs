@@ -97,7 +97,7 @@ test('motion, native scrolling, silent homepage and preview selection', async t 
     const frame = Number(await preview.getAttribute('data-frame'));
     assert.ok(frame>0);
     await preview.click({position});
-    assert.equal(await p.locator('.counter').innerText(), (frame+1)+' / 6');
+    assert.equal(await p.locator('.counter').innerText(), (frame+1)+' / 8');
     await p.keyboard.press('Escape');
     await p.click('#motion');
     assert.equal(await p.locator('#motion').getAttribute('aria-label'), 'Play animations');
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 59);
+    assert.equal(total, 64);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -252,7 +252,7 @@ test('keyboard map flight, screenshot inspection and return to the same planet',
     await p.locator('#viewer[open]').waitFor();
     assert.equal(await p.locator('#viewer-title').innerText(), 'Sentinel AI');
     await p.click('[data-screen="2"]');
-    assert.equal(await p.locator('.counter').innerText(), '3 / 6');
+    assert.equal(await p.locator('.counter').innerText(), '3 / 8');
     await p.click('.thumbnails-toggle');
     await p.click('.plus');
     assert.equal(await p.locator('.scale').textContent(), '150%');
@@ -419,7 +419,7 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
         assert.ok(await p.locator('.case-next').getAttribute('href'));
     }
     await p.goto(origin+'/projects/sentinel-ai/#screen/3');
-    assert.equal(await p.locator('.counter').textContent(),'3 / 6');
+    assert.equal(await p.locator('.counter').textContent(),'3 / 8');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     await p.locator('.case-next').click();
     assert.equal(await p.locator('h1').textContent(),'LifeOS');
@@ -466,14 +466,14 @@ test('project search handles technologies, empty matches and keyboard selection'
 test('standalone keyboard navigation works before a click and tracks focus', async t => {
     const p = await visit(t,{},'/projects/devbrain-ai/#screen/99');
     const counter = () => p.locator('.counter').textContent();
-    assert.equal(await counter(),'1 / 5');
+    assert.equal(await counter(),'1 / 8');
     await p.keyboard.press('ArrowLeft');
-    assert.equal(await counter(),'5 / 5');
+    assert.equal(await counter(),'8 / 8');
     await p.locator('.thumbs button').nth(1).click();
-    assert.equal(await counter(),'2 / 5');
-    for (const [key,n] of [['ArrowRight',3],['End',5],['Home',1]]) {
+    assert.equal(await counter(),'2 / 8');
+    for (const [key,n] of [['ArrowRight',3],['End',8],['Home',1]]) {
         await p.keyboard.press(key);
-        assert.equal(await counter(),n+' / 5');
+        assert.equal(await counter(),n+' / 8');
         assert.ok(await p.locator('.thumbs [aria-pressed=true]').evaluate(el=>el===document.activeElement));
     }
 });
@@ -657,12 +657,12 @@ test('slide history survives refresh and avoids repeated selections', async t =>
     assert.equal(p.url(),origin+'/projects/sentinel-ai/#screen/4');
     await p.reload();
     await p.locator('.thumbs button').first().waitFor();
-    assert.equal(await p.textContent('.counter'),'4 / 6');
+    assert.equal(await p.textContent('.counter'),'4 / 8');
     await p.locator('.thumbs button').nth(3).click();
     await p.goBack();
-    await p.waitForFunction(() => document.querySelector('.counter').textContent === '3 / 6');
+    await p.waitForFunction(() => document.querySelector('.counter').textContent === '3 / 8');
     await p.goForward();
-    await p.waitForFunction(() => document.querySelector('.counter').textContent === '4 / 6');
+    await p.waitForFunction(() => document.querySelector('.counter').textContent === '4 / 8');
 });
 
 test('collection navigation and return to the originating card', async t => {
@@ -758,7 +758,7 @@ test('failed downloads can be retried without changing slides', async t => {
     await p.click('.retry-frame');
     await p.locator('.lightbox:not([aria-busy]) img').waitFor();
     assert.equal(p.url(),url);
-    assert.equal(await p.textContent('.counter'),'2 / 6');
+    assert.equal(await p.textContent('.counter'),'2 / 8');
     assert.ok(await p.locator('.thumbnails-toggle').isEnabled());
 });
 
@@ -802,7 +802,7 @@ test('invalid slide links normalize without losing case or filter', async t => {
     for (const hash of ['#screen/0','#screen/03','#screen/1e2','#screen/99999999999999999999']) {
         await p.evaluate(value => { location.hash = value; },hash);
         await p.waitForFunction(()=>location.hash === '#screen/1');
-        assert.equal(await p.textContent('.counter'),'1 / 6');
+        assert.equal(await p.textContent('.counter'),'1 / 8');
         assert.equal(new URL(p.url()).search,'?filter=security');
     }
 });
@@ -1093,12 +1093,12 @@ test('NotebookCW opens its six full screenshots from the phone in its cover', as
     }
 });
 
-test('the DevBrain feature opens the full assistant and source evidence', async t => {
+test('the DevBrain feature opens the full repository map', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#projects');
     const poster = p.locator('#devbrain-ai .display img');
     await poster.evaluate(img => img.decode());
     const src = await poster.getAttribute('src');
-    assert.match(src,/devbrain-ai\/assistant.webp$/);
+    assert.match(src,/devbrain-ai\/overview.webp$/);
     await poster.click();
     const img = p.locator('.lightbox:not([aria-busy]) img');
     await img.waitFor();

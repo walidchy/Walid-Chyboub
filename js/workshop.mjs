@@ -7,7 +7,7 @@ import {hardware} from './gpu.mjs';
 
 const host = document.querySelector('#skills'), figure = host.querySelector('.workshop'), picture = figure.querySelector('img');
 const links = [...host.querySelectorAll('a')], root = document.documentElement;
-const PROJECTS = [['devbrain-ai','DevBrain AI','#ac97ff'],['sentinel-ai','Sentinel AI','#66dfff'],['lifeos','LifeOS','#ffb68b']];
+const PROJECTS = [['devbrain-ai','DevBrain AI','#7ea6ff'],['sentinel-ai','Sentinel AI','#4fe3b5'],['lifeos','LifeOS','#ffb68b']];
 const LINES = ['Salam! I’m Walid.','Pick a screen, I’ll show you.','The tea is still hot.','Need a developer? I’m open to work.'];
 // Where the still pictures place his head and the cat, as shares of the frame.
 const HEAD = [.358,.244], CAT = [.633,.57];
