@@ -1,0 +1,47 @@
+// The galaxy: spiral arms of real points, glowing gas between them, comets, and
+// the streaks of a warp jump.
+import * as THREE from '../vendor/three/three.module.min.js';
+import { NOISE, LENS } from './hole.mjs';
+let seed = 4711; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const gauss = () => rnd() + rnd() + rnd() - 1.5;
+const TAU = Math.PI * 2, PITCH = 2.35, add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+const geo = o => { const g = new THREE.BufferGeometry(); for (const k in o) g.setAttribute(k, new THREE.BufferAttribute(o[k][0], o[k][1])); return g; };
+export function makeGalaxy(U, phone) {
+  const root = new THREE.Group(), n = phone ? 42000 : 120000, p = new Float32Array(n * 3), c = new Float32Array(n * 3), s = new Float32Array(n * 2), col = new THREE.Color(), warm = new THREE.Color('#ffbf7a'), rose = new THREE.Color('#ff6fa8'), lilac = new THREE.Color('#a48bff'), blue = new THREE.Color('#6aa8ff'), ice = new THREE.Color('#dfeaff');
+  for (let i = 0; i < n; i++) {
+    const field = rnd() < .2, r = 6.6 + 30 * rnd() ** (field ? .75 : 1.25), arm = rnd() < .72 ? (rnd() < .5 ? 0 : 2) : (rnd() < .5 ? 1 : 3), k = (r - 6.6) / 30;
+    const a = field ? rnd() * TAU : arm * Math.PI / 2 + Math.log(r / 6) * PITCH + gauss() * (.34 + .16 * k) + gauss() ** 3 * .5, y = gauss() * (.25 + .5 * (1 - k)) * (field ? 1.8 : 1) * .8;
+    p.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3);
+    if (k < .2) col.lerpColors(warm, lilac, k * 5); else col.lerpColors(lilac, blue, Math.min(1, (k - .2) * 1.7)); const u = rnd(); if (u < .05 && !field) col.copy(rose); else if (u > .8) col.lerp(ice, .7);
+    const big = rnd() ** 14; col.multiplyScalar(.2 + rnd() * .4 + big * 1.6); col.toArray(c, i * 3); s.set([.7 + rnd() * .8 + big * 3.4, rnd()], i * 2);
+  }
+  const stars = new THREE.Points(geo({ position: [p, 3], c: [c, 3], s: [s, 2] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float t,px,birth,glow;uniform vec3 mouse;attribute vec3 c;attribute vec2 s;varying vec3 k;${LENS}
+    void main(){vec3 q=position;float r=length(q.xz),b=smoothstep(0.,1.,birth*1.6-r*.018),a=(1.-b)*(5.+r*.12);q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz*mix(.15,1.,b);q.y+=.12*sin(t*.4+s.y*30.);vec4 v=lens(viewMatrix*modelMatrix*vec4(q,1.));gl_Position=projectionMatrix*v;
+    float m=0.;if(mouse.z>.01){vec2 d=(gl_Position.xy/gl_Position.w-mouse.xy)*vec2(mouse.z,1.);m=exp(-dot(d,d)*42.);}float wave=exp(-(r-glow*46.)*(r-glow*46.)*.0484)*step(.001,glow)*(1.-glow);
+    float d=-v.z;gl_PointSize=min(s.x*px*(27./d)*(1.+m*.9+wave*1.2),18.*px);k=c*(.72+.28*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.6+wave*4.)*smoothstep(.4,2.5,d)*b;}`, fragmentShader: 'varying vec3 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*pow(max(0.,1.-d),1.7),1.);}' }));
+  // Gas: one thin sheet, shaped by the same spiral, with dark dust lanes on the inner edge of each arm.
+  const gas = new THREE.Mesh(new THREE.RingGeometry(5.4, 38, 160, 60).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, ...add, side: THREE.DoubleSide, vertexShader: `varying vec3 q,w;${LENS}void main(){q=position;vec4 m=modelMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*lens(viewMatrix*m);}`,
+    fragmentShader: `uniform float t,birth;varying vec3 q,w;${NOISE}void main(){float r=length(q.xz),a=atan(q.z,q.x),k=(r-6.)/30.;float s=a-log(r/6.)*${PITCH};float n=fbm(vec3(q.xz*.24,t*.02)),f=fbm(vec3(q.xz*.75+n*2.,4.));float A=pow(max(1e-4,.5+.5*cos(s*2.+(n-.5)*1.9)),2.6),B=pow(max(1e-4,.5+.5*cos(s*2.+3.1416+(n-.5)*1.9)),4.)*.4;
+    float lane=smoothstep(.36,.62,f)*.85+.15;float m=(A+B)*lane*exp(-k*2.6)*smoothstep(5.4,8.5,r)*smoothstep(38.,24.,r);vec3 c=mix(vec3(1.,.5,.2),mix(vec3(.42,.22,1.),vec3(.08,.3,.95),smoothstep(.15,.7,k)),smoothstep(0.,.2,k));c=mix(c,vec3(1.,.18,.45),smoothstep(.62,.78,fbm(vec3(q.xz*.5,9.)))*.7);
+    vec3 e=normalize(cameraPosition-w);float face=mix(.35,1.,smoothstep(.02,.35,abs(e.y)))*smoothstep(1.,7.,distance(cameraPosition,w));gl_FragColor=vec4(c*m*.3*face*birth,1.);}` }));
+  gas.renderOrder = 3; stars.renderOrder = 6; root.add(gas, stars); root.stars = stars;
+  // Far sky.
+  const N = 5200, fp = new Float32Array(N * 3), fc = new Float32Array(N * 3), fs = new Float32Array(N); const v = new THREE.Vector3();
+  for (let i = 0; i < N; i++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(150 + rnd() * 60).toArray(fp, i * 3); col.setHSL(rnd() < .7 ? .6 : .08, .5, .8).multiplyScalar(.2 + rnd() ** 3 * .8); col.toArray(fc, i * 3); fs[i] = .9 + rnd() ** 8 * 2.4; }
+  const far = new THREE.Points(geo({ position: [fp, 3], c: [fc, 3], s: [fs, 1] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float t,px;attribute vec3 c;attribute float s;varying vec3 k;${LENS}void main(){gl_Position=projectionMatrix*lens(modelViewMatrix*vec4(position,1.));gl_PointSize=s*px*1.5;k=c*(.8+.2*sin(t+position.x));}`, fragmentShader: 'varying vec3 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*max(0.,1.-d),1.);}' }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;${NOISE}void main(){float a=fbm(d*2.6),b=fbm(d*4.+a*2.);gl_FragColor=vec4(vec3(.0012,.0018,.006)+vec3(.006,.012,.04)*smoothstep(.4,.8,a)+vec3(.022,.005,.028)*smoothstep(.5,.85,b),1.);}` }));
+  dome.renderOrder = -5; far.renderOrder = -4; far.frustumCulled = stars.frustumCulled = false; const sky = new THREE.Group(); sky.add(dome, far);
+
+  // Comets sweep the rim on long arcs.
+  const K = 9, S = 90, cp = new Float32Array(K * S * 2 * 4); for (let i = 0; i < K; i++) for (let j = 0; j < S; j++) for (let e = 0; e < 2; e++) cp.set([i, j / (S - 1), e * 2 - 1, 0], ((i * S + j) * 2 + e) * 4);
+  const idx = []; for (let i = 0; i < K; i++) for (let j = 0; j < S - 1; j++) { const o = (i * S + j) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+  const cg = geo({ m: [cp, 4], position: [new Float32Array(K * S * 2 * 3), 3] }); cg.setIndex(idx);
+  const comets = new THREE.Mesh(cg, new THREE.ShaderMaterial({ uniforms: U, ...add, side: THREE.DoubleSide, vertexShader: `uniform float t,birth;uniform vec2 view;attribute vec4 m;varying float u,x;${NOISE}${LENS}
+    vec3 at(float s){float i=m.x,r=23.+h1(i*7.1)*17.,a=t*(.05+h1(i*3.3)*.05)*(h1(i*5.)>.5?1.:-1.)+i*2.4-s*(.35+h1(i)*.5)*(h1(i*5.)>.5?1.:-1.),T=(h1(i*9.7)-.5)*1.5,P=h1(i*2.9)*6.28;vec3 p=vec3(cos(a),0.,sin(a))*r;p=vec3(p.x,p.z*sin(T),p.z*cos(T));return vec3(cos(P)*p.x+sin(P)*p.z,p.y,cos(P)*p.z-sin(P)*p.x);}
+    void main(){float s=m.y,e=s<.98?.01:-.01;u=s;x=m.z;vec4 A=projectionMatrix*lens(viewMatrix*vec4(at(s),1.)),B=projectionMatrix*lens(viewMatrix*vec4(at(s+e),1.));vec2 d=normalize((B.xy/B.w-A.xy/A.w)*view*sign(e)+1e-5);A.xy+=vec2(-d.y,d.x)*m.z*mix(4.5,1.6,smoothstep(0.,.06,s))/view*A.w*2.*birth;gl_Position=A;}`, fragmentShader: 'varying float u,x;void main(){float l=pow(clamp(1.-u,0.,1.),1.8),d=max(0.,1.-abs(x));gl_FragColor=vec4(vec3(.72,.85,1.)*(l*d*.75+exp(-max(u,0.)*70.)*d*d*2.4),1.);}' }));
+  comets.frustumCulled = false; comets.renderOrder = 6;
+
+  // Warp streaks live around the camera.
+  const W = 900, wp = new Float32Array(W * 2 * 4); for (let i = 0; i < W; i++) { const a = rnd() * TAU, r = .5 + rnd() ** .6 * 9, z = rnd(); wp.set([a, r, z, 0, a, r, z, 1], i * 8); }
+  const warp = new THREE.LineSegments(geo({ m: [wp, 4], position: [new Float32Array(W * 2 * 3), 3] }), new THREE.ShaderMaterial({ uniforms: U, ...add, depthTest: false, vertexShader: `uniform float warp,run;attribute vec4 m;varying vec3 k;void main(){float z=fract(m.z+run)*42.;vec3 p=vec3(cos(m.x)*m.y,sin(m.x)*m.y,-42.+z-m.w*warp*11.);k=mix(vec3(.45,.65,1.),vec3(1.,.8,.95),fract(m.z*7.))*(1.-m.w)*warp*smoothstep(0.,10.,z)*1.3;gl_Position=projectionMatrix*vec4(p,1.);}`, fragmentShader: 'varying vec3 k;void main(){gl_FragColor=vec4(k,1.);}' }));
+  warp.frustumCulled = false; warp.renderOrder = 20; warp.visible = false; return { root, sky, comets, warp };
+}
