@@ -27,7 +27,7 @@
         "daleel": [["Browse eight services","directory"],["Read the French checklist","checklist"],["Review renewal in Darija","darija"],["Check remaining steps on mobile","mobile"],["Prepare a public job application","jobs"],["Plan a train trip in Darija","train"]],
         "sentinel-ai": [["Review event volume","dashboard"],["Read the event stream","live-events"],["Trace an alert","alert-investigation"],["Inspect the incident timeline","incident-timeline"],["Compare model scores","model-comparison"],["Check the mobile console","mobile-console"]],
         "lifeos": [["Review today’s priorities","dashboard"],["Check task progress","tasks"],["Plan a week","calendar"],["Compare spending","finance"],["Review study goals","study"],["Open knowledge notes","notes"]],
-        "autosphere": [["Choose pickup dates","homepage"],["Filter vehicles","catalog"],["Review the rental quote","booking"],["Find a customer reservation","customer"],["Review branch operations","operations"],["Manage the fleet","fleet"]],
+        "autosphere": [["Pick a car on the stage","homepage"],["Choose a vehicle type","catalog"],["Open one vehicle","vehicle"],["Review the rental quote","booking"],["Follow the fleet on the dial","operations"],["Manage the inventory","fleet"],["Read the receipts","finance"],["Use it on a phone","phone"]],
         "food-relay": [["Review urgent pickups","dashboard"],["Confirm a collection window","pickups"],["Read dispatch instructions","dispatch"],["Follow up on an overdue receipt","receipt-followups"],["Reconcile a shortage","discrepancies"],["Confirm receipt in French","mobile-receipt"]]
     };
 
