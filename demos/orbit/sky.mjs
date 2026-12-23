@@ -8,6 +8,7 @@ import {makeLabels} from './labels.mjs';
 import {makeDirector} from './director.mjs';
 import {makeBoot} from './boot.mjs';
 import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
+import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // Which renderer draws the scene. WebGL2 is opt-in while it is being built;
@@ -59,6 +60,10 @@ export function galaxy(host,nodes){
     let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1;
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
+    // Touch: where a mouse rests over the scene (x, y, presence) and the
+    // rings sent by recent taps (x, y, start time, strength).
+    const pointer=[0,0,0],taps=[];
+    let pointerOver=false;
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
     let focus=0,highlight=-1,nodesHidden=true,reading=0;
     // What the scene reacts to: the voice signal and Orbit's state. Each state
@@ -95,7 +100,7 @@ export function galaxy(host,nodes){
     const front={front:true,shows(x,y,z){return z<=0}};
     // Everything a renderer needs for one frame.
     const view={cam,fx,t:0,dt:0,W:0,H:0,space:1,gather:1,grow:1,reach:1,appear:1,flash:0,fade:1,exposure:1,
-        selected:-1,highlight:-1,hovered:-1,focus:0,px:0,py:0,paused:true,
+        selected:-1,highlight:-1,hovered:-1,focus:0,px:0,py:0,paused:true,pointer,taps,
         regions:brain.regions,fibers:strands.fibers,tones,lines:null};
     // Topic tags stay hidden until the regions they label have appeared.
     host.style.setProperty('--appear','0');
@@ -229,6 +234,20 @@ export function galaxy(host,nodes){
             strands.draw(c,pass,grow,selected,tones,fx.fiberTime,max(energy*.7,fx.bands[2]),reach);
             brain.draw(c,pass,cam,appear,selected);
         }
+        // Tap rings, as in the WebGL renderer.
+        for(const [x,y,start,strength] of taps){
+            const age=t-start;
+            if(age<0||age>TAP_LIFE)continue;
+            const fade=tapFade(age)*strength;
+            c.globalCompositeOperation='lighter';
+            for(const [delay,level] of [[0,1],[.14,.4]]){
+                if(age<delay)continue;
+                c.strokeStyle='rgba(60,225,255,'+(.75*fade*level).toFixed(3)+')';
+                c.lineWidth=1.2+(age-delay)*2;
+                c.beginPath();c.arc(x,y,tapRadius(age-delay),0,Math.PI*2);c.stroke();
+            }
+            c.globalCompositeOperation='source-over';
+        }
         // Deep space comes out of darkness at the start of the entrance.
         if(space<1){c.fillStyle='rgba(0,0,0,'+(1-space).toFixed(3)+')';c.fillRect(0,0,W,H)}
         if(!briefing)labels.draw(c,labels.place(cam,W,H,performance.now(),appear>.3),tones,appear);
@@ -262,6 +281,8 @@ export function galaxy(host,nodes){
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
         // Parallax: the camera leans a little toward the pointer.
         cam.ox=-px*.1;cam.oy=-py*.07;
+        pointer[2]+=((pointerOver?1:0)-pointer[2])*(1-exp(-dt*4));
+        while(taps.length&&t-taps[0][2]>TAP_LIFE)taps.shift();
         focus+=((selected>=0?1:0)-focus)*ease;
         cam.step(dt);
         paint(dt);
@@ -297,8 +318,13 @@ export function galaxy(host,nodes){
     };
     const spread=()=>{const [a,b]=[...pointers.values()];return hypot(a[0]-b[0],a[1]-b[1])||1};
     host.onpointermove=e=>{
-        // A mouse leans the camera; a finger only turns the scene.
-        if(W&&e.pointerType!=='touch'){aimX=-(e.clientX/W*2-1);aimY=-(e.clientY/H*2-1)}
+        // A mouse leans the camera and parts the dust; a finger only turns the scene.
+        if(W&&e.pointerType!=='touch'){
+            aimX=-(e.clientX/W*2-1);aimY=-(e.clientY/H*2-1);
+            const box=canvas.getBoundingClientRect();
+            pointer[0]=e.clientX-box.left;pointer[1]=e.clientY-box.top;
+            pointerOver=e.target===canvas;
+        }
         if(!pointers.has(e.pointerId)){
             if(e.target===canvas&&e.pointerType==='mouse'){
                 const box=canvas.getBoundingClientRect();
@@ -318,15 +344,17 @@ export function galaxy(host,nodes){
     function release(e){
         if(!pointers.delete(e.pointerId))return;
         if(drag&&!drag.moved&&e.type==='pointerup'){
-            const box=canvas.getBoundingClientRect();
-            pick(e.clientX-box.left,e.clientY-box.top);
+            const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+            // A tap sends a ring out through the scene, then opens a topic if it hit one.
+            if(!paused){taps.push([x,y,t,1]);if(taps.length>MAX_TAPS)taps.shift()}
+            pick(x,y);
         }
         drag=null;
         if(!pointers.size)cam.holding=false;
     }
     host.onpointerup=release;
     host.onpointercancel=release;
-    host.onpointerleave=()=>{aimX=aimY=0;hover(-1)};
+    host.onpointerleave=()=>{aimX=aimY=0;pointerOver=false;hover(-1)};
     // The region whose heart is nearest the point, if the point is inside it.
     function regionAt(x,y){
         let best=-1,gap=Infinity;

@@ -8,6 +8,7 @@
 import {THREE,ORDER} from './stage.mjs';
 import {ribbon,ribbonEdge} from './glsl.mjs';
 import {strips} from './strips.mjs';
+import {touch} from './ripples.mjs';
 
 // Shared GLSL: where a neuron is, how far it is, how lit its region is.
 // The 2D glow gradient (full, 40% at a fifth of the radius, nothing at the
@@ -37,9 +38,9 @@ float depthFade(vec4 mv){return clamp(.82-(-mv.z-uDolly)*.15,.28,1.15);}
 float shade(int region){return 1.-.45*uFocus+.75*uLit[region];}
 `;
 
-export function makeClusters(stage,{shared,regions,bridges,tones}){
+export function makeClusters(stage,{shared,regions,bridges,tones,touched}){
     const {world}=stage;
-    const u={...shared,uView:{value:new THREE.Vector2(1,1)},uAppear:{value:0},uEnergy:{value:0},uFocus:{value:0},
+    const u={...shared,uView:{value:new THREE.Vector2(1,1)},uPointer:touched.uPointer,uTap:touched.uTap,uAppear:{value:0},uEnergy:{value:0},uFocus:{value:0},
         uClock:{value:new Float32Array(6)},uLit:{value:new Float32Array(6)},uFiring:{value:new Float32Array(6)},uTones:{value:tones.map(t=>new THREE.Color(t))}};
     const group=new THREE.Group();
     world.add(group);
@@ -62,7 +63,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
     const neurons=new THREE.Points(pointGeometry,new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
         vertexShader:`attribute vec4 aNeuron;attribute float aFire;varying vec3 vColor;varying float vRatio,vTone,vFire,vCore,vWhite;
-        ${neuron}
+        ${neuron}${touch}
         void main(){
             int region=int(aNeuron.w+.5);
             vec4 mv=modelViewMatrix*vec4(neuronAt(position,aNeuron.x,aNeuron.w),1.);
@@ -74,7 +75,8 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
             float glow=(4.+aNeuron.y*6.)*k,flare=fire>.06?(14.+20.*fire)*k:0.;
             float radius=max(glow,flare);
             gl_PointSize=max(2.,radius*2.*uRatio);
-            vTone=shade(region)*uAppear*depthFade(mv);
+            // A tap ring brightens the neurons it crosses.
+            vTone=shade(region)*uAppear*depthFade(mv)*(1.+tapLift(screenPx(gl_Position))*1.2);
             vColor=uTones[region];
             vRatio=glow/radius;
             vFire=fire>.06?fire:0.;

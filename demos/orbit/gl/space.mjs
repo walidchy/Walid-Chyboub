@@ -4,6 +4,7 @@
 // slow dust drifting between the camera and the stars, fading with depth.
 import {THREE,ORDER} from './stage.mjs';
 import {noise,linear,disc} from './glsl.mjs';
+import {touch} from './ripples.mjs';
 
 const COUNTS={high:{stars:4200,dust:1400},medium:{stars:2600,dust:800},low:{stars:1400,dust:380}};
 
@@ -41,7 +42,7 @@ function bakeNebula(renderer){
     return target;
 }
 
-export function makeSpace(stage,{rand}){
+export function makeSpace(stage,{rand,touched}){
     const {renderer,world,scene,camera}=stage;
     const sky=bakeNebula(renderer);
     // The backdrop: a gradient around the nucleus plus the nebula in the view direction.
@@ -120,8 +121,10 @@ export function makeSpace(stage,{rand}){
         const g=new THREE.BufferGeometry();
         g.setAttribute('position',new THREE.BufferAttribute(p,3));
         g.setAttribute('aDust',new THREE.BufferAttribute(a,2));
-        const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:shared,
+        // Dust also answers touch: the pointer parts it and tap rings push it.
+        const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...shared,...touched},
             vertexShader:`attribute vec2 aDust;uniform float uTime,uFocal,uRatio,uFade;varying float vA;
+            ${touch}
             void main(){
                 float a=uTime*aDust.x,c=cos(a),s=sin(a);
                 vec3 q=vec3(position.x*c-position.z*s,position.y+sin(uTime*.07+aDust.y*9.)*.08,position.x*s+position.z*c);
@@ -133,6 +136,9 @@ export function makeSpace(stage,{rand}){
                 // their sprites would grow without bound and cost fill rate.
                 if(vA<.004){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
                 gl_Position=projectionMatrix*mv;
+                vec3 t=touchAt(screenPx(gl_Position));
+                gl_Position=nudge(gl_Position,t.xy);
+                vA*=1.+t.z;
                 gl_PointSize=clamp((.012+aDust.y*.02)*uFocal/depth*uRatio,1.,6.*uRatio);
             }`,
             fragmentShader:`varying float vA;${disc}${linear}

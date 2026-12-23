@@ -11,6 +11,7 @@ import {makeAtmosphere} from './atmosphere.mjs';
 import {makeClusters} from './clusters.mjs';
 import {makeFibers} from './fibers.mjs';
 import {makeImpulses} from './impulses.mjs';
+import {makeRipples,touchUniforms} from './ripples.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:data.tier||'medium'});
@@ -19,16 +20,19 @@ export async function createScene(canvas,context,data){
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     // Uniforms every layer reads: the clock, the focal length and the pixel ratio.
     const shared=stage.shared;
+    // The pointer and taps, shared by the dust, the neurons and the rings.
+    const touched=touchUniforms();
     // The breath updates first: the layers after it read view.breath.
     stage.add(makeBreath());
-    stage.add(makeSpace(stage,{rand}));
+    stage.add(makeSpace(stage,{rand,touched}));
     stage.add(makeNucleus(stage,{shared}));
     stage.add(makeField(stage,{shared,regions:data.regions,tones:data.tones}));
     stage.add(makeRings(stage,{shared}));
     stage.add(makeAtmosphere(stage,{shared}));
     const fibers=stage.add(makeFibers(stage,{shared,regions:data.regions,fibers:data.fibers,tones:data.tones}));
     stage.add(makeImpulses(stage,{shared,fibers,regions:data.regions,tones:data.tones}));
-    stage.add(makeClusters(stage,{shared,regions:data.regions,bridges:data.bridges,tones:data.tones}));
+    stage.add(makeClusters(stage,{shared,regions:data.regions,bridges:data.bridges,tones:data.tones,touched}));
+    stage.add(makeRipples(stage,{shared,touched}));
     stage.add(makeHud(stage,data));
     stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,1);
     await stage.compile();

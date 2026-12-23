@@ -1721,3 +1721,30 @@ test('Orbit camera leans for parallax, glides by turn size and restores the pose
     cam.drag(30,0,.016);
     assert.equal(cam.restore(),0);
 });
+
+test('Orbit tap rings widen, hold, then fade, and the 2D renderer never downloads WebGL code',async t=>{
+    const {tapRadius,tapFade,TAP_LIFE,MAX_TAPS}=await import('../demos/orbit/touch.mjs');
+    assert.equal(MAX_TAPS,3);
+    let last=-1;
+    for(let age=0;age<=TAP_LIFE;age+=.05){
+        const r=tapRadius(age);
+        assert.ok(r>last,'the ring keeps widening');
+        last=r;
+    }
+    assert.ok(tapRadius(TAP_LIFE)>300&&tapRadius(TAP_LIFE)<360);
+    assert.equal(tapFade(0),1);
+    assert.equal(tapFade(TAP_LIFE*.3),1);
+    assert.ok(tapFade(TAP_LIFE*.65)>.3&&tapFade(TAP_LIFE*.65)<.7);
+    assert.equal(tapFade(TAP_LIFE),0);
+    const p=await visit(t,{reducedMotion:'no-preference'},'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:12000});
+    // A tap on empty space opens nothing.
+    const spot=await p.evaluate(()=>{
+        for(let x=40;x<400;x+=30)for(let y=150;y<500;y+=30)if(document.elementFromPoint(x,y)?.matches('canvas'))return {x,y};
+    });
+    await p.mouse.click(spot.x,spot.y);
+    assert.ok(await p.locator('#panel').isHidden());
+    assert.equal(await p.locator('#sky').getAttribute('data-renderer'),'2d');
+    const scripts=await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(path=>path.endsWith('.js')||path.endsWith('.mjs')));
+    assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
+});
