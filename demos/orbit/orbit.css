@@ -6,8 +6,10 @@ body[data-state=error]{--state:#ff9988}
 body[data-state=error] #status{color:var(--state)}
 body[data-state=thinking]{--state:#ffae42}
 body[data-state=speaking]{--state:#c9fbff}
-a,button{color:inherit;font:inherit;background:none;cursor:pointer;border:0;text-decoration:none}
+a,button{color:inherit;font:inherit;background:none;cursor:pointer;border:0;text-decoration:none;-webkit-tap-highlight-color:transparent}
 button:hover,a:hover{color:var(--gold)}
+/* A press lights the control itself instead of the browser's grey tap box. */
+button:active,a:active{color:var(--gold);filter:brightness(1.35)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 .tag{font:10px var(--mono);letter-spacing:.2em;color:#7fd8ff}
