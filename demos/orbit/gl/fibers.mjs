@@ -83,13 +83,13 @@ export function hairLines(regions,tier){
 export function makeFibers(stage,{shared,regions,fibers,tones}){
     const {world}=stage;
     const u={...shared,uView:{value:new THREE.Vector2(1,1)},uSway:{value:.16},uReach:{value:0},uGrow:{value:0},
-        uEnergy:{value:0},uSelected:{value:-1},uBreath:{value:0},uImpulses:{value:null},
+        uEnergy:{value:0},uFocus:{value:0},uHighlight:{value:-1},uBreath:{value:0},uImpulses:{value:null},
         uTones:{value:tones.map(t=>new THREE.Color(t))}};
     const material=new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:u,
         vertexShader:`attribute vec2 aStrip;attribute float aIndex;
         ${fiberCurve}${ribbon}
-        uniform float uReach,uSelected,uDolly;uniform vec3 uTones[6];
+        uniform float uReach,uFocus,uHighlight,uDolly;uniform vec3 uTones[6];
         uniform sampler2D uImpulses;
         varying float vS,vLineW,vHaloW,vTone,vKind;varying vec3 vColor;
         // Up to two impulses per fibre: head position along it, strength and direction.
@@ -123,7 +123,8 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
             vColor=s<.33?mix(hot,pale,s/.33):mix(pale,uTones[region],smoothstep(.33,.72,s));
             vec4 mv=modelViewMatrix*vec4(p,1.);
             float depth=clamp(.82-(-mv.z-uDolly)*.15,.28,1.15);
-            float pick=uSelected<0.?1.:abs(aMeta.w-uSelected)<.5?2.:.6;
+            // The topic in focus brightens its fibres and the rest dim, with the focus.
+            float pick=1.+uFocus*(abs(aMeta.w-uHighlight)<.5?1.:-.4);
             vTone=depth*(kind<1.5||kind>2.5?pick:1.);
             vImp0=impulse(0);vImp1=impulse(1);
         }`,
@@ -180,7 +181,8 @@ export function makeFibers(stage,{shared,regions,fibers,tones}){
             u.uEnergy.value=energy;
             u.uReach.value=view.reach;
             u.uGrow.value=view.grow;
-            u.uSelected.value=view.selected;
+            u.uFocus.value=view.focus;
+            u.uHighlight.value=view.highlight;
             u.uBreath.value=view.breath.fiber;
         }
     };

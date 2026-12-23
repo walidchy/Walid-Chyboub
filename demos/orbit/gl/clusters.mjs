@@ -18,7 +18,7 @@ float profile(float x){return x<.2?mix(1.,.4,x/.2):x<1.?.4*(1.-(x-.2)/.8):0.;}
 float a2(float a){return pow(clamp(a,0.,1.),2.2);}
 `;
 const neuron=`
-uniform float uTime,uDolly,uRatio,uAppear,uEnergy,uSelected;
+uniform float uTime,uDolly,uRatio,uAppear,uEnergy,uFocus;
 uniform float uClock[6],uLit[6];
 uniform vec3 uTones[6];
 vec3 neuronAt(vec3 base,float phase,float region){
@@ -33,12 +33,13 @@ float firing(float fire,float rate,int region){
 // Nearer nodes are brighter; far ones fade into the dark.
 float depthFade(vec4 mv){return clamp(.82-(-mv.z-uDolly)*.15,.28,1.15);}
 
-float shade(int region){return (uSelected<0.?1.:.55)+.75*uLit[region];}
+// While a topic is in focus the other clusters dim, easing with the focus.
+float shade(int region){return 1.-.45*uFocus+.75*uLit[region];}
 `;
 
 export function makeClusters(stage,{shared,regions,bridges,tones}){
     const {world}=stage;
-    const u={...shared,uView:{value:new THREE.Vector2(1,1)},uAppear:{value:0},uEnergy:{value:0},uSelected:{value:-1},
+    const u={...shared,uView:{value:new THREE.Vector2(1,1)},uAppear:{value:0},uEnergy:{value:0},uFocus:{value:0},
         uClock:{value:new Float32Array(6)},uLit:{value:new Float32Array(6)},uFiring:{value:new Float32Array(6)},uTones:{value:tones.map(t=>new THREE.Color(t))}};
     const group=new THREE.Group();
     world.add(group);
@@ -224,7 +225,7 @@ export function makeClusters(stage,{shared,regions,bridges,tones}){
             u.uView.value.set(view.W,view.H);
             u.uAppear.value=view.appear;
             u.uEnergy.value=Math.max(fx.energy*.7,fx.bands[1]);
-            u.uSelected.value=view.selected;
+            u.uFocus.value=view.focus;
             regions.forEach((r,ri)=>{
                 u.uClock.value[ri]=r.clock;
                 u.uLit.value[ri]=r.lit;

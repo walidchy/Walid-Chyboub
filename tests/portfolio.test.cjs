@@ -1645,3 +1645,35 @@ test('Orbit with reduced motion starts awake with its HUD in place',async t=>{
         +getComputedStyle(document.querySelector('header')).opacity,+getComputedStyle(document.querySelector('#sky nav')).opacity]),['awake',false,1,1]);
     assert.equal(await p.locator('#state').textContent(),'STANDBY');
 });
+
+test('Orbit focuses a topic for 700 to 1200 ms and returns to the visitor\'s pose when it closes',async t=>{
+    // Paused (reduced motion), the scene jumps: closing restores the exact pose.
+    const still=await visit(t,{},'/demos/orbit/');
+    const tags=still.locator('nav button');
+    const rects=()=>tags.evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y)]}));
+    const before=await rects();
+    await tags.nth(4).click();
+    assert.notDeepEqual(await rects(),before);
+    await still.click('#close');
+    assert.deepEqual(await rects(),before);
+    // In motion, Orbit is focusing for as long as the camera glides.
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:12000});
+    for(const i of [4,1]){
+        await p.evaluate(()=>{
+            window.focusLog=[];
+            new MutationObserver(()=>window.focusLog.push([document.body.dataset.orbit,performance.now()]))
+                .observe(document.body,{attributes:true,attributeFilter:['data-orbit']});
+        });
+        await p.locator('nav button').nth(i).click();
+        await p.waitForFunction(()=>window.focusLog.some(([state])=>state==='idle'),null,{timeout:4000});
+        const log=await p.evaluate(()=>window.focusLog);
+        const from=log.find(([state])=>state==='focusing'),to=log.find(([state])=>state==='idle');
+        assert.ok(from&&to,JSON.stringify(log));
+        const took=to[1]-from[1];
+        assert.ok(took>=650&&took<=1300,'focusing lasted '+took+' ms');
+        await p.click('#close');
+    }
+});

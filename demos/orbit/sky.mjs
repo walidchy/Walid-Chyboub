@@ -60,7 +60,7 @@ export function galaxy(host,nodes){
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
-    let focus=0,nodesHidden=true,reading=0;
+    let focus=0,highlight=-1,nodesHidden=true,reading=0;
     // What the scene reacts to: the voice signal and Orbit's state. Each state
     // weight eases in and out so changes of state blend.
     // The director keeps Orbit's state; its blended weights are the scene's mood.
@@ -95,7 +95,7 @@ export function galaxy(host,nodes){
     const front={front:true,shows(x,y,z){return z<=0}};
     // Everything a renderer needs for one frame.
     const view={cam,fx,t:0,dt:0,W:0,H:0,space:1,gather:1,grow:1,reach:1,appear:1,flash:0,fade:1,exposure:1,
-        selected:-1,hovered:-1,focus:0,px:0,py:0,paused:true,
+        selected:-1,highlight:-1,hovered:-1,focus:0,px:0,py:0,paused:true,
         regions:brain.regions,fibers:strands.fibers,tones,lines:null};
     // Topic tags stay hidden until the regions they label have appeared.
     host.style.setProperty('--appear','0');
@@ -203,7 +203,7 @@ export function galaxy(host,nodes){
         if(c)draw2d(dt,grow,reach,appear,briefing,v.space);
         else if(stage){
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
-            Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,hovered,focus,px,py,paused,
+            Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,px,py,paused,
                 space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
             view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3);
             stage.render(view);
@@ -366,8 +366,12 @@ export function galaxy(host,nodes){
         select(i){
             if(i===selected&&!paused)return;
             selected=i;
-            if(i>=0){const [x,y,z]=brain.regions[i].dir;cam.face(x,y,z,-.62);director.focus(1000)}
-            else{cam.release();director.focus(0)}
+            // The last topic stays highlighted while its focus eases out.
+            if(i>=0)highlight=i;
+            // The camera glides to the topic in 700 to 1200 ms and Orbit is
+            // focusing for as long; closing glides back to the visitor's pose.
+            if(i>=0){const [x,y,z]=brain.regions[i].dir;director.focus(cam.face(x,y,z,-.62))}
+            else{cam.restore();director.focus(0)}
             labels.invalidate();
             // A paused scene repaints once more after the answer panel settles.
             if(paused){focus=i>=0?1:0;cam.snap();paint();requestAnimationFrame(()=>{if(paused){labels.invalidate();paint()}})}
