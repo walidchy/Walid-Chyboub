@@ -1,73 +1,79 @@
-// Refresh the standalone demo and gallery from a local Daleel checkout.
+// Refresh the live copy of Daleel, its gallery and its preview from a local checkout.
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 
 const root = path.resolve(__dirname, '..');
 const demo = path.join(root, 'demos/daleel');
 const images = path.join(root, 'images/galleries/daleel');
-const files = ['index.html', 'style.css', 'app.js', 'sw.js', 'mark.svg', 'medina.svg'];
+const files = ['index.html', 'style.css', 'app.js', 'doors.js', 'sw.js', 'mark.svg', 'favicon.ico', 'apple-touch-icon.png',
+    'icon-192.png', 'icon-512.png', 'site.webmanifest', 'share.jpg', 'fonts/alexandria-latin.woff2',
+    'fonts/alexandria-arabic.woff2', 'fonts/readex-latin.woff2', 'fonts/readex-arabic.woff2'];
+const types = {html:'text/html', css:'text/css', js:'text/javascript', svg:'image/svg+xml', woff2:'font/woff2'};
+
+// What the visitor of each picture has already ticked.
+const started = {'first-adult':['form','identity'], train:['route','time','ticket'], concours:['posting']};
+const renewal = {...started, 'renew-adult':['form','identity','previous']};
+const frames = {
+    directory: {},
+    checklist: {guide:'passport', kind:'renew', lists:renewal},
+    darija: {guide:'passport', kind:'renew', lists:renewal, lang:'ary'},
+    mobile: {guide:'passport', kind:'renew', lists:renewal, lang:'ary', phone:true},
+    jobs: {guide:'concours'},
+    train: {guide:'train', lang:'ary'},
+    night: {guide:'chikaya', lists:{...started, chikaya:['facts','send']}, night:true},
+    street: {lists:{...started, 'first-adult':['form','identity','photo'], chikaya:['facts'], consulat:['locate','request','visit']},
+        lang:'ary', night:true}
+};
 
 async function refresh(source) {
     if (!source) throw Error('Usage: node tools/daleel.cjs <path-to-Daleel>');
-    if (!files.every(file => fs.existsSync(path.join(source, file)))) {
-        throw Error('Incomplete Daleel source directory');
+    if (!files.every(file => fs.existsSync(path.join(source, file)))) throw Error('Incomplete Daleel source directory');
+    fs.rmSync(demo, {recursive:true, force:true});
+    for (const file of files) {
+        fs.mkdirSync(path.dirname(path.join(demo, file)), {recursive:true});
+        fs.copyFileSync(path.join(source, file), path.join(demo, file));
     }
-    fs.mkdirSync(demo, {recursive:true});
     fs.mkdirSync(images, {recursive:true});
-    for (const file of files) fs.copyFileSync(path.join(source,file), path.join(demo,file));
 
+    const server = http.createServer((req, res) => {
+        const file = req.url === '/' ? 'index.html' : req.url.slice(1);
+        if (!files.includes(file)) return res.writeHead(404).end();
+        res.writeHead(200, {'Content-Type':types[path.extname(file).slice(1)] || 'application/octet-stream'});
+        res.end(fs.readFileSync(path.join(demo, file)));
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
     try {
-        const page = await browser.newPage({reducedMotion:'reduce', viewport:{width:1240,height:920}});
-        const session = await page.context().newCDPSession(page);
-        await page.goto(pathToFileURL(path.join(demo,'index.html')).href);
-        await page.evaluate(() => document.fonts.ready);
-        const check = i => page.locator('#items input').nth(i).check();
-        async function capture(key) {
-            await page.evaluate(() => window.scrollTo(0,0));
-            const {width,height} = await page.evaluate(() => ({
-                width:innerWidth, height:document.documentElement.scrollHeight
+        for (const [key, {guide = '', kind = 'first', lang = 'fr', lists = started, night, phone}] of Object.entries(frames)) {
+            const context = await browser.newContext({
+                reducedMotion:'reduce', colorScheme:night ? 'dark' : 'light', serviceWorkers:'block',
+                viewport:phone ? {width:390,height:844} : {width:1440,height:900}, deviceScaleFactor:phone ? 2 : 1
+            });
+            const state = {kind, guardian:'adult', lang, checked:[], lists};
+            await context.addInitScript(value => localStorage.setItem('daleel.passport.v1', value), JSON.stringify(state));
+            const page = await context.newPage();
+            await page.goto('http://127.0.0.1:'+server.address().port+'/#'+guide);
+            await page.evaluate(() => document.fonts.ready);
+            const session = await context.newCDPSession(page);
+            const {width, height} = await page.evaluate(() => ({
+                width:innerWidth, height:innerWidth < 600 ? document.documentElement.scrollHeight : innerHeight
             }));
-            async function save(name, scale, quality) {
+            const save = async (file, scale, quality) => {
                 const {data} = await session.send('Page.captureScreenshot', {
-                    format:'webp', quality, captureBeyondViewport:true,
-                    clip:{x:0,y:0,width,height,scale}
+                    format:'webp', quality, captureBeyondViewport:true, clip:{x:0,y:0,width,height,scale}
                 });
-                fs.writeFileSync(name,Buffer.from(data,'base64'));
-            }
-            await save(path.join(images,key+'.webp'), 1, 94);
-            await save(path.join(images,key+'-thumb.webp'), 185/width, 78);
-            if (key==='directory') await save(path.join(root,'images/previews/daleel.webp'), 780/width, 86);
+                fs.writeFileSync(file, Buffer.from(data,'base64'));
+            };
+            await save(path.join(images,key+'.webp'), phone ? 2 : 1, 88);
+            await save(path.join(images,key+'-thumb.webp'), (phone ? 88 : 186)/width, 80);
+            if (key === 'directory') await save(path.join(root,'images/previews/daleel.webp'), 800/width, 86);
+            await context.close();
         }
-        await capture('directory');
-        await page.click('[href="#passport"]');
-        await check(0);
-        await capture('checklist');
-        await page.selectOption('#kind','renew');
-        await page.click('#language');
-        await check(1);
-        await check(3);
-        await capture('darija');
-        await page.setViewportSize({width:390,height:844});
-        await page.click('#remaining');
-        await capture('mobile');
-        await page.setViewportSize({width:1240,height:920});
-        await page.click('#language');
-        await page.click('#all');
-        await check(0);
-        await check(2);
-        await page.click('#back');
-        await page.click('[href="#concours"]');
-        await check(0);
-        await capture('jobs');
-        await page.click('#back');
-        await page.click('[href="#train"]');
-        await page.click('#language');
-        await capture('train');
     } finally {
         await browser.close();
+        server.close();
     }
 }
 
