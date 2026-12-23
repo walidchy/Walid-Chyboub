@@ -350,19 +350,36 @@ html:has(dialog[open]) { overflow: hidden }
 .project-card details { border: 0 }
 .project-card summary { display: grid; grid-template-columns: auto minmax(0,1fr) auto; padding: 0; gap: 8px 10px }
 .project-card summary span { color: var(--tone); font: 12px var(--mono); margin: 0 }
+/* Each project stands in its own colour: the whole first screen in a window, and its phone view in front. */
 .project-card summary .cover {
-    grid-area: 1/1/2/-1; aspect-ratio: 1.6; width: 100%; overflow: hidden;
-    background: #050810; border-radius: 8px; margin-bottom: 10px;
+    position: relative; grid-area: 1/1/2/-1; aspect-ratio: 1.6; width: 100%; overflow: hidden; perspective: 1200px;
+    margin-bottom: 10px; border-radius: 10px; isolation: isolate;
+    background:
+        repeating-radial-gradient(circle at 88% 112%, transparent 0 34px, color-mix(in srgb, var(--tone) 24%, transparent) 34px 35px),
+        radial-gradient(120% 130% at 12% -10%, color-mix(in srgb, var(--tone) 58%, #0b1226), color-mix(in srgb, var(--tone) 16%, #0a1020) 78%);
 }
-.cover img { display: block; width: 100%; height: 100%; object-fit: contain }
-/* Focus dense dashboard covers on one task. Galleries always open the complete frame. */
-.cover img[data-cover="mobile"] { object-fit: cover; object-position: center 2.5% }
-.cover img[data-detail] { object-fit: cover; object-position: left top; transform-origin: left top }
-.cover [data-detail="devbrain-ai"] { transform: translate(-106%, -164.6%) scale(3.08) }
-.cover [data-detail="sentinel-ai"] { transform: translate(-33%, -69.5%) scale(1.94) }
-.cover [data-detail="lifeos"] { transform: translate(-34%, -14%) scale(2.13) }
-.cover [data-detail="food-relay"] { transform: translate(-49%, -29%) scale(2.46) }
-.project-card summary span:last-child { display: block; grid-area: 2/2 }
+.project-card .window {
+    display: block; position: absolute; top: 11%; left: 6.5%; width: 80%; margin: 0; overflow: hidden;
+    border-radius: 8px; background: #161c2e; box-shadow: 0 0 0 1px #ffffff24, 0 26px 46px -14px #000c;
+    transform: rotateX(5deg) rotateY(11deg) rotateZ(-1deg); transform-origin: 30% 50%;
+}
+.project-card .window::before {
+    display: block; height: clamp(12px,1.35vw,18px); content: '';
+    background: radial-gradient(circle at 10px 50%, #ff6d63 0 2.6px, transparent 3px), radial-gradient(circle at 20px 50%, #ffc14a 0 2.6px, transparent 3px), radial-gradient(circle at 30px 50%, #3ccf6a 0 2.6px, transparent 3px);
+}
+.cover img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; object-position: top }
+.project-card .phone {
+    display: block; position: absolute; right: 5.5%; bottom: -9%; width: 21.5%; margin: 0; padding: 1.1%; overflow: hidden;
+    border-radius: clamp(12px,1.35vw,20px); background: #05070d; box-shadow: 0 0 0 1px #ffffff3d, -14px 22px 34px -8px #000d;
+    transform: rotateY(-9deg) rotateZ(1.5deg);
+}
+.phone img { aspect-ratio: .49; border-radius: clamp(8px,1vw,15px) }
+.cover:not(:has(.phone)) .window { left: 9%; width: 84% }
+@media (hover:hover) {
+    :root:not(.paused) .project-card summary:is(:hover,:focus-visible) .window { transform: translateY(-1.5%) }
+    :root:not(.paused) .project-card summary:is(:hover,:focus-visible) .phone { transform: translateY(-9%) }
+}
+.project-card summary > span:last-child { display: block; grid-area: 2/2 }
 .project-card summary strong { grid-column: 1/-1; font-size: clamp(26px,2.5vw,40px); line-height: 1.15 }
 .project-card p { color: var(--muted); margin: 10px 0 20px; text-wrap: pretty }
 .project-card .stack { margin: auto 0 18px }
@@ -373,6 +390,7 @@ html:has(dialog[open]) { overflow: hidden }
 .project-card:is(:hover,:focus-within) { border-color: var(--tone) }
 @media (prefers-reduced-motion:no-preference) {
     .project-card { transition: border-color .2s }
+    .project-card :is(.window,.phone) { transition: transform .55s cubic-bezier(.2,.9,.3,1) }
 }
 @media (max-width:960px) {
     .project-card .actions a { font-size: 14px; letter-spacing: -.02em }
@@ -628,7 +646,7 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 @media (max-width:400px) {
     .filters button { font-size: 13px; letter-spacing: 0; color: #e9f3ff }
     .project-card summary::after { font-size: 13px; letter-spacing: 0; border-color: #ffffff55 }
-    .project-card summary span:last-child { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere }
+    .project-card summary > span:last-child { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere }
     .stack { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100% }
     .stack span {
         display: grid; place-items: center; padding: 3px; font-size: 13px;

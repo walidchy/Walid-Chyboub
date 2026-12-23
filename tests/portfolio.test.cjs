@@ -138,7 +138,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
     let total = 0;
     for (const entry of await p.locator('summary').all()) {
         await entry.focus();
-        await entry.locator('img').evaluate(img => img.decode());
+        await entry.locator('.window img').evaluate(img => img.decode());
         await p.keyboard.press('Enter');
         await p.locator('#viewer[open]').waitFor();
         const count = await p.locator('.thumbs button').count();
@@ -535,7 +535,7 @@ test('all cards keep working links, readable stacks and single-row actions', asy
         assert.equal(await card.locator('.stack span').count(), 4);
         assert.equal(await card.locator(':scope > p').textContent(), await card.locator('details').getAttribute('data-summary'));
         await card.scrollIntoViewIfNeeded();
-        await card.locator('summary img').evaluate(img => img.decode());
+        for (const img of await card.locator('summary img').all()) await img.evaluate(el => el.decode());
     }
     for (const [width,height] of [[320,640],[375,812],[390,844],[768,1024],[844,390],[1366,850],[1440,900]]) {
         await p.setViewportSize({width, height});
@@ -662,9 +662,11 @@ test('collection navigation and return to the originating card', async t => {
 
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
-    for (const [slug, key] of [['lifeos','dashboard'],['notebookcw','mobile']]) {
-        const img = p.locator('#card-'+slug+' summary img');
-        assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
+    for (const [slug, screen, phone] of [['lifeos','dashboard','study'],['notebookcw','question','mobile']]) {
+        for (const [frame, key] of [['window',screen],['phone',phone]]) {
+            const img = p.locator('#card-'+slug+' .'+frame+' img');
+            assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
+        }
     }
     await p.goto(origin+'/projects/sentinel-ai/');
     await p.locator('.lightbox:not([aria-busy]) img').waitFor();
@@ -866,13 +868,21 @@ test('featured studies link directly to the reported evidence', async t => {
     }
 });
 
-test('dashboard detail covers open the original uncropped gallery', async t => {
+test('every card stands its first screen in a window and opens the complete gallery', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
-    const covers = p.locator('summary .cover img[data-detail]');
-    assert.equal(await covers.count(),4);
+    const covers = p.locator('summary .window img');
+    assert.equal(await covers.count(),10);
+    assert.equal(await p.locator('summary .phone img').count(),8);
     for (const cover of await covers.all()) {
         await cover.scrollIntoViewIfNeeded();
         await cover.evaluate(img => img.decode());
+        assert.ok(await cover.evaluate(img => {
+            const card = img.closest('.cover').getBoundingClientRect();
+            return [...img.closest('.cover').children].every(frame => {
+                const box = frame.getBoundingClientRect();
+                return box.width > 40 && box.left >= card.left && box.right <= card.right;
+            });
+        }));
         const src = await cover.getAttribute('data-full');
         const count = await cover.evaluate(img => img.closest('summary').dataset.screens);
         await cover.click();
@@ -1043,14 +1053,14 @@ test('expanded portrait navigation survives small screens and rotation', async t
     assert.ok(await p.locator('.thumbnails-toggle:focus').count());
 });
 
-test('NotebookCW separates the source cover from the four full screenshots', async t => {
+test('NotebookCW opens its four full screenshots from the phone in its cover', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
-    const cover = p.locator('#card-notebookcw summary img');
+    const cover = p.locator('#card-notebookcw .phone img');
     await cover.scrollIntoViewIfNeeded();
     await cover.evaluate(img => img.decode());
     assert.equal(await cover.evaluate(img => img.naturalWidth),412);
     await cover.click();
-    for (const key of ['question','source','image','mobile']) {
+    for (const key of ['question','briefing','quiz','mobile']) {
         await p.locator('.lightbox:not([aria-busy]) img').waitFor();
         assert.equal(await p.getAttribute('.lightbox img','src'),'images/galleries/notebookcw/'+key+'.webp');
         if (key !== 'mobile') await p.click('.next');

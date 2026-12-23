@@ -27,20 +27,28 @@
             const name = row.querySelector('strong').textContent;
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
-            if (image.dataset.cover) {
-                image.src = 'images/galleries/'+report.dataset.gallery+'/'+image.dataset.cover+'.webp';
-            }
-            if (image.dataset.detail && !navigator.connection?.saveData) {
-                image.fetchPriority = 'low';
-                image.src = image.dataset.full;
-            }
+            if (!navigator.connection?.saveData) image.src = image.dataset.full;
             image.decoding = 'async';
             const summary = row.querySelector('summary');
             summary.setAttribute('aria-label','Preview '+name+' gallery');
             summary.title = 'Preview gallery';
             const cover = document.createElement('span');
             cover.className = 'cover';
-            cover.append(image);
+            const browser = document.createElement('span');
+            browser.className = 'window';
+            browser.append(image);
+            cover.append(browser);
+            if (image.dataset.phone) {
+                const phone = document.createElement('span');
+                phone.className = 'phone';
+                const mobile = new Image();
+                mobile.loading = 'lazy';
+                mobile.decoding = 'async';
+                mobile.alt = '';
+                mobile.src = 'images/galleries/'+report.dataset.gallery+'/'+image.dataset.phone+'.webp';
+                phone.append(mobile);
+                cover.append(phone);
+            }
             summary.prepend(cover);
             summary.dataset.screens = projectGalleries[report.dataset.gallery].length;
             const description = document.createElement('p');

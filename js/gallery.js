@@ -20,7 +20,7 @@
 
     const tours = {
         "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],
-        "notebookcw": [["Review a two-source draft","question"],["Inspect a single PDF","source"],["Read the illustration prompt","image"],["View mobile chat","mobile"]],
+        "notebookcw": [["Ask about two PDFs","question"],["Read a briefing","briefing"],["See a corrected quiz","quiz"],["Open it on a phone","mobile"]],
         "security-lab": [["View the static lab portal","portal"],["Compare the React form","react"],["Compare the Angular form","angular"]],
         "moviesports": [["Browse the film spotlight","home"],["Read the synopsis and cast","details"],["Check football fixtures","football"],["Find NBA tip-off times","basketball"],["View saved films on mobile","saved"]],
         "devbrain-ai": [["Inspect the local answer","assistant"],["Read the TypeScript source","source"],["Check package evidence","evidence"],["Follow the storage boundary","storage"],["Open the mobile setup guide","guide"]],

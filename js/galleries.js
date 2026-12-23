@@ -7,10 +7,10 @@ const projectGalleries = {
         ["ar", "Arabic home screen with right-to-left search controls on mobile"],
     ],
     'notebookcw': [
-        ["question", "Draft question about two PDFs before submission"],
-        ["source", "Notebook source list after adding one PDF"],
-        ["image", "Illustration request drafted in the image generator before submission"],
-        ["mobile", "Mobile notebook showing the two attached study sources"],
+        ["question", "Handwritten question about two PDFs with a sample answer below it"],
+        ["briefing", "Sample briefing with highlighted headings, themes and a glossary"],
+        ["quiz", "Sample quiz corrected in red and graded out of 20"],
+        ["mobile", "Corrected quiz on a phone, with the sources above the page"],
     ],
     'security-lab': [
         ["portal", "Attacker Portal — static view of the isolated lab"],
