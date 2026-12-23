@@ -148,6 +148,9 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
         message.rate=.94;message.pitch=.88;
         message.onstart=()=>player.onplaying?.();
         message.onend=()=>player.onended?.();
+        // The system voice cannot be analysed, so its real word and sentence
+        // boundaries pace the scene instead of an invented loudness.
+        message.onboundary=event=>{if(clip===player)scene.cue?.(event.name)};
         message.onerror=failed;
         try{speech.speak(message)}catch{failed()}
     });
@@ -344,7 +347,11 @@ async function listen(){
             if(recognition!==rec)return stop();
             const {meter}=await import('./meter.mjs');
             if(recognition!==rec)return stop();
-            clearMeter=await meter(stream,level=>{if(recognition===rec)scene.envelope(()=>level)});
+            // The scene listens to the microphone's measured level and bands.
+            let micLevel=0,micBands=null;
+            const mic=()=>micLevel;
+            mic.bands=()=>micBands;
+            clearMeter=await meter(stream,(level,bands)=>{if(recognition===rec){micLevel=level;micBands=bands;scene.envelope(mic)}});
             if(recognition!==rec)return stop();
             rec.start(stream.getAudioTracks()[0]);
         }else rec.start();

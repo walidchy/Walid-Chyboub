@@ -15,43 +15,59 @@ export function prime(){
     }catch{ctx=null}
 }
 
+// Voice bands: low (60-250 Hz, the body of the voice), mid (250-2000 Hz,
+// vowels) and high (2000-8000 Hz, consonants). Each band's mean level is
+// mapped from a floor and a span measured on Orbit's own recordings, so
+// pauses read as zero and speech spans roughly 0.15 to 0.95. The scene adds
+// attack and release; the analyser itself barely smooths.
+const BANDS=[[60,250,.35,.55],[250,2000,.05,.58],[2000,8000,.02,.5]];
+export function bandReader(analyser,sampleRate){
+    analyser.fftSize=1024;
+    analyser.smoothingTimeConstant=.2;
+    analyser.minDecibels=-85;
+    analyser.maxDecibels=-25;
+    const freq=new Uint8Array(analyser.frequencyBinCount);
+    const time=new Float32Array(analyser.fftSize);
+    const hz=sampleRate/analyser.fftSize;
+    const ranges=BANDS.map(([from,to,floor,span])=>[Math.max(1,Math.round(from/hz)),Math.min(freq.length-1,Math.round(to/hz)),floor,span]);
+    const bands=new Float32Array(3);
+    let stamp=-1,level=0;
+    function read(){
+        const now=performance.now();
+        if(now===stamp)return;
+        stamp=now;
+        analyser.getByteFrequencyData(freq);
+        analyser.getFloatTimeDomainData(time);
+        ranges.forEach(([a,b,floor,span],i)=>{
+            let sum=0;
+            for(let k=a;k<=b;k++)sum+=freq[k];
+            bands[i]=Math.min(1,Math.max(0,(sum/((b-a+1)*255)-floor)/span));
+        });
+        // Loudness from the RMS of the waveform, mapped the same way.
+        let energy=0;
+        for(let k=0;k<time.length;k++)energy+=time[k]*time[k];
+        level=Math.min(1,Math.max(0,(Math.sqrt(energy/time.length)-.01)/.15));
+    }
+    return {
+        level(){read();return level},
+        bands(){read();return bands},
+        wave(){read();return time}
+    };
+}
+
 // A reader for the clip, or null when the graph is not running yet.
 export function analyse(player){
     if(!ctx||ctx.state!=='running')return null;
     try{
         const source=ctx.createMediaElementSource(player);
         const analyser=ctx.createAnalyser();
-        analyser.fftSize=512;
-        analyser.smoothingTimeConstant=.55;
         source.connect(analyser);
         analyser.connect(ctx.destination);
-        const freq=new Uint8Array(analyser.frequencyBinCount);
-        const time=new Float32Array(analyser.fftSize);
-        const hz=ctx.sampleRate/analyser.fftSize;
-        // Voice bands: body (80–300 Hz), vowels (300–2000 Hz), consonants (2–6 kHz).
-        const span=(from,to)=>[Math.max(1,Math.round(from/hz)),Math.round(to/hz)];
-        const ranges=[span(80,300),span(300,2000),span(2000,6000)];
-        const bands=new Float32Array(3);
-        let stamp=-1,level=0;
-        function read(){
-            const now=performance.now();
-            if(now===stamp)return;
-            stamp=now;
-            analyser.getByteFrequencyData(freq);
-            analyser.getFloatTimeDomainData(time);
-            ranges.forEach(([a,b],i)=>{
-                let sum=0;
-                for(let k=a;k<=b&&k<freq.length;k++)sum+=freq[k];
-                bands[i]=Math.min(1,sum/((b-a+1)*255)*1.6);
-            });
-            let peak=0;
-            for(let k=0;k<time.length;k++)peak=Math.max(peak,Math.abs(time[k]));
-            level=Math.min(1,peak*1.5);
-        }
+        const reader=bandReader(analyser,ctx.sampleRate);
         return {
-            level(){read();return player.paused?0:level},
-            bands(){read();return bands},
-            wave(){read();return time},
+            level(){return player.paused?0:reader.level()},
+            bands:reader.bands,
+            wave:reader.wave,
             close(){try{source.disconnect();analyser.disconnect()}catch{}}
         };
     }catch{return null}

@@ -1,22 +1,28 @@
 // Mirror microphone amplitude only during a user-initiated recognition session.
+// The level drives the waveform under the console; the bands (60-250 Hz,
+// 250-2000 Hz, 2000-8000 Hz, as for Orbit's voice) let the scene listen.
+import {bandReader} from './audio.mjs';
 export async function meter(stream,signal) {
     const surface=document.getElementById('wave');
     const audio=new AudioContext();
     const source=audio.createMediaStreamSource(stream);
     const analyser=audio.createAnalyser();
     source.connect(analyser);
-    analyser.fftSize=256;
+    const reader=bandReader(analyser,audio.sampleRate);
     const samples=new Uint8Array(analyser.fftSize);
     const pen=surface.getContext('2d');
     let frame;
     function draw(){
         analyser.getByteTimeDomainData(samples);
-        signal(Math.min(1, Math.max(...samples.map(v=>Math.abs(v-128)))/58));
+        let peak=0;
+        for(const v of samples)peak=Math.max(peak,Math.abs(v-128));
+        signal(Math.min(1,peak/58),reader.bands());
         pen.clearRect(0,0,320,48);
         pen.strokeStyle='#8cecff';
         pen.lineWidth=2;
         pen.beginPath();
-        samples.forEach((v,i)=>pen.lineTo(i*320/255,24+(v-128)*.65));
+        // Every fourth sample is plenty for a 160 px trace.
+        for(let i=0;i<samples.length;i+=4)pen.lineTo(i*320/(samples.length-1),24+(samples[i]-128)*.65);
         pen.stroke();
         frame=requestAnimationFrame(draw);
     }

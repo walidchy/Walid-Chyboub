@@ -134,11 +134,15 @@ export function galaxy(host,nodes){
         // browser's speech fallback) speaking shows as a steady glow.
         const level=readLevel?readLevel()||0:state==='speaking'?.14:0;
         fx.signal=!!readLevel;
-        const smooth=paused?1:1-exp(-dt*20);
-        energy+=(level-energy)*smooth;
+        // Envelopes: a fast attack (50 ms) and a slower release (220 ms) for
+        // loudness, 40 ms and 200 ms for the bands.
+        const follow=(value,target,attack,release)=>value+(target-value)*(paused?1:1-exp(-dt/(target>value?attack:release)));
+        energy=follow(energy,level,.05,.22);
         fx.energy=energy;
+        // Bands come only from an analyser; a loudness envelope alone leaves them at zero.
         const bands=readLevel?.bands?.();
-        for(let i=0;i<3;i++)fx.bands[i]+=((bands?bands[i]:level*(1-i*.2))-fx.bands[i])*smooth;
+        fx.measured=!!bands;
+        for(let i=0;i<3;i++)fx.bands[i]=follow(fx.bands[i],bands?bands[i]:0,.04,.2);
         fx.samples=readLevel?.wave?.()||null;
         director.step(paused?0:dt);
         // Integrate speed. Multiplying elapsed session time by a changing
@@ -294,6 +298,12 @@ export function galaxy(host,nodes){
         director,
         refresh(){labels.invalidate();if(paused)paint()},
         envelope(fn){readLevel=fn},
+        // A real event from the speech engine (a word or sentence boundary)
+        // while the system voice speaks: it sends a ripple and impulses out.
+        cue(kind){
+            if(paused||director.state!=='speaking')return;
+            if(kind==='word'||kind==='sentence')fx.ripples.push([t,1,kind==='sentence'?.5:.3]);
+        },
         pause(value){
             paused=value;cancelAnimationFrame(raf);raf=null;last=0;
             if(paused){
