@@ -73,3 +73,8 @@
 /* Standing still, a row is a plain wrapped grid. */
 .belt:not(.rolling) .track, .paused .belt .track { width: auto }
 .belt:not(.rolling) ul, .paused .belt ul { flex: 1; flex-wrap: wrap; padding-inline: 9vw }
+:root:not(.paused) .belt.back .track { animation-direction: reverse }
+:root:not(.paused) .belt.rolling .track { will-change: transform }
+:root:not(.paused) .belt.rolling { -webkit-mask: linear-gradient(90deg,transparent,#000 7vw calc(100% - 7vw),transparent); mask: linear-gradient(90deg,transparent,#000 7vw calc(100% - 7vw),transparent) }
+/* Clear of the section markers at the right edge. */
+@media(min-width:851px) { #about { --edge: linear-gradient(90deg,transparent,#000 9vw calc(100% - 13vw),transparent calc(100% - 6.5vw)) } :root:not(.paused) .belt.rolling { -webkit-mask: var(--edge); mask: var(--edge) } }
