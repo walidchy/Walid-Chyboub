@@ -1,4 +1,4 @@
-// Ten holographic windows, one per project. They circle the core, and the chosen one comes forward.
+// Ten holographic windows, one per project. They circle the core, and the chosen one comes forward under the sign the core shows for it.
 import {THREE,ORDER} from './stage.mjs';
 import {HEAD} from './pulse.mjs';
 const W = 640, H = 400, PAD = 34;
@@ -37,7 +37,7 @@ export function makePanels({ projects, marked, tone, pink, U, parent }) {
       const k = r => still ? 1 : 1 - Math.exp(-dt * r); turn += still || hover >= 0 || chosen >= 0 ? 0 : dt * .1; world.getWorldQuaternion(q).invert().multiply(camera.quaternion);
       items.forEach((o, i) => { const a = i / items.length * Math.PI * 2 + turn, n = Math.sin(a), mine = i === chosen, lit = spot?.(o.p);
         o.show = still ? (on ? 1 : 0) : THREE.MathUtils.clamp(o.show + (on ? dt / .55 * (o.show > 0 || performance.now() - (o.wait ||= performance.now() + 500 + i * 70) > 0 ? 1 : 0) : -dt / .3), 0, 1); if (!on) o.wait = 0; o.mesh.visible = o.show > 0; if (!o.mesh.visible) { o.at.set(0, 0, 0); return; }
-        mine ? go.set(0, -.1, 2.35) : go.set(Math.cos(a) * 2.72, n * -1.74, n * 1.1 + .15); o.at.lerp(go, k(mine ? 5 : 4)); o.scale += ((mine ? 1.75 : lit ? 1.16 : i === hover ? 1.14 : .94) * (.62 + .38 * o.show) - o.scale) * k(6);
+        mine ? go.set(0, -1.32, 2.1) : go.set(Math.cos(a) * 2.72, n * -1.74, n * 1.1 + .15); o.at.lerp(go, k(mine ? 5 : 4)); o.scale += ((mine ? 1.12 : lit ? 1.16 : i === hover ? 1.14 : .94) * (.62 + .38 * o.show) - o.scale) * k(6);
         o.hot += ((mine || i === hover ? 1 : lit ? .8 : 0) - o.hot) * k(8); o.mesh.position.copy(o.at); o.mesh.scale.setScalar(o.scale); o.mesh.quaternion.copy(q).multiply(tilt.setFromAxisAngle(Y, mine ? 0 : -Math.cos(a) * .42));
         o.mat.uniforms.show.value = o.show; o.mat.uniforms.hot.value = o.hot; o.mesh.renderOrder = ORDER.front + (mine ? 1 : .5 + n * .3); });
     },
