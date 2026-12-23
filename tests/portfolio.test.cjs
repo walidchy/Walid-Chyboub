@@ -2251,6 +2251,42 @@ test('Orbit guides the 3D Star Map with the same commands',async t=>{
     assert.equal(await p.locator('.deep').count(),0);
 });
 
+test('About answers each technology with real projects and opens them in Star Map',async t=>{
+    const p=await visit(t,{},'/#about');
+    const {projects}=await import('../demos/orbit/knowledge.mjs');
+    const sprite=fs.readFileSync(path.join(root,'images/tech.svg'),'utf8');
+    for(const use of await p.locator('#about use').evaluateAll(all=>all.map(u=>u.getAttribute('href')))){
+        assert.ok(sprite.includes(`<symbol id="${use.split('#')[1]}"`),use);
+    }
+    // Every tile leads to a project or says where the skill comes from.
+    for(const tile of await p.locator('.belt ul:not([aria-hidden]) button').all()){
+        await tile.click();
+        assert.equal(await tile.getAttribute('aria-pressed'),'true');
+        const links=await p.locator('.proof a').count();
+        assert.ok(links||await tile.getAttribute('data-note'),await tile.innerText());
+        assert.ok(links<=projects.length);
+    }
+    await p.locator('.belt ul:not([aria-hidden]) button',{hasText:'Laravel'}).click();
+    assert.deepEqual(await p.locator('.proof a').allTextContents(),['LifeOS','AutoSphere','Food Relay']);
+    await p.click('.proof button');
+    await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
+    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['LifeOS','AutoSphere','Food Relay']);
+    await p.click('.map-close');
+    await p.locator('#atlas').waitFor({state:'hidden'});
+    assert.equal(await p.locator('.path li').count(),5);
+});
+
+test('About rolls its rows only while moving, and fits a phone',async t=>{
+    const p=await visit(t,{viewport:{width:390,height:844},reducedMotion:'no-preference'},'/#about');
+    await p.locator('.belt').first().scrollIntoViewIfNeeded();
+    const x=()=>p.locator('.belt .track').first().evaluate(el=>el.getBoundingClientRect().x);
+    const first=await x();
+    await p.waitForFunction(from=>Math.abs(document.querySelector('.belt .track').getBoundingClientRect().x-from)>4,first);
+    await p.evaluate(()=>document.documentElement.classList.add('paused'));
+    assert.equal(await p.locator('.belt [aria-hidden=true] button:visible').count(),0);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
 test('AI-Guided Space Exploration accepts speech and text, follows filters and restores Orbit',async t=>{
     const p=await visit(t,{viewport:{width:390,height:844},hasTouch:true});
     await p.addInitScript(()=>{
