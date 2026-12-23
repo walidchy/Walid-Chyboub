@@ -165,16 +165,42 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
     assert.equal(total, 57);
 });
 
-test('About mounts a 3D stack and keeps the three project links', async t => {
+test('About shows the workshop still and puts each project on its big screen', async t => {
     const p = await visit(t, {}, '/#about');
-    assert.equal(await p.locator('#skills canvas').count(),1);
-    for (const [layer,project] of [['API','sentinel-ai'],['Data','lifeos'],['UI','devbrain-ai']]) {
-        await p.locator('#skills button').getByText(layer,{exact:true}).click();
+    const picture = p.locator('.workshop img');
+    assert.match(await picture.getAttribute('alt'),/astronaut/);
+    assert.equal(await p.locator('.workshop canvas').count(),0);
+    for (const [name,project] of [['Sentinel AI','sentinel-ai'],['LifeOS','lifeos'],['DevBrain AI','devbrain-ai']]) {
+        await p.locator('#skills button').getByText(name,{exact:true}).click();
         assert.equal(await p.locator('#skills a:visible').getAttribute('href'), '/projects/'+project+'/');
+        await p.waitForFunction(slug => { const img = document.querySelector('.workshop img'); return img.src.endsWith('/workshop/'+slug+'.webp') && img.complete && img.naturalWidth; },project);
     }
+    // He answers a click with a line of his own.
+    const box = await p.locator('.workshop').boundingBox();
+    await p.mouse.click(box.x+box.width*.36,box.y+box.height*.36);
+    await p.locator('.bubble.out').waitFor();
+    assert.ok((await p.textContent('.bubble')).length > 5);
     const files = await p.locator('.bio [download]').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
     assert.deepEqual(files,['Walid-Chyboub-fr.pdf']);
     for (const name of files) assert.ok(fs.readFileSync(path.join(root,name)).toString('latin1').startsWith('%PDF-'));
+});
+
+test('the live workshop opens on the same pose, turns with a drag and picks projects from its monitors', async t => {
+    const p = await visit(t, {}, '/?workshopRenderer=webgl#about');
+    await p.locator('.workshop.live canvas').waitFor({timeout:40000});
+    const frame = () => p.evaluate(() => document.querySelector('.workshop canvas').getBoundingClientRect().toJSON());
+    const box = await frame();
+    // The monitor at the right shows LifeOS until it is picked.
+    await p.mouse.click(box.x+box.width*.7,box.y+box.height*.27);
+    assert.equal(await p.locator('#skills [aria-pressed=true]').textContent(),'LifeOS');
+    await p.mouse.move(box.x+box.width*.5,box.y+box.height*.8);
+    await p.mouse.down();
+    await p.mouse.move(box.x+box.width*.2,box.y+box.height*.8,{steps:4});
+    await p.mouse.up();
+    // The turned scene has nothing where that monitor was.
+    await p.locator('#skills button').getByText('DevBrain AI',{exact:true}).click();
+    await p.mouse.click(box.x+box.width*.7,box.y+box.height*.2);
+    assert.equal(await p.locator('#skills [aria-pressed=true]').textContent(),'DevBrain AI');
 });
 
 test('phone navigation, project links, reduced motion and contact payload', async t => {
@@ -708,7 +734,7 @@ test('filter history restores the selected category and count', async t => {
 
 test('a deep-linked preview returns keyboard focus to its card', async t => {
     const p = await visit(t,{},'/?filter=live#moviesports/screen/2');
-    assert.equal(await p.innerText('.counter'),'2 / 5');
+    assert.equal(await p.innerText('.counter'),'2 / 8');
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => document.activeElement.matches('#moviesports summary'));
     assert.equal(new URL(p.url()).hash,'#card-moviesports');
