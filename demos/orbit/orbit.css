@@ -80,6 +80,7 @@ h2{font-size:22px;margin:0;letter-spacing:-.03em}
 p{color:#d0d8e5;line-height:1.55;margin:8px 0}
 #content p{font-size:15px}
 #content .note{display:block;margin-top:12px;font:11px var(--mono);letter-spacing:.06em;color:#8fb3d6}
+#content button{font-size:13px;color:#a2eeff;padding:8px 12px;border-color:#70d7ff66;margin-top:10px}
 #content a{color:var(--gold);display:inline-block;margin:8px 18px 2px 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 
 /* Topic tags float beside their regions; phones dock them in a grid. */
@@ -218,4 +219,19 @@ body.tour #content a{font-size:13px}
  #cards article:not(:last-child){display:none}
  #cards article:last-child{display:block}
  #cards div{flex-direction:row}
+}
+
+#journey { display:flex; align-items:center; gap:7px; color:var(--gold) }
+@media(max-width:1170px) {
+ #journey span { display:none }
+ #journey { padding:0 6px }
+}
+@media(max-width:1050px) and (min-width:921px) {
+ .brand small { display:none }
+}
+@media(max-width:365px) {
+ header { padding-inline:5px }
+ header button { padding-inline:5px; font-size:10px }
+ #journey { padding:0 4px }
+ .tools { gap:3px }
 }

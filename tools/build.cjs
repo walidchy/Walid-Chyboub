@@ -198,6 +198,14 @@ const list = {
     itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,url:origin+p.href,name:p.name}))
 };
 write('index.html',source.replace('</head>',tags(list)+'\n</head>'));
+// Both surfaces use the same map markup and the same public directory.
+const mapDialog = read(source, /(<dialog id="atlas"[\s\S]*?<\/dialog>)/);
+const destinations = projects.map(({slug,name,summary,topic,preview,types,stack,href,links}) => ({
+    slug,name,summary,topic,preview:'/'+preview,types,stack:stack.split(', '),href,
+    github:read(links,/href="(https:\/\/github.com\/[^"]+)"/),
+    live:links.match(/href="([^"]+)"[^>]*>Live demo/)?.[1]
+}));
+write('demos/orbit/expedition.json',JSON.stringify({mapDialog,destinations}));
 projects.forEach((project,i) => write('projects/'+project.slug+'/index.html',render(project,i)));
 for (const file of ['index.html','404.html','thankyou.html',
     ...projects.map(p => path.join('projects',p.slug,'index.html')),...['css','js','demos/daleel'].flatMap(folder =>

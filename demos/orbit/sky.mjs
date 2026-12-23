@@ -421,6 +421,26 @@ export function galaxy(host,nodes){
         get renderer(){return renderer},
         director,
         boot:entrance,
+        level(){return readLevel?.()||0},
+        arrive(){
+            if(paused||calm)return;
+            fx.wake=t;
+            fx.ripples.push([t,1,.8,'ignition']);
+        },
+        // Snapshot actual projected neurons for the handoff to the star field.
+        departure(){
+            brain.update(cam,t,selected,hovered,0,energy);
+            const stars=[];
+            brain.regions.forEach(({at,n},i)=>{
+                for(let j=0;j<n;j++)stars.push([at[j*4]/W,at[j*4+1]/H,tones[i]]);
+            });
+            const r=core.radius(cam,1);
+            for(let j=0;j<580;j++){
+                const angle=j*2.4,d=r*Math.sqrt(1-(j/580)**2);
+                stars.push([(cam.coreX+d*Math.cos(angle))/W,(cam.coreY+d*Math.sin(angle))/H,j%3?'#33a7ff':'#76efff']);
+            }
+            return stars;
+        },
         refresh(){labels.invalidate();if(paused)paint()},
         calm(value){calm=!!value;cam.drift=calm?.015:.045},
         envelope(fn){readLevel=fn},

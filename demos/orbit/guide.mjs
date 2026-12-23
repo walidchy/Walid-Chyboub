@@ -1,8 +1,9 @@
+import {requestsFlight,prepareFlight,recording} from './expedition.mjs';
 import levels from './levels.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,lookup,briefing,greetings,counts,captions} from './knowledge.mjs';
+import {topics,lookup,briefing,greetings,counts,captions,projects} from './knowledge.mjs';
 const el=id=>document.getElementById(id);
 el('project-count').textContent=counts.projects;
 el('intern-count').textContent=counts.internships;
@@ -21,11 +22,12 @@ const scene=galaxy(el('sky'),nodes);
 // Reduced motion pauses the scene; playing it anyway runs it calmly. A change
 // of the system setting applies at once.
 const still=matchMedia('(prefers-reduced-motion: reduce)');
-let paused=still.matches;
+let paused=still.matches,flight,preparing;
 scene.calm?.(still.matches);
 still.addEventListener?.('change',()=>{paused=still.matches;scene.calm?.(still.matches);sync()});
 function sync(){
-    scene.pause(paused||document.hidden||consent.open);
+    scene.pause(paused||document.hidden||consent.open||!!flight?.active());
+    flight?.update();
     el('motion').textContent=paused?'▷':'II';
     el('motion').setAttribute('aria-label',paused?'Play animation':'Pause animation');
 }
@@ -71,6 +73,7 @@ function stopAll(){
     hush();
     recognition?.stopInput();
     silence();
+    flight?.pause();
     scene.pause(true);
     dispose();
 }
@@ -146,7 +149,7 @@ function speak({title,answer:text,clip:recording},done,quiet=false){
         if(quiet){clip=null;status('Voice on · Ask about Walid or select a topic');return}
         const failed=()=>{
             if(clip!==player)return;
-            status('Voice unavailable · Read the response on screen','error');
+            status(flight?.active()?text:'Voice unavailable · Read the response on screen','error');
             if(done)stepTimer=setTimeout(done,Math.max(6000,text.length*62));
         };
         if(!speech||!window.SpeechSynthesisUtterance)return failed();
@@ -183,6 +186,12 @@ el('sound').onclick=()=>{
     hush();
     setVoice(!voice);
     try{localStorage.setItem('orbit:muted',String(!voice))}catch{}
+    if(flight?.active()){
+        recognition?.stopInput();
+        flight.pause();
+        if(voice)flight.narrate();else status('Voice off');
+        return;
+    }
     if(!voice){
         if(touring)closeAnswer();
         silence();status('Voice off');return;
@@ -231,7 +240,48 @@ function startTour(){
     closeAnswer();tour(true);playStep(0);
 }
 el('view').onclick=()=>touring?closeAnswer():startTour();
+function stopFlightAudio(){
+    recognition?.stopInput();silence();
+}
+function announce(item,done,note){
+    stopFlightAudio();
+    if(!item){status(note||'Tour stopped · Select a planet or ask Orbit');return}
+    status(item.answer);
+    if(voice)speak(item,done);
+    else if(done)stepTimer=setTimeout(done,Math.max(5300,item.answer.length*62));
+}
+async function navigate(text){
+    hush();
+    if(!flight?.active())closeAnswer();
+    const id=++request;
+    try{
+        if(!flight){
+            status('Preparing the star map…','thinking');
+            preparing??=prepareFlight({
+                input:document.querySelector('.console'),sound:el('sound'),projects,
+                paused:()=>paused||still.matches,neurons:()=>scene.departure?.(),level:scene.level,
+                announce,stop:stopFlightAudio,lookup,
+                depart:href=>{stopAll();window.top.location.assign(href)},
+                back(reply){
+                    if(leaving)return;
+                    sync();scene.arrive?.();
+                    if(reply)return answer(reply);
+                    el('journey').focus({preventScroll:true});
+                    announce(recording('return'));
+                }
+            });
+            flight=await preparing;
+        }
+        if(id!==request||leaving)return;
+        flight.command(text);sync();
+    }catch{
+        preparing=null;
+        if(!leaving)status('Map unavailable · You can still ask about projects','error');
+    }
+}
+el('journey').onclick=()=>navigate('take me on a journey');
 function ask(question){
+    if(flight?.active()||requestsFlight(question))return navigate(question);
     if(/\b(briefing|recap|tour|brief me)\b/i.test(question))startTour();
     else answer(lookup(question));
 }
@@ -266,11 +316,16 @@ function show(item){
         if(url.endsWith('.pdf'))a.download='';
         return a;
     }));
+    const project=projects.find(p=>p.title===item.title);
+    if(!touring&&(project||topic===0||topic===1)){
+        const explore=document.createElement('button');
+        explore.textContent=project?'Visit planet':'Explore in Star Map';
+        explore.onclick=()=>navigate(project?'Visit '+project.title:topic===1?'Show AI projects':'Take me on a journey');
+        el('content').append(explore);
+    }
     el('panel').scrollTop=0;
     el('close').focus({preventScroll:true});
     status('Ready for another question');
-
-
 }
 function closeAnswer(){
     hush();
@@ -280,7 +335,7 @@ function closeAnswer(){
     status('Ask about Walid or select a topic');
 }
 el('close').onclick=closeAnswer;
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition)closeAnswer();else exit()}});
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const q=el('ask').value.trim();
@@ -319,6 +374,7 @@ el('full').onclick=async()=>{
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 el('mic').hidden=!Recognition;
 el('mic').onclick=()=>{
+    if(flight?.active()&&!recognition)flight.pause();
     if(recognition){recognition.stopInput();return}
     if(consented)return listen();
     closeAnswer();
