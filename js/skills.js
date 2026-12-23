@@ -44,5 +44,13 @@
         push = Math.min(5, push + moved * .012);
         raf ||= requestAnimationFrame(settle);
     }, { passive: true });
+    // The cards are lit from where the pointer is.
+    document.querySelector('.practice').addEventListener('pointermove', e => {
+        const card = e.target.closest('article');
+        if (!card) return;
+        const box = card.getBoundingClientRect();
+        card.style.setProperty('--x', e.clientX - box.left + 'px');
+        card.style.setProperty('--y', e.clientY - box.top + 'px');
+    });
     // next step
 })();
