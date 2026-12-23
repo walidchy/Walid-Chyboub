@@ -12,11 +12,13 @@ import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
 import {hologramBox} from './holograms.mjs';
 
 const {min,max,hypot,exp,round}=Math;
-// Which renderer draws the scene. WebGL2 is opt-in while it is being built;
-// ?renderer=webgl selects it and ?renderer=2d forces the Canvas 2D renderer.
+// Which renderer draws the scene: WebGL2 where the device renders it in
+// hardware, and Canvas 2D otherwise, since a software WebGL renderer is far
+// slower than drawing in 2D. ?renderer=webgl insists on WebGL2 even in
+// software (development and tests); ?renderer=2d forces Canvas 2D.
 function preferred(){
     const asked=new URLSearchParams(location.search).get('renderer');
-    return asked==='webgl'?'webgl':'2d';
+    return asked==='2d'?'2d':asked==='webgl'?'webgl!':'webgl';
 }
 // One animation loop renders Orbit's 3D scene: deep space, the topic regions
 // and the nucleus. WebGL2 draws it where available; Canvas 2D is the fallback.
@@ -25,8 +27,20 @@ function preferred(){
 export function galaxy(host,nodes){
     let canvas=host.querySelector('canvas');
     let c=null,stage=null,renderer='2d',context=null;
-    if(preferred()==='webgl'){
-        try{context=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance'})}catch{}
+    const choice=preferred();
+    if(choice!=='2d'){
+        try{context=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,
+            powerPreference:'high-performance',failIfMajorPerformanceCaveat:choice==='webgl'})}catch{}
+        // Browsers do not always report software rendering as a performance
+        // caveat, so the renderer's own name decides too. A software context
+        // is released, and a fresh canvas takes Canvas 2D.
+        if(context&&choice==='webgl'&&describeDevice(context).software){
+            try{context.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+            context=null;
+            const fresh=canvas.cloneNode(false);
+            canvas.replaceWith(fresh);
+            canvas=fresh;
+        }
         if(context)renderer='webgl';
     }
     if(renderer==='2d'){
@@ -207,15 +221,19 @@ export function galaxy(host,nodes){
         const fade=phase(0,.45);
         const grow=min(v.grow,fade),reach=min(v.reach,phase(.2,.55)),appear=min(v.appear,phase(.5,.5));
         if(c)draw2d(dt,grow,reach,appear,briefing,v.space);
-        else if(stage){
+        else{
+            // While the WebGL scene compiles the tags already take their
+            // places, so with reduced motion the topics can be used at once.
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
-            Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,
-                space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
             // Tags keep clear of the hologram the WebGL scene shows for a topic.
-            const obstacles=selected>=0&&!paused?[hologramBox(cam,mobile(),reading)]:[];
+            const obstacles=stage&&selected>=0&&!paused?[hologramBox(cam,mobile(),reading)]:[];
             view.lines=briefing?null:labels.place(cam,W,H,performance.now(),appear>.3,obstacles);
-            stage.render(view);
-        }else return;
+            if(stage){
+                Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,
+                    space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
+                stage.render(view);
+            }
+        }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
     }
     // The original Canvas 2D renderer.
@@ -375,7 +393,8 @@ export function galaxy(host,nodes){
     }
 
     new ResizeObserver(layout).observe(host);
-    if(renderer==='2d')entrance.ready();
+    // data-ready: the scene is drawing (at once in 2D, after compiling in WebGL).
+    if(renderer==='2d'){entrance.ready();host.dataset.ready=''}
     layout();
     return {
         get renderer(){return renderer},

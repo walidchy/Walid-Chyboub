@@ -25,6 +25,17 @@ after(async () => {
     fs.rmSync(root,{recursive:true,force:true});
 });
 
+// Keep the entire run local, including contact-form checks.
+function serve(page) {
+    return page.route('**/*', request => {
+        const url = new URL(request.request().url());
+        if (url.origin !== origin) return request.abort();
+        const file = path.resolve(root, '.' + (url.pathname.endsWith('/') ? url.pathname+'index.html' : url.pathname));
+        if (!file.startsWith(root+path.sep)) return request.abort();
+        return request.fulfill({ path: file });
+    });
+}
+
 async function visit(t, options = {}, route = '/') {
     const page = await browser.newPage({
         viewport: { width: 1200, height: 800 },
@@ -34,14 +45,7 @@ async function visit(t, options = {}, route = '/') {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.setDefaultTimeout(8000);
-    // Keep the entire run local, including contact-form checks.
-    await page.route('**/*', request => {
-        const url = new URL(request.request().url());
-        if (url.origin !== origin) return request.abort();
-        const file = path.resolve(root, '.' + (url.pathname.endsWith('/') ? url.pathname+'index.html' : url.pathname));
-        if (!file.startsWith(root+path.sep)) return request.abort();
-        return request.fulfill({ path: file });
-    });
+    await serve(page);
     t.after(async () => {
         await page.close();
         assert.deepEqual(errors, []);
@@ -1188,8 +1192,12 @@ test('Orbit supports small touchscreens, rotation and pausing',async t=>{
     const p=await visit(t,{hasTouch:true,viewport:{width:320,height:640}},'/demos/orbit/');
     const view=p.locator('#sky canvas');
     await p.locator('nav button').first().waitFor();
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
     await p.waitForTimeout(150);
-    const grab=()=>view.evaluate(c=>c.toDataURL());
+    // The scene alone, as the screen shows it (a WebGL canvas cannot be read
+    // back once presented); everything over it is hidden while it is taken.
+    const grab=async()=>require('node:crypto').createHash('sha1').update(await view.screenshot({
+        animations:'disabled',style:'*{visibility:hidden!important}#sky canvas{visibility:visible!important}'})).digest('hex');
     const before=await grab();
     await p.mouse.move(150,290);
     await p.mouse.down();
@@ -1435,13 +1443,24 @@ async function compareOrbitScreen(p,name){
     assert.fail(name+' screenshot changed '+JSON.stringify(diff)+' (inspect '+out+')');
 }
 
-for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]]){
-    test('Orbit screenshot on '+size,async t=>{
+// Canvas 2D is what a browser without hardware WebGL2 shows, and WebGL2 what
+// the others show; each renderer has its own reviewed baseline.
+for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]])for(const renderer of ['2d','webgl']){
+    test('Orbit screenshot on '+size+' in '+(renderer==='2d'?'Canvas 2D':'WebGL2'),async t=>{
         const p=await visit(t,{viewport:{width,height},hasTouch:size==='phone'});
+        if(renderer==='2d')await p.addInitScript(()=>{
+            if(!location.pathname.startsWith('/demos/orbit/'))return;
+            const original=HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)};
+        });
         await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
         await p.click('#open-orbit');
         await p.locator('#assistant iframe.ready').waitFor();
         const f=p.frameLocator('#assistant iframe');
+        await f.locator('#sky[data-ready]').waitFor({timeout:30000});
+        const drawn=await f.locator('#sky').getAttribute('data-renderer');
+        if(renderer==='webgl'&&drawn!=='webgl')return t.skip('this browser renders WebGL2 in software, so Orbit draws in 2D');
+        assert.equal(drawn,renderer);
         await f.locator('nav button').first().waitFor();
         await f.locator('body').evaluate(async()=>{
             await document.fonts.ready;
@@ -1449,7 +1468,7 @@ for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]]){
         });
         assert.equal(await f.locator('nav button:visible').count(),6);
         assert.equal(await f.locator('#sound').textContent(),'Voice off');
-        await compareOrbitScreen(p,'orbit-'+size);
+        await compareOrbitScreen(p,'orbit-'+size+(renderer==='webgl'?'-webgl':''));
     });
 }
 
@@ -1838,4 +1857,60 @@ test('Orbit projects a hologram for a topic, keeps tags off it and dissolves it 
     await p.locator('nav button').nth(2).click();
     await p.waitForTimeout(500);
     assert.equal((await hologram()).visible,false);
+});
+
+test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL is missing or lost',async t=>{
+    const problems=[];
+    // A software renderer (Chromium's SwiftShader) gets Canvas 2D, without
+    // downloading any WebGL code.
+    const software=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+    try{
+        const page=await software.newPage({viewport:{width:1200,height:800},reducedMotion:'reduce'});
+        page.on('console',message=>{if(message.type()==='error')problems.push(message.text())});
+        page.on('pageerror',error=>problems.push(error.message));
+        await serve(page);
+        await page.goto(origin+'/demos/orbit/');
+        await page.locator('#sky[data-ready]').waitFor({timeout:30000});
+        assert.equal(await page.locator('#sky').getAttribute('data-renderer'),'2d');
+        assert.equal(await page.locator('#sky canvas').count(),1);
+        const scripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
+        assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
+        // Insisted on, WebGL2 runs there too, compiles cleanly and starts at the low tier.
+        await page.goto(origin+'/demos/orbit/?renderer=webgl');
+        await page.locator('#sky[data-ready]').waitFor({timeout:60000});
+        assert.deepEqual(await page.locator('#sky').evaluate(e=>[e.dataset.renderer,e.dataset.quality]),['webgl','low']);
+    }finally{await software.close()}
+    const p=await visit(t,{},'/demos/orbit/');
+    p.on('console',message=>{if(message.type()==='error')problems.push(message.text())});
+    const sky=p.locator('#sky');
+    // This browser draws WebGL2 on its GPU where it has one.
+    await p.locator('#sky[data-ready]').waitFor({timeout:30000});
+    const gpu=await p.evaluate(()=>{
+        const gl=document.createElement('canvas').getContext('webgl2'),info=gl?.getExtension('WEBGL_debug_renderer_info');
+        return gl?String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)):'none';
+    });
+    assert.equal(await sky.getAttribute('data-renderer'),/swiftshader|none/i.test(gpu)?'2d':'webgl',gpu);
+    await p.goto(origin+'/demos/orbit/?renderer=webgl');
+    await p.waitForFunction(()=>'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+    assert.equal(await sky.getAttribute('data-renderer'),'webgl');
+    assert.ok(['low','medium','high'].includes(await sky.getAttribute('data-quality')));
+    await p.locator('nav button').nth(3).click();
+    assert.equal(await p.innerText('#content h2'),'Experience');
+    // A lost context hands the scene to Canvas 2D without losing the answer.
+    await p.evaluate(()=>document.querySelector('#sky canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await p.waitForFunction(()=>document.getElementById('sky').dataset.renderer==='2d');
+    assert.equal(await p.locator('#sky canvas').count(),1);
+    assert.equal(await p.innerText('#content h2'),'Experience');
+    await p.click('#close');
+    await p.locator('nav button').nth(5).click();
+    assert.equal(await p.innerText('#content h2'),'Contact');
+    // Without WebGL2 at all, Orbit starts in 2D.
+    await p.addInitScript(()=>{
+        const original=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)};
+    });
+    await p.goto(origin+'/demos/orbit/?renderer=webgl');
+    await sky.locator('nav button').first().waitFor();
+    assert.equal(await sky.getAttribute('data-renderer'),'2d');
+    assert.deepEqual(problems,[]);
 });
