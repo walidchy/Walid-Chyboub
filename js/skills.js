@@ -52,5 +52,15 @@
         card.style.setProperty('--x', e.clientX - box.left + 'px');
         card.style.setProperty('--y', e.clientY - box.top + 'px');
     });
+    // Tabbing reaches a tile that is still off to the side: bring its row back to it.
+    document.querySelector('.belts').addEventListener('focusin', e => {
+        const belt = e.target.closest('.belt'), roll = belt.querySelector('.track').getAnimations()[0];
+        if (!roll || !e.target.matches(':focus-visible')) return;
+        const box = e.target.getBoundingClientRect(), edge = innerWidth * .09;
+        if (box.left < edge || box.right > innerWidth - edge) roll.currentTime = 0;
+        belt.scrollLeft = 0;
+        const now = e.target.getBoundingClientRect();
+        if (now.right > innerWidth - edge) belt.scrollLeft = now.right - innerWidth + edge;
+    });
     // next step
 })();
