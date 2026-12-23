@@ -89,7 +89,7 @@ export function createSingularity() {
     let scaled,scaledSize=0;
     function fitted(c){
         const m=c.getTransform();
-        const px=Math.round(Math.hypot(m.a,m.b)*1680/180);
+        const px=Math.ceil(Math.hypot(m.a,m.b)*1680/180/32)*32;
         if(px>=1680)return layer;
         if(!scaled||Math.abs(px-scaledSize)>2){
             scaled??=document.createElement('canvas');
@@ -101,7 +101,7 @@ export function createSingularity() {
         }
         return scaled;
     }
-    return (c,t,roll,energy,opening)=>{
+    return (c,t,roll,energy,opening,focus=0)=>{
         c.save();c.rotate(roll);
         c.globalAlpha=1;c.globalCompositeOperation='source-over';
         c.drawImage(fitted(c),-840/180,-440/180,1680/180,880/180);
@@ -123,6 +123,18 @@ export function createSingularity() {
             }
             c.stroke();
         });
+        // Follow individual knots as their image rises over the far limb,
+        // then streaks across the near face. The inner knots orbit faster.
+        if(focus>0){
+            for(let j=0;j<18;j++){
+                const r=1.22+(j%7)*.31;
+                const a=j*2.4+t*1.45/pow(r,1.5),s=sin(a);
+                const x=r*cos(a),y=lens(r,s)+opening*s*r*(s>0?1:.5);
+                const gain=focus*(.23-.16*cos(a));
+                singularitySprite(c,x,y,.25,'#ffa154',gain);
+                singularitySprite(c,x,y,.059,'#ffefd4',gain*1.8);
+            }
+        }
         // Sweep the illuminated limb between the two hemispheres.
         const side=t*.83;
         c.save();

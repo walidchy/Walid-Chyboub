@@ -75,6 +75,7 @@
     <link rel="preload" as="image" href="images/reactor.jpg">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/atlas.css">
     <link rel="stylesheet" href="css/profile.css">
     <link rel="stylesheet" href="css/cases.css">
     <script src="js/reactor.js" defer></script>
@@ -85,7 +86,7 @@
     <script src="js/galleries.js" defer></script>
     <script src="js/gallery.js" defer></script>
     <script src="js/work.js" defer></script>
-    <script src="js/map.js" defer fetchpriority="low"></script>
+    <script src="js/map.js" type="module" fetchpriority="low"></script>
     <script src="js/finder.js" defer></script>
     <script src="js/console.js" defer fetchpriority="low"></script>
 </head>
@@ -604,8 +605,14 @@
         <div class="map-shell">
             <div class="map-head">
                 <div>
-                    <p class="eyebrow">Walid Chyboub <span>/</span> <b id="map-total"></b> projects</p>
-                    <h2 id="atlas-title">Project orbit</h2>
+                    <p class="eyebrow"><span class="catalog-title">Walid Chyboub</span> / <b id="map-total"></b> projects</p>
+                    <h2 id="atlas-title">Star Map</h2>
+                </div>
+                <div class="chart-tools">
+                    <button type="button" class="map-reset" title="Reset view (0)" aria-label="Reset view">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>
+                    </button>
+                    <select class="technology" aria-label="Technology connections"></select>
                 </div>
                 <button type="button" class="map-close" aria-label="Close map" autofocus>
                     <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" aria-hidden="true">
@@ -617,8 +624,12 @@
             </div>
             <div id="system">
                 <canvas aria-hidden="true"></canvas>
+                <button type="button" class="horizon" aria-label="Explore the black hole"><span>Event horizon</span></button>
                 <div class="worlds" role="group" aria-label="Project planets"></div>
             </div>
+            <section class="field-notes" hidden aria-live="polite">
+                <small></small><h3></h3><p></p><div></div>
+            </section>
             <div class="map-guide micro">
                 <button class="backward" aria-label="Previous project">←</button>
                 <span>Drag to rotate · Select a planet</span>
@@ -631,6 +642,7 @@
                     <h3></h3>
                     <p></p>
                 </div>
+                <button class="inspect">Inspect planet</button>
                 <button class="pill launch">Open project</button>
             </div>
         </div>

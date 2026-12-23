@@ -1,0 +1,184 @@
+/* Shared by the standalone sky and the voice-guided flight in Orbit. */
+#atlas {
+    --ice:#99e2ff; --hair:#9abef13d;
+    margin:0; width:100%; height:100dvh; max-width:none; max-height:none; padding:0; border:0;
+    font:400 16px/1.45 'Space Grotesk',Arial,sans-serif; color:#f4f7ff; color-scheme:dark;
+    background:radial-gradient(ellipse at 30% 44%,#101a33aa,transparent 57%),
+        radial-gradient(ellipse at 75% 65%,#1b0f28aa,transparent 54%),#02040c;
+}
+#atlas::backdrop { background:#02040c }
+#atlas button { padding:0; touch-action:manipulation }
+#atlas :focus-visible { outline:2px solid var(--ice); outline-offset:3px }
+#atlas .map-shell {
+    position:relative; isolation:isolate; height:100%; display:grid;
+    grid-template: 'head' auto 'space' minmax(220px,1fr) 'guide' auto 'destination' auto 'commands' auto / minmax(0,1fr);
+    padding:max(22px,env(safe-area-inset-top)) clamp(18px,4vw,94px) max(22px,env(safe-area-inset-bottom));
+}
+.map-head,.chart-tools,.destination,.map-guide { display:flex; align-items:center; gap:14px }
+.map-head { grid-area:head; z-index:2 }
+#atlas .eyebrow,#atlas .micro,.field-notes small {
+    font:500 10px/1.5 var(--mono); letter-spacing:.15em; text-transform:uppercase; color:var(--ice); margin:0;
+}
+#atlas .eyebrow span { margin:0; color:inherit }
+#atlas h2,#atlas h3 { margin:0; line-height:1.1; font-weight:500; letter-spacing:-.05em }
+#atlas h2 { margin-top:4px; font-size:clamp(28px,3vw,49px) }
+.chart-tools { margin-left:auto; gap:10px }
+#atlas :is(.technology,.map-reset,.map-close,.map-guide button,#sound,.tour-switch) {
+    display:grid; place-items:center; font:12px var(--mono); height:42px; min-width:42px;
+    border:1px solid var(--hair); color:#d7e7ff; background:#0b122188; border-radius:24px;
+    cursor:pointer; transition:background .22s, border-color .22s;
+}
+#atlas .technology { padding:0 12px; width:188px; background-color:#090f1e; text-overflow:ellipsis }
+#atlas .map-close { border-color:transparent }
+#atlas .map-close .rim { color:var(--ice); transform-origin:center; transition:transform .36s }
+#atlas :is(button,select,a):hover { color:var(--ice); border-color:var(--ice) }
+#atlas .map-close:hover .rim { transform:rotate(45deg) }
+#system { grid-area:space; position:relative; user-select:none; touch-action:none; cursor:grab; container-type:size }
+#system canvas { position:absolute; pointer-events:none; max-width:none }
+.worlds { position:absolute; inset:0; pointer-events:none }
+#atlas .world,#atlas .horizon {
+    position:absolute; left:-22px; top:-22px; width:44px; height:44px; border-radius:50%;
+    color:#dfedff; background:transparent; pointer-events:auto; touch-action:none;
+}
+#atlas .world:before,#atlas .horizon:before {
+    content:''; position:absolute; top:50%; left:50%; width:var(--diameter); aspect-ratio:1;
+    border:1px solid currentColor; border-radius:50%; opacity:0;
+    transform:translate(-50%,-50%) scale(1.4); transition:opacity .3s,transform .3s;
+}
+#atlas .horizon { left:calc(50% - 22px); top:calc(50% - 22px); color:#ffe2a3 }
+#atlas .world:is(:hover,[aria-pressed=true],:focus-visible):before,
+#atlas .horizon:is(:hover,:focus-visible):before { opacity:.82; transform:translate(-50%,-50%) }
+#atlas .world span,#atlas .horizon span {
+    position:absolute; top:calc(50% + var(--diameter)/2 + 5px); left:50%; transform:translateX(-50%);
+    font:500 12px/1.4 var(--mono); color:inherit; white-space:nowrap; pointer-events:none;
+    text-shadow:0 1px 3px #000,0 0 8px #000; padding:1px 4px; border-radius:4px; background:#05091570;
+}
+#atlas .horizon:not(:hover,:focus-visible) span { opacity:0 }
+#atlas .world[aria-pressed=true] { color:var(--ice); z-index:3 }
+#atlas .world[aria-pressed=true] span { background:#071222e8; border:1px solid #8bdfff42; padding:2px 7px }
+#atlas .world.dim { opacity:.34 }
+#atlas .world.dim:is(:hover,:focus-visible) { opacity:1 }
+#atlas .world.obscured:not(:focus-visible,:hover) span { visibility:hidden }
+#atlas .world.above span { top:auto; bottom:calc(50% + var(--diameter)/2 + 5px) }
+#atlas .world.clipped { visibility:hidden }
+#atlas #system.dragging { cursor:grabbing }
+#atlas #system.dragging button { pointer-events:none }
+#atlas #system[aria-busy] button { visibility:hidden }
+#atlas .map-guide { grid-area:guide; justify-content:center; margin:6px 0 13px; color:#bfcae2; text-align:center; z-index:1 }
+#atlas .map-guide button { font:21px Arial; flex-shrink:0 }
+#atlas .destination {
+    grid-area:destination; position:relative; width:min(980px,100%); margin:auto; padding-top:16px;
+    border-top:1px solid var(--hair); gap:22px; min-width:0;
+}
+.destination img { width:130px; aspect-ratio:1.64; object-fit:cover; border-radius:7px; border:1px solid var(--hair) }
+.coordinates { flex:1; min-width:0 }
+#atlas .coordinates h3 { font-size:clamp(25px,2.45vw,38px); margin:3px 0 }
+#atlas .coordinates p { margin:0; color:#b6c5de; font-size:14px }
+#atlas .destination :is(.launch,.inspect) {
+    font:500 11px var(--mono); letter-spacing:.08em; text-transform:uppercase;
+    min-height:44px; border-radius:30px; padding:0 22px; border:1px solid var(--hair); white-space:nowrap;
+}
+#atlas .destination .launch { color:#080f1b; background:#f3f7ff }
+#atlas .destination .launch:hover { color:#070e22; background:var(--ice) }
+#atlas .destination .inspect:hover { border-color:var(--ice) }
+#atlas .field-notes {
+    grid-area:space; align-self:center; justify-self:end; width:min(34%,430px); max-height:100%; overflow:auto;
+    position:relative; padding:24px; border-left:1px solid var(--hair); background:linear-gradient(90deg,#0d152cc9,transparent);
+}
+#atlas .field-notes h3 { margin:10px 0; font-size:clamp(26px,3.4vw,50px) }
+#atlas .field-notes p { color:#d0ddef; margin:10px 0; font-size:16px }
+#atlas .field-notes a { display:inline-block; color:var(--ice); margin:5px 14px 0 0; text-decoration:underline; text-underline-offset:4px }
+#atlas[data-view=hole] .forward,#atlas[data-view=hole] .backward { visibility:hidden }
+#atlas:not([data-view=system]) :is(.worlds,.horizon) { visibility:hidden }
+#atlas:not([data-view=system]) .world { pointer-events:none }
+#atlas.in-flight :is(.worlds,.map-head,.map-guide,.destination,.field-notes,.flight-deck) { opacity:0; transition:opacity .25s; pointer-events:none }
+#atlas.guided .catalog-title { display:none }
+@media(prefers-reduced-motion:no-preference){
+    #atlas.guided::backdrop { background:transparent }
+    #atlas.guided.boarding { opacity:0 }
+    #atlas.guided[open]:not(.boarding) { animation:reveal-map .35s ease-out }
+    #atlas.guided[open]:not(.boarding) :is(.map-head,.destination,.map-guide) { animation:reveal-map .65s ease-out .4s backwards }
+    #atlas.guided[open]:not(.boarding) .worlds { animation:reveal-map .38s ease-out .82s backwards }
+    @keyframes reveal-map { from { opacity:0 } to { opacity:1 } }
+}
+#atlas.guided .eyebrow { font-size:0 }
+#atlas.guided .eyebrow:before { content:'AI-Guided Space Exploration'; font-size:10px; letter-spacing:.13em }
+#atlas .flight-deck { grid-area:commands; width:min(810px,100%); margin:10px auto 0; display:flex; gap:9px; align-items:end; position:relative }
+#atlas .console { position:static; transform:none; flex:1; min-width:0; transition:none; opacity:1; width:auto }
+#atlas .console :is(.quick,#wave) { display:none }
+#atlas #status { font:14px/1.35 'Space Grotesk',sans-serif; color:#c6eeff; min-height:19px; margin:0 auto 7px }
+#atlas #sound,#atlas .tour-switch { height:48px; padding:0 13px; border-radius:26px; color:var(--ice) }
+#atlas .tour-switch[aria-pressed=true] { background:#183b56 }
+#atlas .console form { margin:0; padding:4px }
+#atlas .flight-deck input { width:60px }
+@media(min-width:701px) and (min-height:661px) {
+    #atlas #status { min-height:38px; display:grid; place-items:center }
+}
+@container (height < 385px) or (width < 800px) {
+    #atlas .world:not([aria-pressed=true]) span { font-size:0; padding:0; background:#030713b0 }
+    #atlas .world:not([aria-pressed=true]) span:before { content:attr(data-number); font:11px/1.4 var(--mono) }
+}
+@media(max-width:900px) {
+    .destination img { display:none }
+    #atlas .destination { gap:10px }
+    #atlas .destination :is(.inspect,.launch) { padding:0 13px }
+    #atlas .technology { width:151px }
+    #atlas .field-notes { padding:10px 14px }
+}
+@media(max-width:700px) {
+    #atlas .map-shell { padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom)) }
+    #atlas .map-head { gap:3px }
+    .chart-tools { gap:5px }
+    #atlas .eyebrow .catalog-title,#atlas .map-head .map-reset { display:none }
+    #atlas .eyebrow { font-size:0 }
+    #atlas .eyebrow b { font-size:10px }
+    #atlas .eyebrow b:after { content:' projects' }
+    #atlas.guided .eyebrow { display:none }
+    #atlas .technology { width:144px; font-size:11px; padding-inline:6px }
+    #atlas h2 { font-size:25px; white-space:nowrap }
+    #atlas .map-guide { font-size:10px; letter-spacing:.05em; gap:10px; margin:5px 0 10px }
+    #atlas .destination { flex-wrap:wrap; gap:10px; padding-top:10px }
+    #atlas .coordinates { flex-basis:100%; text-align:center }
+    #atlas .coordinates p { font-size:12px }
+    #atlas .destination :is(.inspect,.launch) { flex:1; min-height:40px }
+    #atlas .field-notes { align-self:end; width:100%; max-height:32%; text-align:center; padding:0 8px; border:none; background:none }
+    #atlas .field-notes h3,#atlas .field-notes small { display:none }
+    #atlas .field-notes p,#atlas .field-notes a { margin:0 5px; font-size:13px; line-height:1.4 }
+    #atlas .flight-deck { gap:5px; padding-top:54px; margin-top:4px }
+    #atlas .flight-deck #status { position:absolute; bottom:53px; left:0; width:100%; font-size:12px; margin:0; max-height:49px; overflow:auto }
+    #atlas #sound,#atlas .tour-switch { padding:0 8px; font-size:10px }
+    #atlas .flight-deck input { font-size:13px }
+}
+@media(max-height:660px) {
+    #atlas .map-shell { padding-block:8px }
+    #atlas .destination img,#atlas .coordinates p { display:none }
+    #atlas .map-guide { margin:2px 0 }
+    #atlas .destination { padding-top:4px; gap:5px }
+    #atlas .flight-deck { margin-top:2px }
+    #atlas .map-head h2 { font-size:23px }
+}
+@media(max-height:520px) and (min-width:541px) {
+    #atlas .map-shell {
+        grid-template:'head head' auto 'space destination' minmax(125px,1fr) 'guide guide' auto 'commands commands' auto / minmax(0,1fr) 190px;
+        gap:2px 12px; padding:6px 14px;
+    }
+    #atlas .map-head .eyebrow { display:none }
+    #atlas .destination { gap:4px; flex-wrap:wrap; border:0; padding:0 }
+    #atlas .coordinates { flex-basis:100%; text-align:center }
+    #atlas .coordinates h3 { font-size:20px }
+    #atlas .destination :is(.inspect,.launch) { width:100%; min-height:32px }
+    #atlas .map-guide { margin:0 }
+    #atlas .map-guide button { height:32px }
+    #atlas .field-notes { padding:4px; background:#060b15d9; font-size:12px }
+    #atlas .field-notes h3,#atlas .field-notes small { display:none }
+    #atlas .field-notes p { font-size:12px; margin:0 }
+    #atlas .flight-deck { padding:0 }
+    #atlas .flight-deck #status { position:static; font-size:11px; margin:0 auto; max-height:29px; overflow:auto }
+}
+@media(prefers-reduced-motion:reduce) {
+    #atlas *,#atlas :before { transition:none!important }
+}
+@media(max-width:355px) {
+    #atlas .technology { width:124px; font-size:10px }
+    #atlas .map-head h2 { font-size:21px }
+}
