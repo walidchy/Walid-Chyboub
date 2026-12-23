@@ -10,6 +10,7 @@ import {makeBoot} from './boot.mjs';
 import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
 import {hologramBox} from './holograms.mjs';
+import {POINT_RADIUS,pointLevel,pointSprite} from './point.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // Which renderer draws the scene: WebGL2 where the device renders it in
@@ -178,9 +179,14 @@ export function galaxy(host,nodes){
         labels.invalidate();
         paint();
     }
+    // How far closing has gone (1 open, 0 closed), eased between two points.
+    const closed01=(from,span)=>{const x=min(1,max(0,(collapse-from)/span));return x*x*(3-2*x)};
     function frame(){
         const m=mobile();
-        cam.scale=(m?min(W*.2,H*.115)*(1-focus*.18):min(H*.135,W*.13)*(1+focus*.06));
+        // Closing implodes the network: it falls toward the core, for both
+        // renderers, by shrinking the scale the camera projects with.
+        cam.implode=max(.025,closed01(.06,.7));
+        cam.scale=(m?min(W*.2,H*.115)*(1-focus*.18):min(H*.135,W*.13)*(1+focus*.06))*cam.implode;
         // Desktop answers open on the right, phone answers rise from the bottom.
         cam.cx=W/2-(m?0:focus*(1-reading*.75)*min(W*.15,260));
         cam.cy=m?H*(.42-focus*.17):H*.47;
@@ -223,12 +229,14 @@ export function galaxy(host,nodes){
         lastLevel=level;
         frame();
         // The entrance sets how far each part has formed. Closing reverses it:
-        // the regions fade first, then the fibres retract and the core goes out.
+        // the regions fade and the fibres retract while the network falls into
+        // the core, which shrinks to a point of light that flares and goes out.
         const v=entrance.values;
-        const phase=(from,span)=>{const x=min(1,max(0,(collapse-from)/span));return x*x*(3-2*x)};
-        const fade=phase(0,.45);
-        const grow=min(v.grow,fade),reach=min(v.reach,phase(.2,.55)),appear=min(v.appear,phase(.5,.5));
-        if(c)draw2d(dt,grow,reach,appear,briefing,v.space);
+        const fade=closed01(0,.14);
+        const grow=min(v.grow,fade),reach=min(v.reach,closed01(.2,.55)),appear=min(v.appear,closed01(.5,.5));
+        // Deep space dims around the point of light the network leaves behind.
+        const point=pointLevel(collapse),lit=v.space*(.4+.6*closed01(0,.5));
+        if(c)draw2d(dt,grow,reach,appear,briefing,lit,point);
         else{
             // While the WebGL scene compiles the tags already take their
             // places, so with reduced motion the topics can be used at once.
@@ -238,14 +246,14 @@ export function galaxy(host,nodes){
             view.lines=briefing?null:labels.place(cam,W,H,appear>.3,obstacles);
             if(stage){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,
-                    space:v.space,gather:v.gather,flash:v.flash,exposure:v.space});
+                    leaving:closing>0,point,space:v.space,gather:v.gather,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
     }
     // The original Canvas 2D renderer.
-    function draw2d(dt,grow,reach,appear,briefing,space){
+    function draw2d(dt,grow,reach,appear,briefing,space,point){
         c.setTransform(dpr,0,0,dpr,0,0);
         backdrop.draw(c,px,py);
         brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]));
@@ -279,6 +287,11 @@ export function galaxy(host,nodes){
         }
         // Deep space comes out of darkness at the start of the entrance.
         if(space<1){c.fillStyle='rgba(0,0,0,'+(1-space).toFixed(3)+')';c.fillRect(0,0,W,H)}
+        if(point>.004){
+            c.globalCompositeOperation='lighter';c.globalAlpha=point;
+            c.drawImage(pointSprite(),cam.coreX-POINT_RADIUS,cam.coreY-POINT_RADIUS,POINT_RADIUS*2,POINT_RADIUS*2);
+            c.globalAlpha=1;c.globalCompositeOperation='source-over';
+        }
         if(!briefing)labels.draw(c,labels.place(cam,W,H,appear>.3),tones,appear);
     }
     function tick(now){

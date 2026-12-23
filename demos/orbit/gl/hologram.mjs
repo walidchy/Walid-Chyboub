@@ -21,12 +21,12 @@ export function makeHologram(stage,{shared,tones}){
     let seed=4243;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     const colors=tones.map(t=>new THREE.Color(t));
-    const u={...shared,uStart:{value:-9},uEnd:{value:-1},uEnergy:{value:0},uSpin:{value:0},uTurn:{value:0},
+    const u={...shared,uStart:{value:-9},uEnd:{value:-1},uEnergy:{value:0},uSpin:{value:0},uTurn:{value:0},uLeave:{value:1},
         uOrigin:{value:new THREE.Vector3()},uTone:{value:new THREE.Color()}};
     const material=new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,
         vertexShader:`attribute vec3 aFrom;attribute vec4 aMeta;
-        uniform float uTime,uDolly,uRatio,uStart,uEnd,uEnergy,uSpin,uTurn;uniform vec3 uOrigin;
+        uniform float uTime,uDolly,uRatio,uStart,uEnd,uEnergy,uSpin,uTurn,uLeave;uniform vec3 uOrigin;
         varying float vA,vHot;
         mat3 turnY(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
         void main(){
@@ -61,7 +61,7 @@ export function makeHologram(stage,{shared,tones}){
             level*=wave;
             float sweep=-.85+fract(uTime*.36)*1.7;
             level+=.9*exp(-pow((position.y-sweep)/.045,2.))*step(kind,2.5);
-            vA=level*(.9+.1*sin(uTime*29.+seed*40.))*k*(1.-d)*(1.+uEnergy*.5);
+            vA=level*(.9+.1*sin(uTime*29.+seed*40.))*k*(1.-d)*(1.+uEnergy*.5)*uLeave;
             vHot=step(.84,seed);
         }`,
         fragmentShader:`varying float vA,vHot;uniform vec3 uTone;${linear}
@@ -137,11 +137,15 @@ export function makeHologram(stage,{shared,tones}){
             group.scale.setScalar(place.scale);
             u.uTurn.value=Math.sin(view.t*.32)*.32-.18;
             u.uEnergy.value=view.fx.signal?view.fx.energy:0;
-            if(off){points.visible=false;current=-1;lastSelected=view.selected;return}
-            if(view.selected!==lastSelected){
-                if(view.selected>=0)show(view.selected,view.t,place);
+            // Leaving AI Mode dissolves it, and it fades with the topic tags
+            // before the network falls into the core.
+            const selected=view.leaving?-1:view.selected;
+            u.uLeave.value=view.leaving?view.appear??1:1;
+            if(off){points.visible=false;current=-1;lastSelected=selected;return}
+            if(selected!==lastSelected){
+                if(selected>=0)show(selected,view.t,place);
                 else if(current>=0)u.uEnd.value=view.t;
-                lastSelected=view.selected;
+                lastSelected=selected;
             }
             if(current>=0&&u.uEnd.value>0&&view.t-u.uEnd.value>DISSOLVE+.05){points.visible=false;current=-1;u.uEnd.value=-1}
         },

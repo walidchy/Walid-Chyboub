@@ -2346,3 +2346,83 @@ test('Orbit meets an error with a coral flare that fades, and a calm scene only 
     assert.equal(calm.flash,0);
     assert.equal(calm.tint,'#ff9988');
 });
+
+// Leaving AI Mode: the interface folds away, the hologram fades with the topic
+// tags, the network falls into the core, which leaves a point of light that
+// flares and goes out. Deep space does not fall in.
+for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network into a point of light in '+(renderer==='2d'?'Canvas 2D':'WebGL2'),async t=>{
+    const p=await visit(t,{viewport:{width:1366,height:768},reducedMotion:'no-preference'});
+    if(renderer==='2d')await p.addInitScript(()=>{
+        if(!location.pathname.startsWith('/demos/orbit/'))return;
+        const original=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)};
+    });
+    await p.evaluate(()=>{localStorage.setItem('orbit:muted','true');window.closing=[]});
+    await p.click('#open-orbit');
+    // ?glprofile is how a test reaches the WebGL stage; the portfolio opens Orbit without it.
+    await p.evaluate(()=>{document.querySelector('#assistant iframe').src='/demos/orbit/?glprofile'});
+    const f=p.frameLocator('#assistant iframe');
+    await f.locator('body[data-phase=awake]').waitFor({timeout:30000});
+    await f.locator('#sky[data-ready]').waitFor({timeout:30000});
+    const drawn=await f.locator('#sky').getAttribute('data-renderer');
+    if(renderer==='webgl'&&drawn!=='webgl')return t.skip('this browser renders WebGL2 in software, so Orbit draws in 2D');
+    assert.equal(drawn,renderer);
+    await f.locator('nav button').nth(2).click();
+    await p.waitForTimeout(1500);
+    const frame=p.frames().find(x=>x.url().includes('/demos/orbit/'));
+    // Orbit reports each frame to the portfolio, which outlives it.
+    const open=await frame.evaluate(()=>{
+        const log=parent.closing,ui=document.querySelector('.console');
+        const stage=window.__orbitGL?.stage;
+        if(stage){
+            const render=stage.render.bind(stage);
+            stage.render=view=>{
+                const drawn=render(view);
+                if(view.leaving){
+                    const h=stage.scene.getObjectByName('hologram.points').material.uniforms;
+                    log.push({at:performance.now(),ui:+getComputedStyle(ui).opacity,
+                        focal:stage.camera.projectionMatrix.elements[0]*view.W/2,
+                        distant:stage.distant.projection.elements[0]*view.W/2,
+                        flash:view.flash,point:stage.hud.getObjectByName('point').material.opacity,
+                        hologram:h.uLeave.value,dissolving:h.uEnd.value>=0});
+                }
+                return drawn;
+            };
+            return stage.camera.projectionMatrix.elements[0]*stage.width/2;
+        }
+        // In 2D the point of light is the one 256-pixel sprite drawn additively.
+        const draw=CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage=function(image,x,y,w,h){
+            if(image.width===256&&this.globalCompositeOperation==='lighter')
+                log.push({at:performance.now(),ui:+getComputedStyle(ui).opacity,point:this.globalAlpha,x:x+w/2,y:y+h/2});
+            return draw.apply(this,arguments);
+        };
+        return null;
+    });
+    await f.locator('#exit').click();
+    await p.locator('#assistant').waitFor({state:'hidden',timeout:5000});
+    const log=await p.evaluate(()=>window.closing);
+    assert.ok(log.length>=3,'frames recorded while leaving: '+log.length);
+    // The point flares, with the interface already gone.
+    const peak=log.reduce((a,b)=>b.point>a.point?b:a);
+    assert.ok(peak.point>.5,'the point of light reaches '+peak.point);
+    assert.ok(peak.ui<.1,'the interface has folded away: '+peak.ui);
+    if(renderer==='2d'){
+        assert.ok(peak.x>1366*.2&&peak.x<1366*.8&&peak.y>768*.3&&peak.y<768*.65,'the point is at the core: '+[peak.x,peak.y]);
+        return;
+    }
+    assert.ok(log.length>=8,'frames while leaving: '+log.length);
+    // The hologram dissolves at once and has faded before the core flares.
+    assert.equal(log[0].dissolving,true);
+    assert.equal(peak.hologram,0);
+    // The network falls toward the core: its view shrinks to a few percent,
+    // and the point flares once it is below a third. Deep space stays.
+    const smallest=Math.min(...log.map(f=>f.focal));
+    assert.ok(smallest<open*.06,'the view shrank to '+(smallest/open*100).toFixed(1)+'%');
+    assert.ok(peak.focal<open*.3,'the point flares when the network is at '+(peak.focal/open*100).toFixed(1)+'%');
+    for(const f of log)assert.ok(Math.abs(f.distant/open-1)<.01,'deep space moved: '+f.distant/open);
+    assert.ok(Math.max(...log.map(f=>f.flash))>.5);
+    assert.equal(log.at(-1).point,0);
+    const took=log.at(-1).at-log[0].at;
+    assert.ok(took>350&&took<700,'the collapse took '+Math.round(took)+' ms');
+});

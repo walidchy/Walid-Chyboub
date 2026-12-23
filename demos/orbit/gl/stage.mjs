@@ -41,7 +41,9 @@ export async function createStage(canvas,context,{tier}){
     let W=1,H=1,dpr=1;
     // Uniform objects shared by reference, so one write updates every material.
     const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1},uDolly:{value:9}};
-    const stage={THREE,renderer,scene,world,camera,hud,post,tier,shared,
+    // Deep space is projected without the implosion that closes AI Mode.
+    const distant={projection:new THREE.Matrix4(),inverse:new THREE.Matrix4()};
+    const stage={THREE,renderer,scene,world,camera,hud,post,tier,shared,distant,
         get width(){return W},get height(){return H},get pixelRatio(){return dpr},
         // A layer is {update(view),resize?(stage),setTier?(tier),dispose?()}.
         add(layer){layers.push(layer);return layer},
@@ -75,8 +77,11 @@ export async function createStage(canvas,context,{tier}){
             camera.updateMatrixWorld();
             // Focal length in CSS pixels, with the principal point at the nucleus.
             const f=cam.scale*cam.zoom*cam.distance,n=camera.near;
-            camera.projectionMatrix.makePerspective(-cam.cx*n/f,(W-cam.cx)*n/f,cam.cy*n/f,-(H-cam.cy)*n/f,n,camera.far);
+            const frustum=(m,f)=>m.makePerspective(-cam.cx*n/f,(W-cam.cx)*n/f,cam.cy*n/f,-(H-cam.cy)*n/f,n,camera.far);
+            frustum(camera.projectionMatrix,f);
             camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+            frustum(distant.projection,f/(cam.implode||1));
+            distant.inverse.copy(distant.projection).invert();
         },
         render(view){
             stage.frame(view.cam);

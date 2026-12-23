@@ -31,6 +31,9 @@ export function makeCamera(){
         // view units for pointer parallax: near things shift more than far
         // ones and deep space not at all. core is the nucleus on screen.
         cx:0,cy:0,scale:1,ox:0,oy:0,coreX:0,coreY:0,
+        // The part of scale that closing takes away as the scene implodes
+        // into the core; deep space does not fall in.
+        implode:1,
         cosYaw:1,sinYaw:0,cosPitch:1,sinPitch:0
     };
     cam.step=dt=>{

@@ -43,12 +43,12 @@ function bakeNebula(renderer){
 }
 
 export function makeSpace(stage,{rand,touched}){
-    const {renderer,world,scene,camera}=stage;
+    const {renderer,world,scene,distant}=stage;
     const sky=bakeNebula(renderer);
     // The backdrop: a gradient around the nucleus plus the nebula in the view direction.
     const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
         depthTest:false,depthWrite:false,
-        uniforms:{uSky:{value:sky.texture},uInvProj:{value:camera.projectionMatrixInverse},uRot:{value:new THREE.Matrix3()},
+        uniforms:{uSky:{value:sky.texture},uInvProj:{value:distant.inverse},uRot:{value:new THREE.Matrix3()},
             uCenter:{value:new THREE.Vector2()},uAspect:{value:1},uFade:{value:1}},
         vertexShader:`varying vec2 vNdc;void main(){vNdc=position.xy;gl_Position=vec4(position.xy,1.,1.);}`,
         fragmentShader:`varying vec2 vNdc;uniform sampler2D uSky;uniform mat4 uInvProj;uniform mat3 uRot;
@@ -73,7 +73,9 @@ export function makeSpace(stage,{rand,touched}){
 
     // Distant stars on a far sphere: most are faint points; a few are brighter
     // and larger, concentrated toward the same tilted band as the nebula.
-    const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1},uFade:{value:1}};
+    // Stars and dust stay where they are while AI Mode implodes on closing,
+    // so they project with the camera's frustum before the implosion.
+    const shared={uTime:{value:0},uFocal:{value:1},uRatio:{value:1},uFade:{value:1},uDistant:{value:distant.projection}};
     function starField(count){
         const p=new Float32Array(count*3),a=new Float32Array(count*4);
         const axis=new THREE.Vector3(.3,1,.2).normalize();
@@ -93,10 +95,10 @@ export function makeSpace(stage,{rand,touched}){
         g.setAttribute('position',new THREE.BufferAttribute(p,3));
         g.setAttribute('aStar',new THREE.BufferAttribute(a,4));
         const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:shared,
-            vertexShader:`attribute vec4 aStar;uniform float uTime,uRatio,uFade;varying vec3 vC;varying float vA;${linear}
+            vertexShader:`attribute vec4 aStar;uniform float uTime,uRatio,uFade;uniform mat4 uDistant;varying vec3 vC;varying float vA;${linear}
             void main(){
                 vec4 mv=modelViewMatrix*vec4(position,1.);
-                gl_Position=projectionMatrix*mv;
+                gl_Position=uDistant*mv;
                 float b=aStar.x,twinkle=.75+.25*sin(uTime*(.6+aStar.y*2.2)+aStar.w);
                 gl_PointSize=(1.1+b*3.4)*uRatio;
                 vec3 hot=lin(vec3(.72,.84,1.)),mid=lin(vec3(1.,.97,.92)),cool=lin(vec3(1.,.8,.58));
@@ -123,7 +125,7 @@ export function makeSpace(stage,{rand,touched}){
         g.setAttribute('aDust',new THREE.BufferAttribute(a,2));
         // Dust also answers touch: the pointer parts it and tap rings push it.
         const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...shared,...touched},
-            vertexShader:`attribute vec2 aDust;uniform float uTime,uFocal,uRatio,uFade;varying float vA;
+            vertexShader:`attribute vec2 aDust;uniform float uTime,uFocal,uRatio,uFade;uniform mat4 uDistant;varying float vA;
             ${touch}
             void main(){
                 float a=uTime*aDust.x,c=cos(a),s=sin(a);
@@ -135,7 +137,7 @@ export function makeSpace(stage,{rand,touched}){
                 // Grains too close to see are dropped before they rasterise:
                 // their sprites would grow without bound and cost fill rate.
                 if(vA<.004){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
-                gl_Position=projectionMatrix*mv;
+                gl_Position=uDistant*mv;
                 vec3 t=touchAt(screenPx(gl_Position));
                 gl_Position=nudge(gl_Position,t.xy);
                 vA*=1.+t.z;
@@ -167,7 +169,7 @@ export function makeSpace(stage,{rand,touched}){
             u.uCenter.value.set(cam.coreX/W*2-1,1-cam.coreY/H*2);
             u.uAspect.value=W/H;
             shared.uTime.value=view.t;
-            shared.uFocal.value=cam.scale*cam.zoom*cam.distance;
+            shared.uFocal.value=cam.scale/(cam.implode||1)*cam.zoom*cam.distance;
             shared.uRatio.value=stage.pixelRatio;
         },
         dispose(){sky.dispose()}

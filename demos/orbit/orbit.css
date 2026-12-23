@@ -187,6 +187,9 @@ body.tour #content a{font-size:13px}
  body[data-booting] main:before,body[data-booting] main:after{animation:hud-late .6s 4s forwards}
  @keyframes hud-late{to{opacity:1;transform:none}}
  @keyframes hud-late-console{to{opacity:1;transform:translateX(-50%)}}
+ /* Closing: the interface folds away first, then the network implodes. */
+ body[data-orbit=closing] :is(header,aside,#panel,#cards,.console,#sky nav),
+ body[data-orbit=closing] main:before,body[data-orbit=closing] main:after{opacity:0;transition:opacity .2s ease-in;transition-delay:0s}
 }
 
 /* The browser controls the final permission prompt. */
