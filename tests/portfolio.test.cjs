@@ -1197,12 +1197,20 @@ test('offline contact keeps the draft and explains how to retry', async t => {
     assert.equal(await p.isEnabled('form button'),true);
 });
 
+// Orbit's topics rest inside the core until they are called out of it. There is
+// no menu: a question, a touch on the core or this keyboard button calls them.
+async function callTopics(scope){
+    await scope.locator('#everything').evaluate(button=>button.click());
+    await scope.locator('#sky.spread nav button').last().waitFor();
+    await scope.locator('#sky').evaluate(async()=>{while(+getComputedStyle(document.querySelector('nav button:last-child')).opacity<1)await new Promise(requestAnimationFrame)});
+}
+const askOrbit=async(scope,question)=>{await scope.locator('#ask').fill(question);await scope.locator('#ask').press('Enter')};
 test('AI Mode opens from home, plays the briefing and exits to the same portfolio', async t=>{
     const p=await visit(t);
     assert.equal(await p.locator('#card-orbit').count(),0);
     await p.click('#open-orbit');
     const f=p.frameLocator('#assistant iframe');
-    await f.locator('nav button').first().waitFor();
+    await f.locator('#ask').waitFor();
     // AI Mode occupies the whole viewport immediately, without an intermediate step.
     assert.deepEqual(await p.evaluate(()=>{
         const box=document.getElementById('assistant').getBoundingClientRect();
@@ -1224,7 +1232,7 @@ test('AI Mode opens from home, plays the briefing and exits to the same portfoli
     assert.equal(await p.evaluate(()=>document.activeElement.id),'open-orbit');
     // Escape inside Orbit closes AI Mode, and the star map cannot open over it.
     await p.click('#open-orbit');
-    await f.locator('nav button').first().waitFor();
+    await f.locator('#ask').waitFor();
     await f.locator('#ask').press('m');
     assert.equal(await p.locator('#atlas').evaluate(d=>d.open),false);
     await f.locator('#ask').press('Escape');
@@ -1233,7 +1241,7 @@ test('AI Mode opens from home, plays the briefing and exits to the same portfoli
 });
 test('Orbit matches questions and offers direct evidence', async t=>{
     const p=await visit(t,{},'/demos/orbit/');
-    await p.locator('nav button').first().waitFor();
+    await p.locator('#ask').waitFor();
     assert.equal(await p.locator('nav button').count(),5);
     for (const [question,heading] of [
         ['Show me his AI projects','AI projects'],['What technologies does he master?','Skills'],
@@ -1256,7 +1264,7 @@ test('Orbit matches questions and offers direct evidence', async t=>{
 test('Orbit supports small touchscreens, rotation and pausing',async t=>{
     const p=await visit(t,{hasTouch:true,viewport:{width:320,height:640}},'/demos/orbit/');
     const view=p.locator('#sky canvas');
-    await p.locator('nav button').first().waitFor();
+    await p.locator('#ask').waitFor();
     await p.locator('#sky[data-ready]').waitFor({timeout:30000});
     await p.waitForTimeout(150);
     // The scene alone, as the screen shows it (a WebGL canvas cannot be read
@@ -1276,40 +1284,156 @@ test('Orbit supports small touchscreens, rotation and pausing',async t=>{
     await p.waitForTimeout(150);
     assert.equal(still,await grab());
     for(const button of await p.locator('nav button').all()){
+        await callTopics(p);
         await button.tap();
         assert.equal(await p.innerText('#content h2'),await button.textContent());
         await p.tap('#close');
+        assert.equal(await p.locator('nav button:visible').count(),0,'the topics fold back into the core');
     }
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
 });
 
-test('All assistant replies have local speech and working project URLs',async()=>{
-    const {index,lookup,greetings,briefing}=await import('../demos/orbit/knowledge.mjs');
+test('Everything Orbit says is recorded, timed and leads to pages that exist',async()=>{
+    const {index,overview,greetings,briefing,projects,windows}=await import('../demos/orbit/knowledge.mjs');
     const {default:levels}=await import('../demos/orbit/levels.mjs');
-    const clips=path.join(root,'demos/orbit/voice');
-    for(const item of [...index,lookup('?'),...greetings,...briefing]){
+    const {default:cues}=await import('../demos/orbit/cues.mjs');
+    const clips=path.join(root,'demos/orbit/voice'),spoken=new Set();
+    for(const item of [...index,overview,...greetings,...briefing]){
         assert.ok(item.answer);
         assert.doesNotMatch(item.answer,/marrakech|laâyoune|essaouira/i);
-        const file=(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.mp3';
-        assert.ok(fs.statSync(path.join(clips,file)).size>10000);
-        assert.ok(levels[file.slice(0,-4)].some(n=>n>0));
+        const slug=(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-'),length=levels[slug]?.length/20;
+        spoken.add(slug);
+        assert.ok(fs.statSync(path.join(clips,slug+'.mp3')).size>8000,slug);
+        assert.ok(levels[slug].some(n=>n>0));
+        // Every sentence starts in order, and every window, label and figure comes
+        // while its answer is being spoken.
+        const {sentences,pieces=[],figures=[]}=cues[slug],count=(item.project>=0?2:item.list?.length||0)+(item.labels?.length||0);
+        assert.equal(sentences.length,item.answer.split(/(?<=[.!?])\s+(?=[A-Z0-9“])/).length,slug);
+        assert.deepEqual(sentences,[...sentences].sort((a,b)=>a-b));
+        assert.equal(pieces.length,count,slug);
+        assert.equal(figures.length,item.figures?.length||0,slug);
+        for(const at of [...sentences,...pieces,...figures])assert.ok(at>=0&&at<length,slug+' '+at+' of '+length);
         for(const [,href] of item.links||[]){
             if(href.startsWith('/projects/')) assert.ok(fs.existsSync(path.join(root,href,'index.html')),href);
         }
+        for(const question of item.ask||[])assert.ok(question.length<34,question);
     }
+    // No recording is left over from an answer that was rewritten.
+    const {lines}=await import('../demos/orbit/expedition.mjs');
+    for(const file of fs.readdirSync(clips))assert.ok(spoken.has(file.slice(0,-4))||file.slice(0,-4) in lines,file);
+    // Each project's windows show screens that the site has.
+    assert.deepEqual(windows.map(w=>w.title),projects.map(p=>p.title));
+    for(const {screens} of windows)for(const src of screens)assert.ok(fs.existsSync(path.join(root,src)),src);
+});
+
+test('Orbit understands names, wishes and follow-up questions, also when they are misheard',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    const reply=(question,context)=>{const {action,item}=understand(question,context);return action?'!'+action:item.clip==='Listed skill'?item.title:item.clip||item.title};
+    for(const [question,answer] of Object.entries({
+        'Tell me about Sentinel':'Sentinel AI','how is devbrain built':'DevBrain AI build','What was hard in Food Relay?':'Food Relay lesson','Open DevBrain AI':'DevBrain AI',
+        'What are his skills':'Skills','What technologies does he master?':'Skills','What is his master about':'Education','Where does he study':'Education','Where did he work?':'Experience',
+        'what about Canzi':'Canzi Tech','And at OGEC?':'OGEC','How can I reach him':'Contact','I want to hire him':'Contact','is he available for a job':'Contact',
+        'Which projects use AI':'AI projects','anything about security?':'Security projects','Which ones can I try online':'Live demos',
+        'who is Walid':'About Walid','Where should I start?':'Where to start','why should we hire him':'Why Walid','does he speak french':'Languages','can he work remotely':'Location','how old is he':'Ask Walid','download his cv':'CV',
+        'projects built with laravel':'Laravel','what about java':'Spring Boot','next js':'Next.js','has he used vue js':'Vue.js','which database does he use':'PostgreSQL','How does he test?':'Playwright',
+        'something about cars':'AutoSphere','what helps students with pdfs':'NotebookCW','donations to kitchens':'Food Relay','what about films':'MovieSports',
+        // As speech recognition may write them.
+        'dev brain':'DevBrain AI','life o s':'LifeOS','auto sphere':'AutoSphere','food really':'Food Relay','note book c w':'NotebookCW','the sentinal project':'Sentinel AI','psychic learn':'scikit-learn','laravell':'Laravel',
+        // French, Darija and Arabic.
+        'montre moi ses projets':'Projects','quelle est sa formation':'Education','chkoun walid':'About Walid','machari3':'Projects','مشاريع':'Projects','شكرا':'Thank you',
+        hello:'Hello','hi, show me the projects':'Projects','how are you':'How are you','are you jarvis?':'Orbit','are you a robot':'How I work','what can I ask':'What to ask',thanks:'Thank you',bye:'Goodbye','wow this is cool':'Kind words','tell me a joke':'A joke',
+        'show me everything':'!everything','give me a recap':'!briefing','what is the weather today':'Try another question',bananas:'Try another question'
+    }))assert.equal(reply(question),answer,question);
+    // With DevBrain under discussion.
+    for(const [question,answer] of Object.entries({
+        'How is it built?':'DevBrain AI build','What was hard?':'DevBrain AI lesson','What does it do?':'DevBrain AI','tell me more':'DevBrain AI','which technologies':'DevBrain AI build',
+        'Next project':'!next','show me another one':'!next','previous':'!previous','open it':'!open','open devbrain':'!open','open sentinel':'Sentinel AI','repeat':'!repeat','stop':'!stop','close':'!close',
+        Skills:'Skills','what about lifeos':'LifeOS','who are you':'Orbit'
+    }))assert.equal(reply(question,{project:0}),answer,question);
+    // Every follow-up that Orbit suggests has an answer of its own.
+    const {index}=await import('../demos/orbit/knowledge.mjs');
+    for(const item of index)for(const question of item.ask||[]){
+        const found=understand(question,{project:item.project??-1});
+        assert.ok(found.sure&&found.item!==item,item.title+': '+question);
+    }
+});
+
+test('Orbit forms what is typed before it is sent, and asks its own example when sent empty',async t=>{
+    const p=await visit(t,{deviceScaleFactor:.3});
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+    const shape=key=>p.waitForFunction(key=>window.__orbitGL.stage.mind.shape===key,key,{timeout:5000});
+    // At rest there is only the core: no menu, no topics, no windows.
+    assert.equal(await p.locator('nav button:visible, .quick, #marks>*').count(),0);
+    // Typing anywhere goes to the question bar, and the core follows the words.
+    await p.keyboard.type('does he know lar');
+    assert.equal(await p.inputValue('#ask'),'does he know lar');
+    assert.equal(await p.evaluate(()=>window.__orbitGL.stage.mind.shape),'web');
+    await p.keyboard.type('avel');
+    await shape('picture:laravel|');
+    assert.ok(await p.locator('#panel').isHidden());
+    await p.fill('#ask','');
+    await shape('web');
+    await askOrbit(p,'does he know laravel');
+    assert.equal(await p.innerText('#content h2'),'Laravel');
+    await shape('picture:laravel|');
+    assert.deepEqual(await p.locator('#marks>*').allTextContents(),['LifeOS','AutoSphere','Food Relay']);
+    // The bar now suggests what follows from the answer. Sent empty, it asks that.
+    const example=await p.getAttribute('#ask','placeholder');
+    assert.equal(example,'Skills');
+    await p.click('#send');
+    assert.equal(await p.innerText('#content h2'),'Skills');
+    assert.equal(await p.innerText('#asked'),'“Skills”');
+    // A technology around the core can be chosen, and then a project it built.
+    await p.locator('#marks button',{hasText:'Python'}).evaluate(b=>b.click());
+    assert.equal(await p.innerText('#content h2'),'Python');
+    await p.locator('#marks button',{hasText:'Security Lab'}).evaluate(b=>b.click());
+    assert.equal(await p.innerText('#content h2'),'Security Lab');
+    await askOrbit(p,'How is it built?');
+    assert.match(await p.textContent('#content p'),/Flask/);
+    // Small talk needs no card: a line under the core says it.
+    await askOrbit(p,'thanks');
+    assert.ok(await p.locator('#panel').isHidden());
+    assert.equal(await p.textContent('#status'),'My pleasure. Anything else?');
+});
+
+test('Orbit brings out each piece of an answer when its name is spoken',async t=>{
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    await p.addInitScript(()=>{
+        // A recording that plays only as far as the test lets it.
+        HTMLMediaElement.prototype.play=function(){window.track=this;Object.defineProperty(this,'currentTime',{configurable:true,get:()=>window.second||0});this.onplaying?.();return Promise.resolve()};
+    });
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
+    const {default:cues}=await import('../demos/orbit/cues.mjs');
+    await askOrbit(p,'What are his skills?');
+    const shown=()=>p.locator('#marks>.in').allTextContents(),until=async second=>{await p.evaluate(second=>{window.second=second},second);await p.waitForTimeout(1900)};
+    const at=cues.skills.pieces;
+    await until(at[0]+.05);
+    assert.deepEqual(await shown(),['React']);
+    await until(at[4]+.05);
+    assert.deepEqual(await shown(),['React','Next.js','TypeScript','Flutter','Laravel']);
+    // The words come with them, and the whole text can be read all along.
+    assert.match(await p.textContent('#content p'),/scikit-learn\.$/);
+    assert.ok(await p.locator('#content p .veil').count()>5);
+    await until(60);
+    assert.equal((await shown()).length,at.length);
+    assert.equal(await p.locator('#content p .veil').count(),0);
 });
 
 test('Orbit accepts recap requests and cancels the tour on a new question', async t=>{
     const p=await visit(t,{},'/demos/orbit/');
-    await p.locator('nav button').first().waitFor();
+    await p.locator('#ask').waitFor();
     await p.fill('#ask','Give me a recap');
     await p.press('#ask','Enter');
     assert.equal(await p.innerText('#content h2'),'Portfolio briefing');
-    await p.click('nav button:last-child');
+    await askOrbit(p,'How can I contact him?');
     assert.equal(await p.innerText('#content h2'),'Contact');
     assert.equal(await p.locator('#cards article').count(),0);
     await p.click('#close');
     assert.equal(await p.locator('#in, #out, #reset').count(),0);
+    await callTopics(p);
     await p.click('nav button:first-child');
     assert.equal(await p.innerText('#content h2'),'Projects');
     assert.equal(await p.locator('#sky .pin').count(),0);
@@ -1321,7 +1445,7 @@ test('Orbit remembers mute across visits, including questions and the briefing',
     p.on('request',req=>{if(req.url().endsWith('.mp3'))clips.push(req.url())});
     const f=p.frameLocator('#assistant iframe');
     await p.click('#open-orbit');
-    await f.locator('nav button').first().waitFor();
+    await f.locator('#ask').waitFor();
     assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'true');
     await f.locator('#sound').click();
     await f.locator('#exit').click();
@@ -1329,7 +1453,7 @@ test('Orbit remembers mute across visits, including questions and the briefing',
     await p.reload();
     clips.length=0;
     await p.click('#open-orbit');
-    await f.locator('nav button').first().waitFor();
+    await f.locator('#ask').waitFor();
     assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'false');
     await f.locator('#view').click();
     await f.locator('#status').getByText(/Voice off/).waitFor();
@@ -1389,24 +1513,19 @@ test('Orbit and Star Map use the portfolio data for project and internship total
     }
     await p.click('#open-orbit');
     const f=p.frameLocator('#assistant iframe');
-    await f.locator('nav button').first().waitFor();
+    await f.locator('#ask').waitFor();
     const totals=[slugs.length,internships.length].map(n=>String(n).padStart(2,'0'));
     assert.deepEqual(await f.locator('#project-count,#intern-count').allTextContents(),totals);
     assert.deepEqual(briefing[0].metrics.map(row=>row[0]),totals);
     for(const item of internships)assert.ok(topics[2].answer.includes(item.company));
 });
 
-test('Orbit spaces five tags apart during rotation, with and without an answer',async t=>{
-    const p=await visit(t,{viewport:{width:1024,height:650}},'/demos/orbit/');
-    await p.locator('nav button').first().waitFor();
-    const tags=p.locator('nav button');
-    for(const answer of [false,true]){
-        if(answer){
-            await p.click('#sound');
-            await p.fill('#ask','Tell me about education');
-            await p.press('#ask','Enter');
-            await p.locator('#panel').waitFor();
-        }
+test('Orbit spaces its five tags apart during rotation, and folds them away for an answer',async t=>{
+    for(const [width,height] of [[1024,650],[1366,768]]){
+        const p=await visit(t,{viewport:{width,height}},'/demos/orbit/');
+        await p.click('#sound');
+        await callTopics(p);
+        const tags=p.locator('nav button');
         const start=await p.evaluate(()=>{
             // Start on an uncovered point of the canvas, then use pointer capture.
             for(let x=50;x<580;x+=35)for(let y=155;y<365;y+=35){
@@ -1422,9 +1541,8 @@ test('Orbit spaces five tags apart during rotation, with and without an answer',
             const rects=await tags.evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
             assert.equal(rects.length,5);
             poses.add(JSON.stringify(rects));
-            const right=answer?(await p.locator('#panel').boundingBox()).x:1024;
             for(const [j,a] of rects.entries()){
-                assert.ok(a.x>=0 && a.y>=80 && a.right<=right && a.bottom<=470,JSON.stringify(a));
+                assert.ok(a.x>=0 && a.y>=80 && a.right<=width && a.bottom<=height-180,JSON.stringify(a));
                 for(const b of rects.slice(j+1)){
                     assert.ok(a.right+6<=b.left || b.right+6<=a.left || a.bottom+6<=b.top || b.bottom+6<=a.top,
                         'Overlapping topics at step '+i+': '+JSON.stringify([a,b]));
@@ -1433,6 +1551,10 @@ test('Orbit spaces five tags apart during rotation, with and without an answer',
         }
         await p.mouse.up();
         assert.ok(poses.size>=12,'the test must turn the scene');
+        await askOrbit(p,'Tell me about education');
+        await p.locator('#panel').waitFor();
+        assert.equal(await p.locator('nav button:visible').count(),0);
+        assert.ok(await p.locator('nav').evaluate(nav=>nav.inert));
     }
 });
 
@@ -1529,30 +1651,39 @@ for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]])for(co
         await f.locator('#sky[data-ready]').waitFor({timeout:30000});
         const drawn=await f.locator('#sky').getAttribute('data-renderer');
         assert.equal(drawn,renderer);
-        await f.locator('nav button').first().waitFor();
+        await f.locator('#ask').waitFor();
         await f.locator('body').evaluate(async()=>{
             await document.fonts.ready;
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         });
-        assert.equal(await f.locator('nav button:visible').count(),5);
+        assert.equal(await f.locator('nav button:visible').count(),0);
         assert.equal(await f.locator('#sound').textContent(),'Voice off');
-        await compareOrbitScreen(p,'orbit-'+size+(renderer==='webgl'?'-webgl':''));
+        const name='orbit-'+size+(renderer==='webgl'?'-webgl':'');
+        await compareOrbitScreen(p,name);
+        await callTopics(f);
+        assert.equal(await f.locator('nav button:visible').count(),5);
+        await compareOrbitScreen(p,name+'-topics');
     });
 }
 
 test('Orbit keeps the controls and topics on screen in phone landscape',async t=>{
     const p=await visit(t,{viewport:{width:844,height:390}},'/demos/orbit/');
-    await p.locator('nav button').first().waitFor();
+    await p.locator('#ask').waitFor();
     await p.click('#sound');
     for(const [width,height] of [[844,390],[940,390],[568,320]]){
         await p.setViewportSize({width,height});
+        const fits=async selector=>{
+            for(const el of await p.locator(selector).all()){
+                const r=await el.boundingBox();
+                assert.ok(r && r.x>=0 && r.y>=0 && r.x+r.width<=width && r.y+r.height<=height,JSON.stringify([width,height,r]));
+            }
+        };
+        await callTopics(p);
+        await fits('nav.docked button, #exit, #ask');
         await p.locator('nav.docked button').last().click();
         await p.locator('#panel').waitFor();
         assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),height);
-        for(const el of await p.locator('nav button, #exit, #ask, #panel').all()){
-            const r=await el.boundingBox();
-            assert.ok(r && r.x>=0 && r.y>=0 && r.x+r.width<=width && r.y+r.height<=height);
-        }
+        await fits('#exit, #ask, #panel');
         await p.click('#close');
     }
 });
@@ -1738,17 +1869,22 @@ test('Orbit focuses a topic for 700 to 1200 ms and returns to the visitor\'s pos
     const still=await visit(t,{},'/demos/orbit/');
     const tags=still.locator('nav button');
     const rects=()=>tags.evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y)]}));
+    await callTopics(still);
     const before=await rects();
+    await still.mouse.move(300,300);await still.mouse.down();await still.mouse.move(380,320);await still.mouse.up();
+    const turned=await rects();
+    assert.notDeepEqual(turned,before);
     await tags.nth(4).click();
-    assert.notDeepEqual(await rects(),before);
     await still.click('#close');
-    assert.deepEqual(await rects(),before);
+    await callTopics(still);
+    assert.deepEqual(await rects(),turned);
     // In motion, Orbit is focusing for as long as the camera glides.
     const p=await visit(t,{reducedMotion:'no-preference'});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.goto(origin+'/demos/orbit/');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:12000});
     for(const i of [4,1]){
+        await callTopics(p);
         await p.evaluate(()=>{
             window.focusLog=[];
             new MutationObserver(()=>window.focusLog.push([document.body.dataset.orbit,performance.now()]))
@@ -1836,7 +1972,7 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
     assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
 });
 
-test('Orbit has a complete, distinct and moving form for each topic, and threads that tie every topic to the core',async t=>{
+test('Orbit has a complete, distinct and moving form for each topic, and a core of lines that return to its heart',async t=>{
     const p=await visit(t,{},'/demos/orbit/?renderer=2d');
     const report=await p.evaluate(async()=>{
         const {makeForm,makeSecond,BUILDERS}=await import('/demos/orbit/gl/forms.mjs');
@@ -1851,11 +1987,13 @@ test('Orbit has a complete, distinct and moving form for each topic, and threads
             const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
             alike.push(shared/(grids[a].size+grids[b].size-shared));
         }
-        const hubs=[[-5,2,0],[5,2,0],[5,-2,.3],[.4,3.3,-.8],[-5,-2,.5]],radii=[1,1,1,.7,1],plan={hubs,radii,counts:{topic:40,across:6,core:20,loose:8,far:5},seg:48};
-        const threads=weave(plan),again=weave(plan),far=(p,i,c)=>Math.hypot(p[i]-c[0],p[i+1]-c[1],p[i+2]-c[2]);
-        const ends=({points:p,region,kind})=>{
-            const last=p.length-3,ball=region<0?[[0,0,0],R]:[hubs[region],radii[region]],starts=far(p,0,kind==='topic'?[0,0,0]:ball[0])/(kind==='topic'?R:ball[1]);
-            return {kind,region,starts,arrives:kind==='topic'?far(p,last,ball[0])/ball[1]:null};
+        const hubs=[[-5,2,0],[5,2,0],[5,-2,.3],[.4,3.3,-.8],[-5,-2,.5]],radii=[1,1,1,.7,1],plan={hubs,radii,counts:{topic:20,core:60,loose:8,far:5},seg:48};
+        const threads=weave(plan),again=weave(plan);
+        // How far from its centre a line starts, ends and reaches, in radii.
+        const reach=({points:p,region,kind})=>{
+            const c=region<0?[0,0,0]:hubs[region],r=region<0?R:radii[region],far=i=>Math.hypot(p[i]-c[0],p[i+1]-c[1],p[i+2]-c[2])/r;
+            let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,far(i));
+            return {kind,region,starts:far(0),ends:far(p.length-3),most};
         };
         return {alike,forms:forms.map(({p,m})=>({points:p.length/3,motion:m.length/4,finite:p.every(Number.isFinite)&&m.every(Number.isFinite),
                 widest:p.reduce((most,v)=>Math.max(most,Math.abs(v)),0),moving:m.filter((v,i)=>i%4===0&&v>0).length})),
@@ -1863,7 +2001,7 @@ test('Orbit has a complete, distinct and moving form for each topic, and threads
             finite:threads.every(t=>t.points.every(Number.isFinite)&&t.length>0),
             // Every step of a thread is as long as the others: it never jumps.
             even:Math.max(...threads.map(({points:p,length})=>{let most=0;for(let i=3;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2],p[i+2]-p[i-1]));return most/(length/48)})),
-            ends:threads.filter(t=>t.kind!=='far').map(ends),neighbours:threads.filter(t=>t.kind==='across').length};
+            lines:threads.filter(t=>t.kind!=='far').map(reach)};
     });
     // One for each topic, and a second one for the second internship.
     assert.equal(report.forms.length,6);
@@ -1873,14 +2011,16 @@ test('Orbit has a complete, distinct and moving form for each topic, and threads
         assert.ok(form.moving>300,'part of every form keeps moving: '+form.moving);
     }
     for(const share of report.alike)assert.ok(share<.35,'two forms look alike: '+share);
-    assert.ok(report.same&&report.finite,'the network is the same on every visit');
+    assert.ok(report.same&&report.finite,'the core is the same on every visit');
     assert.ok(report.even<1.6,'threads are continuous: '+report.even);
-    for(let topic=0;topic<5;topic++)assert.equal(report.ends.filter(e=>e.kind==='topic'&&e.region===topic).length,40);
-    for(const end of report.ends){
-        assert.ok(end.starts<1.05,'a thread starts inside its ball: '+JSON.stringify(end));
-        if(end.kind==='topic')assert.ok(end.arrives<1.05,'and reaches its topic: '+JSON.stringify(end));
+    for(let topic=0;topic<5;topic++)assert.equal(report.lines.filter(l=>l.kind==='topic'&&l.region===topic).length,20);
+    for(const line of report.lines){
+        // The core's lines rise from its heart, stay inside it and return. Some
+        // leave at the poles. A topic's lines keep to its shell, around its seed.
+        if(line.kind==='core')assert.ok(line.starts<.75&&line.ends<.75&&line.most<=1.02,JSON.stringify(line));
+        if(line.kind==='loose')assert.ok(line.starts<.05&&line.ends>1.1,JSON.stringify(line));
+        if(line.kind==='topic')assert.ok(line.most<=1.05&&line.most>.75,JSON.stringify(line));
     }
-    assert.equal(report.neighbours,30);
 });
 
 test('Orbit takes the form of a topic, carries its real content and becomes the web again on close',async t=>{
@@ -1888,17 +2028,20 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
-    const {details,projects}=await import('../demos/orbit/knowledge.mjs');
+    const {topics,projects}=await import('../demos/orbit/knowledge.mjs');
     const settled=form=>p.waitForFunction(form=>{
         const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
         return stage.mind.form===form&&u.morph.value===1;
     },form,{timeout:20000});
     await settled(-1);
     for(const i of [1,2,4,0]){
+        await callTopics(p);
         await p.locator('nav button').nth(i).click();
         await settled(i);
-        await p.waitForFunction(n=>document.querySelectorAll('#marks>*').length===n,details[i].length,{timeout:5000});
-        assert.deepEqual(await p.locator('#marks>*').allTextContents(),details[i].map(d=>d.label));
+        // Projects come on windows, and everything else on labels.
+        const names=i?topics[i].labels.map(mark=>mark.label):projects.map(project=>project.title);
+        await p.waitForFunction(n=>document.querySelectorAll('#marks>*').length===n,names.length,{timeout:5000});
+        assert.deepEqual(await p.locator('#marks>*').allTextContents(),names);
     }
     // Projects: a window for each, and choosing one opens that project.
     await p.waitForFunction(n=>{
@@ -1932,7 +2075,7 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
-    await p.locator('nav button').nth(3).click();
+    await askOrbit(p,'Where did he study?');
     await p.waitForTimeout(300);
     assert.deepEqual(await p.evaluate(()=>{
         const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
@@ -1941,18 +2084,19 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
 });
 
 test('Orbit pictures each technology, project and spoken figure from the site’s own icons',async t=>{
-    const {details,signs,dreams,briefing}=await import('../demos/orbit/knowledge.mjs');
+    const {signs,technologies,others,person,talk,topics,briefing}=await import('../demos/orbit/knowledge.mjs');
     const sheets=['images/tech.svg','demos/orbit/pictures.svg'].map(file=>fs.readFileSync(path.join(root,file),'utf8')).join('');
-    for(const {icon,label} of [...details[1],...signs,...dreams])assert.ok(sheets.includes(`<symbol id="${icon}"`),label);
+    const icons=[...topics[1].labels,...signs,...[...technologies,...others].map(item=>item.sign),...[...person,...talk].map(item=>item.picture).filter(picture=>picture?.icon)];
+    assert.ok(icons.length>45);
+    for(const {icon,label} of icons)assert.ok(sheets.includes(`<symbol id="${icon}"`),label||icon);
     const p=await visit(t,{deviceScaleFactor:.3});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
     const shape=()=>p.evaluate(()=>window.__orbitGL.stage.mind.shape);
-    await p.locator('nav button').nth(1).click();
+    await askOrbit(p,'What are his skills?');
     assert.equal(await shape(),'picture:react|');
-    await p.fill('#ask','Tell me about LifeOS');
-    await p.press('#ask','Enter');
+    await askOrbit(p,'Tell me about LifeOS');
     await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='picture:lifeos|');
     await p.click('#close');
     await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='web');
@@ -2031,7 +2175,7 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
     await p.waitForFunction(()=>'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
     assert.equal(await sky.getAttribute('data-renderer'),'webgl');
     assert.ok(['low','medium','high'].includes(await sky.getAttribute('data-quality')));
-    await p.locator('nav button').nth(2).click();
+    await askOrbit(p,'Where did he work?');
     assert.equal(await p.innerText('#content h2'),'Experience');
     // A lost context hands the scene to Canvas 2D without losing the answer.
     await p.evaluate(()=>document.querySelector('#sky canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
@@ -2039,6 +2183,7 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
     assert.equal(await p.locator('#sky canvas').count(),1);
     assert.equal(await p.innerText('#content h2'),'Experience');
     await p.click('#close');
+    await callTopics(p);
     await p.locator('nav button').nth(4).click();
     assert.equal(await p.innerText('#content h2'),'Contact');
     // Without WebGL2 at all, Orbit starts in 2D.
@@ -2047,7 +2192,7 @@ test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL
         HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)};
     });
     await p.goto(origin+'/demos/orbit/?renderer=webgl');
-    await sky.locator('nav button').first().waitFor();
+    await sky.locator('nav button').first().waitFor({state:'attached'});
     assert.equal(await sky.getAttribute('data-renderer'),'2d');
     assert.deepEqual(problems,[]);
 });
@@ -2079,7 +2224,7 @@ test('Orbit with reduced motion plays calmly when asked and follows a change of 
     await p.waitForTimeout(120);
     assert.equal((await look()).rings,false);
     assert.ok(await p.locator('#panel').isHidden());
-    await p.locator('nav button').nth(2).click();
+    await askOrbit(p,'Where did he work?');
     await p.waitForTimeout(500);
     now=await look();
     assert.deepEqual([now.form,now.morph],[2,1]);
@@ -2110,6 +2255,7 @@ test('Orbit turns, tilts and zooms from the keyboard, but not while the visitor 
     assert.equal(await scene.getAttribute('role'),'application');
     assert.match(await scene.getAttribute('aria-label'),/arrow keys/i);
     const rects=()=>p.locator('nav button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y)]}));
+    await callTopics(p);
     const before=await rects();
     // Keys typed into the question stay there.
     await p.locator('#ask').focus();
@@ -2218,7 +2364,7 @@ test('Orbit tags carry facts about their topics, never figures from the animatio
     assert.deepEqual(await shown(),captions.map(text=>JSON.stringify(text)));
 });
 
-test('Orbit wears one colour, and only an error warms it',async()=>{
+test('Orbit wears one blue, gold for what has just arrived, and coral only for an error',async()=>{
     const {tones,ice}=await import('../demos/orbit/palette.mjs');
     assert.deepEqual(tones,Array(5).fill(ice));
     const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),hue=([r,g,b])=>{
@@ -2228,11 +2374,15 @@ test('Orbit wears one colour, and only an error warms it',async()=>{
     // Text in the topics' colour is easy to read on the dark panels.
     const light=hex=>rgb(hex).map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4}).reduce((s,c,i)=>s+c*[.2126,.7152,.0722][i],0);
     assert.ok((light(ice)+.05)/(light('#070c16')+.05)>7);
-    const folder=path.join(__dirname,'../demos/orbit'),files=['orbit.css','palette.mjs','knowledge.mjs','guide.mjs','marks.mjs','core.mjs','backdrop.mjs','fibers.mjs','sky.mjs','meter.mjs','gl/pulse.mjs','gl/rings.mjs','gl/atmosphere.mjs','gl/mind.mjs','gl/threads.mjs','gl/windows.mjs'];
+    const folder=path.join(__dirname,'../demos/orbit'),files=fs.readdirSync(folder,{recursive:true}).filter(file=>/\.(mjs|css)$/.test(file));
+    assert.ok(files.length>30);
+    const gold=new Set();
     for(const file of files)for(const [hex] of fs.readFileSync(path.join(folder,file),'utf8').matchAll(/#[0-9a-f]{6}/gi)){
-        const {turn,strength}=hue(rgb(hex));
-        assert.ok(strength<.16||turn>=195&&turn<=245||hex.toLowerCase()==='#ff9988',file+' uses '+hex);
+        const {turn,strength}=hue(rgb(hex)),warm=turn>=33&&turn<=42;
+        if(warm&&strength>=.16)gold.add(hex.toLowerCase());
+        assert.ok(strength<.16||turn>=195&&turn<=245||warm||hex.toLowerCase()==='#ff9988',file+' uses '+hex);
     }
+    assert.ok(gold.size<=3,'one gold is enough: '+[...gold]);
 });
 
 test('Orbit shows a seed of light where the core will ignite while WebGL compiles',async t=>{
@@ -2342,7 +2492,10 @@ test('Orbit guides the 3D Star Map with the same commands',async t=>{
     await p.goto(origin+'/demos/orbit/?renderer=2d&mapRenderer=webgl');
     const ask=async q=>{await p.locator('#ask').fill(q);await p.locator('#ask').press('Enter')};
     const name=()=>p.locator('.deep [data-ui=name]').textContent();
+    // In AI Mode the same words are answered in place, with a way to the map.
     await ask('Show me projects built with Laravel');
+    assert.equal(await p.innerText('#content h2'),'Laravel');
+    await p.locator('#content button',{hasText:'Explore in Star Map'}).click();
     await p.locator('.deep canvas').waitFor();
     assert.equal(await p.locator('.deep [data-ui=tech]').inputValue(),'Laravel');
     await ask('Next planet');
@@ -2431,7 +2584,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await ask('Take me back to AI Mode');
     await f.locator('main #ask').waitFor();
     assert.equal(await f.locator('header #sound').textContent(),'Voice off');
-    assert.equal(await f.locator('nav button:visible').count(),5);
+    assert.equal(await f.locator('nav button:visible').count(),0);
     await ask('Open DevBrain AI');
     await f.locator('#content button').click();
     assert.equal(await f.locator('.field-notes h3').textContent(),'DevBrain AI');
@@ -2585,7 +2738,7 @@ for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network in
     const drawn=await f.locator('#sky').getAttribute('data-renderer');
     if(renderer==='webgl'&&drawn!=='webgl')return t.skip('this browser renders WebGL2 in software, so Orbit draws in 2D');
     assert.equal(drawn,renderer);
-    await f.locator('nav button').nth(2).click();
+    await askOrbit(f,'Where did he work?');
     await p.waitForTimeout(1500);
     const frame=p.frames().find(x=>x.url().includes('/demos/orbit/'));
     // Orbit reports each frame to the portfolio, which outlives it.
