@@ -27,10 +27,12 @@
             const name = row.querySelector('strong').textContent;
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
-            if (!navigator.connection?.saveData) image.src = image.dataset.full;
+            // The 800 px preview already covers a phone's card at three pixels per point.
+            if (!navigator.connection?.saveData && matchMedia('(min-width: 601px)').matches) image.src = image.dataset.full;
             image.decoding = 'async';
             const summary = row.querySelector('summary');
-            summary.setAttribute('aria-label','Preview '+name+' gallery');
+            // Speech control users say what they see, so the name starts with the visible words.
+            summary.setAttribute('aria-label',summary.textContent.trim().replace(/\s+/g,' ')+': preview the gallery');
             summary.title = 'Preview gallery';
             const cover = document.createElement('span');
             cover.className = 'cover';
