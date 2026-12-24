@@ -1,22 +1,21 @@
-// One nervous system. Every thread is a fine fibre that winds around the core,
-// leaves it in the bundle of a topic and winds around that topic in the same way;
-// others join neighbouring topics or stay in the core. The core and the topics are
-// therefore made of the same threads, in one colour, and light travels between
-// them. When the core shows a form, its threads step aside and hold it like a shell.
+// The core is a field: fine lines rise through its heart, arch over and return,
+// shell inside shell, and light runs along them. At rest it is all there is. The
+// topics are small fields of the same kind that live inside it: when they are
+// called they fly out one after another, each on its own link (links.mjs), and
+// fold back in afterwards. When the core shows a form, its lines step aside and
+// hold it like a shell.
 import {THREE,ORDER} from './stage.mjs';
 import {HEAD,ADD,R,K} from './pulse.mjs';
+import {smooth} from '../motion.mjs';
 const {hypot,sin,cos,sqrt,PI,min,max}=Math;
 
 export function generator(seed){return ()=>((seed=seed*16807%2147483647)/2147483647)}
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 const unit=a=>{const l=hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l]};
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const mix=(a,b,k)=>add(a,add(b,a,-1),k);
-// Two directions across an axis.
-const across=p=>{const u=unit(cross(p,Math.abs(p[1])<.9?[0,1,0]:[1,0,0]));return [u,cross(p,u)]};
 
 // A uniform cubic B-spline through the guide points, resampled at equal steps.
-function smooth(guide,seg){
+function trace(guide,seg){
     const g=[guide[0],guide[0],...guide,guide[guide.length-1],guide[guide.length-1]],fine=[];
     for(let i=0;i+3<g.length;i++)for(let j=0;j<5;j++){
         const t=j/5,a=(1-t)**3/6,b=(3*t**3-6*t*t+4)/6,c=(-3*t**3+3*t*t+3*t+1)/6,d=t**3/6;
@@ -34,58 +33,40 @@ function smooth(guide,seg){
     return {points:out,length};
 }
 
-// A thread laid around a ball like a line of longitude: from deep inside to the
-// pole where it leaves. Every ball twists the same way, so they read as one kind.
-function wind(rand,center,pole,radius,phase,turn){
-    const [u,v]=across(pole),deep=rand()<.3,shell=deep?.34+rand()*.4:.8+rand()*.2,n=max(4,Math.ceil(turn/.42)),points=[];
-    for(let i=0;i<=n;i++){
-        const k=i/n,a=turn*(1-k)+.2*k,f=phase+a*.34,r=radius*(shell+(1-shell)*k*k)*(1+.03*sin(a*3+phase*5));
-        points.push(add(add(center,pole,r*cos(a)),add(u.map(x=>x*cos(f)),v,sin(f)),r*sin(a)));
+// One line of a field around a centre: out of the heart, over the shell and back
+// in at the other pole. A low bend hugs the sphere, a high one draws a ring.
+function arch(rand,center,radius,bend,sway){
+    const turn=rand()*PI*2,twist=.9+rand()*.5,wave=rand()*6,points=[];
+    for(let i=0;i<=26;i++){
+        const a=.05+(PI-.1)*i/26,r=radius*sin(a)**bend,f=turn+twist*(a-PI/2)+sway*sin(a*3+wave);
+        points.push([center[0]+r*sin(a)*cos(f),center[1]+r*cos(a),center[2]+r*sin(a)*sin(f)]);
     }
     return points;
 }
 
-// Plan every thread. Coordinates are the core's own: y up, z toward the viewer.
+// Plan every line. Coordinates are the core's own: y up, z toward the viewer.
 export function weave({hubs,radii,counts,seg=60,seed=2027}){
     const rand=generator(seed),threads=[];
-    const lay=(guide,region,kind)=>threads.push({...smooth(guide,seg),region,kind,seed:rand(),width:kind==='far'?1.5:.75+rand()**2*.85});
-    hubs.forEach((hub,region)=>{
-        const away=unit(hub),back=away.map(v=>-v),[u,v]=across(away),reach=hypot(...hub);
-        // The bundle bows a little, away from the middle of the picture.
-        const bow=unit(add(cross(away,[0,0,1]),[0,0,.5])).map(x=>x*(region%2?-1:1)*.16*reach/4);
-        for(let i=0;i<counts.topic;i++){
-            const phase=rand()*PI*2,waist=.05+rand()*.17,lean=add(u.map(x=>x*cos(phase)),v,sin(phase));
-            const start=R*1.05,end=reach-radii[region]*1.05,path=[1/6,.5,5/6].map(k=>add(add(away.map(x=>x*(start+(end-start)*k)),lean,waist*(1.25-sin(k*PI)*.75)),bow,sin(k*PI)));
-            lay([...wind(rand,[0,0,0],away,R*.97,phase,1.1+rand()**1.3*4.6),...path,...wind(rand,hub,back,radii[region],-phase+PI,1.2+rand()*3.6).reverse()],region,'topic');
-        }
-    });
-    // Neighbours are joined around the outside.
-    [[0,3],[3,1],[1,2],[2,4],[4,0]].forEach(([a,b])=>{
-        const A=hubs[a],B=hubs[b],out=unit(add(A,B)),middle=add(mix(A,B,.5),out,.5+.12*hypot(...add(A,B,-1))),pa=unit(add(middle,A,-1)),pb=unit(add(middle,B,-1));
-        for(let i=0;i<counts.across;i++){
-            const phase=rand()*PI*2,j=()=>[(rand()-.5)*.3,(rand()-.5)*.3,(rand()-.5)*.5];
-            lay([...wind(rand,A,pa,radii[a],phase,1+rand()*3),add(mix(add(A,pa,radii[a]*1.15),middle,.5),j(),.6),add(middle,j()),add(mix(middle,add(B,pb,radii[b]*1.15),.5),j(),.6),...wind(rand,B,pb,radii[b],phase,1+rand()*3).reverse()],a,'across');
-        }
-    });
-    // Loose ones feel their way into the space around, like dendrites, and fade.
-    [...hubs.map((h,i)=>[h,radii[i],i,counts.loose]),[[0,0,0],R,-1,counts.loose*1.6|0]].forEach(([center,radius,region,count])=>{
-        const away=region<0?null:unit(center);
-        for(let i=0;i<count;i++){
-            let pole,tries=0;
-            do{const y=1-2*rand(),a=rand()*PI*2,q=sqrt(1-y*y);pole=[cos(a)*q,y,sin(a)*q]}while(tries++<30&&(away?pole[0]*away[0]+pole[1]*away[1]+pole[2]*away[2]<-.1:hubs.some(h=>{const u=unit(h);return u[0]*pole[0]+u[1]*pole[1]+u[2]*pole[2]>.86})));
-            const [u,v]=across(pole),curl=rand()*PI*2,side=add(u.map(x=>x*cos(curl)),v,sin(curl)),long=radius*(.55+rand()**1.6*1.7);
-            lay([...wind(rand,center,pole,radius*.98,rand()*PI*2,1.2+rand()*2.6),...[.3,.62,1].map((k,n)=>add(add(center,pole,radius*1.04+long*k),side,long*(.05+k*k*.42)*(n%2?1:.8)))],region,'loose');
-        }
-    });
-    // Some never leave the core.
+    const lay=(guide,region,kind,width)=>threads.push({...trace(guide,seg),region,kind,seed:rand(),width});
+    // Three nested shells: a close outer one, a loose middle and a bright knot.
     for(let i=0;i<counts.core;i++){
-        const y=1-2*rand(),a=rand()*PI*2,q=sqrt(1-y*y);
-        lay(wind(rand,[0,0,0],[cos(a)*q,y,sin(a)*q],R*.97,rand()*PI*2,4+rand()*4.5),-1,'core');
+        const k=rand(),radius=R*(k<.5?.9+rand()*.1:k<.82?.52+rand()*.3:.2+rand()*.22);
+        lay(arch(rand,[0,0,0],radius,k<.5?.34+rand()*.2:.6+rand()*.5,.05+rand()*.12),-1,'core',.7+rand()**2*.8);
     }
+    // Some lines never come back: they leave at the poles and fade in space.
+    for(let i=0;i<counts.loose;i++){
+        const up=rand()<.5?1:-1,turn=rand()*PI*2,wide=.25+rand()*.75,long=R*(1.25+rand()**1.8*1.15),points=[];
+        for(let j=0;j<=9;j++){const k=j/9,a=wide*k**1.3*1.5,r=long*k;points.push([r*sin(a)*cos(turn+k*1.4),up*r*cos(a),r*sin(a)*sin(turn+k*1.4)])}
+        lay(points,-1,'loose',.7+rand()*.5);
+    }
+    // Every topic is a small field of the same kind, hollow, around its seed.
+    hubs.forEach((hub,region)=>{
+        for(let i=0;i<counts.topic;i++)lay(arch(rand,hub,radii[region]*(.9+rand()*.12),.1+rand()*.16,.05),region,'topic',.7+rand()*.4);
+    });
     // A few long ones, far behind, give the space its depth.
     for(let i=0;i<counts.far;i++){
         const y=(rand()-.5)*9,z=-7-rand()*7,s=rand()<.5?1:-1;
-        lay(Array.from({length:7},(_,k)=>[s*(-15+k*5),y+(rand()-.5)*2.6+sin(k*.9+i)*1.2,z+(rand()-.5)*2]),-1,'far');
+        lay(Array.from({length:7},(_,k)=>[s*(-15+k*5),y+(rand()-.5)*2.6+sin(k*.9+i)*1.2,z+(rand()-.5)*2]),-1,'far',1.5);
     }
     // Shuffled, so that a lower tier can draw the first part of them.
     for(let i=threads.length-1;i>0;i--){const j=rand()*(i+1)|0;[threads[i],threads[j]]=[threads[j],threads[i]]}
@@ -101,42 +82,46 @@ export function restingPoints(threads,n,seed=77){
     return out;
 }
 
-const COUNTS={high:{topic:176,across:26,core:120,loose:34,far:30},medium:{topic:116,across:17,core:80,loose:22,far:20},low:{topic:68,across:10,core:46,loose:12,far:10}};
-const SEG={high:64,medium:56,low:44},BEADS={high:3,medium:2,low:1},SHARE={high:1,medium:.66,low:.4};
-const KIND={topic:0,across:1,core:2,far:3,loose:4};
+const COUNTS={high:{core:360,loose:58,topic:30,far:24},medium:{core:240,loose:38,topic:22,far:16},low:{core:130,loose:20,topic:14,far:8}};
+const SEG={high:64,medium:52,low:40},BEADS={high:3,medium:2,low:1},SHARE={high:1,medium:.66,low:.4};
+const KIND={core:0,topic:1,far:2,loose:3};
 
-// What moves every thread: breath, the voice, and the space a form takes.
-const LIVE=`uniform float lead;
-vec3 live(vec3 p,float seed,out float inner){float d=length(p);inner=1.-smoothstep(${(R*1.0).toFixed(2)},${(R*2).toFixed(2)},d);
-  float shell=${R.toFixed(2)}*size*(.94+.08*fract(seed*37.)),r=d<${R.toFixed(2)}?mix(d*size,shell,obj):d+(size-1.)*${R.toFixed(2)}*inner;
+// What moves every line: its own turning, breath, the voice, the way a topic
+// flies out of the core, and the space a form takes.
+const LIVE=`uniform float lead,beat,age;uniform vec3 hub[5],seat[5];uniform float out_[5];
+vec3 spin(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}
+vec3 lean(vec3 p){return vec3(p.x*.966-p.y*.259,(p.x*.259+p.y*.966)*.891-p.z*.454,(p.x*.259+p.y*.966)*.454+p.z*.891);}
+vec3 live(vec3 p,float seed,float region,float type,out float inner){
+  inner=0.;
+  if(region<4.5){int r=int(region+.5);float o=out_[r];return seat[r]+lean(spin(p-hub[r],flow*.16+seed*.05))*(.25+.75*o);}
+  p=lean(spin(p,flow*.09));float d=length(p);inner=1.-smoothstep(${(R*1.0).toFixed(2)},${(R*2).toFixed(2)},d);
+  float shell=${R.toFixed(2)}*size*(.94+.08*fract(seed*37.)),r=d<${R.toFixed(2)}?mix(d*size,shell,obj):d+(size-1.)*${R.toFixed(2)};
   p*=r/max(d,1e-4)*(1.+inner*(band.x*.07+band.y*.05*sin(d*8.-t*9.)));
-  p+=.022*sin(p.yzx*1.7+t*vec3(.5,.43,.57)+seed*6.)*(1.+band.x*1.5);
+  p+=.018*sin(p.yzx*1.7+t*vec3(.5,.43,.57)+seed*6.)*(1.+band.x*1.5);
   vec3 e=touch.xyz*${(R*.92).toFixed(3)};float g=distance(p,e);return mix(p,e,touch.w*.2*exp(-g*g*2.6)*(1.-obj));}
 // Light on its way: outward, inward, or both ways while nobody speaks.
 float beam(float s,float seed){float h=fract(seed*91.7),way=fract(seed*13.3)<.5?1.:-1.,q=fract(flow*(.045+.075*h)+seed*7.);float e=(s-(way>0.?q:1.-q)*1.12+.06)*way;
-  float on=smoothstep(0.,.12,h-.66+busy*.42+band.y*.6+abs(lead)*.2)*(1.-clamp(-lead*way,0.,1.));return on*(e>0.?exp(-e*e*11000.):exp(-e*e*520.)*.55+exp(-e*e*11000.)*.45);}`;
+  float on=smoothstep(0.,.12,h-.62+busy*.42+band.y*.6+abs(lead)*.2)*(1.-clamp(-lead*way,0.,1.));return on*(e>0.?exp(-e*e*11000.):exp(-e*e*520.)*.55+exp(-e*e*11000.)*.45);}`;
 
 export function makeThreads(stage,{pulse,regions}){
     const tier=stage.tier,counts=COUNTS[tier]||COUNTS.medium,seg=SEG[tier]||SEG.medium;
-    const hubs=regions.map(({center:[x,y,z]})=>[x/K,-y/K,-z/K]),radii=regions.map((_,i)=>(i===3?.27:.36)/K);
+    const hubs=regions.map(({center:[x,y,z]})=>[x/K,-y/K,-z/K]),radii=regions.map(()=>.31/K);
     const threads=weave({hubs,radii,counts,seg});
-    const U={...pulse.uniforms,lead:{value:0},gain:{value:1}},root=new THREE.Group();
+    const out=new Float32Array(regions.length);
+    const U={...pulse.uniforms,lead:{value:0},gain:{value:1},hub:{value:hubs.map(h=>new THREE.Vector3(...h))},out_:{value:out},seat:{value:hubs.map(()=>new THREE.Vector3())}},root=new THREE.Group();
     // The core's units, turned to the axes of Orbit's world.
     root.scale.set(K,-K,-K);root.name='threads';stage.world.add(root);
 
     const n=threads.length*(seg+1)*2,at=new Float32Array(n*3),along=new Int8Array(n*4),run=new Uint16Array(n*2),kind=new Uint8Array(n*4),index=new Uint32Array(threads.length*seg*6);
-    // How far a point is from every ball: between them the threads run close together.
-    const balls=[[[0,0,0],R],...hubs.map((h,i)=>[h,radii[i]])],between=(x,y,z)=>{const d=min(...balls.map(([c,r])=>hypot(x-c[0],y-c[1],z-c[2])/r));return max(0,min(1,(d-1)*4))};
     let v=0,f=0;
     threads.forEach(({points,seed,region,kind:type,width})=>{
         for(let i=0;i<=seg;i++){
             const a=max(0,i-1)*3,b=min(seg,i+1)*3,T=unit([points[b]-points[a],points[b+1]-points[a+1],points[b+2]-points[a+2]]);
-            const gap=type==='topic'?between(points[i*3],points[i*3+1],points[i*3+2])*100:0;
             for(let side=-1;side<2;side+=2,v++){
                 at.set(points.subarray(i*3,i*3+3),v*3);
                 along.set([T[0]*127,T[1]*127,T[2]*127,side*127],v*4);
                 run.set([i/seg*65535,seed*65535],v*2);
-                kind.set([region<0?5:region,KIND[type],width*100,gap],v*4);
+                kind.set([region<0?5:region,KIND[type],width*100,0],v*4);
             }
             if(i<seg){const o=v-2;index.set([o,o+2,o+1,o+1,o+2,o+3],f);f+=6}
         }
@@ -145,64 +130,67 @@ export function makeThreads(stage,{pulse,regions}){
     g.setAttribute('position',new THREE.BufferAttribute(at,3));g.setAttribute('along',new THREE.BufferAttribute(along,4,true));
     g.setAttribute('run',new THREE.BufferAttribute(run,2,true));g.setAttribute('kind',new THREE.BufferAttribute(kind,4));g.setIndex(new THREE.BufferAttribute(index,1));
     const mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,...ADD,side:THREE.DoubleSide,vertexShader:HEAD+LIVE+`uniform float gain;attribute vec4 along,kind;attribute vec2 run;varying float s,x,w,seed,lum,calm;varying vec3 tint;
-    void main(){s=run.x;seed=run.y;float inner;int r=int(kind.x+.5);float far=step(2.5,kind.y)*step(kind.y,3.5),loose=step(3.5,kind.y),join=step(.5,kind.y)*step(kind.y,1.5);
-      vec3 p=far>.5?position+.12*sin(position.yzx*.3+t*.12+seed*9.):live(position,seed,inner);if(far>.5)inner=0.;
-      vec3 T=along.xyz,N=normalize(p+1e-5);T=normalize(T-N*dot(T,N)*inner*obj*step(length(position),${R.toFixed(2)}));
-      vec4 A=projectionMatrix*modelViewMatrix*vec4(p,1.),B=projectionMatrix*modelViewMatrix*vec4(p+T*.05,1.);
-      vec2 d=normalize((B.xy/B.w-A.xy/A.w)*view+1e-5);float F=(r<5?focus[r]:0.)*(1.-join*.65),near_=near(A)*(1.-far),depth=lensK/A.w;
-      // Nearer threads are a little wider and brighter; those behind sink back.
-      float z=(modelViewMatrix*vec4(p,1.)).z-(modelViewMatrix*vec4(0.,0.,0.,1.)).z,front=clamp(.5+z*.42,0.,1.);
+    void main(){s=run.x;seed=run.y;float inner=0.;int r=int(kind.x+.5);float far=step(1.5,kind.y)*step(kind.y,2.5),loose=step(2.5,kind.y),topic=step(.5,kind.y)*step(kind.y,1.5);
+      vec3 T=along.xyz,p,ahead;if(far>.5){p=position+.12*sin(position.yzx*.3+t*.12+seed*9.);ahead=p+T*.05;}
+      else{p=live(position,seed,kind.x,kind.y,inner);float skip;ahead=live(position+T*.05,seed,kind.x,kind.y,skip);}
+      vec4 A=projectionMatrix*modelViewMatrix*vec4(p,1.),B=projectionMatrix*modelViewMatrix*vec4(ahead,1.);
+      vec2 d=normalize((B.xy/B.w-A.xy/A.w)*view+1e-5);float o=topic>.5?out_[r]:1.,F=r<5?focus[r]:0.,near_=near(A)*(1.-far),depth=lensK/A.w;
+      vec3 hubAt=topic>.5?seat[r]:vec3(0.),N=normalize(p-hubAt+1e-5);
+      // Nearer lines are a little wider and brighter; those behind sink back.
+      float z=(modelViewMatrix*vec4(p,1.)).z-(modelViewMatrix*vec4(hubAt,1.)).z,front=clamp(.5+z*mix(.42,1.3,topic),0.,1.);
       w=kind.z*.01*clamp(depth,.6,1.7)*(1.+F*.35+near_*.5);x=along.w*(w*.5+1.1);A=push(A,7.*(1.-far));A.xy+=vec2(-d.y,d.x)*x*2./view*A.w;gl_Position=A;
-      float rim=1.-abs(normalize(normalMatrix*N).z),W=far>.5?0.:waves(p);
-      lum=gain*mix(.06,.33,front*front)*(1.+loose*.9)*(1.-join*.2)*(1.+(1.-inner)*.18)*(.45+.85*fract(seed*57.))*(1.-dim*(1.-F)*(r>4?.25:.74))*(1.+F*(.3-loose*.2)+near_*1.8+W*1.9+inner*(band.x*1.2+band.y*.8));
-      lum*=mix(1.,.04+1.35*pow(rim,2.4),inner*obj*step(length(position),${(R*1.02).toFixed(3)}));
-      lum*=1.-kind.w*.01*(.18+.42*F);
-      if(far>.5)lum=.018+.02*fract(seed*57.);
-      float grow=smoothstep(.3,1.,born)*1.12;lum*=smoothstep(0.,.05,s)*mix(smoothstep(1.,.93,s),smoothstep(1.,.45,s)*.85,loose)*smoothstep(grow,grow-.1,s)*step(.3,born);
-      tint=mix(mix(vec3(.05,.17,.62),vec3(.3,.56,1.),front),vec3(.8,.9,1.),clamp(F*.36+near_*.4+W*.4+front*front*.22,0.,.85));tint=mix(tint,mood*1.1,.3*(1.-far));calm=inner*(1.-busy*.6)*(1.-min(1.,band.y*2.));}`,
-    fragmentShader:HEAD+LIVE.replace(/vec3 live[\s\S]*?\(1\.-obj\)\);\}/,'')+`varying float s,x,w,seed,lum,calm;varying vec3 tint;void main(){float d=abs(x),line=clamp(w*.5+.55-d,0.,1.)*min(w,1.);float P=beam(s,seed)*(1.-.72*calm);
+      float rim=1.-abs(normalize(normalMatrix*N).z),W=far>.5?0.:waves(p),deep=length(position)/${R.toFixed(2)};
+      lum=gain*mix(.05,.34,front*front)*(.5+.8*fract(seed*57.))*(1.+near_*1.8+W*1.9+inner*(band.x*1.2+band.y*.8)+(1.-topic)*(1.-obj)*beat*exp(-sq((deep-age*1.25)*3.2))*1.9);
+      lum*=topic>.5?(.85+F*1.5)*o*o*(.25+.9*rim):(1.-dim*.25)*mix(1.,.6+.75*rim,step(.86,deep));
+      lum*=mix(1.,.04+1.35*pow(rim,2.4),inner*obj*step(length(p),${(R*1.02).toFixed(3)}*size)*(1.-topic));
+      if(far>.5)lum=.016+.018*fract(seed*57.);
+      float grow=smoothstep(.3,1.,born)*1.12;lum*=mix(smoothstep(0.,.07,s)*smoothstep(1.,.93,s),smoothstep(0.,.06,s)*smoothstep(1.,.3,s)*.75,loose)*smoothstep(grow,grow-.1,s)*step(.3,born);
+      // Blue in front, violet in the depth, white where it is active.
+      tint=mix(mix(vec3(.2,.1,.72),vec3(.24,.55,1.),front),vec3(.72,.93,1.),clamp(F*.4+near_*.4+W*.4+front*front*.2+(1.-smoothstep(.1,.5,deep))*.25*(1.-topic),0.,.85));tint=mix(tint,mood*1.1,.24*(1.-far));calm=inner*(1.-busy*.6)*(1.-min(1.,band.y*2.));}`,
+    fragmentShader:HEAD+LIVE.replace(/vec3 spin[\s\S]*?\(1\.-obj\)\);\}/,'')+`varying float s,x,w,seed,lum,calm;varying vec3 tint;void main(){float d=abs(x),line=clamp(w*.5+.55-d,0.,1.)*min(w,1.);float P=beam(s,seed)*(1.-.62*calm);
       gl_FragColor=vec4(tint*line*lum+(mix(tint,vec3(1.),.72)*line*1.25+tint*exp(-d*d*1.4)*.3)*P*min(1.,lum*7.),1.);}`}));
     mesh.frustumCulled=false;mesh.name='threads.lines';mesh.renderOrder=ORDER.scene;root.add(mesh);
 
-    // Synapses: a point of light where a thread ends, and a few along its way.
+    // Sparks: points of light along the lines.
     const beads=[],rand=generator(515);
     threads.forEach(({points,seed,region,kind:type})=>{
         if(type==='far')return;
-        const ends=type==='core'?[]:type==='across'?[0,1]:[type==='loose'?.94:1];
-        for(const s of [...ends,...Array.from({length:BEADS[tier]||2},()=>rand())]){
-            const i=Math.round(s*seg)*3;beads.push([points[i],points[i+1],points[i+2],i/3/seg,seed,region<0?5:region,s===0||s>=.94?1:0]);
-        }
+        for(const s of Array.from({length:BEADS[tier]||2},()=>.08+rand()*.84)){const i=Math.round(s*seg)*3;beads.push([points[i],points[i+1],points[i+2],i/3/seg,seed,region<0?5:region,KIND[type]])}
     });
     const dot=new Float32Array(beads.length*3),data=new Float32Array(beads.length*4);
     beads.forEach((b,i)=>{dot.set(b.slice(0,3),i*3);data.set(b.slice(3),i*4)});
     const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(dot,3));pg.setAttribute('b',new THREE.BufferAttribute(data,4));
     const points=new THREE.Points(pg,new THREE.ShaderMaterial({uniforms:U,...ADD,vertexShader:HEAD+LIVE+`attribute vec4 b;varying vec3 c;
-    void main(){float inner;vec3 p=live(position,b.y,inner);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=push(projectionMatrix*m,7.);int r=int(b.z+.5);float F=r<5?focus[r]:0.,h=fract(b.y*57.+b.x*3.),near_=near(gl_Position);
-      float front=clamp(.5+(m.z-(modelViewMatrix*vec4(0.,0.,0.,1.)).z)*.42,0.,1.),P=beam(b.x,b.y),rim=1.-abs(normalize(normalMatrix*normalize(p+1e-5)).z);
-      gl_PointSize=(1.3+h*h*1.9+b.w*.5+P*2.6+near_)*px*clamp(lensK/gl_Position.w,.6,1.7);
-      float a=(.1+.5*front*front)*(.35+.65*h)*(.85+.15*sin(t*(.7+h)+b.y*40.))*(1.+F*1.2+near_*1.5)+P*1.5+waves(p)*.8;a*=(1.-dim*(1.-F)*.76)*mix(1.,.03+1.6*pow(rim,3.),inner*obj*step(length(position),${(R*1.02).toFixed(3)}));
-      c=mix(mix(vec3(.24,.5,1.),mood,.3),vec3(1.),clamp(.25+P+F*.3,0.,.9))*a*smoothstep(.75,1.,born-(1.-b.x)*0.);}`,
+    void main(){float inner;vec3 p=live(position,b.y,b.z,b.w,inner);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=push(projectionMatrix*m,7.);int r=int(b.z+.5);float topic=step(b.z,4.5),o=topic>.5?out_[r]:1.,F=r<5?focus[r]:0.,h=fract(b.y*57.+b.x*3.),near_=near(gl_Position);
+      vec3 hubAt=topic>.5?seat[r]:vec3(0.);float front=clamp(.5+(m.z-(modelViewMatrix*vec4(hubAt,1.)).z)*mix(.42,1.3,topic),0.,1.),P=beam(b.x,b.y),rim=1.-abs(normalize(normalMatrix*normalize(p-hubAt+1e-5)).z);
+      gl_PointSize=(1.2+h*h*1.8+P*2.6+near_)*px*clamp(lensK/gl_Position.w,.6,1.7);
+      float a=(.08+.5*front*front)*(.35+.65*h)*(.85+.15*sin(t*(.7+h)+b.y*40.))*(1.+F*1.2+near_*1.5)*o*o+P*1.4*o+waves(p)*.8*(1.-topic);a*=(1.-dim*.3*(1.-topic))*mix(1.,.03+1.6*pow(rim,3.),inner*obj*(1.-topic)*step(length(p),${(R*1.02).toFixed(3)}*size));
+      c=mix(mix(mix(vec3(.3,.2,1.),vec3(.24,.6,1.),front),mood,.25),vec3(1.),clamp(.2+P+F*.3,0.,.9))*a*smoothstep(.75,1.,born);}`,
     fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(0.,1.-d),1.5),1.);}'}));
-    points.frustumCulled=false;points.name='threads.synapses';points.renderOrder=ORDER.scene;root.add(points);
+    points.frustumCulled=false;points.name='threads.sparks';points.renderOrder=ORDER.scene;root.add(points);
 
     // The same nucleus lights the core and each topic, larger in the core.
-    const nuclei=[[0,0,0,5,1.75],...hubs.map((h,i)=>[...h,i,radii[i]*1.5])],plane=new THREE.PlaneGeometry(2,2),ng=new THREE.InstancedBufferGeometry();
+    const nuclei=[[5,1.9],...hubs.map((_,i)=>[i,radii[i]*1.9])],plane=new THREE.PlaneGeometry(2,2),ng=new THREE.InstancedBufferGeometry();
     ng.index=plane.index;ng.setAttribute('position',plane.attributes.position);
-    ng.setAttribute('at',new THREE.InstancedBufferAttribute(new Float32Array(nuclei.flatMap(n=>n.slice(0,3))),3));
-    ng.setAttribute('who',new THREE.InstancedBufferAttribute(new Float32Array(nuclei.flatMap(n=>n.slice(3))),2));
-    const glow=new THREE.Mesh(ng,new THREE.ShaderMaterial({uniforms:U,...ADD,vertexShader:HEAD+`attribute vec3 at;attribute vec2 who;varying vec2 q;varying float a,core;void main(){q=position.xy;core=step(4.5,who.x);int r=int(who.x+.5);float F=r<5?focus[r]:0.;
-      vec4 m=modelViewMatrix*vec4(at,1.);m.xy+=q*who.y*${K.toFixed(5)}*(1.+core*(band.x*.22+band.y*.1));gl_Position=projectionMatrix*m;a=(core>.5?(1.-obj)*(1.+band.x*1.4+busy*.4):(.5+F*1.1)*(1.-dim*(1.-F)*.7))*smoothstep(.2,.8,born)*(.93+.07*sin(t*.9+who.x*1.7));}`,
-    fragmentShader:HEAD+`varying vec2 q;varying float a,core;void main(){float d=length(q),k=max(0.,1.-d);vec3 ice=mix(vec3(.12,.34,1.),mood,.4);gl_FragColor=vec4((ice*pow(k,3.)*.2+mix(ice,vec3(1.),.72)*(exp(-d*d*(core>.5?190.:150.))*.95+exp(-d*d*(core>.5?26.:40.))*.12))*a,1.);}`}));
+    ng.setAttribute('who',new THREE.InstancedBufferAttribute(new Float32Array(nuclei.flat()),2));
+    const glow=new THREE.Mesh(ng,new THREE.ShaderMaterial({uniforms:U,...ADD,vertexShader:HEAD+`uniform float out_[5],beat;uniform vec3 seat[5];attribute vec2 who;varying vec2 q;varying float a,core;void main(){q=position.xy;core=step(4.5,who.x);int r=int(who.x+.5);float F=r<5?focus[r]:0.,o=r<5?out_[r]:1.;
+      vec4 m=modelViewMatrix*vec4(r<5?seat[r]:vec3(0.),1.);m.xy+=q*who.y*${K.toFixed(5)}*(1.+core*(size-1.+band.x*.22+band.y*.1))*(.4+.6*o);gl_Position=projectionMatrix*m;a=(core>.5?(1.-obj)*(1.+band.x*1.4+busy*.4+beat*.5):(.16+F*.3)*o)*smoothstep(.2,.8,born)*(.93+.07*sin(t*.9+who.x*1.7));}`,
+    fragmentShader:HEAD+`varying vec2 q;varying float a,core;void main(){float d=length(q),k=max(0.,1.-d);vec3 ice=mix(vec3(.12,.34,1.),mood,.4);gl_FragColor=vec4((mix(vec3(.3,.12,1.),ice,smoothstep(.0,.6,k))*pow(k,2.6)*.2+mix(ice,vec3(1.),.72)*(exp(-d*d*(core>.5?210.:150.))*.95+exp(-d*d*(core>.5?26.:40.))*.13))*a,1.);}`}));
     glow.frustumCulled=false;glow.name='threads.nuclei';glow.renderOrder=ORDER.scene;root.add(glow);
 
-    // Fewer threads shine a little more, so that the mind keeps its presence.
-    const setTier=next=>{const share=min(1,(SHARE[next]||SHARE.medium)/(SHARE[tier]||SHARE.medium));U.gain.value=sqrt(COUNTS.high.topic/(counts.topic*share));g.setDrawRange(0,Math.floor(threads.length*share)*seg*6);pg.setDrawRange(0,Math.floor(beads.length*share))};
+    // Fewer lines shine a little more, so that the mind keeps its presence.
+    const setTier=next=>{const share=min(1,(SHARE[next]||SHARE.medium)/(SHARE[tier]||SHARE.medium));U.gain.value=sqrt(COUNTS.high.core/(counts.core*share));g.setDrawRange(0,Math.floor(threads.length*share)*seg*6);pg.setDrawRange(0,Math.floor(beads.length*share))};
     setTier(tier);
+    const world=new THREE.Vector3();
     return {
-        threads,setTier,
+        threads,setTier,out,
+        // Where a topic floats now, in the units of another group.
+        place(i,group){return group.worldToLocal(root.localToWorld(world.copy(U.seat.value[i])))},
+        radius:i=>radii[i]*(.25+.75*out[i]),
         update(view){
             const {fx,dt}=view,goal=fx.mood.listening>.5?-1:fx.signal?1:0;
             U.lead.value+=(goal-U.lead.value)*(dt?1-Math.exp(-dt*3):1);
+            regions.forEach(({out:o,seat:[x,y,z]},i)=>{out[i]=smooth(o);U.seat.value[i].set(x/K,-y/K,-z/K)});
         }
     };
 }
