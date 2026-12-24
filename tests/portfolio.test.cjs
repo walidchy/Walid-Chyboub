@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 71);
+    assert.equal(total, 75);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -402,7 +402,10 @@ test('all ten case studies have canonical URLs, structured data, readable HTML a
         assert.ok(html.includes('<h1 id="viewer-title">'));
         await p.goto(origin+route);
         const title = await p.locator('h1').textContent();
-        const meta = JSON.parse(await p.locator('[type="application/ld+json"]').textContent());
+        const schemas = (await p.locator('[type="application/ld+json"]').allTextContents()).map(text => JSON.parse(text));
+        const meta = schemas.find(data => data['@type'] === 'SoftwareSourceCode');
+        const crumbs = schemas.find(data => data['@type'] === 'BreadcrumbList');
+        assert.deepEqual(crumbs.itemListElement.map(item => item.name), ['Home', 'Projects', title]);
         assert.equal(meta.name,title);
         const entry = entries.find(e=>route === '/projects/'+e.slug+'/');
         assert.equal(meta.codeRepository,entry.repo);
@@ -501,9 +504,9 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     assert.ok(await p.locator('#startup').isHidden());
     await p.goto(origin+'/projects/security-lab/');
     const links = p.locator('.screen-links a');
-    assert.equal(await links.count(),3);
-    assert.match(await links.first().getAttribute('href'), /portal\.webp/);
-    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(2).click()]);
+    assert.equal(await links.count(),7);
+    assert.match(await links.first().getAttribute('href'), /review\.webp/);
+    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(4).click()]);
     assert.equal(reply.status(),200);
 });
 
@@ -627,7 +630,7 @@ test('slow project changes hide the old screenshot and ignore late responses', a
     const p = await visit(t,{},'/#archive');
     const gate = Promise.withResolvers();
     const pending = Promise.withResolvers();
-    await p.route('**/security-lab/portal.webp', async route => {
+    await p.route('**/security-lab/review.webp', async route => {
         pending.resolve();
         await gate.promise;
         await route.fallback();
@@ -813,7 +816,7 @@ test('every workflow button and image caption matches its case metadata', async 
     assert.equal(paths.length,10);
     for (const path of paths) {
         await p.goto(path);
-        const media = JSON.parse(await p.textContent('[type="application/ld+json"]')).associatedMedia;
+        const media = (await p.locator('[type="application/ld+json"]').allTextContents()).map(text => JSON.parse(text)).find(data => data['@type'] === 'SoftwareSourceCode').associatedMedia;
         const tour = p.locator('.tour button');
         assert.equal(await tour.count(),media.length);
         for (const [i,frame] of media.entries()) {

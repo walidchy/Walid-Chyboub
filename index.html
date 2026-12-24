@@ -13,6 +13,7 @@
         content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore ten projects and their source code.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Walid Chyboub">
+    <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Walid Chyboub | Full-Stack Developer, Software Engineer &amp; AI Engineer">
     <meta property="og:description"
         content="Explore Walid Chyboub’s full-stack and AI projects, including a local code assistant, a booking engine and a network alert dashboard.">
@@ -58,9 +59,12 @@
                     "jobTitle": ["Full-Stack Developer", "Software Engineer", "AI Engineer"],
                     "knowsAbout": ["Full-stack web development", "Software engineering", "Machine learning", "Code retrieval", "PostgreSQL", "React", "Spring Boot"],
                     "description": "Full-stack developer, software engineer and AI engineer building searchable code tools and transactional web applications.",
+                    "alumniOf": { "@type": "CollegeOrUniversity", "name": "École Supérieure de Technologie d'Essaouira — Cadi Ayyad University" },
+                    "homeLocation": { "@type": "Place", "name": "Marrakech, Morocco" },
                     "sameAs": [
                         "https://github.com/walidchy",
-                        "https://www.linkedin.com/in/walid-chyboub-0b2108297/"
+                        "https://www.linkedin.com/in/walid-chyboub-0b2108297/",
+                        "https://hub.docker.com/u/walidd7777"
                     ]
                 }
             ]
@@ -431,23 +435,23 @@
                             </div>
                         </div>
                     </details>
-                    <details id="security-lab" data-summary="Compare two sign-in interfaces in an isolated security lab." data-tone="#dec194" data-type="security">
+                    <details id="security-lab" data-summary="See twelve weak spots in a small money app, each beside its fix and its test." data-tone="#dec194" data-type="security" data-phone="phone">
                         <summary><span class="micro">07</span><strong>Security Lab</strong><span>Security education</span></summary>
                         <div class="report" data-gallery="security-lab">
-                            <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/portal.webp" alt="Security Lab — Attacker Portal — static view of the isolated lab">
+                            <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/review.webp" alt="Security Lab — Twelve findings, placed on the way of a request">
                             <div class="report-text">
                                 <h3>Security Lab</h3>
-                                <p>Students examine how a sign-in screen presents validation and where the server must enforce access rules. This gallery contains static screenshots only.</p>
+                                <p>Students see how small mistakes open a money app, and how to close them. A code review marks twelve weak lines in red and shows the same step from a safe version in blue.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/security-lab">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>Python, Flask, React, Angular, MySQL</p>
                                 <h4>Main features</h4>
-                                <ul><li>Review the Attacker Portal as a static teaching example.</li><li>Compare labels and keyboard focus across the two clients.</li><li>Discuss input validation, output escaping and authorization.</li></ul>
+                                <ul><li>Read each finding with its line, its fix and its test.</li><li>Use a safe version with hashed passwords and sign-in limits.</li><li>Compare the same screens in React and Angular.</li></ul>
                                 <h4>Architecture</h4>
-                                <p>React and Angular provide separate interfaces for a Flask and MySQL teaching backend. The backend is intentionally vulnerable and must stay offline with fictional data.</p>
+                                <p>React and Angular clients share one look and call a Flask service that is vulnerable on purpose. The safe version needs only Python and SQLite. A script reads the source and builds the review.</p>
                                 <h4>Technical challenge</h4>
-                                <p>Interface checks cannot establish backend security. Separate client tests exercise the signed-out state without credentials or a database connection. Never deploy the lab as a public service.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/security-lab#compare-the-forms-offline">Compare the forms offline</a> <a class="setup-link" href="https://github.com/walidchy/security-lab#review-the-interfaces-safely">Read the isolation guidance</a></p>
+                                <p>A review goes stale when the code moves. Its listings come from the source files, CI fails when the two differ, and a test proves each fix. The lab stays on a private computer and has no public demo.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/security-lab#start-with-the-review">Read the review</a> <a class="setup-link" href="https://github.com/walidchy/security-lab#try-the-safe-version">Run the safe version</a></p>
 
                             </div>
                         </div>

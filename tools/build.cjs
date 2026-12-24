@@ -27,11 +27,7 @@ function attr(block,key) {
 
 const galleries = require('../js/galleries.js');
 for (const [slug, frames] of Object.entries(galleries)) {
-    if (slug === 'security-lab') {
-        assert.deepEqual(frames.map(([key]) => key), ['portal','react','angular']);
-    } else {
-        assert.ok(frames.length >= 5 && frames.length <= 8, slug+' needs five to eight frames');
-    }
+    assert.ok(frames.length >= 5 && frames.length <= 8, slug+' needs five to eight frames');
     assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
     const payloads = [];
     for (const [key, caption] of frames) {
@@ -97,8 +93,20 @@ function render(p,i) {
         '@context':'https://schema.org', '@type':'SoftwareSourceCode',
         name:p.name, url, description:p.summary, image:origin+'/'+p.image,
         author:{'@type':'Person',name:'Walid Chyboub',url:origin+'/'},
+        inLanguage:'en',
+        keywords:p.stack,
+        isPartOf:{'@id':origin+'/#website'},
+        mainEntityOfPage:url,
         associatedMedia:galleries[p.slug].map(([key,caption]) => ({'@type':'ImageObject',caption,contentUrl:origin+'/images/galleries/'+p.slug+'/'+key+'.webp'})),
         codeRepository:read(p.links,/href="(https:\/\/github.com\/[^"]+)"/)
+    };
+    const breadcrumb = {
+        '@context':'https://schema.org', '@type':'BreadcrumbList',
+        itemListElement:[
+            {'@type':'ListItem',position:1,name:'Home',item:origin+'/'},
+            {'@type':'ListItem',position:2,name:'Projects',item:origin+'/#archive'},
+            {'@type':'ListItem',position:3,name:p.name,item:url}
+        ]
     };
 
     const alternatives = galleries[p.slug].map(([key,caption]) =>
@@ -143,6 +151,8 @@ function render(p,i) {
     <meta property="og:description" content="${p.summary}">
     <meta property="og:url" content="${url}">
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Walid Chyboub">
+    <meta property="og:locale" content="en_US">
     <meta property="og:image" content="${meta.image}">
     <meta property="og:image:alt" content="${alt}">
     <meta name="twitter:image" content="${meta.image}">
@@ -151,6 +161,7 @@ function render(p,i) {
     <meta name="twitter:description" content="${p.summary}">
     <meta name="twitter:card" content="summary_large_image">
     ${tags(meta)}
+    ${tags(breadcrumb)}
     <script type="application/json" id="collection">${JSON.stringify(projects.map(({slug,name,types,stack})=>({slug,name,types,stack}))).replaceAll('<','\\u003c')}</script>
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/style.css">
@@ -215,6 +226,7 @@ for (const file of ['index.html','404.html','thankyou.html',
     assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
 }
 const urls = ['/', '/demos/daleel/', '/demos/notebookcw/', ...projects.map(p=>p.href)];
+const today = new Date().toISOString().slice(0,10);
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
-    urls.map(url=>'  <url><loc>'+origin+url+'</loc></url>').join('\n')+'\n</urlset>\n');
+    urls.map(url=>'  <url><loc>'+origin+url+'</loc><lastmod>'+today+'</lastmod></url>').join('\n')+'\n</urlset>\n');
 console.log('Built '+projects.length+' project pages and the homepage in dist/.');

@@ -16,9 +16,13 @@ const projectGalleries = {
         ["phone", "An answer with its page numbers on a phone"],
     ],
     'security-lab': [
-        ["portal", "Attacker Portal — static view of the isolated lab"],
-        ["react", "Signed-out React form with a fictional username"],
-        ["angular", "Signed-out Angular form with username and password fields"],
+        ["review", "Twelve findings, placed on the way of a request"],
+        ["finding", "A weak line in red above its fix in blue and the test that proves it"],
+        ["service", "Petty Cash, the safe version, with a balance, transfers and notes"],
+        ["react", "The account page of the React client"],
+        ["angular", "The same page in the Angular client"],
+        ["sign-in", "Sign-in with a clear message for a wrong password"],
+        ["phone", "The review on a phone"],
     ],
     'moviesports': [
         ["home", "Film spotlight with artwork, a trailer rail and eight collections"],
