@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { execSync } = require('node:child_process');
 
 const root = path.resolve(__dirname,'..');
 const testing = process.argv.includes('--test-output');
@@ -225,8 +226,23 @@ for (const file of ['index.html','404.html','thankyou.html',
         .map(entry => path.join(folder,entry.name)))]) {
     assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/\u2197|&#8599;|&#x2197;|\\2197/i,file);
 }
-const urls = ['/', '/demos/daleel/', '/demos/notebookcw/', ...projects.map(p=>p.href)];
+// A page's real last-modified date is the last commit that touched its sources, so each
+// URL carries a truthful signal instead of the build date. Outside a checkout (the tests
+// build from a copy with no .git), every page falls back to today.
 const today = new Date().toISOString().slice(0,10);
+const lastModified = sources => {
+    try {
+        const date = execSync('git log -1 --format=%cs -- '+sources.map(s=>JSON.stringify(s)).join(' '),
+            {cwd:root, stdio:['ignore','pipe','ignore']}).toString().trim();
+        return date || today;
+    } catch { return today; }
+};
+const pages = [
+    ['/', ['index.html','css','js','demos/orbit']],
+    ['/demos/daleel/', ['demos/daleel']],
+    ['/demos/notebookcw/', ['demos/notebookcw']],
+    ...projects.map(p => [p.href, ['images/galleries/'+p.slug]])
+];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
-    urls.map(url=>'  <url><loc>'+origin+url+'</loc><lastmod>'+today+'</lastmod></url>').join('\n')+'\n</urlset>\n');
+    pages.map(([url,sources])=>'  <url><loc>'+origin+url+'</loc><lastmod>'+lastModified(sources)+'</lastmod></url>').join('\n')+'\n</urlset>\n');
 console.log('Built '+projects.length+' project pages and the homepage in dist/.');
