@@ -1,41 +1,162 @@
-// Local nearest-neighbour intent classification, with answers grounded in the CV and project index.
+// Everything Orbit can say. Each answer is written here from facts that the site
+// and the CV already state, recorded once (tools/voice.py), and shown with what
+// belongs to it: projects on windows, technologies by their logos, short labels.
+// understand.mjs finds the answer to a question. Nothing is made up on the way.
 const cv=['Download CV','/Walid-Chyboub-fr.pdf'];
 const work=['All projects','/#archive'];
-const record=(title,samples,answer,links)=>({title,samples,answer,links});
-const project=(title,samples,text)=>record(title,samples,text,[[title,'/projects/'+title.toLowerCase().replaceAll(' ','-')+'/']]);
-export const projects=[
- project('DevBrain AI','dev brain devbrain code repository java spring boot ollama local citations','DevBrain AI indexes Python and TypeScript code, then lets developers verify an Ollama answer against the source.'),
- project('Sentinel AI','sentinel cybersecurity detection alerts classification network security python fastapi','Sentinel AI traces alerts to events. Its offline random forest test measured 91.35% F1 with an 18.25% false-positive rate.'),
- project('NotebookCW','notebookcw notebook documents pdf study questions','NotebookCW helps students collect PDFs and draft study questions.'),
- project('LifeOS','lifeos life os budget semester tasks study react laravel','LifeOS combines study planning and budgets. Its service worker excludes private API responses from offline storage.'),
- project('AutoSphere','autosphere auto sphere rental cars bookings marketplace','AutoSphere uses PostgreSQL constraints and transaction locks to protect vehicle availability.'),
- project('Food Relay','food relay rescue donations','Food Relay coordinates donations from pickup to confirmed receipt.'),
- project('MovieSports','moviesports movie sports entertainment','MovieSports combines film searches and local kickoff times.'),
- project('Security Lab','security lab authentication','Security Lab compares sign-in interfaces in an isolated teaching environment.'),
- project('Books Library','books library reading','Books Library supports bilingual discovery and reading lists.'),
- project('Daleel','daleel darija services maroc public','Daleel guides visitors through Moroccan services in French and Darija.'),
+const write=[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']];
+const slugOf=title=>title.toLowerCase().replaceAll(' ','-');
+
+// A logo by name (images/tech.svg). A label with a logo can be pointed at, and
+// chosen, when Orbit has something to say about that technology.
+const ICONS={React:'react','Next.js':'nextjs',TypeScript:'typescript',JavaScript:'javascript',Flutter:'flutter',Laravel:'laravel','Spring Boot':'spring',FastAPI:'fastapi',
+    Python:'python',PostgreSQL:'postgresql',Docker:'docker',Ollama:'ollama','scikit-learn':'scikit',Angular:'angular',Flask:'flask','Node.js':'node',Express:'express',
+    'Tailwind CSS':'tailwind',Playwright:'playwright',Vite:'vite',MySQL:'mysql',HTML:'html',CSS:'css'};
+const label=text=>ICONS[text]?{label:text,icon:ICONS[text]}:{label:text};
+
+/* ---------- projects ---------- */
+// Three answers for each: what it is, how it is built, and what was hard. The
+// first brings out facts, the second the stack, the third what came of it.
+// Then the screens on its windows: its preview, and a second one with a name.
+const PROJECTS=[
+    ['DevBrain AI',
+        'DevBrain AI turns a repository into a map. You can follow a file to its imports, ask a local model about the code, and open the exact lines it cites.',
+        ['A map of the repository','Every citation opens its line','Local model','Python and TypeScript'],
+        'The pages are in Next.js and the API in Spring Boot. Workers read Python and TypeScript without running it, and PostgreSQL keeps the scans and the conversations.',
+        ['Next.js','Spring Boot','Python','PostgreSQL'],
+        'The hard part was trust. A small local model can answer with confidence and no source. DevBrain marks that answer as unverified, and still shows the code it retrieved.',
+        ['No source','Marked unverified'],
+        ['previews/devbrain-ai','assistant','Ask the code'],
+        'dev brain code repository repositories developers citations source lines imports symbols embeddings'],
+    ['Sentinel AI',
+        'Sentinel AI watches an application for a whole day. You see when events arrive, when they fail and which alerts they raise, then follow an incident to its conclusion.',
+        ['A 24-hour watch','Alerts','Measurements','Incidents'],
+        'FastAPI stores the events in PostgreSQL. Rules and a model from scikit-learn score them, and the React console updates as they come in.',
+        ['FastAPI','PostgreSQL','scikit-learn','React'],
+        'Walid tested the model offline, on over eighty-two thousand network flows. Its F1 score was just over ninety-one percent. The catch? About eighteen in every hundred normal flows still raised an alert.',
+        ['82,332 flows','91.35% F1','18.25% false alarms'],
+        ['previews/sentinel-ai','alert-timeline','Follow an alert'],
+        'cybersecurity detection detector intrusion intrusions alerts anomalies network traffic classification incidents'],
+    ['NotebookCW',
+        'NotebookCW helps students study their own PDFs. Ask a question, get a one-page briefing, or take a quiz. Every statement opens the page it comes from.',
+        ['Questions','A one-page briefing','Quizzes','The cited page'],
+        'The PDFs stay in the browser. An Express server on Node.js reads their text, and sends the model only the pages a question needs. The interface is React and TypeScript.',
+        ['Express','Node.js','React','TypeScript'],
+        'A model can cite a page that says something else. So NotebookCW looks for the closest sentence on that page, and tells you when there is none.',
+        ['Closest sentence','Or none'],
+        ['previews/notebookcw','quiz','Take a quiz'],
+        'notebook documents pdf pdfs study students questions quiz quizzes briefing pages'],
+    ['LifeOS',
+        'LifeOS is a private workspace for a student’s whole day. Classes, plans, money, habits and notes share one view, laid out along the path of the sun.',
+        ['Classes','Money','Habits','Notes'],
+        'React and TypeScript in front, a Laravel API behind, and PostgreSQL underneath. Every request is limited to the data of the account that is signed in.',
+        ['React','TypeScript','Laravel','PostgreSQL'],
+        'Private data must never stay behind on the device. One test cuts the connection, and checks that nothing private reached the offline cache. It is one of twenty-seven browser scenarios.',
+        ['Offline','27 scenarios','65 HTTP checks'],
+        ['galleries/lifeos/dashboard','timetable','Plan the week'],
+        'life os budget budgets semester tasks planner planning schedule habits journal finance offline'],
+    ['AutoSphere',
+        'AutoSphere rents and sells cars. Customers compare vehicles, check a quote and book, in English, French or Arabic. Staff follow each car from checkout to return.',
+        ['Compare','Quote','Book','Return'],
+        'The marketplace and the staff console are in React and TypeScript. Laravel decides what each branch may do, and PostgreSQL keeps the bookings.',
+        ['React','TypeScript','Laravel','PostgreSQL'],
+        'Two customers can want the same car at the same moment. A PostgreSQL constraint refuses the second booking, and still lets one start the minute another ends.',
+        ['Same car','One booking'],
+        ['previews/autosphere','fleet','Run the fleet'],
+        'auto car cars vehicle vehicles rental rent booking bookings reservation marketplace fleet agency voiture voitures location'],
+    ['Food Relay',
+        'Food Relay brings surplus food from donors to kitchens. A coordinator plans the pickup, and the kitchen confirms what arrived.',
+        ['Donors','Pickup','Delivery','Kitchen'],
+        'React shows each role its own view. Laravel checks who may do what, PostgreSQL records every change, and Docker runs it all.',
+        ['React','Laravel','PostgreSQL','Docker'],
+        'Sometimes ten crates leave and nine arrive. Food Relay keeps that difference open until someone explains it, and locks the record, so that two people cannot overwrite each other.',
+        ['Ten leave','Nine arrive'],
+        ['previews/food-relay','dispatch','Plan a delivery'],
+        'food rescue donation donations donor donors kitchen kitchens charity delivery pickup'],
+    ['MovieSports',
+        'MovieSports answers one question: what’s on tonight? Find a film with its trailer, check tonight’s matches, or follow the Formula One season. No account needed.',
+        ['Films','Trailers','Matches','Formula 1'],
+        'It is a React app, built with Vite and Tailwind CSS. A small server endpoint fetches the films and the schedules. What you save stays in your browser.',
+        ['React','Vite','Tailwind CSS','JavaScript'],
+        'A match can start today in one country and end tomorrow in another. MovieSports keeps the league’s date, and shows the kickoff in your own time zone.',
+        ['League date','Your time zone'],
+        ['previews/moviesports','races','Follow a race'],
+        'movie movies film films cinema sport sports football nba basketball formula f1 race races match matches entertainment'],
+    ['Security Lab',
+        'Security Lab is a money app with twelve mistakes, made on purpose. A review marks each weak line, explains it, and shows the safe version beside it.',
+        ['12 findings','The weak line','Its fix','Its test'],
+        'The clients are in React and Angular, the service in Flask. The safe version needs only Python. A script builds the review from the source itself.',
+        ['React','Angular','Flask','Python'],
+        'A code review goes stale when the code moves. Here the build fails as soon as the two differ, and a test proves each fix. The lab itself stays on a private computer.',
+        ['Checked on every push','A test per fix'],
+        ['previews/security-lab','finding','Read a finding'],
+        'vulnerability vulnerabilities vulnerable owasp passwords teaching education audit'],
+    ['Books Library',
+        'Books Library searches the Open Library catalogue by title and author. Keep what you like in reading lists, in English or Arabic.',
+        ['Title and author','Reading lists','English and Arabic','Open Library'],
+        'It is a React app with no server of its own, styled with Tailwind CSS. It asks Open Library directly, and keeps your lists on your device.',
+        ['React','Tailwind CSS','JavaScript','Vite'],
+        'A slow answer could arrive after a newer one and replace it. Books Library cancels the older request first, so the results always match what you typed.',
+        ['Older request','Cancelled'],
+        ['previews/library','lists','Keep a list'],
+        'book books library reading read author authors catalogue catalog livres bibliotheque'],
+    ['Daleel',
+        'Daleel explains everyday procedures in Morocco, in French and Darija. Choose your situation, tick off the papers, and open the official service.',
+        ['French and Darija','Your papers','Official sources','Works offline'],
+        'Plain JavaScript, HTML and CSS, with no framework. The doors are drawn as SVG, your progress stays on the device, and the guides open offline.',
+        ['JavaScript','HTML','CSS'],
+        'Switch the language, and your ticks stay. Change who applies, and the list changes with it. Daleel keeps progress by situation, not by page.',
+        ['Language','Situation'],
+        ['previews/daleel','checklist','Prepare the papers'],
+        'morocco moroccan maroc administration passport papers documents procedures services public darija guide guides']
 ];
+const about=(title,i)=>[[title,'/projects/'+slugOf(title)+'/']];
+export const projects=PROJECTS.map(([title,answer,facts,,,,,,samples],i)=>({title,answer,samples:title.toLowerCase()+' '+samples,links:about(title),project:i,labels:facts.map(label),
+    ask:['How is it built?','What was hard?','Next project']}));
+export const builds=PROJECTS.map(([title,,,answer,stack],i)=>({title,answer,clip:title+' build',samples:'built architecture stack',links:about(title),project:i,labels:stack.map(label),ask:['What was hard?','What does it do?','Next project']}));
+export const lessons=PROJECTS.map(([title,,,,,answer,result],i)=>({title,answer,clip:title+' lesson',samples:'hard challenge result',links:about(title),project:i,labels:result.map(label),ask:['How is it built?','What does it do?','Next project']}));
+// The sign the core shows for each project (pictures.svg), and its windows.
+export const signs=projects.map(({title})=>({label:title,icon:slugOf(title)}));
+export const windows=PROJECTS.map(([title,,,,,,,[first,second,caption]])=>({title,screens:['/images/'+first+'.webp','/images/galleries/'+slugOf(title)+'/'+second+'.webp'],caption}));
+const at=(...titles)=>titles.map(title=>projects.findIndex(p=>p.title.startsWith(title)));
+const links=list=>list.flatMap(i=>projects[i].links);
+
+/* ---------- groups of projects ---------- */
+const group=(title,samples,list,answer,ask)=>({title,samples,answer,list,topic:0,links:links(list),ask});
+export const ai=group('AI projects','ai artificial intelligence ml machine learning ia intelligence artificielle model models',at('DevBrain','Sentinel','NotebookCW'),
+    'Three projects use AI. DevBrain answers questions about code and shows its sources. Sentinel looks for intrusions in network traffic. NotebookCW answers from your PDFs, page by page.',['DevBrain AI','Sentinel AI','NotebookCW']);
+export const security=group('Security projects','security secure cybersecurity securite hacking attacks',at('Sentinel','Security Lab'),
+    'Two projects are about security. Sentinel looks for signs of an attack in the events of an application. Security Lab explains twelve mistakes in a money app, each with its fix.',['Sentinel AI','Security Lab','Skills']);
+export const live=group('Live demos','live demo demos online try test play use',at('NotebookCW','MovieSports','Books','Daleel'),
+    'Four projects are online right now: NotebookCW, MovieSports, Books Library and Daleel. Open one and try it yourself.',['MovieSports','Daleel','Projects']);
+
+/* ---------- experience ---------- */
 export const internships=[
-    {company:'Canzi Tech',work:'Walid interned at Canzi Tech in April and May 2026, building web and Flutter retail tools.'},
-    {company:'OGEC',work:'A year earlier, he worked on member management and access control at OGEC.'}
+    {company:'Canzi Tech',title:'Canzi Tech',samples:'canzi tech shop shops retail',topic:2,form:'2',links:[cv],labels:['Web platform','Flutter app','REST API'].map(label),ask:['And at OGEC?','Skills','Contact'],
+     answer:'At Canzi Tech, Walid built a web platform and a Flutter app for running shops and selling online, and connected both to the REST API. That was in April and May 2026.'},
+    {company:'OGEC',title:'OGEC',samples:'ogec association members',topic:2,form:'2b',links:[cv],labels:['Members','Activities','Documents','Roles'].map(label),ask:['And at Canzi Tech?','Education','Contact'],
+     answer:'At OGEC, in April and May 2025, Walid built an app for members, activities and documents. Its API checks who you are, and what your role allows.'}
 ];
 export const counts={
     projects:String(projects.length).padStart(2,'0'),
     internships:String(internships.length).padStart(2,'0')
 };
-const links=items=>items.flatMap(p=>p.links);
-// The AI work is part of Projects. Questions about it keep their own answer and
-// recording, and light its projects' windows.
-export const ai=record('AI projects','ai artificial intelligence ml machine learning ia ai projects projets ia','Walid’s AI work spans local code retrieval, network classification and document-based study tools.',links(projects.slice(0,3)));
-export const isAI=project=>ai.links.some(([title])=>title===project.title);
+
+/* ---------- the five topics ---------- */
+const stack=['React','Next.js','TypeScript','Flutter','Laravel','Spring Boot','Python','PostgreSQL','Docker','Ollama','scikit-learn'];
 export const topics=[
- record('Projects','projects project portfolio demos work projets machari3 show projects built software engineering مشاريع','Explore '+projects.length+' projects, including a booking system, an offline-aware planner and a local AI assistant.',[work,...links(projects.slice(3,5))]),
- record('Skills','skills stack technologies programming languages competence competences tools knows frameworks full stack frontend backend technologies مهارات','Walid builds interfaces with React, Next.js and Flutter. On the server, he works with Laravel, Spring Boot, Python and PostgreSQL. His AI tools include Ollama and scikit-learn.',[cv,work]),
- record('Experience','experience intern internship internships stage emploi jobs previous positions canzi tech ogec stages work history worked خبرة',internships.map(item=>item.work).join(' '),[cv]),
- record('Education','education study studies master university degree ensias school formation diplome etudes isil قراية','Walid is studying for a master’s degree in software engineering and artificial intelligence at ENSIAS. He previously studied information systems and full-stack development.',[cv]),
- record('Contact','email contact hire hiring available reach freelance contacter embauche get touch تواصل','Walid is open to full-stack, software engineering and AI work. You can reach him by email or LinkedIn.',[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']])
+    {title:'Projects',samples:'projects project portfolio demos work works projets projet machari3 built software engineering apps مشاريع المشاريع',list:projects.map((_,i)=>i),links:[work,...links(at('DevBrain','LifeOS'))],ask:['AI projects','Live demos','Where should I start?'],
+     answer:'Walid has built ten projects. They run from a local code assistant and network security to car rental, food rescue and public services. Pick a window to look inside.'},
+    {title:'Skills',samples:'skills skill stack technologies technology programming languages competence competences tools knows frameworks full frontend backend مهارات',links:[cv,work],labels:stack.map(label),ask:['Laravel','Python','How does he test?'],
+     answer:'On screen, Walid works with React, Next.js, TypeScript and Flutter. Behind it, Laravel, Spring Boot and Python, with PostgreSQL and Docker. For AI, Ollama and scikit-learn.'},
+    {title:'Experience',samples:'experience intern internship internships stage stages emploi jobs job previous positions history worked career company companies خبرة تجربة',links:[cv],labels:internships.map((item,i)=>({label:item.company,about:item})),ask:['Canzi Tech','OGEC','Education'],
+     answer:'In April and May 2026, Walid interned at Canzi Tech. He built a web platform and a Flutter app for running shops. A year earlier, at OGEC, he built an app for members, activities and documents.'},
+    {title:'Education',samples:'education study studies studying master masters university degree ensias school formation diplome etudes isil student قراية دراسة',links:[cv],labels:['Master’s','ENSIAS','Bachelor’s','Technician’s diploma'].map(label),ask:['Experience','Skills','Contact'],
+     answer:'Walid is studying for a master’s in software engineering and artificial intelligence, at ENSIAS. Before that came a professional bachelor’s in software systems, and a technician’s diploma in full-stack development.'},
+    {title:'Contact',samples:'contact email mail hire hiring available availability reach freelance recruit contacter embauche get touch message write job offer تواصل',links:write,labels:write.map(([text,href])=>({label:text,href})),ask:['Download his CV','GitHub','Why Walid?'],
+     answer:'Walid is open to full-stack, software engineering and AI work. Send him an email, use the contact form, or find him on LinkedIn.'}
 ];
-// The line under each topic tag: facts from the records above, never figures
+// The line under each topic's tag: facts from the records above, never figures
 // from the animation.
 export const captions=[
     projects.length+' projects',
@@ -44,59 +165,88 @@ export const captions=[
     'Master’s · ENSIAS',
     'Email · LinkedIn'
 ];
-// What the core pictures: every technology by its logo (images/tech.svg), and
-// every project by a sign of its own (pictures.svg), all in the core's colour.
-const stack=[['React','react'],['Next.js','nextjs'],['TypeScript','typescript'],['Flutter','flutter'],['Laravel','laravel'],['Spring Boot','spring'],
-    ['Python','python'],['PostgreSQL','postgresql'],['Docker','docker'],['Ollama','ollama'],['scikit-learn','scikit']];
-export const signs=projects.map(p=>({label:p.title,project:p,icon:p.title.toLowerCase().replaceAll(' ','-')}));
-// Left alone, the core daydreams about them in turn.
-export const dreams=signs.flatMap((sign,i)=>stack[i]?[sign,{label:stack[i][0],icon:stack[i][1],topic:1}]:[sign]);
-// What floats around the core while a topic is open: technologies on their
-// rings, companies, fields of study and ways to get in touch. Projects have
-// their windows. Order and number match the forms in gl/mind.mjs.
-export const details=[
-    projects.map(project=>({label:project.title,project})),
-    stack.map(([label,icon])=>({label,icon})),
-    internships.map(item=>({label:item.company,note:item.work})),
-    ['ENSIAS','Software engineering','Artificial intelligence'].map(label=>({label})),
-    topics[4].links.map(([label,href])=>({label,href}))
-];
-export const index=[...topics,ai,
- record('About Walid','walid chyboub about who developer introduction profile profil tell me about walid شكون','Walid is a full-stack developer and software engineer. He builds web and mobile apps, and works on AI tools for developers and students.',[['About','/#about'],cv]),
- record('CV','cv resume curriculum vitae download telecharger','Walid’s French CV includes his internships, education, skills and languages.',[cv]),
- record('GitHub','github repositories stats','View Walid’s public repositories and activity.',[['GitHub','https://github.com/walidchy']]),
- ...projects];
-const words=s=>[...new Set(s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').match(/[\p{L}0-9]+/gu)||[])];
-const docs=index.map(item=>words(item.samples));
-const weights=new Map(docs.flat().map(w=>[w,1+Math.log(index.length/docs.filter(d=>d.includes(w)).length)]));
-const norm=d=>Math.sqrt(d.reduce((v,w)=>v+weights.get(w)**2,0))||1;
-export function lookup(question){
-    const q=words(question).filter(w=>weights.has(w)&&!['walid','chyboub','about','tell','me','show','get'].includes(w));
-    const compact=words(question).join('');
-    const name=projects.find(p=>compact.includes(words(p.title).filter(w=>w!=='ai').join('')));
-    if(name)return name;
-    const any=(...terms)=>terms.some(w=>q.includes(w));
-    if(any('education','school','university','study','studies','degree','ensias','formation'))return topics[3];
-    if(any('experience','internship','internships','intern','stage','stages','ogec','canzi'))return topics[2];
-    if(q.includes("technologies")||q.includes("skills"))return topics[1];
-    if(!q.length && /walid|chyboub|about/i.test(question))return index[6];
-    if(q.includes('github'))return index[8];
-    if(q.includes('cv')||q.includes('resume'))return index[7];
-    if(any('ai','ia','ml','intelligence','learning'))return ai;
-    if(any('projects','projets','demos','portfolio','work'))return topics[0];
-    const ranked=docs.map((d,i)=>({item:index[i],score:q.filter(w=>d.includes(w)).reduce((sum,w)=>sum+weights.get(w)**2,0)/(norm(d)*norm(q))}));
-    ranked.sort((a,b)=>b.score-a.score);
-    return ranked[0].score>0?ranked[0].item:record('Try another question','','I can look up Walid’s projects, skills, internships, education and contact details. Try “Show me his AI projects”.',[work,cv]);
-}
 
+/* ---------- technologies ---------- */
+// Where he used each one. Its logo stands in the core, and the projects around it.
+const technology=(title,samples,list,answer,labels=[])=>({title,samples,answer,list,labels,topic:1,sign:label(title),links:links(list).slice(0,3),ask:['Skills',...list.slice(0,2).map(i=>projects[i].title)]});
+export const technologies=[
+    technology('React','react reactjs',at('Sentinel','NotebookCW','LifeOS','AutoSphere','Food','MovieSports','Security','Books'),'Walid built eight of these projects with React, from the Sentinel console to the PDF reader in NotebookCW.'),
+    technology('Next.js','nextjs next',at('DevBrain'),'DevBrain AI runs on Next.js. It draws a repository as a map, and opens the exact lines behind an answer.'),
+    technology('TypeScript','typescript ts',at('DevBrain','Sentinel','NotebookCW','LifeOS','AutoSphere'),'Walid writes TypeScript in five projects: DevBrain, Sentinel, NotebookCW, LifeOS and AutoSphere.'),
+    technology('JavaScript','javascript js',at('MovieSports','Books','Daleel'),'Three projects are in plain JavaScript: MovieSports, Books Library and Daleel. Daleel uses no framework at all.'),
+    technology('Flutter','flutter dart mobile android ios phone',[],'Walid used Flutter at Canzi Tech, for the mobile app that goes with their shops.',[{label:'Canzi Tech',about:internships[0]}]),
+    technology('Laravel','laravel php',at('LifeOS','AutoSphere','Food'),'Laravel runs three projects: LifeOS, AutoSphere and Food Relay. It checks who you are and what you may see, and writes to PostgreSQL.'),
+    technology('Spring Boot','spring springboot java',at('DevBrain'),'Spring Boot is the server behind DevBrain AI. Next.js sends it every request, and it keeps the scans and the conversations.'),
+    technology('FastAPI','fastapi',at('Sentinel'),'Sentinel’s API is written with FastAPI. It receives the events, stores them in PostgreSQL, and scores them.'),
+    technology('Python','python',at('DevBrain','Sentinel','Security'),'Python works in three projects. It reads source code in DevBrain, trains the model in Sentinel, and serves the Security Lab.'),
+    technology('PostgreSQL','postgresql postgres sql database databases',at('DevBrain','Sentinel','LifeOS','AutoSphere','Food'),'PostgreSQL holds the data of five projects. In AutoSphere, one of its constraints refuses two bookings for the same car at the same time.'),
+    technology('Docker','docker containers container deployment deploy devops',at('Food'),'Walid packs his services with Docker. Food Relay runs on Docker Compose, behind a Caddy server.'),
+    technology('Ollama','ollama llama llm local model gpt',at('DevBrain'),'DevBrain uses Ollama to run a language model on your own machine. So the code can stay there too.'),
+    technology('scikit-learn','scikit sklearn random forest',at('Sentinel'),'Sentinel’s detector is a random forest from scikit-learn. On over eighty-two thousand test flows, its F1 score was just over ninety-one percent.'),
+    technology('Angular','angular',at('Security'),'The pages of Security Lab exist twice, in React and in Angular, so that students can compare the two.'),
+    technology('Flask','flask',at('Security'),'Flask serves both sides of the Security Lab: the app with its mistakes, and the safe version.'),
+    technology('Node.js','node nodejs express expressjs',at('NotebookCW'),'The server of NotebookCW runs on Node.js, with Express. It reads each PDF page by page, and keeps the text for an hour.'),
+    technology('Tailwind CSS','tailwind tailwindcss',at('MovieSports','Books'),'MovieSports and Books Library are styled with Tailwind CSS.'),
+    technology('Playwright','playwright test tests testing tested quality qa',at('LifeOS'),'Walid tests in a real browser, with Playwright. LifeOS alone has twenty-seven scenarios and sixty-five HTTP checks.')
+];
+// On his CV, but no project here is built around it.
+const listed={Vite:'vite',HTML:'html html5',CSS:'css css3',PHP:'',Java:'','Vue.js':'vue vuejs',MySQL:'mysql',MongoDB:'mongodb mongo',Oracle:'oracle',Jenkins:'jenkins',SonarQube:'sonarqube sonar',Git:'git'};
+export const others=Object.entries(listed).filter(([,samples])=>samples).map(([title,samples])=>({title,samples,clip:'Listed skill',topic:1,list:[],sign:{label:title,icon:{'Vue.js':'vue',MongoDB:'mongodb',Oracle:'oracle',Jenkins:'jenkins',SonarQube:'sonarqube',Git:'git'}[title]||ICONS[title]},
+    links:[cv],ask:['Skills','Projects','Contact'],answer:'Yes, that one is on his list of skills. No project here is built around it, so Walid is the best person to ask.'}));
+
+/* ---------- about him ---------- */
+export const person=[
+    {title:'About Walid',samples:'walid chyboub who introduction introduce profile profil bio background شكون من',links:[['About','/#about'],cv],picture:{text:'Walid'},ask:['Projects','Education','Why Walid?'],
+     answer:'Walid is a full-stack developer, studying software engineering and artificial intelligence. He builds web and mobile apps, from the first sketch to the API and the database behind them.'},
+    {title:'Where to start',samples:'start best favourite favorite first recommend important impressive strongest',project:0,links:projects[0].links,labels:projects[0].labels,ask:['How is it built?','What was hard?','AI projects'],
+     answer:'Start with DevBrain AI. It has a bit of everything Walid does: an interface, an API, a local model, and an honest label when that model has no source.'},
+    {title:'Why Walid',samples:'why strengths strength good different special quality choose',links:write,picture:{icon:'shield'},ask:['How does he test?','Where should I start?','Contact'],
+     answer:'He tests what he builds, and he says what does not work. Sentinel’s page tells you how often it is wrong. The code is public, so you can check for yourself.'},
+    {title:'Languages',samples:'speak speaks spoken arabic french english langues parle',links:[cv],picture:{text:'مرحبا'},ask:['Education','Contact','Skills'],
+     answer:'Walid speaks Arabic, French and English. Arabic is his mother tongue, and his CV is in French.'},
+    {title:'Location',samples:'live lives located location based city country morocco remote relocate relocation',links:write,picture:{icon:'at'},ask:['Contact','Education','Languages he speaks'],
+     answer:'Walid is in Morocco. For remote work, or a move, the best thing is to ask him directly.'},
+    {title:'Design',samples:'design designs designer figma ui ux interface interfaces',links:[work],picture:{icon:'design'},ask:['Projects','React','Skills'],
+     answer:'He sketches in Figma, then builds the interface in React, Next.js or Flutter, so that it holds up on a phone as well as on a desktop.'},
+    {title:'CV',samples:'cv resume curriculum vitae download telecharger',links:[cv],picture:{icon:'cv'},ask:['Experience','Education','Contact'],
+     answer:'Here is his CV. It is in French, and covers his internships, his education, his skills and his languages.'},
+    {title:'GitHub',samples:'github repositories stats code source open',links:[['GitHub','https://github.com/walidchy']],picture:{icon:'github'},ask:['Projects','How does he test?','Contact'],
+     answer:'His code is public, on GitHub. Here is his profile.'},
+    {title:'Ask Walid',samples:'salary price cost age phone number married girlfriend religion politics',links:write,picture:{icon:'at'},ask:['Contact','Projects','Skills'],
+     answer:'That is a question for Walid himself. You can write to him from here.'}
+];
+
+/* ---------- small talk ---------- */
+const chat=(title,samples,answer,more={})=>({title,samples,answer,links:[],chat:true,...more});
+export const talk=[
+    chat('Hello','hello hi hey greetings salam salut bonjour سلام','Hello. What would you like to know about Walid?',{ask:['Who is Walid?','Projects']}),
+    chat('How are you','how are you doing','All systems are running. Shall we look at a project?',{ask:['Where should I start?','Projects']}),
+    chat('Orbit','orbit jarvis name yourself','I am Orbit, the guide to Walid’s work. Not quite a butler, but I do know where everything is.',{ask:['How do you work?','What can I ask?','Projects']}),
+    chat('What to ask','help options ask can do','Ask me about a project, a technology or an internship. I can tell you how something was built and what was hard, open it, or take you to the star map.',{ask:['Where should I start?','Show everything','Skills']}),
+    chat('How I work','work answers voice real human robot chatgpt','My answers were written in advance from this portfolio, and my voice was recorded. So I do not know everything, but I do not make things up either.',{ask:['Projects','Skills','Contact']}),
+    chat('Thank you','thanks thank merci shukran شكرا','My pleasure. Anything else?',{ask:['Projects','Contact','CV']}),
+    chat('Goodbye','bye goodbye see later ciao بسلامة','Goodbye. Walid would be glad to hear from you.',{ask:['Contact','CV','Projects']}),
+    chat('Kind words','cool wow nice amazing awesome beautiful impressive great love','Thank you. It is made of lines, light, and a good deal of patience.',{ask:['How do you work?','Design','Projects']}),
+    chat('A joke','joke funny laugh','There are ten kinds of people. Those who read binary, and those who do not.',{picture:{text:'10'},ask:['Projects','Skills','Contact']}),
+    chat('Opening','','Opening it now.')
+];
+export const opening=talk.at(-1);
+export const unknown={title:'Try another question',answer:'I do not know that one. I can tell you about Walid’s projects, his skills, his internships, or how to reach him.',links:[work,cv],ask:['Where should I start?','Skills','Contact']};
+
+// Everything at once: the five topics come out as they are named.
+export const overview={title:'Overview',answer:'Here is everything I keep about Walid. His projects, his skills, his experience, his education, and how to reach him. Pick one, or just ask.',
+    labels:['projects','skills','experience','education','reach him'].map(label)};
 export const greetings=['morning','afternoon','evening'].map(period=>({
-    title:'Good '+period,answer:'Good '+period+'. Pulling up Walid’s portfolio now. How may I help?'
+    title:'Good '+period,answer:'Good '+period+'. Orbit, at your service. What would you like to know about Walid?'
 }));
 export const briefing=[
-    {title:'Portfolio briefing',topic:0,cues:[1.35,2.48],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
-     answer:'Of course. I’ve pulled up '+projects.length+' projects and '+internships.length+' internships. Let’s begin with Sentinel, Walid’s network security project.'},
-    {title:'Sentinel AI',topic:0,cues:[.95,4.2,8.1],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
+    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['ten','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
+     answer:'Of course. I have pulled up ten projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
+    {title:'Sentinel AI',topic:0,figures:['over eighty-two','just over ninety-one','About eighteen'],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
-    {title:'LifeOS',topic:0,cues:[5,6.6],metrics:[['27','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
-     answer:'Next, LifeOS. Walid tests what happens when the connection drops. The app keeps private responses out of the cache. Which project shall we explore?'}
-].map((step,i)=>({...step,clip:'Briefing '+(i+1)}));
+    {title:'LifeOS',topic:0,figures:['twenty-seven','sixty-five'],metrics:[['27','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
+     answer:'Next, LifeOS. Walid checks what happens when the connection drops, with twenty-seven browser scenarios and sixty-five HTTP checks. Which project shall we explore?'}
+].map((step,i)=>({...step,project:step.title==='Portfolio briefing'?undefined:projects.findIndex(p=>p.title===step.title),clip:'Briefing '+(i+1)}));
+// Every answer to a question. Others belong to a moment: the greetings, the
+// briefing and the overview.
+export const index=[...topics,ai,security,live,...person,...projects,...builds,...lessons,...internships,...technologies,...others,...talk,unknown];
