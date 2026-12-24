@@ -10,6 +10,7 @@ import {makeDirector} from './director.mjs';
 import {makeBoot} from './boot.mjs';
 import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
+import {spring} from './motion.mjs';
 import {POINT_RADIUS,pointLevel,pointSprite} from './point.mjs';
 
 const {min,max,hypot,exp,round}=Math;
@@ -25,7 +26,7 @@ function preferred(){
 // and the nucleus. WebGL2 draws it where available; Canvas 2D is the fallback.
 // It stops completely while paused or hidden, lowers its pixel budget if
 // frames are consistently slow, and caps Canvas 2D on phones at 30 frames per second.
-export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],choose}={}){
+export function galaxy(host,nodes,{projects=[],choose,touch}={}){
     let canvas=host.querySelector('canvas');
     let c=null,stage=null,renderer='2d',context=null;
     const choice=preferred();
@@ -46,7 +47,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     }
     if(renderer==='2d'){
         c=canvas.getContext('2d');
-        if(!c)return {pause(){},select(){},envelope(){},refresh(){},imagine(){},stir(){},async shutdown(){},dispose(){},director:null,boot:null};
+        if(!c)return {pause(){},select(){},envelope(){},refresh(){},imagine(){},stir(){},heart:()=>[0,0],show(){},spread(){},async shutdown(){},dispose(){},director:null,boot:null};
     }
     host.dataset.renderer=renderer;
     // Quality: ?quality=high|medium|low pins a tier; otherwise it starts from
@@ -73,7 +74,8 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     }
     const labels=makeLabels(host,nodes,brain,hover);
     // What floats around the core while a topic is open.
-    const marks=makeMarks(host,details,{choose,hold:value=>stage?.mind.hold(value),point(i){if(selected===0)stage?.windows.hover(i);else stage?.mind.point(i)}});
+    const marks=makeMarks(host,{choose,hold:value=>stage?.mind.hold(value),
+        point(i){const n=shown.list.length;stage?.windows.hover(i<n?shown.list[i]??-1:-1);stage?.mind.point(i<n?-1:i-n)}});
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1,gone=false;
     // Pointer parallax, eased toward the pointer position.
@@ -82,6 +84,42 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     // rings sent by recent taps (x, y, start time, strength).
     const pointer=[0,0,0],taps=[];
     let pointerOver=false;
+    // The core stands alone until it is asked. spread() calls the five topics out
+    // of it, one after another; out holds how far each has come.
+    let called=false,calledAt=0,calls=null;
+    const out=new Float32Array(brain.regions.length),flare=new Float32Array(brain.regions.length);
+    // Before it gives something out, the core draws in, springs back and sends a
+    // ring of light ahead.
+    const recoil=spring();
+    let burst=-9;
+    function gather(force){if(paused||calm)return;recoil.hit(-force);burst=t+.12}
+    // An answer brings its pieces out one by one: each at its second of the
+    // clock it follows, which is the voice while Orbit speaks. pieces holds how
+    // far each has come, fresh how recently it did, latest which came last.
+    let cast=null;
+    const pieces=new Float32Array(16),fresh=new Float32Array(16);
+    let latest=0;
+    function emerge(dt){
+        const ease=(value,target,rise,fall)=>paused?target:min(1,max(0,value+(target>value?dt/rise:-dt/fall)));
+        const [rise,fall]=calm?[.01,.01]:[1.25,.75];
+        for(let i=0;i<out.length;i++){
+            const due=called&&!closing&&(paused||calm||(calls?calls.clock()>=calls.at[i]:t-calledAt>i*.16));
+            const target=due?1:called&&!closing?out[i]:0;
+            if(due&&!out[i]&&!paused){flare[i]=1;if(!calm)fx.ripples.push([t,1,.5])}
+            flare[i]=paused?0:max(0,flare[i]-dt/1.7);
+            out[i]=ease(out[i],target,rise,fall);brain.regions[i].out=out[i];
+        }
+        const now=cast?.clock?cast.clock():Infinity;
+        for(let i=0;i<pieces.length;i++){
+            const due=selected>=0&&!closing&&(paused||now>=(cast?.at?.[i]??i*.3));
+            if(due&&!pieces[i]&&!paused){fresh[i]=1;latest=i;if(cast&&i<cast.count&&!calm)fx.ripples.push([t,1,.4])}
+            pieces[i]=ease(pieces[i],due?1:0,calm?.01:i<view.first?1.25:.9,.35);
+            fresh[i]=paused?0:max(0,fresh[i]-dt/1.7);
+        }
+        if(paused)latest=0;
+        view.open=max(...out);
+        view.punch=paused||calm?0:recoil.step(dt);view.burst=burst;
+    }
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
     let focus=0,highlight=-1,nodesHidden=true,reading=0;
     // What the scene reacts to: the voice signal and Orbit's state. Each state
@@ -123,6 +161,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     // Everything a renderer needs for one frame.
     const view={cam,fx,t:0,dt:0,W:0,H:0,space:1,gather:1,grow:1,reach:1,appear:1,flash:0,fade:1,exposure:1,
         selected:-1,highlight:-1,hovered:-1,focus:0,px:0,py:0,paused:true,pointer,taps,
+        out,flare,open:0,punch:0,burst:-9,pieces,fresh,latest:0,first:0,
         tones,lines:null};
     // Topic tags stay hidden until the regions they label have appeared.
     host.style.setProperty('--appear','0');
@@ -132,7 +171,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,projects,details,dreams,tier:governor.tier}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,projects,tier:governor.tier}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
@@ -182,11 +221,12 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
         labels.invalidate();
         paint();
     }
-    let shown={project:-1,spot:null},pictured=null;
+    // What an answer brings out: windows first, then labels.
+    let shown={project:-1,list:[],labels:[],marks:[]},pictured=null;
     function present(){
         if(!stage)return;
-        stage.windows.choose(shown.project);stage.windows.mark(shown.spot);
-        stage.mind.focus(signs[shown.project]);stage.mind.imagine(pictured);
+        stage.windows.cast(shown.list,shown.project);
+        stage.mind.focus(shown);stage.mind.imagine(pictured);
     }
     // How far closing has gone (1 open, 0 closed), eased between two points.
     const closed01=(from,span)=>{const x=min(1,max(0,(collapse-from)/span));return x*x*(3-2*x)};
@@ -195,10 +235,14 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
         // Closing implodes the network: it falls toward the core, for both
         // renderers, by shrinking the scale the camera projects with.
         cam.implode=max(.025,closed01(.06,.7));
-        cam.scale=(m?min(W*.29,H*.145)*(1-focus*.14):min(H*.27,W*.168))*cam.implode;
+        cam.scale=(m?min(W*.355,H*.17)*(1-focus*.29):min(H*.27,W*.168))*cam.implode;
+        const tall=W<640&&H>=550;
+        cam.wide[0]=tall?.53:1;cam.wide[1]=tall?1.36:1;
         // Desktop answers open on the right, phone answers rise from the bottom.
         cam.cx=W/2-(m?0:focus*(1-reading*.75)*min(W*.14,250));
-        cam.cy=m?H*(.42-focus*.17):H*.47;
+        cam.cy=m?H*(.44-focus*.19):H*.47;
+        // The room right of the core until the answer's edge, for the windows beside it.
+        view.room=W*.974-min(400,W*.31)-16-cam.cx;view.size=stage?.mind.size||1;
         cam.prepare();
     }
     function paint(dt=0){
@@ -237,6 +281,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
             while(fx.ripples.length&&t-fx.ripples[0][0]>1.2)fx.ripples.shift();
         }
         lastLevel=level;
+        emerge(dt);
         frame();
         // The entrance sets how far each part has formed. Closing reverses it:
         // the regions fade and the fibres retract while the network falls into
@@ -251,16 +296,19 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
             // While the WebGL scene compiles the tags already take their
             // places, so with reduced motion the topics can be used at once.
             brain.update(cam,t,selected,hovered,dt,max(energy*.7,fx.bands[1]),true);
-            view.lines=briefing?null:labels.place(cam,W,H,appear>.3);
+            view.lines=briefing||!view.open?null:labels.place(cam,W,H,appear>.3);
             if(stage){
-                Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,
+                Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,latest,
                     leaving:closing>0,point,space:v.space,gather:v.gather,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
-                marks.place(stage.mind.form===selected&&!closing?selected:-1,stage.mind.anchors,stage.mind.showing);
-                marks.think(closing?null:stage.mind.dreaming,cam.coreX,cam.coreY+core.radius(cam,1)*stage.mind.size*1.5);
+                marks.place(stage.mind.form===selected&&selected>=0&&!closing?shown.marks:null,stage.mind.anchors,stage.mind.showing,shown.list.length);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
+        nodes.forEach((node,i)=>{
+            const seen=max(0,out[i]*2-1).toFixed(2);
+            if(node.dataset.out!==seen){node.dataset.out=seen;node.style.setProperty('--out',seen)}
+        });
     }
     // The original Canvas 2D renderer.
     function draw2d(dt,grow,reach,appear,briefing,space,point){
@@ -302,7 +350,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
             c.drawImage(pointSprite(),cam.coreX-POINT_RADIUS,cam.coreY-POINT_RADIUS,POINT_RADIUS*2,POINT_RADIUS*2);
             c.globalAlpha=1;c.globalCompositeOperation='source-over';
         }
-        if(!briefing)labels.draw(c,labels.place(cam,W,H,appear>.3),tones,appear);
+        if(!briefing&&view.open)labels.draw(c,labels.place(cam,W,H,appear>.3),tones,appear*max(0,view.open*2-1));
     }
     function tick(now){
         raf=requestAnimationFrame(tick);
@@ -424,6 +472,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
         }else if(e.key==='+'||e.key==='=')zoomBy(1.15);
         else if(e.key==='-'||e.key==='_')zoomBy(1/1.15);
         else if(e.key==='0'||e.key==='Home')reset();
+        else if(e.key==='Enter'||e.key===' ')touch?.();
         else return;
         e.preventDefault();
     });
@@ -432,7 +481,7 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
         let best=-1,gap=Infinity;
         brain.regions.forEach((r,i)=>{
             const [hx,hy,hk]=r.hub,d=hypot(x-hx,y-hy);
-            if(d<cam.scale*cam.zoom*hk*.4&&d<gap){gap=d;best=i}
+            if(r.out>.5&&d<cam.scale*cam.zoom*hk*.36&&d<gap){gap=d;best=i}
         });
         return best;
     }
@@ -444,7 +493,9 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
         if(front>=0){choose?.(projects[front]);return true}
         const i=regionAt(x,y);
         if(i>=0)nodes[i].click();
-        return i>=0;
+        else if(hypot(x-cam.coreX,y-cam.coreY)<core.radius(cam,1)*(stage?.mind.size||1))touch?.();
+        else return false;
+        return true;
     }
 
     new ResizeObserver(layout).observe(host);
@@ -453,12 +504,31 @@ export function galaxy(host,nodes,{details=[],projects=[],signs=[],dreams=[],cho
     layout();
     return {
         get renderer(){return renderer},
-        // Bring one project's window forward, or light the ones that match.
-        show({project=-1,spot=null}={}){shown={project,spot};present()},
+        // Bring out what belongs to an answer: the project it is about, or a list
+        // of projects by index, then labels. sign or form is what the core shows,
+        // and at holds the second of the clock for each piece, in that order.
+        show({project=-1,list=[],labels=[],sign,form,at=null,clock=null}={}){
+            shown={project,list,labels,sign,form,marks:[...list.map(i=>({label:projects[i].title,project:projects[i]})),...labels]};
+            view.first=project>=0?2:list.length;cast={at,clock,count:view.first+labels.length};
+            pieces.fill(paused&&selected>=0?1:0);fresh.fill(0);latest=0;
+            present();if(project>=0||list.length||labels.length)gather(1.5);
+            if(paused)paint();
+        },
+        // Call the topics out of the core, or back into it. They come at their
+        // second of a clock, if there is one.
+        spread(value,timing=null){
+            if(called===!!value)return;
+            called=!!value;calledAt=t;calls=timing?.at&&timing;labels.invalidate();
+            host.classList.toggle('spread',called);
+            gather(called?2.1:-.8);
+            if(paused)paint();
+        },
         // Picture what is being said: {text} or {icon}, and null to let it go.
         imagine(what){pictured=what;stage?.mind.imagine(what);if(paused)paint()},
         // A key pressed in the question bar crosses the core like a thought.
-        stir(){stage?.mind.stir();if(!paused&&!calm)fx.ripples.push([t,1,.35])},
+        stir(strength=.35){if(!paused&&!calm)fx.ripples.push([t,1,strength])},
+        // Where the core stands on the page, in CSS pixels.
+        heart:()=>[cam.coreX,cam.coreY],
         director,
         boot:entrance,
         level(){return readLevel?.()||0},

@@ -8,6 +8,8 @@ import {makeMind} from './mind.mjs';
 import {makePanels} from './windows.mjs';
 import {makeBreath} from './breath.mjs';
 import {makeRings} from './rings.mjs';
+import {makeLinks} from './links.mjs';
+import {makeSeeds} from './seeds.mjs';
 import {makeAtmosphere} from './atmosphere.mjs';
 import {makeThreads} from './threads.mjs';
 import {makeRipples,touchUniforms} from './ripples.mjs';
@@ -29,17 +31,30 @@ export async function createScene(canvas,context,data){
     const pulse=stage.add(makePulse(stage,{shared,regions:data.regions,tones:data.tones}));
     const net=stage.add(makeThreads(stage,{pulse,regions:data.regions}));
     // The core pictures what Orbit talks about inside it.
-    const mind=stage.add(await makeMind(stage,{pulse,threads:net.threads,tones:data.tones,details:data.details,dreams:data.dreams}));
+    const mind=stage.add(await makeMind(stage,{pulse,threads:net.threads,tones:data.tones}));
+    const links=makeLinks(stage,{pulse,root:mind.root});
+    stage.add(makeSeeds(stage,{pulse,net,root:mind.root,count:data.regions.length}));
     stage.add(makeRings(stage,{pulse,root:mind.root}));
     stage.add(makeAtmosphere(stage,{shared}));
     // The projects' windows circle the core while Projects is open.
     const windows=makePanels({projects:data.projects||[],tone:data.tones[0],U:pulse.uniforms,parent:mind.root});
-    document.fonts.load('600 60px "Space Grotesk"').then(windows.draw,windows.draw);
     stage.add({
         update(view){
-            windows.open(view.selected===0&&mind.form===0&&!view.leaving);
-            windows.update(view.dt,stage.camera,mind.root,view.paused||view.calm);
+            windows.open(view.first>0&&view.selected>=0&&mind.form===view.selected&&!view.leaving);
+            windows.update(view,stage.camera,mind.root);
+            // Topics, windows and labels all hang on links from the core.
+            let n=0;
+            // A topic's link ends on the shell of its field.
+            data.regions.forEach((_,i)=>{
+                if(net.out[i]<.01)return;
+                const at=net.place(i,mind.root),far=at.length();
+                links.tie(n++,at.multiplyScalar(Math.max(.01,1-net.radius(i)/pulse.size/far)),net.out[i],view.flare[i],i);
+            });
+            for(const item of windows.items)if(item.show>.01)links.tie(n++,item.tail,item.show,item.fresh,item.i*1.3);
+            for(const mark of mind.anchors)if(mark.grow>.01)links.tie(n++,mark.at,mark.grow,mark.heat,mark.i*1.3);
+            links.rest(n);links.update();
         },
+        setTier:links.setTier,
         dispose:windows.dispose
     });
     stage.mind=mind;stage.windows=windows;

@@ -9,8 +9,10 @@ import {moodTint} from './mood.mjs';
 export const R=1.62,K=CORE/R;
 export const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
 export const REST='#6ea6ff';
-// How much larger the core stands while it shows a form or a picture.
-export const OPEN=1.36;
+// How much larger the core stands while it shows a form or a picture, and
+// while it is alone.
+export const OPEN=1.36,ALONE=1.42;
+const BEAT=5.2;
 // The mind keeps its colour whatever it does; only an error warms it.
 const MOODS={listening:'#9fdcff',thinking:'#c9dcff',error:'#ff9988'};
 
@@ -33,14 +35,16 @@ export function makePulse(stage,{shared,regions,tones}){
         // The form the core holds: bm turns it, solid shows the resting web,
         // morph runs from one form to the next, obj is 1 away from the web.
         bm:{value:new THREE.Matrix4()},solid:{value:1},morph:{value:1},obj:{value:0},objTone:{value:new THREE.Color('#ffffff')},
-        orb:{value:0},spec:{value:new Float32Array(48)},size:{value:1}};
+        orb:{value:0},spec:{value:new Float32Array(48)},size:{value:1},
+        // The beat of the resting core: how strong it is, and how far it has run.
+        beat:{value:0},age:{value:0}};
     const moods=Object.fromEntries(Object.entries(MOODS).map(([k,c])=>[k,new THREE.Color(c)])),rest=new THREE.Color(REST);
     let slot=0,lastRipple=-1,lastIdle=0,seed=5381;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     // A ring of light across the core, from a point on its glass.
     function wave(x,y,z){const l=Math.hypot(x,y,z)||1;u.wave.value[slot++%5].set(x/l*R,y/l*R,z/l*R,u.t.value)}
     return {
-        uniforms:u,wave,size:1,
+        uniforms:u,wave,size:1,wake:0,
         update(view){
             const {fx,dt,cam,t}=view,ease=r=>dt?1-Math.exp(-dt*r):1;
             u.view.value.set(view.W,view.H);
@@ -57,7 +61,17 @@ export function makePulse(stage,{shared,regions,tones}){
             u.mood.value.copy(rest).lerp(moods[tint.key],tint.weight);
             u.busy.value=fx.mood.thinking*(1-.8*fx.mood.error);
             u.dir.value=fx.mood.listening>.5?-1:1;
-            u.flow.value+=dt*(1+u.busy.value*2+u.band.value.y*2.2)*(view.calm?.4:1);
+            // The core rests until something wakes it: a voice, a question being
+            // answered, a hovered topic or the pointer on the glass. Awake, it
+            // stirs; left alone, it eases back to a slow, quiet drift. Waking is
+            // quick, settling is slow, so it lingers a moment after each answer.
+            const engaged=Math.max(fx.energy*1.3,fx.mood.thinking,fx.mood.listening,fx.mood.error,
+                u.dim.value,u.touch.value.w,(1-Math.min(1,view.reach??1))*.7,...u.focus.value);
+            this.wake+=(engaged-this.wake)*ease(engaged>this.wake?7:1);
+            u.flow.value+=dt*(.1+this.wake*1.5+u.band.value.y*2.2+u.busy.value*1.1)*(view.calm?.5:1);
+            // It beats when nothing else moves it, and pauses under reduced motion.
+            const beat=view.calm||view.paused?1:(t%BEAT)/1.6;
+            u.age.value=beat;u.beat.value=beat<1?(1-beat)*Math.min(1,beat*9)*(1-this.wake*.6):0;
             const spec=u.spec.value,freq=fx.spectrum;
             for(let i=0;i<48;i++){
                 const level=freq?Math.max(0,freq[Math.min(freq.length-1,2+Math.floor(i*i*.055+i*.9))]/255-.12)*1.15:0;
@@ -66,7 +80,10 @@ export function makePulse(stage,{shared,regions,tones}){
             // Real voice onsets, the ignition and errors cross the core as waves.
             const rip=fx.ripples[fx.ripples.length-1];
             if(rip&&rip[0]!==lastRipple){lastRipple=rip[0];wave(rand()-.5,rand()-.5,.9)}
-            if(!view.calm&&!view.paused&&t-lastIdle>4.5){lastIdle=t;if(!fx.signal)wave(rand()-.5,rand()-.5,rand()-.2)}
+            // At rest the core sends no idle ripples; once awake, they return,
+            // sooner the more awake it is.
+            const idleGap=this.wake>.08?2.4+(1-this.wake)*4.5:1e9;
+            if(!view.calm&&!view.paused&&!fx.signal&&t-lastIdle>idleGap){lastIdle=t;wave(rand()-.5,rand()-.5,rand()-.2)}
             // The pointer, and where its ray meets the glass.
             const [px,py,presence]=view.pointer,on=view.calm||view.paused?0:presence;
             u.mouse.value.set(px,view.H-py,on);
