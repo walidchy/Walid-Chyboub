@@ -1,3 +1,25 @@
+// Where a point of a rail stands: band 0 to 2 are the machined rings, 3 and 4 the
+// inclined orbits. The 3D emblem (emblem-rings.mjs) places its rails with the same
+// lines, so the two can fade into each other.
+window.reactorRail = `
+    mat2 turn(float a) {
+        return mat2(cos(a),sin(a),-sin(a),cos(a));
+    }
+    vec3 rail(float band, float r, float u) {
+        float progress = smoothstep(.06*band,.70+.06*band,power);
+        float phase = spin*(.045+.012*band)*(mod(band,2.)==0.?1.:-1.);
+        float a = 6.2831853*u+phase+band*1.7;
+        vec3 p = vec3(cos(a)*r,sin(a)*r,0.);
+        float tilt = band<3. ? .21+.19*band : 1.32;
+        p.yz = turn(tilt+.09*sin((.14+.027*band)*t+band)+1.7*(1.-progress))*p.yz;
+        p.xy = turn(.42-.44*band+(band==4.?1.68:0.)+.12*sin(.18*t+band))*p.xy;
+        return p*(1.24-.24*progress)*(1.+approach*band*.075);
+    }
+    vec3 lean(vec3 p) {
+        p.xz = turn(.32*pointer.x+.18*approach)*p.xz;
+        p.yz = turn(-.26*pointer.y)*p.yz;
+        return p;
+    }`;
 // Geometry is generated from vertex and instance IDs. No per-frame mesh uploads.
 window.createReactor = (gl, link) => {
     const program = link(`#version 300 es
@@ -11,9 +33,7 @@ window.createReactor = (gl, link) => {
         const float tau = 6.2831853;
         const vec3 cyan = vec3(.13,.76,1.);
         const vec3 violet = vec3(.45,.26,1.);
-        mat2 turn(float a) {
-            return mat2(cos(a),sin(a),-sin(a),cos(a));
-        }
+        ${window.reactorRail}
         float random(float i) { return fract(sin(i*31.7)*4375.17); }
 
         void main() {
@@ -33,13 +53,8 @@ window.createReactor = (gl, link) => {
                 track = int(lane);
                 float thick = lane==1. ? (band<3. ? .029 : .014) : .004;
                 float r = .50+.155*band+(lane-1.)*(band<3. ? .044 : .024)+edge*max(thick,.8/size);
-                float phase = spin*(.045+.012*band)*(mod(band,2.)==0.?1.:-1.);
-                float a = tau*u+phase+band*1.7;
-                p = vec3(cos(a)*r,sin(a)*r,0.);
-                float tilt = band<3. ? .21+.19*band : 1.32;
-                p.yz = turn(tilt+.09*sin((.14+.027*band)*t+band)+1.7*(1.-progress))*p.yz;
-                p.xy = turn(.42-.44*band+(band==4.?1.68:0.)+.12*sin(.18*t+band))*p.xy;
-                p *= (1.24-.24*progress)*(1.+approach*band*.075);
+                float a = tau*u+spin*(.045+.012*band)*(mod(band,2.)==0.?1.:-1.)+band*1.7;
+                p = rail(band,r,u);
                 float pulse = pow(.5+.5*cos(tau*(u*2.-spin*.085+band*.23)),24.);
                 light = mix(cyan,violet,.5+.46*sin(a+band))*(.51+.24*cos(a*3.)+pulse*1.9);
                 light = mix(light,vec3(.73,.94,1.),pulse*.54);
@@ -76,8 +91,7 @@ window.createReactor = (gl, link) => {
             float crest = wave.y*exp(-gap*gap);
             light *= 1.+2.4*crest;
             light += crest*.35*vec3(.6,.88,1.)*max(light.r,max(light.g,light.b));
-            p.xz = turn(.32*pointer.x+.18*approach)*p.xz;
-            p.yz = turn(-.26*pointer.y)*p.yz;
+            p = lean(p);
             // Suppress the far rails behind the core and brighten near-facing edges.
             if (pass!=1) {
                 float occlusion = smoothstep(.30,.45,length(p.xy));
@@ -123,6 +137,7 @@ window.createReactor = (gl, link) => {
         return x*x*(3-2*x);
     };
     function draw(state, ratio) {
+        if (state.emblem > .995) return;
         const {width,height,cx,cy,radius,time,journey,pull,spin,activation,budget} = state;
         const compact = width < 980 || budget < 600000;
         const count = compact ? 1152 : 2800;
@@ -145,7 +160,8 @@ window.createReactor = (gl, link) => {
         for (const index of [0,-1,1]) {
             if (index && !split) break;
             gl.uniform1f(loc.nodeIndex,index);
-            gl.uniform1f(loc.fade,(index ? split : 1)*(1-smooth((journey-.52)/.37)));
+            // The 3D emblem draws the rails itself while it is there.
+            gl.uniform1f(loc.fade,(index ? split : 1)*(1-smooth((journey-.52)/.37))*(1-(state.emblem||0)));
             gl.uniform1i(loc.pass,0);
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,386,15);
             gl.uniform1i(loc.pass,1);

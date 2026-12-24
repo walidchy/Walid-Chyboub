@@ -307,8 +307,10 @@ function frame(now) {
         portal.style.setProperty('--core-offset', `translate(${dx}px, ${dy}px)`);
     }
     indicate(Math.round(target));
-    window.drawCosmos?.(paused ? { ...state, journey: active } : state);
-    window.drawEmblem?.(paused ? { ...state, journey: active } : state, paused);
+    // The 3D emblem says how much of the reactor it covers, and the sky leaves that out.
+    const view = paused ? { ...state, journey: active } : state;
+    view.emblem = window.drawEmblem?.(view, paused) || 0;
+    window.drawCosmos?.(view);
     if (ctx) drawStars();
     if (ctx && !state.painted) {
         state.painted = true;
