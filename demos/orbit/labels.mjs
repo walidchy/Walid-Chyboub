@@ -2,13 +2,13 @@
 // with a line of facts about each topic. On phones the same buttons fall
 // back to a static grid. Positions are whole pixels and only written when they
 // change, so a resting tag is perfectly still.
-const {hypot,min,max,round}=Math;
+const {hypot,min,max,round,abs}=Math;
 
 export function makeLabels(host,nodes,brain,hover){
     const nav=host.querySelector('nav');
     const box=nodes.map(()=>({x:NaN,y:NaN,w:0,h:0}));
     const lines=new Float32Array(nodes.length*4);
-    let docked=false,measured=false,panel=null,panelCheck=0;
+    let docked=false,stacked=false,measured=false,panel=null,panelCheck=0;
     nodes.forEach((b,i)=>{
         b.setAttribute('aria-label',b.textContent);
         // Resting on a tag lights its region and holds the scene still.
@@ -31,7 +31,7 @@ export function makeLabels(host,nodes,brain,hover){
             panel=p&&!p.hidden?p.getBoundingClientRect():null;
         }
         if(panel&&panel.left>W*.45)right=Math.floor(min(right,panel.left-14));
-        return {left:18,top:84,right,bottom:H-196};
+        return stacked?{left:6,top:96,right:W-6,bottom:H-150}:{left:18,top:84,right,bottom:H-196};
     }
     // Try the desired anchor first. When projected clusters cross, or a tag
     // would cover an obstacle such as a hologram, search the free edges of
@@ -62,14 +62,16 @@ export function makeLabels(host,nodes,brain,hover){
     }
     // Place every tag beside its region and return the leader lines to draw.
     function place(cam,W,H,visible,obstacles=[]){
-        const mobile=W<=920||H<550;
-        if(mobile!==docked){
-            docked=mobile;
-            nav.classList.toggle('docked',mobile);
+        // A shallow window docks the tags in a column. On a phone each stands
+        // under its region; elsewhere beside it.
+        const shallow=H<550,under=W<640&&!shallow;
+        if(shallow!==docked||under!==stacked){
+            docked=shallow;stacked=under;
+            nav.classList.toggle('docked',shallow);nav.classList.toggle('under',under);
             nodes.forEach((b,i)=>{b.style.transform='';box[i].x=box[i].y=NaN});
             measured=false;
         }
-        if(mobile)return null;
+        if(shallow)return null;
         if(!measured)measure();
         const area=safe(W,H);
         brain.regions.forEach((r,i)=>{
@@ -79,7 +81,11 @@ export function makeLabels(host,nodes,brain,hover){
             const reach=cam.scale*cam.zoom*hk*.34+26;
             const ax=hx+dx*reach,ay=hy+dy*reach;
             const {w,h}=box[i];
-            let x=dx<0?ax-w:ax,y=ay-h/2;
+            // A tag stands beside its region, on the outer side; above or below the
+            // core that is the right.
+            let x=dx<-.35?ax-w:ax,y=ay-h/2;
+            if(abs(dx)<=.35){x=hx+reach-14;y=hy-h/2}
+            if(under){x=hx-w/2;y=hy+cam.scale*cam.zoom*hk*.33}
             x=round(max(area.left,min(area.right-w,x)));
             y=round(max(area.top,min(area.bottom-h,y)));
             [x,y]=separate(i,x,y,w,h,area,obstacles);
@@ -87,11 +93,12 @@ export function makeLabels(host,nodes,brain,hover){
                 box[i].x=x;box[i].y=y;
                 nodes[i].style.transform=`translate(${x}px,${y}px)`;
             }
-            // The leader runs from the region's heart to the near edge of the tag.
-            lines[i*4]=hx;lines[i*4+1]=hy;
-            lines[i*4+2]=hx>x+w/2?x+w:x;lines[i*4+3]=y+h/2;
+            // The leader runs from the region's edge to the near side of the tag.
+            const tx=hx>x+w/2?x+w:x,ty=y+h/2,far=hypot(tx-hx,ty-hy)||1,edge=min(far,cam.scale*cam.zoom*hk*.33);
+            lines[i*4]=hx+(tx-hx)/far*edge;lines[i*4+1]=hy+(ty-hy)/far*edge;
+            lines[i*4+2]=tx;lines[i*4+3]=ty;
         });
-        return visible?lines:null;
+        return visible&&!under?lines:null;
     }
     function draw(c,lines,colors,alpha){
         if(!lines)return;

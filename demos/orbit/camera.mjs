@@ -35,6 +35,9 @@ export function makeCamera(){
         // The part of scale that closing takes away as the scene implodes
         // into the core; deep space does not fall in.
         implode:1,
+        // How far the topics stand from the core, across and up: a tall screen
+        // brings them closer at the sides and further apart above and below.
+        wide:[1,1],
         cosYaw:1,sinYaw:0,cosPitch:1,sinPitch:0
     };
     cam.step=dt=>{

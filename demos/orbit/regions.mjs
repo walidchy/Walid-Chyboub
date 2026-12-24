@@ -1,7 +1,9 @@
-// The five topic regions: clusters of neurons floating in 3D around the nucleus,
-// one per topic and in the topic palette, each lit by a soft haze.
+// The five topic regions: clusters of neurons, one per topic, each lit by a soft
+// haze. They rest inside the nucleus and float around it once they are called:
+// a region's `out` runs from 0, inside, to 1, in its place.
 import {tones,glow} from './palette.mjs';
 import {gauss} from './camera.mjs';
+import {path,smooth} from './motion.mjs';
 const {sin,min,max,hypot}=Math;
 
 // Where each region floats, in topic order: Projects upper left, Skills upper
@@ -81,7 +83,7 @@ export function makeRegions(rand){
             [fire[j],rate[j]]=rhythm(personality.name,j,ox,oy,oz,dir);
         }
         return {dir,center,color:tones[i],n,base,phase,weight,links:mesh(base,n),personality,
-            at:new Float32Array(n*4),hub:new Float32Array(4),lit:0,firing:0,clock:0,activity:new Float32Array(n),
+            at:new Float32Array(n*4),hub:new Float32Array(4),out:0,seat:[0,0,0],lit:0,firing:0,clock:0,activity:new Float32Array(n),
             // Each neuron fires on the rhythm of its region's personality.
             fire,rate};
     });
@@ -105,7 +107,9 @@ export function makeRegions(rand){
             r.lit+=((selected===i?1:hovered===i?.6:0)-r.lit)*(dt?1-Math.exp(-dt*8):1);
             r.clock+=dt*(1+energy*1.6+r.lit*.8);
             let active=0;
-            cam.project(r.center[0],r.center[1],r.center[2],r.hub);
+            const o=smooth(r.out),size=.25+.75*o,home=r.seat;
+            [home[0],home[1]]=path(r.center[0]*cam.wide[0],r.center[1]*cam.wide[1],r.out);home[2]=r.center[2]*o;
+            cam.project(...home,r.hub);
             const swell=1+.025*sin(time*.6+i*1.3);
             for(let j=0;j<r.n;j++){
                 const pulse=max(0,sin(r.clock*r.rate[j]+r.fire[j]*7));
@@ -113,7 +117,8 @@ export function makeRegions(rand){
                 if(r.activity[j]>.5)active++;
                 if(hubsOnly)continue;
                 const w=sin(time*.5+r.phase[j])*.018;
-                cam.project(r.base[j*3]*swell+w,r.base[j*3+1]*swell-w,r.base[j*3+2]*swell+w,r.at,j*4);
+                const [x,y,z]=[0,1,2].map(k=>home[k]+(r.base[j*3+k]*swell-r.center[k])*size);
+                cam.project(x+w,y-w,z+w,r.at,j*4);
             }
             r.firing+=(active/r.n-r.firing)*(dt?1-Math.exp(-dt*3):1);
         }
@@ -128,11 +133,12 @@ export function makeRegions(rand){
         for(const [A,i,B,j] of bridges){
             if(!pass.shows(A.at[i*4],A.at[i*4+1],(A.at[i*4+3]+B.at[j*4+3])/2))continue;
             c.strokeStyle=A.color;
-            c.globalAlpha=.1*grow*fade((A.at[i*4+3]+B.at[j*4+3])/2);
+            c.globalAlpha=.1*grow*min(A.out,B.out)*fade((A.at[i*4+3]+B.at[j*4+3])/2);
             c.beginPath();c.moveTo(A.at[i*4],A.at[i*4+1]);c.lineTo(B.at[j*4],B.at[j*4+1]);c.stroke();
         }
         for(const r of regions){
-            const tone=shade(r,selected)*grow;
+            if(r.out<.02)continue;
+            const tone=shade(r,selected)*grow*r.out;
             const {links,at}=r;
             c.strokeStyle=r.color;
             c.globalAlpha=(.2+.22*r.lit)*tone*fade(r.hub[3]);

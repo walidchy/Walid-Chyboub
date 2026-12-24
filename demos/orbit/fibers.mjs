@@ -1,6 +1,7 @@
 // Luminous fibres from the nucleus out through the topic regions. Each is a
 // cubic curve in 3D, white-hot where it leaves the core and tinted with its
-// region's colour as it reaches out. Curves are drawn in batches by band.
+// region's colour as it reaches out. Curves are drawn in batches by band. They
+// grow out of the core with their region and draw back in with it.
 import {sphere} from './camera.mjs';
 import {R} from './core.mjs';
 import {glow} from './palette.mjs';
@@ -67,8 +68,9 @@ export function makeFibers(rand,regions){
         for(const f of fibers){
             if(filter&&!filter(f))continue;
             const at=f.at;
+            const tip=min(to,Math.ceil(SEGMENTS*regions[f.region].out));
             let pen=false;
-            for(let s=from;s<to;s++){
+            for(let s=from;s<tip;s++){
                 if(!pass.shows(at[s*4],at[s*4+1],at[s*4+3])){pen=false;continue}
                 if(!pen){c.moveTo(at[s*4],at[s*4+1]);pen=true}
                 c.lineTo(at[s*4+4],at[s*4+5]);
@@ -80,7 +82,7 @@ export function makeFibers(rand,regions){
     function pulses(c,time,energy,grow,colors,pass){
         const share=.62-energy*.4;
         for(const f of fibers){
-            if(f.weight<share)continue;
+            if(f.weight<share||regions[f.region].out<.98)continue;
             const p=(time*f.speed+f.phase)%1;
             const s=p*SEGMENTS,i=Math.floor(s),u=s-i,at=f.at;
             const x=at[i*4]+(at[i*4+4]-at[i*4])*u,y=at[i*4+1]+(at[i*4+5]-at[i*4+1])*u;
