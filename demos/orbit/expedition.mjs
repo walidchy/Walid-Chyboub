@@ -4,9 +4,7 @@ const normalize=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'
 const compact=s=>normalize(s).replaceAll(' ','');
 export function requestsFlight(text){
     const q=normalize(text);
-    return /\b(star ?map|galaxy|universe|black ?hole|event horizon|journey|guided (?:tour|exploration)|space (?:tour|exploration)|take me to|fly to|travel to|navigate to|visit|inspect|land on|planets?|explore|carte stellaire|voyage)\b/.test(q)||
-        /\b(?:show|find|highlight|connect)\b.*\bprojects?\b.*\b(?:with|using|in|built|use|that)\b/.test(q)||
-        /^(?:orbit )?(?:show|find|highlight|connect) (?:me )?(?:walids )?(?:ai|python|react|laravel|java ?script|postgresql|next js|typescript|spring boot) projects?\b/.test(q);
+    return /\b(star ?map|galaxy|universe|black ?hole|event horizon|journey|guided (?:tour|exploration)|space (?:tour|exploration)|take me to|fly to|travel to|navigate to|visit|inspect|land on|planets?|explore|carte stellaire|voyage)\b/.test(q);
 }
 
 export function instruction(text,data,filters){
@@ -36,12 +34,13 @@ export function instruction(text,data,filters){
     return {action:'unknown'};
 }
 
-const lines={
-    departure:"Certainly. I've mapped Walid's engineering universe. Ten projects, ten destinations. Initiating space exploration.",
-    horizon:'The bright ring is light bent by gravity. The hot gas on the approaching side of the disk appears brighter. Drag to change the viewing angle.',
-    connections:"I've highlighted the matching worlds. Follow the illuminated paths to explore them.",
-    'ai-route':"Three worlds stand out. DevBrain, Sentinel and NotebookCW. Let’s start with the evidence behind an answer.",
-    return:'Welcome back. What else would you like to explore?'
+// What Orbit says on the way (recorded by tools/voice.py, like its answers).
+export const lines={
+    departure:'Certainly. I have mapped Walid’s work as a galaxy. Ten projects, ten worlds. Setting off now.',
+    horizon:'The bright ring is light, bent by gravity. The gas on the side that turns toward us looks brighter. Drag to change your point of view.',
+    connections:'Here are the worlds that match. Follow the bright paths between them.',
+    'ai-route':'Three worlds stand out: DevBrain, Sentinel and NotebookCW. We begin with the evidence behind an answer.',
+    return:'Welcome back. What else would you like to see?'
 };
 export function recording(title){return {title,answer:lines[title]}}
 
