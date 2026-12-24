@@ -10,7 +10,7 @@ sampled frame with a hidden intro after parsing. Draw is the first instanced rea
 submission, not a GPU completion fence. Longest is the largest observed main-thread
 task starting in the first four seconds.
 
-| Baseline 545161e | First content | Clear | Draw | Longest |
+| Baseline 20344f6 | First content | Clear | Draw | Longest |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | 364 | 2113 | 1839 | 1195 |
 | 2 | 2108 | 2247 | 2114 | 1168 |
@@ -25,7 +25,7 @@ DOMContentLoaded. The old hidden rule forced display off immediately on dismissa
 ## Final paired comparison
 
 Both builds used the same version of `tools/profile.cjs` and a fresh Chromium process per navigation.
-The comparison used production files from `545161e` and the refined build.
+The comparison used production files from `20344f6` and the refined build.
 Each pair alternated which build ran first, starting with the baseline.
 Times are rounded to the nearest millisecond. DCL measures the end of DOMContentLoaded.
 Use the medians in this table for comparison since machine load changed during development.
