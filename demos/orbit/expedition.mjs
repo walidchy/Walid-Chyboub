@@ -36,7 +36,7 @@ export function instruction(text,data,filters){
 
 // What Orbit says on the way (recorded by tools/voice.py, like its answers).
 export const lines={
-    departure:'Certainly. I have mapped Walid’s work as a galaxy. Ten projects, ten worlds. Setting off now.',
+    departure:'Certainly. I have mapped Walid’s work as a galaxy. Eleven projects, eleven worlds. Setting off now.',
     horizon:'The bright ring is light, bent by gravity. The gas on the side that turns toward us looks brighter. Drag to change your point of view.',
     connections:'Here are the worlds that match. Follow the bright paths between them.',
     'ai-route':'Three worlds stand out: DevBrain, Sentinel and NotebookCW. We begin with the evidence behind an answer.',
@@ -92,7 +92,7 @@ export async function prepareFlight({input,sound,projects,paused,neurons,level,a
     }
     function narrate(first=false){
         const {indices,filter}=atlas.describe();
-        const initial=first&&touring&&!filter&&destinations.length===10;
+        const initial=first&&touring&&!filter&&destinations.length===11;
         const clip=initial?recording('departure'):item(first);
         const token=++serial;
         if(!clip){setTour(false);return}

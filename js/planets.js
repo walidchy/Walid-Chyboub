@@ -7,7 +7,8 @@ import {createSingularity} from './singularity.js';
 function createPlanet(index) {
     const palette = [
         [129,109,255], [46,226,198], [255,168,84], [251,104,65], [69,219,164],
-        [229,105,218], [228,100,70], [86,143,242], [247,206,119], [62,216,197]
+        [229,105,218], [228,100,70], [86,143,242], [247,206,119], [62,216,197],
+        [142,226,92]
     ];
     const tint = palette[index % palette.length];
     const surface = document.createElement('canvas');

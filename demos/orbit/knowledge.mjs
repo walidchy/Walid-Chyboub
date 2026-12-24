@@ -108,7 +108,16 @@ const PROJECTS=[
         'Switch the language, and your ticks stay. Change who applies, and the list changes with it. Daleel keeps progress by situation, not by page.',
         ['Language','Situation'],
         ['previews/daleel','checklist','Prepare the papers'],
-        'morocco moroccan maroc administration passport papers documents procedures services public darija guide guides']
+        'morocco moroccan maroc administration passport papers documents procedures services public darija guide guides'],
+    ['GENESIS',
+        'GENESIS is a world of digital organisms. Each one carries a genome and a small neural brain. They forage, reproduce with mutation and die, and the population evolves. Nothing is scripted. Every pattern comes from the rules.',
+        ['Heritable genomes','Neural brains','Evolves live','Nothing scripted'],
+        'A deterministic Python and NumPy engine runs the world and never touches the web. FastAPI and a WebSocket stream every tick to a React client that draws it on a canvas.',
+        ['Python','NumPy','FastAPI','React'],
+        'The hard part was staying deterministic and real-time at a thousand organisms. The engine steps in vectorized phases and sends only the latest frame, so the same seed always replays the same run.',
+        ['Same seed, same run','A thousand minds'],
+        ['previews/genesis','neural','Watch it evolve'],
+        'genesis artificial life alife organisms evolution neural network simulation ecosystem genome mutation emergent biology']
 ];
 const about=(title,i)=>[[title,'/projects/'+slugOf(title)+'/']];
 export const projects=PROJECTS.map(([title,answer,facts,,,,,,samples],i)=>({title,answer,samples:title.toLowerCase()+' '+samples,links:about(title),project:i,labels:facts.map(label),
@@ -146,7 +155,7 @@ export const counts={
 const stack=['React','Next.js','TypeScript','Flutter','Laravel','Spring Boot','Python','PostgreSQL','Docker','Ollama','scikit-learn'];
 export const topics=[
     {title:'Projects',samples:'projects project portfolio demos work works projets projet machari3 built software engineering apps مشاريع المشاريع',list:projects.map((_,i)=>i),links:[work,...links(at('DevBrain','LifeOS'))],ask:['AI projects','Live demos','Where should I start?'],
-     answer:'Walid has built ten projects. They run from a local code assistant and network security to car rental, food rescue and public services. Pick a window to look inside.'},
+     answer:'Walid has built eleven projects. They run from a local code assistant and network security to car rental, food rescue, public services and artificial life. Pick a window to look inside.'},
     {title:'Skills',samples:'skills skill stack technologies technology programming languages competence competences tools knows frameworks full frontend backend مهارات',links:[cv,work],labels:stack.map(label),ask:['Laravel','Python','How does he test?'],
      answer:'On screen, Walid works with React, Next.js, TypeScript and Flutter. Behind it, Laravel, Spring Boot and Python, with PostgreSQL and Docker. For AI, Ollama and scikit-learn.'},
     {title:'Experience',samples:'experience intern internship internships stage stages emploi jobs job previous positions history worked career company companies خبرة تجربة',links:[cv],labels:internships.map((item,i)=>({label:item.company,about:item})),ask:['Canzi Tech','OGEC','Education'],
@@ -170,15 +179,15 @@ export const captions=[
 // Where he used each one. Its logo stands in the core, and the projects around it.
 const technology=(title,samples,list,answer,labels=[])=>({title,samples,answer,list,labels,topic:1,sign:label(title),links:links(list).slice(0,3),ask:['Skills',...list.slice(0,2).map(i=>projects[i].title)]});
 export const technologies=[
-    technology('React','react reactjs',at('Sentinel','NotebookCW','LifeOS','AutoSphere','Food','MovieSports','Security','Books'),'Walid built eight of these projects with React, from the Sentinel console to the PDF reader in NotebookCW.'),
+    technology('React','react reactjs',at('Sentinel','NotebookCW','LifeOS','AutoSphere','Food','MovieSports','Security','Books','GENESIS'),'Walid built nine of these projects with React, from the Sentinel console to the PDF reader in NotebookCW.'),
     technology('Next.js','nextjs next',at('DevBrain'),'DevBrain AI runs on Next.js. It draws a repository as a map, and opens the exact lines behind an answer.'),
-    technology('TypeScript','typescript ts',at('DevBrain','Sentinel','NotebookCW','LifeOS','AutoSphere'),'Walid writes TypeScript in five projects: DevBrain, Sentinel, NotebookCW, LifeOS and AutoSphere.'),
+    technology('TypeScript','typescript ts',at('DevBrain','Sentinel','NotebookCW','LifeOS','AutoSphere','GENESIS'),'Walid writes TypeScript in six projects: DevBrain, Sentinel, NotebookCW, LifeOS, AutoSphere and GENESIS.'),
     technology('JavaScript','javascript js',at('MovieSports','Books','Daleel'),'Three projects are in plain JavaScript: MovieSports, Books Library and Daleel. Daleel uses no framework at all.'),
     technology('Flutter','flutter dart mobile android ios phone',[],'Walid used Flutter at Canzi Tech, for the mobile app that goes with their shops.',[{label:'Canzi Tech',about:internships[0]}]),
     technology('Laravel','laravel php',at('LifeOS','AutoSphere','Food'),'Laravel runs three projects: LifeOS, AutoSphere and Food Relay. It checks who you are and what you may see, and writes to PostgreSQL.'),
     technology('Spring Boot','spring springboot java',at('DevBrain'),'Spring Boot is the server behind DevBrain AI. Next.js sends it every request, and it keeps the scans and the conversations.'),
-    technology('FastAPI','fastapi',at('Sentinel'),'Sentinel’s API is written with FastAPI. It receives the events, stores them in PostgreSQL, and scores them.'),
-    technology('Python','python',at('DevBrain','Sentinel','Security'),'Python works in three projects. It reads source code in DevBrain, trains the model in Sentinel, and serves the Security Lab.'),
+    technology('FastAPI','fastapi',at('Sentinel','GENESIS'),'Two projects use FastAPI. In Sentinel, it receives the events, stores them in PostgreSQL, and scores them. In GENESIS, it streams the simulation to the browser.'),
+    technology('Python','python',at('DevBrain','Sentinel','Security','GENESIS'),'Python works in four projects. It reads source code in DevBrain, trains the model in Sentinel, serves the Security Lab, and runs the world of GENESIS.'),
     technology('PostgreSQL','postgresql postgres sql database databases',at('DevBrain','Sentinel','LifeOS','AutoSphere','Food'),'PostgreSQL holds the data of five projects. In AutoSphere, one of its constraints refuses two bookings for the same car at the same time.'),
     technology('Docker','docker containers container deployment deploy devops',at('Food'),'Walid packs his services with Docker. Food Relay runs on Docker Compose, behind a Caddy server.'),
     technology('Ollama','ollama llama llm local model gpt',at('DevBrain'),'DevBrain uses Ollama to run a language model on your own machine. So the code can stay there too.'),
@@ -240,8 +249,8 @@ export const greetings=['morning','afternoon','evening'].map(period=>({
     title:'Good '+period,answer:'Good '+period+'. Orbit, at your service. What would you like to know about Walid?'
 }));
 export const briefing=[
-    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['ten','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
-     answer:'Of course. I have pulled up ten projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
+    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['eleven','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
+     answer:'Of course. I have pulled up eleven projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
     {title:'Sentinel AI',topic:0,figures:['over eighty-two','just over ninety-one','About eighteen'],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
     {title:'LifeOS',topic:0,figures:['twenty-seven','sixty-five'],metrics:[['27','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],

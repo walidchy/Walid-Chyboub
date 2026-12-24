@@ -1,4 +1,12 @@
 const projectGalleries = {
+    'genesis': [
+        ["world", "A founding population foraging across a biome world, coloured by energy"],
+        ["neural", "Neural minds: small brains that evolve to forage over generations"],
+        ["climate", "A temperature gradient banded across hot and cold biomes"],
+        ["islands", "Obstacles that fragment one population into islands"],
+        ["home", "The laboratory's front page, with the engine online"],
+        ["phone", "The live simulation and its metrics on a phone"],
+    ],
     'books-library': [
         ["home", "Illustrated reading scene with title and author search"],
         ["catalog", "Science shelf with covers and ratings from Open Library"],

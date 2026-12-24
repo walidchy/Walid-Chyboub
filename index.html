@@ -10,7 +10,7 @@
     <link rel="icon" href="/favicon.svg?v=wc2" type="image/svg+xml" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png?v=wc1">
     <meta name="description"
-        content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore ten projects and their source code.">
+        content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore eleven projects and their source code.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Walid Chyboub">
     <meta property="og:locale" content="en_US">
@@ -515,6 +515,26 @@
                                 <h4>Technical challenge</h4>
                                 <p>Switching languages should preserve progress while changing the applicant should show a different list. Daleel stores selections by situation and renders the same state in either language.</p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/Daleel#sources">Check the sources</a> <a class="setup-link" href="https://github.com/walidchy/Daleel#run-it">Run Daleel locally</a></p>
+                            </div>
+                        </div>
+                    </details>
+                    <details id="genesis" data-summary="Autonomous digital organisms evolve neural brains and forage in a live, rule-based ecosystem." data-tone="#5fe6b8" data-year="2026" data-type="full-stack">
+                        <summary><span class="micro">11</span><strong>GENESIS</strong><span>Artificial life</span></summary>
+                        <div class="report" data-gallery="genesis">
+                            <img loading="lazy" src="images/previews/genesis.webp" data-full="images/galleries/genesis/world.webp" data-phone="phone" alt="GENESIS — A founding population foraging across a biome world, coloured by energy">
+                            <div class="report-text">
+                                <h3>GENESIS</h3>
+                                <p>Digital organisms with heritable genomes and small neural brains live in a 2D world. They sense, forage, reproduce with mutation, age and die; populations adapt or go extinct. A deterministic engine streams every tick to the browser, where ten preset worlds play out in real time. Nothing is scripted — every pattern emerges from the rules.</p>
+                                <div class="actions"><a class="pill" href="https://github.com/walidchy/GENESIS">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Python, NumPy, FastAPI, WebSockets, React, TypeScript</p>
+                                <h4>Main features</h4>
+                                <ul><li>Watch a population forage, reproduce and evolve in real time.</li><li>Switch between ten preset worlds, each posing a research question.</li><li>Play, pause, step and change speed over a live WebSocket stream.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>A deterministic Python and NumPy engine (structure of arrays, named random streams) runs headless and never imports the web layer. FastAPI and a WebSocket stream the authoritative state to a React client that renders it on a canvas.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Staying deterministic and real-time at a thousand organisms. The engine steps in vectorized phases and broadcasts only the latest frame, so a slow viewer never backs it up, and the same seed always reproduces the same run.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/GENESIS#what-works-today">See what works today</a> <a class="setup-link" href="https://github.com/walidchy/GENESIS#installation-windows">Run GENESIS locally</a></p>
                             </div>
                         </div>
                     </details>
