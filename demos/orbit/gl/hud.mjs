@@ -36,12 +36,14 @@ export function makeHud(stage,{tones}){
             mesh.visible=!!lines;
             if(!lines)return;
             for(let i=0;i<n;i++){
+                const seen=view.appear*Math.max(0,view.out[i]*2-1);
+                if(!seen)continue;
                 const x1=lines[i*4],y1=lines[i*4+1],x2=lines[i*4+2],y2=lines[i*4+3];
                 // An elbow: diagonal out of the region, then level into the tag.
                 const ex=x2+(x1<x2?-18:18);
-                quad(x1,y1,ex,y2,1,rgb[i],.55*view.appear);
-                quad(ex,y2,x2,y2,1,rgb[i],.55*view.appear);
-                quad(x1-2,y1,x1+2,y1,4,rgb[i],view.appear);
+                quad(x1,y1,ex,y2,1,rgb[i],.55*seen);
+                quad(ex,y2,x2,y2,1,rgb[i],.55*seen);
+                quad(x1-2,y1,x1+2,y1,4,rgb[i],seen);
             }
             geometry.attributes.position.needsUpdate=true;
             geometry.attributes.color.needsUpdate=true;
