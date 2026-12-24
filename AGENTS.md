@@ -23,6 +23,7 @@ If you have a separate task in progress, keep your local edits. Run `git status 
 | Threads | Walid found the neurons and their colours childish and the core unrelated to the topics. The mind is now one network of fine threads in one icy blue (`gl/threads.mjs`): the core and the five topics are wound from the same threads. The glass ball, plasma arcs and topic colours are gone. Keep it to one colour; only errors are coral. |
 | 3D Star Map | Star Map opens as a 3D galaxy on hardware GPUs (`js/space/`): a traced black hole, a world per project, constellations of shared technologies, a ship to fly, a fall through the hole and full screen. The 2D chart (`js/planets.js`) stays for every other screen and takes over if the scene fails. |
 | Eleventh project | Added GENESIS to every surface: the directory, its gallery and case page, Orbit's answers and recorded voice, and a green world on both maps. A new project also needs a line in `tours` (`js/gallery.js`), a colour in the palette of `js/planets.js`, and the world count in `narrate()` (`demos/orbit/expedition.mjs`). |
+| Order | The index goes from the strongest project to the simplest: DevBrain AI, Sentinel AI, LifeOS, GENESIS, AutoSphere, MovieSports, Daleel, Food Relay, NotebookCW, Security Lab, Books Library. NEXUS becomes the first one when it is added. The three featured cards show a part of the real screen (`--view`) behind the name; keep `width` and `height` attributes out of their size. |
 
 ## Where the work overlaps
 

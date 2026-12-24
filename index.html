@@ -228,17 +228,17 @@
             <section class="scene feature" id="devbrain-ai" data-name="DevBrain AI">
                 <div class="stage">
                     <nav class="modules" aria-label="Featured case studies">
-                        <a href="projects/devbrain-ai/" data-entry="info-devbrain-ai">
-                            <img loading="lazy" decoding="async" src="images/previews/devbrain-ai.webp" width="800" height="500" alt="">
-                            <span><small>01</small>DevBrain AI</span>
+                        <a href="projects/devbrain-ai/" data-entry="info-devbrain-ai" style="--tone:#7ea6ff;--view:inset(46% 29% 9% 1%)">
+                            <img loading="lazy" decoding="async" src="images/galleries/devbrain-ai/overview.webp" width="1440" height="900" alt="">
+                            <span><small>01</small>DevBrain AI <i>Reads a repository and cites the line</i></span>
                         </a>
-                        <a href="projects/sentinel-ai/" data-entry="info-sentinel-ai">
-                            <img loading="lazy" decoding="async" src="images/previews/sentinel-ai.webp" width="800" height="500" alt="">
-                            <span><small>02</small>Sentinel AI</span>
+                        <a href="projects/sentinel-ai/" data-entry="info-sentinel-ai" style="--tone:#4fe3b5;--view:inset(14% 1% 23% 26%)">
+                            <img loading="lazy" decoding="async" src="images/galleries/sentinel-ai/dashboard.webp" width="1440" height="900" alt="">
+                            <span><small>02</small>Sentinel AI <i>Watches an application, hour by hour</i></span>
                         </a>
-                        <a href="projects/lifeos/" data-entry="info-lifeos">
-                            <img loading="lazy" decoding="async" src="images/previews/lifeos.webp" width="800" height="500" alt="">
-                            <span><small>03</small>LifeOS</span>
+                        <a href="projects/lifeos/" data-entry="info-lifeos" style="--tone:#ffb68b;--view:inset(14% 30% 48% 10%)">
+                            <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" width="1440" height="900" alt="">
+                            <span><small>03</small>LifeOS <i>A student’s day on the path of the sun</i></span>
                         </a>
                     </nav>
                     <div class="intro">
@@ -372,8 +372,28 @@
                             </div>
                         </div>
                     </details>
+                    <details id="genesis" data-summary="Autonomous digital organisms evolve neural brains and forage in a live, rule-based ecosystem." data-tone="#5fe6b8" data-year="2026" data-type="full-stack">
+                        <summary><span class="micro">04</span><strong>GENESIS</strong><span>Artificial life</span></summary>
+                        <div class="report" data-gallery="genesis">
+                            <img loading="lazy" src="images/previews/genesis.webp" data-full="images/galleries/genesis/world.webp" data-phone="phone" alt="GENESIS — A founding population foraging across a biome world, coloured by energy">
+                            <div class="report-text">
+                                <h3>GENESIS</h3>
+                                <p>Digital organisms with heritable genomes and small neural brains live in a 2D world. They sense, forage, reproduce with mutation, age and die; populations adapt or go extinct. A deterministic engine streams every tick to the browser, where ten preset worlds play out in real time. Nothing is scripted — every pattern emerges from the rules.</p>
+                                <div class="actions"><a class="pill" href="https://github.com/walidchy/GENESIS">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Python, NumPy, FastAPI, WebSockets, React, TypeScript</p>
+                                <h4>Main features</h4>
+                                <ul><li>Watch a population forage, reproduce and evolve in real time.</li><li>Switch between ten preset worlds, each posing a research question.</li><li>Play, pause, step and change speed over a live WebSocket stream.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>A deterministic Python and NumPy engine (structure of arrays, named random streams) runs headless and never imports the web layer. FastAPI and a WebSocket stream the authoritative state to a React client that renders it on a canvas.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Staying deterministic and real-time at a thousand organisms. The engine steps in vectorized phases and broadcasts only the latest frame, so a slow viewer never backs it up, and the same seed always reproduces the same run.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/GENESIS#what-works-today">See what works today</a> <a class="setup-link" href="https://github.com/walidchy/GENESIS#installation-windows">Run GENESIS locally</a></p>
+                            </div>
+                        </div>
+                    </details>
                     <details id="autosphere" data-summary="Choose a car and branch, review a quote and track the reservation." data-tone="#ff6a3d" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">04</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
+                        <summary><span class="micro">05</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
                         <div class="report" data-gallery="autosphere">
                             <img loading="lazy" src="images/previews/autosphere.webp" data-full="images/galleries/autosphere/homepage.webp" data-phone="phone" alt="AutoSphere — A car on stage, the search and the featured fleet">
                             <div class="report-text">
@@ -389,27 +409,6 @@
                                 <h4>Technical challenge</h4>
                                 <p>Two customers can request the same vehicle simultaneously. A PostgreSQL exclusion constraint rejects overlapping allocation intervals for that vehicle while allowing back-to-back bookings.</p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/AutoSphere#review-a-rental">Review a rental</a> <a class="setup-link" href="https://github.com/walidchy/AutoSphere#quick-start">Set up AutoSphere</a></p>
-
-                            </div>
-                        </div>
-                    </details>
-                    <details id="food-relay" data-summary="Coordinate food donations from pickup to confirmed receipt." data-tone="#ffcf3a" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">05</span><strong>Food Relay</strong><span>Food rescue</span></summary>
-                        <div class="report" data-gallery="food-relay">
-                            <img loading="lazy" src="images/previews/food-relay.webp" data-full="images/galleries/food-relay/dashboard.webp" data-phone="phone" alt="Food Relay — The overview: every stop of the relay, with the crates that wait there">
-                            <div class="report-text">
-                                <h3>Food Relay</h3>
-                                <p>Donors offer food, a coordinator plans its way and kitchens confirm what arrived. The overview is the street the food travels: a stall, a sorting room, a van and a kitchen, each with the crates that wait there.</p>
-                                <div class="actions"><a class="pill" href="https://github.com/walidchy/food-relay">GitHub</a></div>
-                                <h4>Built with</h4>
-                                <p>Laravel, React, PostgreSQL, Docker Compose, Caddy</p>
-                                <h4>Main features</h4>
-                                <ul><li>Plan pickups and follow each delivery until its receipt.</li><li>Log calls about late receipts and schedule the next one.</li><li>Resolve shortages and read the totals, in English or French.</li></ul>
-                                <h4>Architecture</h4>
-                                <p>React presents role-specific views. Laravel checks organization access and records donation changes in PostgreSQL. The deployment uses Docker Compose and Caddy.</p>
-                                <h4>Technical challenge</h4>
-                                <p>A pickup and a receipt can disagree. The workflow keeps the discrepancy open for follow-up, and the server locks the donation row during updates to prevent conflicting edits.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/food-relay#follow-one-donation">Follow one donation</a> <a class="setup-link" href="https://github.com/walidchy/food-relay#choose-a-setup">Choose a setup</a></p>
 
                             </div>
                         </div>
@@ -435,29 +434,49 @@
                             </div>
                         </div>
                     </details>
-                    <details id="security-lab" data-summary="See twelve weak spots in a small money app, each beside its fix and its test." data-tone="#dec194" data-type="security" data-phone="phone">
-                        <summary><span class="micro">07</span><strong>Security Lab</strong><span>Security education</span></summary>
-                        <div class="report" data-gallery="security-lab">
-                            <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/review.webp" alt="Security Lab — Twelve findings, placed on the way of a request">
+                    <details id="daleel" data-summary="Prepare Moroccan paperwork in French or Darija. A door opens as you tick each paper." data-tone="#6cc1ff" data-year="2026" data-type="live frontend">
+                        <summary><span class="micro">07</span><strong>Daleel</strong><span>Civic tech</span></summary>
+                        <div class="report" data-gallery="daleel">
+                            <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/directory.webp" data-phone="mobile" alt="Daleel — Sixteen Moroccan doors, one for each everyday procedure">
                             <div class="report-text">
-                                <h3>Security Lab</h3>
-                                <p>Students see how small mistakes open a money app, and how to close them. A code review marks twelve weak lines in red and shows the same step from a safe version in blue.</p>
-                                <div class="actions"><a class="pill" href="https://github.com/walidchy/security-lab">GitHub</a></div>
+                                <h3>Daleel</h3>
+                                <p>Sixteen guides cover everyday procedures in Morocco, from a first passport to the car vignette. Each guide is a carved door that opens as the steps are ready, with the official fees, calculators and a date to remember. Daleel is independent and links to the official service.</p>
+                                <div class="actions"><a class="pill" href="/demos/daleel/">Live demo</a><a class="pill" href="https://github.com/walidchy/Daleel">GitHub</a></div>
                                 <h4>Built with</h4>
-                                <p>Python, Flask, React, Angular, MySQL</p>
+                                <p>JavaScript, HTML, CSS, Web Storage, Service Workers</p>
                                 <h4>Main features</h4>
-                                <ul><li>Read each finding with its line, its fix and its test.</li><li>Use a safe version with hashed passwords and sign-in limits.</li><li>Compare the same screens in React and Angular.</li></ul>
+                                <ul><li>Search the guides in French or Darija, by day or by night.</li><li>Get the passport list for your request and applicant.</li><li>Print, download or copy a list with its official source.</li></ul>
                                 <h4>Architecture</h4>
-                                <p>React and Angular clients share one look and call a Flask service that is vulnerable on purpose. The safe version needs only Python and SQLite. A script reads the source and builds the review.</p>
+                                <p>A static JavaScript app renders the guides and draws the doors as SVG. Local storage saves checklist progress, and a service worker caches the guide after an online visit.</p>
                                 <h4>Technical challenge</h4>
-                                <p>A review goes stale when the code moves. Its listings come from the source files, CI fails when the two differ, and a test proves each fix. The lab stays on a private computer and has no public demo.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/security-lab#start-with-the-review">Read the review</a> <a class="setup-link" href="https://github.com/walidchy/security-lab#try-the-safe-version">Run the safe version</a></p>
+                                <p>Switching languages should preserve progress while changing the applicant should show a different list. Daleel stores selections by situation and renders the same state in either language.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/Daleel#sources">Check the sources</a> <a class="setup-link" href="https://github.com/walidchy/Daleel#run-it">Run Daleel locally</a></p>
+                            </div>
+                        </div>
+                    </details>
+                    <details id="food-relay" data-summary="Coordinate food donations from pickup to confirmed receipt." data-tone="#ffcf3a" data-year="2026" data-type="full-stack">
+                        <summary><span class="micro">08</span><strong>Food Relay</strong><span>Food rescue</span></summary>
+                        <div class="report" data-gallery="food-relay">
+                            <img loading="lazy" src="images/previews/food-relay.webp" data-full="images/galleries/food-relay/dashboard.webp" data-phone="phone" alt="Food Relay — The overview: every stop of the relay, with the crates that wait there">
+                            <div class="report-text">
+                                <h3>Food Relay</h3>
+                                <p>Donors offer food, a coordinator plans its way and kitchens confirm what arrived. The overview is the street the food travels: a stall, a sorting room, a van and a kitchen, each with the crates that wait there.</p>
+                                <div class="actions"><a class="pill" href="https://github.com/walidchy/food-relay">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Laravel, React, PostgreSQL, Docker Compose, Caddy</p>
+                                <h4>Main features</h4>
+                                <ul><li>Plan pickups and follow each delivery until its receipt.</li><li>Log calls about late receipts and schedule the next one.</li><li>Resolve shortages and read the totals, in English or French.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>React presents role-specific views. Laravel checks organization access and records donation changes in PostgreSQL. The deployment uses Docker Compose and Caddy.</p>
+                                <h4>Technical challenge</h4>
+                                <p>A pickup and a receipt can disagree. The workflow keeps the discrepancy open for follow-up, and the server locks the donation row during updates to prevent conflicting edits.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/food-relay#follow-one-donation">Follow one donation</a> <a class="setup-link" href="https://github.com/walidchy/food-relay#choose-a-setup">Choose a setup</a></p>
 
                             </div>
                         </div>
                     </details>
                     <details id="notebookcw" data-summary="Ask your PDFs and open the exact sentence behind every answer." data-tone="#8fb4ff" data-type="ai full-stack live">
-                        <summary><span class="micro">08</span><strong>NotebookCW</strong><span>Document AI</span></summary>
+                        <summary><span class="micro">09</span><strong>NotebookCW</strong><span>Document AI</span></summary>
                         <div class="report" data-gallery="notebookcw">
                             <img loading="lazy" src="images/previews/notebookcw.webp" data-full="images/galleries/notebookcw/answer.webp" data-phone="phone" alt="NotebookCW — An answer beside the page it cites, with the sentence marked">
                             <div class="report-text">
@@ -477,8 +496,29 @@
                             </div>
                         </div>
                     </details>
+                    <details id="security-lab" data-summary="See twelve weak spots in a small money app, each beside its fix and its test." data-tone="#dec194" data-type="security" data-phone="phone">
+                        <summary><span class="micro">10</span><strong>Security Lab</strong><span>Security education</span></summary>
+                        <div class="report" data-gallery="security-lab">
+                            <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/review.webp" alt="Security Lab — Twelve findings, placed on the way of a request">
+                            <div class="report-text">
+                                <h3>Security Lab</h3>
+                                <p>Students see how small mistakes open a money app, and how to close them. A code review marks twelve weak lines in red and shows the same step from a safe version in blue.</p>
+                                <div class="actions"><a class="pill" href="https://github.com/walidchy/security-lab">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Python, Flask, React, Angular, MySQL</p>
+                                <h4>Main features</h4>
+                                <ul><li>Read each finding with its line, its fix and its test.</li><li>Use a safe version with hashed passwords and sign-in limits.</li><li>Compare the same screens in React and Angular.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>React and Angular clients share one look and call a Flask service that is vulnerable on purpose. The safe version needs only Python and SQLite. A script reads the source and builds the review.</p>
+                                <h4>Technical challenge</h4>
+                                <p>A review goes stale when the code moves. Its listings come from the source files, CI fails when the two differ, and a test proves each fix. The lab stays on a private computer and has no public demo.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/security-lab#start-with-the-review">Read the review</a> <a class="setup-link" href="https://github.com/walidchy/security-lab#try-the-safe-version">Run the safe version</a></p>
+
+                            </div>
+                        </div>
+                    </details>
                     <details id="books-library" data-summary="Search Open Library and organize reading lists in English or Arabic." data-tone="#ffc760" data-year="2024" data-type="live frontend">
-                        <summary><span class="micro">09</span><strong>Books Library</strong><span>Book discovery</span></summary>
+                        <summary><span class="micro">11</span><strong>Books Library</strong><span>Book discovery</span></summary>
                         <div class="report" data-gallery="books-library">
                             <img loading="lazy" src="images/previews/library.webp" data-full="images/galleries/books-library/home.webp" data-phone="ar" alt="Books Library — Illustrated reading scene with title and author search">
                             <div class="report-text">
@@ -495,46 +535,6 @@
                                 <p>A slow response could replace newer results. The search hook cancels the previous request and checks its abort signal before updating the catalog.</p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/books-libary#build-a-reading-list">Build a reading list</a> <a class="setup-link" href="https://github.com/walidchy/books-libary#start-locally">Start the library locally</a></p>
 
-                            </div>
-                        </div>
-                    </details>
-                    <details id="daleel" data-summary="Prepare Moroccan paperwork in French or Darija. A door opens as you tick each paper." data-tone="#6cc1ff" data-year="2026" data-type="live frontend">
-                        <summary><span class="micro">10</span><strong>Daleel</strong><span>Civic tech</span></summary>
-                        <div class="report" data-gallery="daleel">
-                            <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/directory.webp" data-phone="mobile" alt="Daleel — Sixteen Moroccan doors, one for each everyday procedure">
-                            <div class="report-text">
-                                <h3>Daleel</h3>
-                                <p>Sixteen guides cover everyday procedures in Morocco, from a first passport to the car vignette. Each guide is a carved door that opens as the steps are ready, with the official fees, calculators and a date to remember. Daleel is independent and links to the official service.</p>
-                                <div class="actions"><a class="pill" href="/demos/daleel/">Live demo</a><a class="pill" href="https://github.com/walidchy/Daleel">GitHub</a></div>
-                                <h4>Built with</h4>
-                                <p>JavaScript, HTML, CSS, Web Storage, Service Workers</p>
-                                <h4>Main features</h4>
-                                <ul><li>Search the guides in French or Darija, by day or by night.</li><li>Get the passport list for your request and applicant.</li><li>Print, download or copy a list with its official source.</li></ul>
-                                <h4>Architecture</h4>
-                                <p>A static JavaScript app renders the guides and draws the doors as SVG. Local storage saves checklist progress, and a service worker caches the guide after an online visit.</p>
-                                <h4>Technical challenge</h4>
-                                <p>Switching languages should preserve progress while changing the applicant should show a different list. Daleel stores selections by situation and renders the same state in either language.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/Daleel#sources">Check the sources</a> <a class="setup-link" href="https://github.com/walidchy/Daleel#run-it">Run Daleel locally</a></p>
-                            </div>
-                        </div>
-                    </details>
-                    <details id="genesis" data-summary="Autonomous digital organisms evolve neural brains and forage in a live, rule-based ecosystem." data-tone="#5fe6b8" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">11</span><strong>GENESIS</strong><span>Artificial life</span></summary>
-                        <div class="report" data-gallery="genesis">
-                            <img loading="lazy" src="images/previews/genesis.webp" data-full="images/galleries/genesis/world.webp" data-phone="phone" alt="GENESIS — A founding population foraging across a biome world, coloured by energy">
-                            <div class="report-text">
-                                <h3>GENESIS</h3>
-                                <p>Digital organisms with heritable genomes and small neural brains live in a 2D world. They sense, forage, reproduce with mutation, age and die; populations adapt or go extinct. A deterministic engine streams every tick to the browser, where ten preset worlds play out in real time. Nothing is scripted — every pattern emerges from the rules.</p>
-                                <div class="actions"><a class="pill" href="https://github.com/walidchy/GENESIS">GitHub</a></div>
-                                <h4>Built with</h4>
-                                <p>Python, NumPy, FastAPI, WebSockets, React, TypeScript</p>
-                                <h4>Main features</h4>
-                                <ul><li>Watch a population forage, reproduce and evolve in real time.</li><li>Switch between ten preset worlds, each posing a research question.</li><li>Play, pause, step and change speed over a live WebSocket stream.</li></ul>
-                                <h4>Architecture</h4>
-                                <p>A deterministic Python and NumPy engine (structure of arrays, named random streams) runs headless and never imports the web layer. FastAPI and a WebSocket stream the authoritative state to a React client that renders it on a canvas.</p>
-                                <h4>Technical challenge</h4>
-                                <p>Staying deterministic and real-time at a thousand organisms. The engine steps in vectorized phases and broadcasts only the latest frame, so a slow viewer never backs it up, and the same seed always reproduces the same run.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/GENESIS#what-works-today">See what works today</a> <a class="setup-link" href="https://github.com/walidchy/GENESIS#installation-windows">Run GENESIS locally</a></p>
                             </div>
                         </div>
                     </details>

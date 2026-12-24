@@ -300,7 +300,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
         assert.equal(await p.locator('.coordinates h3').innerText(),await button.getAttribute('aria-label'));
     }
     await p.tap('.launch');
-    assert.equal(await p.locator('#viewer-title').innerText(), 'GENESIS');
+    assert.equal(await p.locator('#viewer-title').innerText(), 'Books Library');
     await p.tap('.dismiss');
     await p.tap('.map-close');
     await p.tap('header [href="#contact"]');
@@ -428,9 +428,23 @@ test('all eleven case studies have canonical URLs, structured data, readable HTM
     assert.equal(await p.locator('h1').textContent(),'LifeOS');
 });
 
+test('featured cards show the whole picture behind their name at every width', async t => {
+    for (const width of [900,1366,1671]) {
+        const p = await visit(t,{viewport:{width,height:900}});
+        const cards = p.locator('.modules a');
+        assert.equal(await cards.count(),3);
+        for (const card of await cards.all()) {
+            const [box,picture] = [await card.boundingBox(),await card.locator('img').boundingBox()];
+            assert.ok(Math.abs(picture.width-box.width) < 4 && Math.abs(picture.height-box.height) < 4,`${width}: ${JSON.stringify({box,picture})}`);
+            assert.ok(box.height < box.width/2);
+        }
+        await p.close();
+    }
+});
+
 test('Daleel case study opens a working bilingual demo', async t => {
     const p = await visit(t, {viewport:{width:375,height:812}}, '/projects/daleel/');
-    assert.match(await p.innerText('.case-head .eyebrow'), /^10 /);
+    assert.match(await p.innerText('.case-head .eyebrow'), /^07 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     assert.equal(await p.textContent('.counter'), '3 / 8');
@@ -635,7 +649,7 @@ test('slow project changes hide the old screenshot and ignore late responses', a
         await gate.promise;
         await route.fallback();
     });
-    await p.click('#moviesports summary');
+    await p.click('#notebookcw summary');
     await p.locator('.lightbox:not([aria-busy]) img').waitFor();
     await p.click('.case-next');
     try {
@@ -649,8 +663,8 @@ test('slow project changes hide the old screenshot and ignore late responses', a
         gate.resolve();
     }
     await p.waitForLoadState('networkidle');
-    assert.equal(await p.textContent('#viewer-title'),'NotebookCW');
-    assert.match(await p.getAttribute('.lightbox img','src'),/notebookcw/);
+    assert.equal(await p.textContent('#viewer-title'),'Books Library');
+    assert.match(await p.getAttribute('.lightbox img','src'),/books-library/);
     assert.equal(await p.textContent('figcaption'),await p.getAttribute('.lightbox img','alt'));
 });
 
@@ -673,10 +687,10 @@ test('collection navigation and return to the originating card', async t => {
     await p.click('[data-filter=live]');
     await p.click('#moviesports summary');
     await p.click('.case-next');
-    assert.equal(await p.textContent('#viewer-title'),'NotebookCW');
-    await p.click('.case-prev');
-    await p.click('.case-prev');
     assert.equal(await p.textContent('#viewer-title'),'Daleel');
+    await p.click('.case-prev');
+    await p.click('.case-prev');
+    assert.equal(await p.textContent('#viewer-title'),'Books Library');
     await p.keyboard.press('Escape');
     await p.click('[data-filter=security]');
     await p.click('#card-security-lab > .actions a:first-child');
@@ -720,7 +734,7 @@ test('filtered search respects the selected collection', async t => {
     await p.keyboard.press('Enter');
     assert.equal(await p.textContent('.viewer-name'),'Project 1 / 4');
     await p.click('.case-next');
-    assert.equal(await p.textContent('#viewer-title'),'NotebookCW');
+    assert.equal(await p.textContent('#viewer-title'),'Daleel');
 });
 
 test('filter history restores the selected category and count', async t => {
@@ -2430,7 +2444,7 @@ test('Star Map filters real projects, inspects a planet and returns from the hor
     await p.click('.hero [data-map]');
     await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
     await p.selectOption('#atlas .technology','Python');
-    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['DevBrain AI','Sentinel AI','Security Lab','GENESIS']);
+    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['DevBrain AI','Sentinel AI','GENESIS','Security Lab']);
     await p.click('#atlas .inspect');
     assert.equal(await p.getAttribute('#atlas','data-view'),'planet');
     await p.click('#atlas .forward');
