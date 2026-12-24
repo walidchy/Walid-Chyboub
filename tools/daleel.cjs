@@ -7,7 +7,7 @@ const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const demo = path.join(root, 'demos/daleel');
 const images = path.join(root, 'images/galleries/daleel');
-const files = ['index.html', 'style.css', 'app.js', 'doors.js', 'sw.js', 'mark.svg', 'favicon.ico', 'apple-touch-icon.png',
+const files = ['index.html', 'style.css', 'app.js', 'doors.js', 'guides.js', 'tools.js', 'sw.js', 'mark.svg', 'favicon.ico', 'apple-touch-icon.png',
     'icon-192.png', 'icon-512.png', 'site.webmanifest', 'share.jpg', 'fonts/alexandria-latin.woff2',
     'fonts/alexandria-arabic.woff2', 'fonts/readex-latin.woff2', 'fonts/readex-arabic.woff2'];
 const types = {html:'text/html', css:'text/css', js:'text/javascript', svg:'image/svg+xml', woff2:'font/woff2'};

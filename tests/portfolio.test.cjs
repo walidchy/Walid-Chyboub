@@ -1041,7 +1041,7 @@ test('Daleel screen four fills 390px and scrolls to the final pixel', async t =>
     assert.deepEqual(await box.evaluate(el => {
         const img = el.querySelector('img');
         return [img.naturalWidth,img.naturalHeight,img.width,img.height,el.scrollTop,el.scrollWidth];
-    }),[780,3942,390,1971,0,390]);
+    }),[780,4432,390,2216,0,390]);
     await p.keyboard.press('PageDown');
     assert.ok(await box.evaluate(el => el.scrollTop > 0));
     await p.keyboard.press('End');
