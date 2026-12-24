@@ -1,13 +1,20 @@
 import {requestsFlight,prepareFlight,recording} from './expedition.mjs';
 import levels from './levels.mjs';
+import cues from './cues.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,ai,isAI,details,signs,dreams,lookup,briefing,greetings,counts,captions,projects} from './knowledge.mjs';
+import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects} from './knowledge.mjs';
+import {understand} from './understand.mjs';
+import {makeHint} from './hint.mjs';
 const el=id=>document.getElementById(id);
 el('project-count').textContent=counts.projects;
 el('intern-count').textContent=counts.internships;
 const consent=el('consent');
+// What the status line says while nothing is asked.
+const REST='Ask me anything about Walid';
+// There is no menu. The question bar suggests what to ask, one example at a time.
+const EXAMPLES=['What has he built?','Does he know Laravel?','How is Sentinel AI built?','Where did he work?','What was hard in AutoSphere?','Who is Walid?','Which projects use AI?','How can I reach him?','Show me everything'];
 const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
     const b=document.createElement('button');
@@ -18,13 +25,18 @@ const nodes=topics.map((topic,i)=>{
     b.onclick=()=>answer(topic);
     return b;
 });
-const scene=galaxy(el('sky'),nodes,{details,signs,dreams,projects:projects.map(p=>({title:p.title,ai:isAI(p)})),
-    choose:({title,project,topic})=>answer(topic?topics[topic]:project||projects.find(p=>p.title===title))});
-// What the core pictures beside its topics: the time of day in a greeting, a
-// name, and each figure of the briefing at the moment it is spoken.
+// Choosing what floats around the core: a window opens its project, or the
+// project's page once it is the subject, and a technology or a company its answer.
+const scene=galaxy(el('sky'),nodes,{projects:windows,touch:()=>everything(),
+    choose({title,label,icon,about}){
+        const project=projects.findIndex(p=>p.title===title);
+        if(project>=0)return subject===project&&current?.project===project&&!el('panel').hidden?launch(project):answer(projects[project]);
+        const item=about||icon&&[...technologies,...others].find(item=>item.title===label);
+        if(item)answer(item);
+    }});
+// The time of day in a greeting.
 const dayPart=()=>{const hour=new Date().getHours();return hour<12?0:hour<18?1:2};
 const DAY=[{icon:'morning'},{icon:'day'},{icon:'night'}];
-const PICTURES={'About Walid':{text:'Walid'},CV:{icon:'cv'},GitHub:{icon:'github'}};
 // Reduced motion pauses the scene; playing it anyway runs it calmly. A change
 // of the system setting applies at once.
 const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,6 +50,8 @@ function sync(){
     el('motion').setAttribute('aria-label',paused?'Play animation':'Pause animation');
 }
 sync();
+const hint=makeHint(el('ask'),still);
+hint.offer(EXAMPLES);
 document.fonts.ready.then(()=>scene.refresh());
 el('motion').onclick=()=>{paused=!paused;sync()};
 document.addEventListener('visibilitychange',sync);
@@ -100,12 +114,12 @@ async function exit(){
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
 let voice=true,request=0,recognition,consented=false;
-let clip,current,touring=false,analysis=null;
+let clip,current,touring=false,analysis=null,unveil;
 // Any gesture lets the audio graph run, so replies can be analysed live.
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,prime,{capture:true,passive:true});
 function silence(){
     clearTimeout(stepTimer);
-    scene.envelope?.(null);
+    scene.envelope(null);
     analysis?.close();analysis=null;
     if(clip){
         clip.onended=clip.onplaying=clip.ontimeupdate=null;
@@ -119,49 +133,52 @@ function silence(){
 // Speak an item from its recorded clip. While the clip loads Orbit is thinking;
 // once it plays, the subtitle shows the words unless an answer card shows them.
 // A quiet greeting gives up silently if the browser blocks sound.
-function speak({title,answer:text,clip:recording},done,quiet=false){
+function speak(item,done,quiet=false){
+    const {title,answer:text,clip:recording}=item;
     if(leaving||!voice)return;
     silence();
-    const slug=(recording||title).toLowerCase().replace(/[^a-z0-9]+/g,'-');
-    const player=clip=new Audio('voice/'+slug+'.mp3');
+    const name=slug({title,clip:recording});
+    const player=clip=new Audio('voice/'+name+'.mp3');
     // The scene follows the voice itself: live loudness, bands and waveform from
     // an analyser, or else the clip's measured loudness at the current moment.
     const live=analysis=analyse(player);
-    const signal=live?()=>live.level():()=>player.paused ? 0 : (levels[slug]?.[Math.floor(player.currentTime*20)]||0)/100;
+    const signal=live?()=>live.level():()=>player.paused ? 0 : (levels[name]?.[Math.floor(player.currentTime*20)]||0)/100;
     if(live){signal.bands=live.bands;signal.wave=live.wave}
-    scene.envelope?.(signal);
+    scene.envelope(signal);
     setState('thinking');
-    player.onplaying=()=>el('panel').hidden?status(text,'speaking'):status('Speaking…');
-    if(recording){
+    const times=timing(item);
+    player.onplaying=()=>el('panel').hidden?caption(item,times):status('Speaking…');
+    if(touring){
         const rows=el('cards').lastElementChild.querySelectorAll('div');
-        const {cues}=current;
+        const {figures}=cues[name];
         let said=-1;
         player.ontimeupdate=()=>{
             let reading=-1;
             rows.forEach((row,i)=>{
-                const now=player.currentTime>=cues[i] && player.currentTime<(cues[i+1]??player.duration);
+                const now=player.currentTime>=figures[i] && player.currentTime<(figures[i+1]??player.duration);
                 row.classList.toggle('reading',now);
                 if(now)reading=i;
             });
-            if(reading!==said){said=reading;scene.imagine?.(reading<0?null:{text:current.metrics[reading][0]})}
+            if(reading!==said){said=reading;scene.imagine(reading<0?null:{text:current.metrics[reading][0]})}
         };
     }
     player.onended=()=>{
         if(clip!==player)return;
         scene.envelope(null);
         analysis?.close();analysis=null;
-        if(recording||quiet)scene.imagine?.(null);
-        if(recording)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
-        status('Ready');
+        if(touring||quiet)scene.imagine(null);
+        if(touring)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
+        if(el('panel').hidden)setState('standby');else status('Ready');
         done?.();
         if(!done)talkOn();
     };
     player.play().catch(async()=>{
-
         if(clip!==player)return;
+        // No recording plays, so what it would have paced follows the time instead.
+        player.mute=true;
         analysis?.close();analysis=null;
         scene.envelope(null);
-        if(quiet){clip=null;scene.imagine?.(null);status('Voice on · Ask about Walid or select a topic');return}
+        if(quiet){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
         const failed=()=>{
             if(clip!==player)return;
             status(flight?.active()?text:'Voice unavailable · Read the response on screen','error');
@@ -209,12 +226,12 @@ el('sound').onclick=()=>{
     }
     if(!voice){
         if(touring)closeAnswer();
-        silence();if(el('panel').hidden)scene.imagine?.(null);
+        silence();if(el('panel').hidden)scene.imagine(null);
         status('Voice off');return;
     }
     recognition?.stopInput();
     if(touring){clearTimeout(stepTimer);speak(current,advance);return}
-    if(el('panel').hidden){scene.imagine?.(DAY[dayPart()]);speak(greetings[dayPart()],null,true)}else speak(current);
+    if(el('panel').hidden){scene.imagine(DAY[dayPart()]);speak(greetings[dayPart()],null,true)}else speak(current);
 };
 function tour(value){
     touring=value;
@@ -250,7 +267,7 @@ function playStep(i){
         status('Briefing '+(i+1)+' of '+briefing.length+' · Voice off');
         stepTimer=setTimeout(advance,levels['briefing-'+(i+1)].length*50);
         // Read in silence, each figure still appears at its moment.
-        item.cues.forEach((at,n)=>setTimeout(()=>{if(touring&&!voice&&current===item)scene.imagine?.({text:item.metrics[n][0]})},at*1000));
+        cues['briefing-'+(i+1)].figures.forEach((at,n)=>setTimeout(()=>{if(touring&&!voice&&current===item)scene.imagine({text:item.metrics[n][0]})},at*1000));
     }
 }
 function startTour(){
@@ -277,11 +294,11 @@ async function navigate(text){
             preparing??=prepareFlight({
                 input:document.querySelector('.console'),sound:el('sound'),projects,
                 paused:()=>paused||still.matches,neurons:()=>scene.departure?.(),level:scene.level,
-                announce,stop:stopFlightAudio,lookup,
+                announce,stop:stopFlightAudio,lookup:text=>understand(text).item||{},
                 depart:href=>{stopAll();window.top.location.assign(href)},
                 back(reply){
                     if(leaving)return;
-                    sync();scene.arrive?.();
+                    sync();scene.arrive?.();hint.offer(EXAMPLES);
                     if(reply)return answer(reply);
                     el('journey').focus({preventScroll:true});
                     announce(recording('return'));
@@ -290,40 +307,152 @@ async function navigate(text){
             flight=await preparing;
         }
         if(id!==request||leaving)return;
-        flight.command(text);sync();
+        hint.rest();flight.command(text);sync();
     }catch{
         preparing=null;
         if(!leaving)status('Map unavailable · You can still ask about projects','error');
     }
 }
 el('journey').onclick=()=>navigate('take me on a journey');
+// A question leaves the bar and sinks into the core, which takes it in.
+function send(question){
+    if(paused||still.matches||flight?.active())return;
+    const ghost=document.createElement('div'),bar=el('ask').getBoundingClientRect(),start=performance.now();
+    ghost.className='ghost';ghost.textContent=question;ghost.setAttribute('aria-hidden','true');
+    document.body.append(ghost);
+    const x=bar.left+bar.width/2,y=bar.top+bar.height/2;
+    (function fly(){
+        const k=Math.min(1,(performance.now()-start)/620),e=k*k*(1.6*k-.6),[cx,cy]=scene.heart();
+        ghost.style.transform=`translate(${x+(cx-x)*e}px,${y+(cy-y)*e}px) translate(-50%,-50%) scale(${1-.8*k*k})`;
+        ghost.style.opacity=1-k**4;
+        if(k<1)return requestAnimationFrame(fly);
+        ghost.remove();scene.stir(.9);
+    })();
+}
 function ask(question){
     if(flight?.active()||requestsFlight(question))return navigate(question);
-    if(/\b(briefing|recap|tour|brief me)\b/i.test(question))startTour();
-    else answer(lookup(question));
+    asked=question;send(question);
+    const {action,item}=understand(question,{project:subject});
+    if(action)DO[action]();else answer(item);
 }
-function highlight(i){
-    scene.select(i);
-    nodes.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
+let asked='';
+// The project under discussion, so that "How is it built?" has an answer.
+let subject=-1;
+const step=by=>answer(projects[subject<0?0:(subject+by+projects.length)%projects.length]);
+const DO={
+    stop(){endTalk();silence();status('Stopped · Ask another question')},
+    repeat(){if(!current)everything();else if(el('panel').hidden)converse(current);else answer(current)},
+    next:()=>step(1),previous:()=>step(-1),
+    open:()=>launch(subject),
+    close:()=>closeAnswer(),
+    briefing:()=>startTour(),
+    everything(){if(!unfolded)everything()}
+};
+// Leave for a project's page, once Orbit has said so.
+function launch(project){
+    const go=()=>{stopAll();window.top.location.assign(projects[project].links[0][1])};
+    subject=project;endTalk();
+    status(opening.answer);
+    if(voice)speak(opening,go);else go();
+}
+function highlight(topic,open=true){
+    scene.select(open?Math.max(topic,0):-1);
+    nodes.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===topic)));
 }
 function answer(item){
     tour(false);
+    el('asked').textContent=asked?'“'+asked+'”':'Response';asked='';
+    // Small talk stays a line under the core. Everything else opens an answer.
+    if(item.chat&&!item.picture)return converse(item);
     show(item);
     if(voice)speak(item);else talkOn();
 }
+function converse(item){
+    if(!el('panel').hidden||unfolded)closeAnswer();
+    hush();current=item;request++;
+    status(item.answer);hint.offer(item.ask||EXAMPLES);
+    if(voice)speak(item);else talkOn();
+}
+// Seconds into an answer: the voice's own clock while it speaks, and the time
+// since the answer opened otherwise. What belongs to a sentence comes with it.
+let opened=0;
+const split=text=>text.split(/(?<=[.!?])\s+(?=[A-Z0-9“])/);
+const slug=item=>(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-');
+function timing(item){
+    opened=performance.now();
+    const silent=()=>(performance.now()-opened)/1000,times=voice?cues[slug(item)]:null;
+    if(!times)return {at:null,clock:silent};
+    // Nothing comes before the voice does. Once it has ended, everything is out.
+    let speaking=null;
+    return {at:times.pieces,sentences:times.sentences,clock(){
+        speaking??=clip;
+        if(!speaking)return silent()>4?Infinity:0;
+        return clip!==speaking?Infinity:clip.mute?silent():clip.currentTime;
+    }};
+}
+// Write a text word by word as it is spoken, or at a brisk pace in silence. The
+// whole text is in the page from the start, only veiled, so it reads and is
+// announced as one piece.
+function write(box,item,{sentences,clock}){
+    const words=[],length=(levels[slug(item)]?.length||0)/20-.35;
+    box.replaceChildren(...split(item.answer).flatMap((part,i)=>{
+        const from=sentences?.[i]??words.length*.045,span=sentences?(sentences[i+1]??length)-.3-from:part.length*.0075;
+        let read=0;
+        return [...(i?[' ']:[]),...part.split(/(\s+)/).map(text=>{
+            if(!text.trim())return text;
+            const word=document.createElement('span');
+            word.textContent=text;word.className='veil';
+            words.push([from+span*read/part.length,word]);read+=text.length+1;
+            return word;
+        })];
+    }));
+    clearInterval(unveil);
+    const show=()=>{
+        const now=paused||still.matches?Infinity:clock();
+        while(words.length&&words[0][0]<=now)words.shift()[1].classList.remove('veil');
+        if(!words.length)clearInterval(unveil);
+    };
+    unveil=setInterval(show,50);show();
+}
+// What Orbit says without an answer card stands under the core as a subtitle.
+function caption(item,times){
+    setState('speaking');
+    write(el('status'),item,times);
+}
+// Call the five topics out of the core, or fold them back into it.
+let unfolded=false;
+function unfold(value,times){
+    unfolded=value;
+    scene.spread(value,times);
+    nav.inert=!value;
+    el('everything').setAttribute('aria-expanded',String(value));
+}
+function everything(){
+    if(unfolded){closeAnswer();return}
+    if(!el('panel').hidden)closeAnswer();
+    hush();
+    unfold(true,timing(overview));
+    status(overview.answer);
+    if(voice)speak(overview);else talkOn();
+}
+el('everything').onclick=()=>{endTalk();everything()};
 function show(item){
     hush();
     current=item;
     request++;recognition?.stopInput();
     silence();
-    const topic=item.topic??topics.indexOf(item);
-    // The panel opens before the scene turns, so the tags make room for it at once.
+    const topic=item.topic??(item.project>=0?0:topics.indexOf(item)),project=item.project??-1;
+    if(project>=0)subject=project;
+    // The panel opens before the scene turns, so everything makes room for it at once.
     el('panel').hidden=false;
-    highlight(topic>=0?topic:0);
-    scene.show?.({project:projects.findIndex(p=>p.title===item.title),spot:item===ai?p=>p.ai:null});
-    scene.imagine?.(PICTURES[item.title]||null);
+    // The topics fold away, and what belongs to the answer comes out of the core.
+    unfold(false);highlight(topic);
+    const times=timing(item);
+    scene.show({project,list:item.list||[],labels:item.labels||[],sign:item.sign||signs[project],form:item.form,...times});
+    scene.imagine(item.picture||null);
+    hint.offer(item.ask||EXAMPLES);
     const title=document.createElement('h2'),copy=document.createElement('p');
-    title.textContent=item.title;copy.textContent=item.answer;
+    title.textContent=item.title;
     el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
         const a=document.createElement('a');
         a.href=url;a.textContent=name;
@@ -334,38 +463,57 @@ function show(item){
         if(url.endsWith('.pdf'))a.download='';
         return a;
     }));
-    const project=projects.find(p=>p.title===item.title);
-    if(!touring&&(project||topic===0||item===ai)){
+    if(!touring&&(project>=0||topic===0||item.list?.length)){
         const explore=document.createElement('button');
-        explore.textContent=project?'Visit planet':'Explore in Star Map';
-        explore.onclick=()=>navigate(project?'Visit '+project.title:item===ai?'Show AI projects':'Take me on a journey');
+        explore.textContent=project>=0?'Visit planet':'Explore in Star Map';
+        explore.onclick=()=>navigate(project>=0?'Visit '+projects[project].title:item.sign?'Show '+item.title+' projects':item.title==='AI projects'?'Show AI projects':'Take me on a journey');
         el('content').append(explore);
     }
     el('panel').scrollTop=0;
     el('close').focus({preventScroll:true});
+    write(copy,item,times);
     status('Ready for another question');
 }
 function closeAnswer(){
     hush();
     tour(false);request++;silence();recognition?.stopInput();
     // The panel closes before the scene turns back, so the tags return at once.
-    el('panel').hidden=true;highlight(-1);scene.show?.();scene.imagine?.(null);
-    status('Ask about Walid or select a topic');
+    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(EXAMPLES);
+    status(REST);
 }
 el('close').onclick=()=>{endTalk();closeAnswer()};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition){endTalk();closeAnswer()}else exit()}});
-el('ask').addEventListener('input',()=>scene.stir?.());
+// The core starts to form what is being typed or said before it is sent: the
+// project, the logo or the topic that the words name so far.
+let foreseen='',foresight;
+function foresee(text){
+    clearTimeout(foresight);
+    foresight=setTimeout(()=>{
+        const {item,sure}=text.trim()?understand(text,{project:subject}):{},topic=topics.indexOf(item);
+        const what=!sure||!item||item.chat||item.picture?.text?null:item.sign||(item.project>=0?signs[item.project]:null)||(item.form?{form:item.form}:null)||item.picture||{form:topic<0?0:topic};
+        const key=JSON.stringify(what);
+        if(key===foreseen)return;
+        foreseen=key;scene.imagine(what||!el('panel').hidden&&current?.picture||null);
+    },110);
+}
+el('ask').addEventListener('input',()=>{scene.stir();foresee(el('ask').value)});
+// Typing anywhere goes to the question bar.
+document.addEventListener('keydown',event=>{
+    if(event.key.length>1||event.ctrlKey||event.metaKey||event.altKey||consent.open||flight?.active()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
+    if(event.key===' '||event.target.tagName==='CANVAS'&&'+-=_0'.includes(event.key))return;
+    el('ask').focus();
+});
 document.querySelector('form').onsubmit=e=>{
     e.preventDefault();
-    const q=el('ask').value.trim();
+    const q=el('ask').value.trim()||(flight?.active()?'':hint.text);
     if(!q)return;
-    endTalk();
+    endTalk();clearTimeout(foresight);foreseen='';
     el('ask').blur();el('ask').value='';
     ask(q);
 };
-document.querySelectorAll('[data-query]').forEach(b=>b.onclick=()=>answer(lookup(b.dataset.query)));
+nav.inert=true;
 el('stats').onclick=async()=>{
-    answer(lookup('github'));
+    ask('github');
     const id=request;
     if(!voice)status('Checking public GitHub profile…');
     // The live figures, or why they are missing, go in the answer card.
@@ -432,7 +580,7 @@ async function listen(again=false){
     let rec;
     try{rec=recognition=new Recognition()}
     catch{return status('Voice unavailable · Type your question','error')}
-    rec.lang='en-US';rec.interimResults=true;
+    rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;
     let stream,clearMeter;
     const stop=()=>{
         stream?.getTracks().forEach(track=>track.stop());
@@ -447,8 +595,11 @@ async function listen(again=false){
         if(recognition!==rec)return;
         const result=e.results[e.resultIndex];
         const words=result[0].transcript;
-        if(!result.isFinal){status('Listening… '+words);return}
-        stop();ask(words);
+        if(!result.isFinal){status('Listening… '+words);foresee(words);return}
+        clearTimeout(foresight);foreseen='';
+        // Of what may have been said, the first reading that has an answer.
+        const said=Array.from(result,option=>option.transcript);
+        stop();ask(said.find(text=>requestsFlight(text)||understand(text,{project:subject}).sure)||words);
     };
     rec.onerror=e=>{
         if(recognition===rec)talking=false;
@@ -491,7 +642,7 @@ function greet(){
     greetingDue=false;
     greetingTimer=setTimeout(()=>{
         if(document.hidden||leaving||!voice||clip||touring||recognition||!el('panel').hidden)return;
-        scene.imagine?.(DAY[dayPart()]);
+        scene.imagine(DAY[dayPart()]);
         speak(greetings[dayPart()],null,true);
     },paused?250:0);
 }
