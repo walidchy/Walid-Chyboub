@@ -3,10 +3,11 @@
 // W and a cyan C, over the dark disc the flat mark sat on, with a neon glow
 // behind it and a light that sweeps across its face. Every few seconds, and
 // when the lens is hovered, an energy pulse rings out from the core through
-// the reactor's rails. The mark turns with the rails toward the pointer and
+// the reactor's rails, which emblem-rings.mjs draws around it. The mark turns with the rails toward the pointer and
 // fades as the visitor scrolls into the work, as the flat mark did.
 // script.js calls window.drawEmblem(state) on each frame it draws the sky.
 import * as THREE from './vendor/three/three.module.min.js';
+import {makeRings} from './emblem-rings.mjs';
 
 const {sin,cos,min,max,PI} = Math, tau = PI*2;
 const smooth = (a,b,x) => { x = min(1,max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
@@ -156,8 +157,22 @@ export function mount() {
             gl_FragColor=light(c);}`}));
     bloom.position.z = -.5;
     bloom.renderOrder = -2;
-    scene.add(disc, bloom);
+    // Shafts of light turn slowly between the mark and the rings, and a thin
+    // horizontal streak opens with each pulse.
+    const rays = new THREE.Mesh(new THREE.PlaneGeometry(9,9), new THREE.ShaderMaterial({...glow,
+        uniforms:{uTime:{value:0},uFlare:{value:0},uPull:{value:0}},vertexShader:quad,
+        fragmentShader:`uniform float uTime,uFlare,uPull;varying vec2 vP;${GLSL}
+            void main(){float d=length(vP),a=atan(vP.y,vP.x);
+            float n=.5+.5*sin(a*5.+uTime*.11+1.7*sin(a*2.-uTime*.07)),m=.5+.5*sin(a*11.-uTime*.17+2.*sin(a*3.+uTime*.05));
+            float shaft=pow(n*m,2.2)*smoothstep(1.05,1.6,d)*exp(-(d-1.05)*1.05)*(.2+.16*uPull+.5*uFlare);
+            float streak=exp(-abs(vP.y)*60.)*exp(-abs(vP.x)*.85)*smoothstep(4.5,3.,abs(vP.x))*uFlare*.55;
+            gl_FragColor=light(hue(a)*shaft+vec3(.62,.9,1.)*streak);}`}));
+    rays.position.z = -.6;
+    rays.renderOrder = -2;
+    scene.add(disc, bloom, rays);
 
+    const rings = makeRings(glow, UNIT);
+    scene.add(rings.group);
     const mark = new THREE.Group();
     scene.add(mark);
     const shapes = markShapes();
@@ -207,13 +222,13 @@ export function mount() {
         canvas.style.width = canvas.style.height = size+'px';
     }
     function draw(state, paused) {
-        if (lost) return;
+        if (lost) return 0;
         // The mark fades as the flat one did, while the reactor carries on.
         const fade = max(0,1-state.journey/.15);
         // Over the static sky (its image already carries the emblem) nothing is drawn.
         if (!state.heroVisible || fade <= 0 || !state.radius || html.classList.contains('static-sky')) {
             if (shown !== 0) { canvas.style.visibility = 'hidden'; shown = 0; }
-            return;
+            return 0;
         }
         resize(state.radius);
         const t = state.time, pull = state.pull || 0;
@@ -243,17 +258,21 @@ export function mount() {
         const ignite = Math.exp(-age*2.2);
         bloom.material.uniforms.uFlare.value = min(1.5,flare+ignite+.45*pull);
         bloom.visible = bloom.material.uniforms.uFlare.value > .004;
+        const shafts = rays.material.uniforms;
+        shafts.uTime.value = t; shafts.uFlare.value = min(1,flare+ignite); shafts.uPull.value = pull;
         neon.material.uniforms.uLevel.value = (1+.08*sin(t*1.6)*sway)*(1+.6*pull+.9*flare+1.2*ignite);
         const u = pulse.material.uniforms;
         u.uRadius.value = (state.waveRadius||0)/UNIT;
-        u.uWidth.value = .05+.1*min(1,since/1.8);
+        u.uWidth.value = .035+.05*min(1,since/1.8);
         u.uLevel.value = level*.55;
         pulse.visible = level > .004;
         // A light crosses the face of the mark just after each pulse and again between them.
         const sweep = paused ? -1 : [since-.15,since-3.4].map(x => x/SWEEP).find(x => x >= 0 && x <= 1) ?? -1;
         sheen.material.uniforms.uSweep.value = sweep >= 0 && sweep <= 1 ? -1.3+2.6*sweep : -9;
         sheen.visible = sweep >= 0 && sweep <= 1;
+        rings.update(state,ratio);
         renderer.render(scene,camera);
+        return opacity;
     }
     function teardown() {
         lost = true;
