@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { execSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 
 const root = path.resolve(__dirname,'..');
 const testing = process.argv.includes('--test-output');
@@ -81,6 +82,20 @@ assert.deepEqual(projects.map(p=>p.slug).sort(),Object.keys(galleries).sort());
 assert.equal(new Set(projects.map(p => p.slug)).size,projects.length);
 const shell = read(source,/<dialog id="viewer"[^>]*>([\s\S]*?)<\/dialog>/);
 const icons = read(source,/(<link rel="icon"[\s\S]*?<link rel="apple-touch-icon"[^>]+>)/);
+// Browsers refuse any script, frame or form target that is not named here. Inline scripts are
+// allowed by hash, so editing one updates its own page and a script added in transit never runs.
+// The remaining response headers live in vercel.json.
+function secure(html) {
+    const hashes = [...html.matchAll(/<script(?![^>]*\b(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/g)]
+        .map(([,code]) => "'sha256-"+createHash('sha256').update(code).digest('base64')+"'");
+    const policy = ["default-src 'self'", "script-src 'self' "+[...new Set(hashes)].join(' '), "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:", "media-src 'self' blob:", "connect-src 'self' https://api.github.com",
+        "worker-src 'self' blob:", "frame-src 'self'", "form-action 'self' https://formsubmit.co",
+        "base-uri 'self'", "object-src 'none'"].map(rule => rule.trim()).join('; ');
+    const marked = html.replace(/<meta charset="utf-8">/i, match => match+'\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+    assert.ok(marked !== html,'A page does not declare its charset');
+    return marked;
+}
 const tags = data => '<script type="application/ld+json">'+JSON.stringify(data).replaceAll('<','\\u003c')+'</script>';
 
 function render(p,i) {
@@ -123,7 +138,7 @@ function render(p,i) {
         .replace('<div class="case-facts"></div>', '<div class="case-facts">'+
             p.stack.split(', ').slice(0,4).join(' · ')+'</div>')
         .replace('<div class="actions"></div>', '<div class="actions">'+p.links+'</div>')
-        .replace('<a class="lightbox"', '<a class="lightbox" href="/'+p.image+'"')
+        .replace(/(<a class="(?:original micro|lightbox)") href="[^"]*"/g, '$1 href="/'+p.image+'"')
         .replace('aria-label="Enlarge screenshot"', 'aria-label="Open full screenshot"')
         .replace('<img alt="">','<img fetchpriority="high" src="/'+p.image+'" data-full="/'+p.image+'" alt="'+alt+'">')
         .replace('</figure>', '</figure><noscript><p>'+alt+'</p><ol class="screen-links">'+alternatives+'</ol></noscript>')
@@ -209,7 +224,9 @@ const list = {
     '@context':'https://schema.org', '@type':'ItemList', name:'Projects by Walid Chyboub',
     itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,url:origin+p.href,name:p.name}))
 };
-write('index.html',source.replace('</head>',tags(list)+'\n</head>'));
+write('index.html',secure(source.replace('</head>',tags(list)+'\n</head>')));
+for (const file of ['404.html','thankyou.html','demos/orbit/index.html','brand/guide.html'])
+    write(file,secure(fs.readFileSync(path.join(root,file),'utf8')));
 // Both surfaces use the same map markup and the same public directory.
 const mapDialog = read(source, /(<dialog id="atlas"[\s\S]*?<\/dialog>)/);
 const destinations = projects.map(({slug,name,summary,topic,preview,types,stack,href,links}) => ({
@@ -218,7 +235,7 @@ const destinations = projects.map(({slug,name,summary,topic,preview,types,stack,
     live:links.match(/href="([^"]+)"[^>]*>Live demo/)?.[1]
 }));
 write('demos/orbit/expedition.json',JSON.stringify({mapDialog,destinations}));
-projects.forEach((project,i) => write('projects/'+project.slug+'/index.html',render(project,i)));
+projects.forEach((project,i) => write('projects/'+project.slug+'/index.html',secure(render(project,i))));
 for (const file of ['index.html','404.html','thankyou.html',
     ...projects.map(p => path.join('projects',p.slug,'index.html')),...['css','js','demos/daleel'].flatMap(folder =>
     // Vendored libraries live in subfolders; scan the files authored here.

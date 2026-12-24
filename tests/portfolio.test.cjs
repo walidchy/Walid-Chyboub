@@ -1185,6 +1185,22 @@ test('retired demo is absent from the build and redirects to DevBrain',()=>{
     assert.ok(fs.existsSync(path.join(root,route.destination,'index.html')));
 });
 
+test('every page names the scripts it may run and the host sends the security headers',()=>{
+    const {createHash}=require('node:crypto');
+    const pages=['index.html','404.html','thankyou.html','demos/orbit/index.html','projects/security-lab/index.html'];
+    for(const file of pages){
+        const html=fs.readFileSync(path.join(root,file),'utf8');
+        const policy=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+        assert.doesNotMatch(policy.match(/script-src[^;]+/)[0],/unsafe/,file);
+        const script=html.indexOf('<script');
+        assert.ok(script<0 || html.indexOf('Content-Security-Policy')<script,file+' declares its policy too late');
+        for(const [,code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))
+            assert.ok(policy.includes(createHash('sha256').update(code).digest('base64')),file);
+    }
+    const everywhere=require('../vercel.json').headers.find(rule=>rule.source==='/(.*)').headers.map(({key})=>key);
+    for(const key of ['X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Permissions-Policy']) assert.ok(everywhere.includes(key),key);
+});
+
 test('offline contact keeps the draft and explains how to retry', async t => {
     const p = await visit(t,{},'/#contact');
     await p.fill('[name=name]','Local tester');

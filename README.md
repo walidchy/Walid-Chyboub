@@ -30,6 +30,7 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 - On first visit, the WC overlay fades once the static hero is parsed and its mark is ready. A timeout releases it if the image stalls. Test it in a fresh tab with storage cleared. Reduced motion, data saving and deep links bypass it.
 - The space scenes and project map use browser APIs. Visitors can pause animations, press M for the map, use arrow keys to move between projects or screenshots, and press Escape to return.
 - Edit the About introduction and the three case study links in `index.html`. The workshop beside it shows rendered stills from `images/workshop/`, and hardware GPUs load the live scene. After changing `js/workshop/` or one of the three project pictures, run `node tools/workshop.cjs` with the browser setup below and commit the new stills. Replace `Walid-Chyboub.pdf` when updating the project résumé.
+- The build writes a content security policy into every page and hashes its inline scripts. A new outside host, worker or frame needs a rule in `secure()` in `tools/build.cjs`. The other security headers and the cache lifetimes are in `vercel.json`. Fonts are cached for a year, so give a changed font a new file name.
 - Page styles live in `css/`. The two local typefaces include their licenses under `fonts/`.
 
 ## Event Horizon rendering
