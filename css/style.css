@@ -271,22 +271,31 @@ html:has(dialog[open]) { overflow: hidden }
     gap: clamp(8px,1.8vw,28px);
 }
 .modules a {
-    display: flex; align-items: center; gap: 1.2vw; border-radius: 12px; overflow: hidden;
-    border: 1px solid #92dfff47; background: linear-gradient(115deg,#162448bb,#050b1bc9);
-    font-weight: 600; font-size: clamp(14px,1.45vw,23px); min-height: 48px;
+    position: relative; display: flex; align-items: flex-end; aspect-ratio: 2.5; overflow: hidden; isolation: isolate;
+    border: 1px solid color-mix(in srgb, var(--tone) 34%, transparent); border-radius: 16px; background: #050b1b;
+    font-weight: 600; font-size: clamp(18px,1.75vw,29px); letter-spacing: -.01em;
+    box-shadow: 0 24px 50px -30px var(--tone);
     transition: border-color .32s, box-shadow .32s, translate .32s;
 }
 .modules img {
-    width: 41%; aspect-ratio: 1.6; object-fit: cover; object-position: top;
-    opacity: .86; transition: opacity .4s, transform .5s;
+    position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: top right;
+    object-view-box: var(--view); transition: transform .7s cubic-bezier(.2,.9,.3,1);
 }
-.modules small { display: block; color: var(--accent); font: 13px/1.6 var(--mono) }
+/* The words stand on the dark side, the picture on the other. */
+.modules a::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background:
+        linear-gradient(90deg, #050b1bf7 4%, #050b1bd9 34%, #050b1b5c 62%, transparent 84%),
+        linear-gradient(0deg, #050b1be0, transparent 62%),
+        radial-gradient(60% 120% at 0 100%, color-mix(in srgb, var(--tone) 30%, transparent), transparent);
+}
+.modules span { padding: clamp(12px,1.25vw,22px); line-height: 1.25; text-shadow: 0 1px 12px #050b1b }
+.modules small { display: block; color: var(--tone); font: 13px/1.6 var(--mono); letter-spacing: 0 }
+.modules i { display: block; max-width: 25ch; text-wrap: balance; margin-top: 4px; color: #cdd9f0; font-style: normal; font-weight: 400; font-size: clamp(13px,.92vw,16px); line-height: 1.42; letter-spacing: 0 }
 .modules :is(a:hover,a:focus-visible) {
-    translate: 0 -3px; border-color: var(--accent); box-shadow: 0 0 34px #319aff42;
+    translate: 0 -4px; border-color: var(--tone); box-shadow: 0 26px 60px -24px var(--tone);
 }
-.modules :is(a:hover,a:focus-visible) img { opacity: 1; transform: scale(1.06) }
-.modules a:nth-child(2) { --accent: #bfa4ff }
-.modules a:last-child { --accent: #8bffdf }
+.modules :is(a:hover,a:focus-visible) img { transform: scale(1.05) }
 :root:not(.paused) .modules a { transform: translateY(calc(var(--phase,0) * -7vh)) }
 :root:not(.paused) .modules a:nth-child(2) { transform: translateY(calc(var(--phase,0) * -11vh)) }
 .feature:has(.display:is(:hover,:focus-visible)) .display img {
@@ -295,11 +304,10 @@ html:has(dialog[open]) { overflow: hidden }
 @media (max-width:850px) {
     .feature { background: linear-gradient(transparent 22%,#030717ad 58%,#030717b8 86%,transparent) }
     #devbrain-ai .display { grid-row: 2 }
-    .modules a { font-size: clamp(12px,3vw,15px) }
-    .modules img { display: none }
-    .modules a { display: grid; place-items: center }
+    .modules a { display: grid; place-items: center; aspect-ratio: auto; min-height: 48px; border-radius: 12px; font-size: clamp(12px,3vw,15px) }
+    .modules img { opacity: .4 }
     .modules span { display: block; padding: 9px 2px; text-align: center }
-    .modules small { display: none }
+    .modules :is(small,i) { display: none }
     .feature .actions a { min-height: 44px; display: inline-flex; align-items: center }
     #devbrain-ai .stage { row-gap: 26px }
 }
@@ -320,7 +328,7 @@ html:has(dialog[open]) { overflow: hidden }
 .display { position: relative }
 .display img { aspect-ratio: 1.6; background: #070b15 }
 /* Show the user question, answer and evidence together. Other frames keep their own bounds. */
-#devbrain-ai .display[data-frame="0"] img, .modules a[data-entry="info-devbrain-ai"] img {
+#devbrain-ai .display[data-frame="0"] img {
     object-view-box: inset(35% 11.25% 10% 33.75%);
 }
 .segments { display: flex; gap: 5px; position: absolute; top: calc(100% + 24px); left: 15%; width: 70% }
