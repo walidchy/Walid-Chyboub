@@ -2800,6 +2800,24 @@ for(const renderer of ['webgl','2d'])test('Leaving Orbit implodes the network in
 // the heart of the reactor, which keeps every rail, the flat mark fades beneath
 // it, and the emblem leaves as the visitor scrolls into the work. A software
 // renderer keeps the flat emblem and never downloads three.js on the homepage.
+test('the 3D emblem takes the reactor over rail by rail and hands it back as the visitor scrolls',async t=>{
+    const p=await visit(t,{viewport:{width:900,height:640},reducedMotion:'no-preference'});
+    // Let the scene run on this machine, whatever draws it.
+    await p.route('**/js/gpu.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export const hardware=()=>true;'}));
+    await p.reload();
+    await p.waitForFunction(()=>document.documentElement.classList.contains('emblem')&&state.emblem>.99,null,{timeout:30000});
+    // Both place their rails with the same lines, so nothing jumps between them.
+    const shared=await p.evaluate(()=>window.reactorRail);
+    assert.match(shared,/vec3 rail\(float band, float r, float u\)/);
+    for(const file of ['js/reactor.js','js/emblem-rings.mjs'])assert.ok(fs.readFileSync(path.join(root,file),'utf8').includes('${window.reactorRail}'),file);
+    // Scrolling into the work fades the emblem out, and the sky draws its reactor again.
+    await p.evaluate(()=>scrollTo({top:innerHeight*.2,behavior:'instant'}));
+    await p.waitForFunction(()=>state.journey>.15&&state.emblem===0,null,{timeout:10000});
+    assert.equal(await p.locator('#emblem').evaluate(canvas=>canvas.style.visibility),'hidden');
+    await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+    await p.waitForFunction(()=>state.emblem>.99,null,{timeout:10000});
+});
+
 test('the hero emblem turns 3D on a hardware GPU and stays flat on a software renderer',async t=>{
     const p=await visit(t,{viewport:{width:1440,height:900},reducedMotion:'no-preference'});
     const gpu=await p.evaluate(()=>{
