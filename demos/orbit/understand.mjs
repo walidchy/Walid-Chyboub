@@ -6,7 +6,10 @@
 // then French and Moroccan Darija, in Latin letters (with 3, 7 and 9 for the
 // sounds Latin lacks) and in Arabic script. Every reading leads to an answer
 // that already exists and is recorded; none of them adds a fact.
-import {projects,builds,lessons,internships,technologies,others,topics,ai,security,live,person,talk,unknown,index} from './knowledge.mjs';
+// A question with two subjects ("his education and experience") gets both
+// answers in turn. With the answer on screen as context, "tell me more" goes a
+// step deeper and "the second one" picks from what was just offered.
+import {projects,builds,lessons,internships,technologies,others,topics,ai,security,live,person,talk,unknown,index,summaries} from './knowledge.mjs';
 
 const plain=text=>text.toLowerCase().replace(/[’']/g,'\'').normalize('NFD').replace(/\p{M}/gu,'');
 const split=text=>plain(text).replace(/'s\b/g,'').replace(/'/g,'').match(/[\p{L}0-9]+/gu)||[];
@@ -74,11 +77,12 @@ const [work,skills,experience,education,contact]=topics;
 const COMMANDS=[
     ['stop',/^(orbit )?(stop|quiet|silence|shut up|enough|mute|be quiet|sket|skot|skout|tais toi|arrete|arrete toi|ca suffit|chut|safi|baraka|7bes|hbes)( talking| it| please| now| orbit| svp| 3afak)*$|^(سكت|صافي|باراكا)$/],
     ['repeat',/^(please )?(repeat|again|pardon|sorry|say (that|it) again|come again|what did you say|repete|repeter|redis|encore|encore une fois|tu peux repeter|j ai pas compris|je n ai pas compris|3awd|3awed|3awd liya|3awdha|ma fhemtch|mafhemtch)( that| it| please| svp| 3afak)*$|^(عاود|عاودها)$/],
-    ['next',/^(show me |go to |and |le |la |un |au |passe au |wrini )?(the )?(next|another|following|suivante?|one more|autre|prochaine?|li moraha|lli moraha|li mn b3d|li men be3d|wa7d akhor|wahd akhor|zid)( one| project| projet| please| svp| machro3| 3afak)*$/],
+    ['next',/^(show me |go to |and |what about |how about |and what about |le |la |un |au |passe au |wrini )?(the )?(next|another|following|suivante?|one more|autre|prochaine?|li moraha|lli moraha|li mn b3d|li men be3d|wa7d akhor|wahd akhor|zid)( one| project| projet| please| svp| machro3| 3afak)*$/],
     ['previous',/^(show me |go to |le |la |au |reviens au |wrini )?(the )?(previous|last|precedente?|d avant|li 9bel|lli 9bel|li 9bl)( one| project| projet| please| svp| machro3| 3afak)*$/],
     ['open',/^(please )?(open|launch|start|visit|run|ouvre|ouvrir|ouvre le|lance|lance le|visite|7el|7ell|7ello|fta7|fte7|dkhol|dkhol lih)( it| this| that| the)?( project| projet| demo| case study| page| website| site| one| machro3)?( please| svp| 3afak)?$|^(take me there|show me the (demo|page)|emmene moi|vas y|dini lih)$/],
     ['close',/^(close|back|go back|hide|cancel|done|fold away|retour|ferme|fermer|annuler|sedd|sed|sedo|rje3|rje3 lor|khrej)( it| this| that| ca| hadchi)?$/],
     ['briefing',/\b(briefing|recap|tour|brief me)\b/],
+    ['recruiter',/\b(recruiters?|recruteurs?|recruteuse|headhunter|chasseur de tetes)\b|\bhiring manager\b|\b(i am|i m|im|we are|we re|je suis|nous sommes) (hiring|en recrutement)\b|\b(mode|tour|visite) (recruteur|recrutement)\b|\b(elevator|quick|short) (pitch|summary|version)\b|^(the )?pitch$/],
     ['everything',/\b(everything|all topics|menu|kolchi|kulchi|kolshi)\b|^tout$|\b(montre|affiche|voir) (moi )?tout\b|\btous les sujets\b|كلشي/]
 ];
 const ABOUT_ORBIT=[
@@ -88,12 +92,12 @@ const ABOUT_ORBIT=[
     ['What to ask',/^help\b|\bwhat (can|should|do) (i|you) (ask|say|do)\b|\bhow can you help\b|\boptions\b|^(aide|aide moi|a l aide|3awni|3aweni)\b|\b(que|quoi|qu est ce que) (puis je|je peux|peux tu|tu peux)( te)? (demander|faire|dire)\b|\bje peux (te )?demander quoi\b|\b(chno|chnou|ach|achno) (n9der|ymken|ne9der)( li)? (nsowlek|nsewlek|nsawlek|ndir|ngol)\b|\b(chno|ach) kat3ref\b/]
 ];
 const ABOUT_HIM=[
-    ['Ask Walid',/\b(salary|paid|price|cost|how old|age|phone|whatsapp|married|girlfriend|wife|religion|religious|politics|address|birthday|born)\b/],
+    ['Ask Walid',/\b(salary|salaire|paid|price|cost|how old|age|phone|whatsapp|married|girlfriend|wife|religion|religious|politics|address|birthday|born|weakness(es)?|faiblesses?|points? faibles?|team ?work|team player|in a team|en equipe|soft skills|personality|personnalite|hobbies|notice period|preavis|visa|start date|when can he start|quand peut il commencer)\b/],
     ['CV',/\b(cv|resume|curriculum|sira datiya)\b|السيرة/],
     ['GitHub',/\bgit ?hub\b|\b(source code|open source|public repositories)\b/],
     ['Languages',/\b(speaks?|spoken|fluent|mother tongue|langues?|loghat|lougha|lugha|kayhder|kayhdar|kayhdr)\b|\b(human|foreign) languages?\b|\b(parle|comprend) (t il |il )?(le |l |en )?(anglais|francais|arabe|darija|espagnol)\b|\bil parle\b|\bwach kay3ref (l )?(anglais|francais|fransawiya|ngliziya|l3arbiya)\b|لغات|كيهضر/],
     ['Location',/\bwhere (does|is|do) (he|walid|you)\b(?!.*\b(work|study|intern))|\b(based|located|location|remote|remotely|relocate|relocation|on ?site|habite|habites|vit il|teletravail|sakn|saken|kayskon|kay3ich)\b|\bwhich (city|country)\b|\b(quelle? (ville|pays)|d ou (vient|est) il|il (vient|est) d ou|ou (est|vit) (il|walid)|mnin (howa|walid)|fin (kayn|howa|walid))\b|فين ساكن|فين كاين/],
-    ['Why Walid',/\bwhy (walid|him|should|hire|choose)\b|\b(strengths?|stands? out|different|qualities)\b|\bpourquoi (walid|lui|le (choisir|recruter|prendre)|l embaucher|devrait on)\b|\b(points? forts?|ses forces|ses atouts|ses qualites)\b|\b3lach (walid|howa|nkhtaro|nkhdmo|n5tar)\b|علاش وليد/],
+    ['Why Walid',/\bwhy (walid|him|should|hire|choose)\b|\bwhy (i|we|you|anyone|a company|someone) (should|would|could) (hire|choose|pick|recruit|consider)\b|\bwhy would (i|we|you|anyone)\b|\b(strengths?|stands? out|different|qualities)\b|\bpourquoi (walid|lui|le (choisir|recruter|prendre)|l embaucher|devrait on)\b|\b(points? forts?|ses forces|ses atouts|ses qualites)\b|\b3lach (walid|howa|nkhtaro|nkhdmo|n5tar)\b|علاش وليد/],
     ['Where to start',/\bwhere (should|do|to|can)\b.*\b(start|begin)\b|\b(best|favou?rite|flagship|strongest|proudest|recommend|most (important|impressive|interesting|complex))\b|\bpar (ou|quoi) (je )?commence\w*\b|\b(meilleure?|prefere|preferee|plus (important|impressionnant|interessant|complexe|fort)|a7san|ahsan|a7ssan|kbir machro3)\b|\bmnin (nbda|nebda)\b|\bbach (nbda|nebda)\b|منين نبدا|أحسن/],
     ['Design',/\b(design|designs|designer|figma|ui|ux)\b/]
 ];
@@ -118,10 +122,12 @@ const CHAT=[
 // What is asked about one project.
 const HOW=/\b(how|built|build|building|made|architecture|stack|technolog\w*|technos?|tech|behind|written|framework|coded|construit|comment|developpe|fonctionne|avec quoi|kifach|kifash|bach (tsawb|tsayeb|mkhdoum|mkhdom|khdam|tbna)|bach)\b|كيفاش/;
 const HARD=/\b(hard|hardest|difficult\w*|challeng\w*|problems?|problemes?|issues?|results?|resultats?|scores?|f1|accura\w*|perform\w*|learn\w*|lessons?|lecons?|appris|tricky|tested|wrong|difficile|difficiles|dur|complique|defis?|s3ib|s3iba|sa3b|sa3ba|s3ab|mochkil|mouchkil|mochkila|machakil|t3elem|t3allem)\b|صعيب|مشكل/;
-const WHAT=/\b(what|more|explain|describe|details?|about|tell|quoi|c est quoi|explique|decris|parle|plus|chno|chnou|achno|ach|chnahowa|chnahiya|goul|gol|9oli|9ol|zidni|hder)\b|شنو/;
+const WHAT=/\b(what|more|explain|describe|details?|about|tell|screens?|screenshots?|pictures?|images?|photos?|captures?|looks?|special|interesting|unique|quoi|c est quoi|explique|decris|parle|plus|chno|chnou|achno|ach|chnahowa|chnahiya|goul|gol|9oli|9ol|zidni|hder)\b|شنو/;
 
 // When nothing names its subject, the answer that shares the rarest words.
-const docs=index.filter(item=>item.samples&&!item.chat).map(item=>({item,words:new Set(split(item.samples))}));
+// How a project is built and what was hard belong to a project that is named or under discussion:
+// on their own words alone ("What has he built?") they would always be the first project's.
+const docs=index.filter(item=>item.samples&&!item.chat&&!builds.includes(item)&&!lessons.includes(item)).map(item=>({item,words:new Set(split(item.samples))}));
 const rarity=word=>Math.log(1+docs.length/(1+docs.filter(doc=>doc.words.has(word)).length));
 function nearest(tokens){
     let best=null,most=1.6;
@@ -135,9 +141,40 @@ function nearest(tokens){
 // Returns {action} for a command, or {item} with the answer. sure is false when
 // Orbit has nothing to say, so that a second reading of the speech can be tried.
 // project is the index of the one being discussed, or -1.
-export function understand(question,{project=-1}={}){
+// What sums him up for someone in a hurry.
+const SUMMARIES=[
+    ['Challenges solved',/\b(challenges?|problems?|obstacles?|difficult\w*|defis?|machakil)\b.*\b(solved?|faced|overcome|overcame|tackled|handled|met|resolus?|releves?|rencontres?)\b|\b(technical|engineering|hardest|toughest|biggest|techniques?) (challenges?|problems?|defis?)\b|\bproblem solving\b/],
+    ['Three strongest',/\bcompare[zr]?\b.*\b(projects?|projets?|work)\b|\b(three|3|trois|tlata|top|strongest|best|meilleurs|a7san)\b.*\b(projects|projets|machari3)\b/],
+    ['Strongest skills',/\b(strongest|best|main|core|key|top|principales?|meilleures?|plus fortes?|a7san)\b.*\b(skills?|technolog\w*|stack|languages?|competences?|technos?|maharat)\b|\b(skills?|competences?)\b.*\b(strongest|best|plus fortes?|principales?)\b|\bwhat is he (best|strongest|good) (at|in|with)\b/]
+];
+// "Open his CV": the answer is the same, and the file opens with it.
+const FETCH=/\b(open|download|get|view|pull up|bring up|ouvre[zr]?|ouvrir|telecharge[zr]?|7el|7ell|tele3)\b/;
+// Going on from the answer on screen.
+const MORE=/^(tell me |say |give me |show me |dis m en |donne moi |et )?(a (bit|little) )?(more|plus|encore)( about (it|that|this)| details?| de details?| please| svp)*$|^(go on|continue[zr]?|keep going|what else|and then|details|ensuite|et apres|et ensuite|kemmel|kmel)$/;
+const NTH=[/\b(first|1st|premiere?|lowel|lowla)\b/,/\b(second|2nd|deuxieme|seconde|tani|tanya)\b/,/\b(third|3rd|troisieme|talet|talta)\b/,/\b(fourth|4th|quatrieme)\b/,/\b(last|derniere?|lekher|lakher)\b/];
+const CHOICE=/^(show me |open |and |go to |pick |choose |take |select |ouvre |montre moi |wrini |7el )?(the |le |la |number |numero )?[a-z0-9]+( one| project| option| projet| wahed| wa7ed)?( please| svp)?$/;
+
+// One reading of a question. context.project is the project under discussion,
+// context.current the answer on screen.
+function one(question,{project=-1,current=null}={}){
     const text=plain(question).replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim(),tokens=split(question);
     const say=(item,sure=true)=>({item,sure}),pick=(list,rules)=>{const rule=rules.find(([,pattern])=>pattern.test(text));return rule&&(typeof rule[0]==='string'?by(list,rule[0]):rule[0])};
+    // What was just offered: the projects of a list, or the questions suggested under an answer.
+    if(current&&CHOICE.test(text)){
+        const nth=NTH.findIndex(pattern=>pattern.test(text));
+        if(nth>=0){
+            const offered=current.list?.length>1?current.list.map(i=>projects[i]):(current.ask||[]).map(asked=>one(asked,{project}).item).filter(Boolean);
+            const chosen=nth===4?offered.at(-1):offered[nth];
+            if(chosen)return say(chosen);
+        }
+    }
+    // A step deeper: a project's build, then what was hard, then the next project; elsewhere, the first thing suggested.
+    if(current&&MORE.test(text)){
+        const p=current.project;
+        if(p>=0)return say(builds.includes(current)?lessons[p]:lessons.includes(current)?projects[(p+1)%projects.length]:builds[p]);
+        const next=current.ask?.length&&one(current.ask[0],{project}).item;
+        if(next&&next!==unknown)return say(next);
+    }
     const command=COMMANDS.find(([,pattern])=>pattern.test(text));
     if(command&&!(['open','repeat'].includes(command[0])&&project<0&&command[0]==='open'))return {action:command[0],sure:true};
     const about=(i,fallback)=>HARD.test(text)?lessons[i]:HOW.test(text)?builds[i]:fallback;
@@ -153,18 +190,41 @@ export function understand(question,{project=-1}={}){
     if(called.length)return say(called[0]);
     // The project under discussion: "How is it built?", "What was hard?"
     if(project>=0&&(tokens.length<=4||/\b(it|its|this|that|project|projet|ce|cela|ca|celui|had|hada|hadak|hadchi|machro3)\b/.test(text))){
-        const item=about(project,WHAT.test(text)&&/\b(it|this|that|more|project|projet|ce|ca|plus|had|hada|hadak|hadchi|machro3|zidni)\b/.test(text)?projects[project]:null);
+        const item=about(project,WHAT.test(text)&&/\b(it|this|that|more|project|projet|ce|ca|plus|had|hada|hadak|hadchi|machro3|zidni|screens?|screenshots?|pictures?|images?|photos?|captures?)\b/.test(text)?projects[project]:null);
         if(item)return say(item);
     }
+    const summary=pick(summaries,SUMMARIES);
+    if(summary)return say(summary);
     const found=pick(person,ABOUT_HIM);
-    if(found)return say(found);
+    if(found)return found.title==='CV'&&FETCH.test(text)?{item:found,sure:true,fetch:true}:say(found);
     if(/\b(tests?|tested|testing|qa)\b/.test(text))return say(by(technologies,'Playwright'));
-    const subject=pick(null,SUBJECTS.slice(0,-1));
+    // "His experience with AI" asks about AI, not about his internships.
+    const within=text.replace(/\b(experience|background|expertise|expert|connaissances?|tajriba) (with|in|of|on|avec|en|dans|f|m3a)\b/,' ');
+    const subject=within!==text&&SUBJECTS.slice(0,-1).find(([,pattern])=>pattern.test(within))?.[0]||pick(null,SUBJECTS.slice(0,-1));
     if(subject&&subject!==work)return say(subject);
     // A plain "work" or "app" gives way to a project the other words describe,
     // but not to Walid himself: "What has Walid built?" asks for his projects.
     const near=nearest(tokens),him=by(person,'About Walid');
     if(near&&!(subject&&(near===subject||near===him)))return say(near);
     if(subject)return say(subject);
+    // "What was hard?" with no project under discussion: what he has solved, in three examples.
+    if(project<0&&/\b(hard|hardest|difficult\w*|challeng\w*|tricky|difficiles?|defis?|s3ib|sa3b|mochkil|machakil)\b/.test(text)&&!CHAT.some(([,pattern])=>pattern.test(text)))return say(by(summaries,'Challenges solved'));
     return say(pick(talk,CHAT)||pick(null,SUBJECTS.slice(-1))||unknown,CHAT.concat(SUBJECTS.slice(-1)).some(([,pattern])=>pattern.test(text)));
+}
+
+// A question, read as a whole and then part by part. Two parts with an answer
+// each ("his education and experience", "compare DevBrain and Sentinel") give
+// both, in the order asked.
+const AND=/\s+(?:and|then|plus|vs|versus|et|puis|w)\s+|\s*[,;&]\s*|\s+و\s*/;
+export function understand(question,context={}){
+    const whole=one(question,context);
+    if(whole.action||whole.fetch)return whole;
+    const parts=plain(question).split(AND).filter(part=>part.trim());
+    if(parts.length<2||parts.length>4)return whole;
+    const items=[];
+    for(const part of parts){
+        const {item,sure,action}=one(part,{...context,current:null});
+        if(!action&&sure&&item&&!item.chat&&item!==unknown&&item.title!=='Ask Walid'&&!items.includes(item))items.push(item);
+    }
+    return items.length>1?{item:items[0],items,sure:true}:whole;
 }
