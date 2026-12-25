@@ -24,6 +24,7 @@ const projectGalleries = {
         ["phone", "An answer with its page numbers on a phone"],
     ],
     'security-lab': [
+        ["portal", "Attacker Portal in the local lab, with field values hidden in this static preview"],
         ["review", "Twelve findings, placed on the way of a request"],
         ["finding", "A weak line in red above its fix in blue and the test that proves it"],
         ["service", "Petty Cash, the safe version, with a balance, transfers and notes"],

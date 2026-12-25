@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 81);
+    assert.equal(total, 82);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -518,9 +518,10 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     assert.ok(await p.locator('#startup').isHidden());
     await p.goto(origin+'/projects/security-lab/');
     const links = p.locator('.screen-links a');
-    assert.equal(await links.count(),7);
-    assert.match(await links.first().getAttribute('href'), /review\.webp/);
-    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(4).click()]);
+    assert.equal(await links.count(),8);
+    assert.match(await links.first().getAttribute('href'), /portal\.webp/);
+    assert.match(await links.nth(1).getAttribute('href'), /review\.webp/);
+    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(5).click()]);
     assert.equal(reply.status(),200);
 });
 
@@ -644,7 +645,7 @@ test('slow project changes hide the old screenshot and ignore late responses', a
     const p = await visit(t,{},'/#archive');
     const gate = Promise.withResolvers();
     const pending = Promise.withResolvers();
-    await p.route('**/security-lab/review.webp', async route => {
+    await p.route('**/security-lab/portal.webp', async route => {
         pending.resolve();
         await gate.promise;
         await route.fallback();
@@ -705,7 +706,7 @@ test('collection navigation and return to the originating card', async t => {
 
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
-    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone']]) {
+    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone'],['security-lab','portal','phone']]) {
         for (const [frame, key] of [['window',screen],['phone',phone]]) {
             const img = p.locator('#card-'+slug+' .'+frame+' img');
             assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
@@ -915,7 +916,7 @@ test('every card stands its first screen in a window and opens the complete gall
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
     const covers = p.locator('summary .window img');
     assert.equal(await covers.count(),11);
-    assert.equal(await p.locator('summary .phone img').count(),10);
+    assert.equal(await p.locator('summary .phone img').count(),11);
     for (const cover of await covers.all()) {
         await cover.scrollIntoViewIfNeeded();
         await cover.evaluate(img => img.decode());
