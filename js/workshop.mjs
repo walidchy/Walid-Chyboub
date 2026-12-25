@@ -14,6 +14,8 @@ const HEAD = [.358,.244], CAT = [.633,.57];
 const {min,max,abs,exp,PI} = Math, clamp = (x,a,b) => min(b,max(a,x));
 const forced = new URLSearchParams(location.search).get('workshopRenderer');
 const paused = () => root.classList.contains('paused');
+// Nothing is drawn behind a dialog (Star Map, AI Mode, a gallery) or in a hidden tab.
+const unseen = () => document.hidden || !!document.querySelector('dialog[open]');
 let active = 0, stage = null, said = 0;
 
 // One button per project puts it on the big screen and shows its link.
@@ -82,7 +84,7 @@ function greet(who='dev') {
 }
 function step(now) {
     frame = 0;
-    if (!visible || paused()) return;
+    if (!visible || paused() || unseen()) return;
     const dt = min(.05,(now-last)/1000 || .016), s = stage.state;
     last = now;
     s.time += dt;
@@ -110,7 +112,7 @@ function step(now) {
     if (slow > 45 && ratio > .8) { ratio *= .8; slow = 0; fit(); }
     frame = requestAnimationFrame(step);
 }
-const run = () => { if (stage && visible && !paused() && !frame) { last = performance.now(); frame = requestAnimationFrame(step); } };
+const run = () => { if (stage && visible && !paused() && !unseen() && !frame) { last = performance.now(); frame = requestAnimationFrame(step); } };
 const fit = () => stage?.size(figure.clientWidth,figure.clientHeight,min(devicePixelRatio || 1,2)*ratio);
 let over = false;
 
@@ -131,6 +133,8 @@ async function live() {
     wave = stage.state.time+2.6;
     new ResizeObserver(() => { fit(); if (paused()) draw(); }).observe(figure);
     new MutationObserver(() => paused() ? 0 : run()).observe(root,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('close',run,true);
+    document.addEventListener('visibilitychange',run);
     figure.addEventListener('pointermove',e => {
         moved = point(e); [near[0],near[1]] = moved; over = e.pointerType !== 'touch';
         if (!drag || !e.isPrimary) return;
