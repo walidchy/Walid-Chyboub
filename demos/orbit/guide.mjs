@@ -626,7 +626,9 @@ el('allow-mic').onclick=()=>{
 // measures the room, and a voice that rises over Orbit's own cuts it short.
 // The conversation ends with the microphone button, "stop", closing the answer,
 // a hidden tab, or leaving AI Mode, and the microphone is released with it.
+// ?idle=40 sets the limit in seconds (5 to 120). ?nobarge turns the interruption off, should a room set it off by itself.
 const IDLE=Math.min(120,Math.max(5,Number(new URLSearchParams(location.search).get('idle'))||25))*1000;
+const BARGE=!new URLSearchParams(location.search).has('nobarge');
 const BLOCKED='Microphone blocked · Allow it for this site, or type your question';
 let talking=false,talkTimer,line=null,heard=0;
 function endTalk(){talking=false;clearTimeout(talkTimer);if(!recognition){micLit(false);hangUp()}}
@@ -662,7 +664,7 @@ function hangUp(){
 // first half second, held for about a third of a second, is the visitor talking.
 function overhear(mine){
     const now=performance.now(),dt=now-mine.at;mine.at=now;
-    if(!talking||recognition||!clip||clip.paused||!mine.echo||flight?.active()){mine.spoke=null;return}
+    if(!BARGE||!talking||recognition||!clip||clip.paused||!mine.echo||flight?.active()){mine.spoke=null;return}
     if(mine.spoke!==clip){mine.spoke=clip;mine.since=now;mine.floor=0;mine.over=0}
     if(now-mine.since<500){mine.floor=Math.max(mine.floor,mine.level);return}
     mine.over=mine.level>Math.max(.3,mine.floor*1.8+.12)?mine.over+dt:Math.max(0,mine.over-dt*2);
