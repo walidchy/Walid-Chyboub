@@ -225,6 +225,20 @@ export const person=[
      answer:'That is a question for Walid himself. You can write to him from here.'}
 ];
 
+/* ---------- for a recruiter ---------- */
+// Answers that sum up. Every figure and claim in them is taken from an answer
+// above: the technologies' counts, the projects' own lines and their lessons.
+export const strongest={title:'Strongest skills',samples:'strongest main core key top technical strengths',topic:1,list:[],labels:['React','TypeScript','Laravel','Python','PostgreSQL','Playwright'].map(label),links:[cv,work],
+    ask:['His three strongest projects','How does he test?','Education'],
+    answer:'His strongest ground is the web, from the screen to the database. Nine of his eleven projects use React, and six are written in TypeScript. Behind them, Laravel runs three, Python works in four, and PostgreSQL holds the data of five. He tests in a real browser, with Playwright.'};
+export const trio=group('Three strongest','compare comparison three strongest top',at('DevBrain','Sentinel','LifeOS'),
+    'His three strongest projects are DevBrain, Sentinel and LifeOS. DevBrain answers questions about code, and shows its sources. Sentinel scores the events of an application, and its page tells you how often it is wrong. LifeOS keeps a student’s whole day private, and twenty-seven browser scenarios check it. One is about trust, one about measurement, one about privacy.',
+    ['How is DevBrain built?','What was hard in Sentinel?','Education and experience']);
+export const challenges=group('Challenges solved','technical challenges problems solved obstacles overcome',at('DevBrain','AutoSphere','GENESIS'),
+    'Three examples. In DevBrain, a small local model can answer with confidence and no source, so that answer is marked as unverified. In AutoSphere, two customers can want the same car at the same moment, and a PostgreSQL constraint refuses the second booking. In GENESIS, a thousand organisms run in real time, and the same seed always replays the same run.',
+    ['How is AutoSphere built?','GENESIS','Why Walid?']);
+export const summaries=[strongest,trio,challenges];
+
 /* ---------- small talk ---------- */
 const chat=(title,samples,answer,more={})=>({title,samples,answer,links:[],chat:true,...more});
 export const talk=[
@@ -237,9 +251,10 @@ export const talk=[
     chat('Goodbye','bye goodbye see later ciao بسلامة','Goodbye. Walid would be glad to hear from you.',{ask:['Contact','CV','Projects']}),
     chat('Kind words','cool wow nice amazing awesome beautiful impressive great love','Thank you. It is made of lines, light, and a good deal of patience.',{ask:['How do you work?','Design','Projects']}),
     chat('A joke','joke funny laugh','There are ten kinds of people. Those who read binary, and those who do not.',{picture:{text:'10'},ask:['Projects','Skills','Contact']}),
+    chat('Recruiter mode','','Recruiter mode. A short tour: who Walid is, his strongest skills, his three strongest projects, and his background. Interrupt me whenever you like.',{ask:['Why should I hire him?','Open his CV','Contact']}),
     chat('Opening','','Opening it now.')
 ];
-export const opening=talk.at(-1);
+export const opening=talk.at(-1),recruiter=talk.at(-2);
 export const unknown={title:'Try another question',answer:'I do not know that one. I can tell you about Walid’s projects, his skills, his internships, or how to reach him.',links:[work,cv],ask:['Where should I start?','Skills','Contact']};
 
 // Everything at once: the five topics come out as they are named.
@@ -258,4 +273,4 @@ export const briefing=[
 ].map((step,i)=>({...step,project:step.title==='Portfolio briefing'?undefined:projects.findIndex(p=>p.title===step.title),clip:'Briefing '+(i+1)}));
 // Every answer to a question. Others belong to a moment: the greetings, the
 // briefing and the overview.
-export const index=[...topics,ai,security,live,...person,...projects,...builds,...lessons,...internships,...technologies,...others,...talk,unknown];
+export const index=[...topics,ai,security,live,...summaries,...person,...projects,...builds,...lessons,...internships,...technologies,...others,...talk,unknown];
