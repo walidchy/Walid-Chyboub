@@ -1605,6 +1605,272 @@ test('Orbit takes a beat to think, then its own voice draws the ring around the 
     assert.ok(await r.evaluate(()=>window.plays[0].at-window.sent)<300);
 });
 
+test('Orbit answers a recruiter: summaries, two-part questions, follow-ups and choices, all from recorded answers',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    const {index,summaries,projects}=await import('../demos/orbit/knowledge.mjs');
+    const reply=(question,context)=>{const {action,item,items}=understand(question,context);return action?'!'+action:(items||[item]).map(item=>item.clip||item.title).join(' + ')};
+    const shown=title=>index.find(item=>(item.clip||item.title)===title);
+    for(const [question,answer] of Object.entries({
+        // The questions a recruiter asks.
+        'Tell me about Walid.':'About Walid','Why should I hire him?':'Why Walid','What are his strongest technical skills?':'Strongest skills',
+        'Show me his best AI project.':'Where to start','Does he know Java and Spring Boot?':'Spring Boot','Explain Sentinel AI\'s architecture.':'Sentinel AI build',
+        'What technical challenges has he solved?':'Challenges solved','Compare his three strongest projects.':'Three strongest',
+        'Show me his education and experience.':'Education + Experience','Open his CV.':'CV',
+        // Said another way, and in French.
+        'What is he best at?':'Strongest skills','his top projects':'Three strongest','What was the hardest problem he solved?':'Challenges solved',
+        'Quelles sont ses compétences principales ?':'Strongest skills','Comparez ses trois meilleurs projets':'Three strongest','Quels défis techniques a-t-il relevés ?':'Challenges solved',
+        'Où a-t-il étudié et travaillé ?':'Education + Experience','Ouvrez son CV':'CV',
+        // Who is asking.
+        'I am a recruiter':'!recruiter','recruiter mode':'!recruiter','We are hiring':'!recruiter','Je suis recruteur':'!recruiter','Je veux le recruter':'Contact',
+        // Two subjects are answered in the order asked; one subject named twice is answered once.
+        'Compare DevBrain and Sentinel':'DevBrain AI + Sentinel AI','What has he built and where did he work?':'Projects + Experience','skills, projects and contact':'Skills + Projects + Contact',
+        'Tell me about Walid and why I should hire him':'About Walid + Why Walid','chno dar w fin 9ra':'Projects + Education','Hello and welcome':'Hello',
+        // The first example Orbit offers asks for his projects, not for one project's stack.
+        'What has he built?':'Projects',
+        // What is asked of a subject, not the word beside it.
+        'What is his experience with AI?':'AI projects',
+        // What only Walid can answer is left to him.
+        'Can he work in a team?':'Ask Walid','What are his weaknesses?':'Ask Walid'
+    }))assert.equal(reply(question),answer,question);
+    assert.equal(understand('Open his CV.').fetch,true);
+    assert.equal(understand('What is on his CV?').fetch,undefined);
+    // With the answer on screen: a step deeper, a choice from what was offered, the next one.
+    for(const [question,current,answer] of [
+        ['tell me more','DevBrain AI','DevBrain AI build'],['more','DevBrain AI build','DevBrain AI lesson'],['go on','DevBrain AI lesson','Sentinel AI'],
+        ['tell me more','Skills','Laravel'],['the second one','AI projects','Sentinel AI'],['the last one','AI projects','NotebookCW'],['the first','Projects','DevBrain AI'],
+        ['open the third one','Three strongest','LifeOS'],['the second one','Sentinel AI','Sentinel AI lesson'],['what about the next one','Sentinel AI','!next'],
+        ['show me the screenshots','Sentinel AI','Sentinel AI'],['why is it interesting','Sentinel AI','Sentinel AI'],['how is it built and what was hard','Sentinel AI','Sentinel AI build + Sentinel AI lesson']
+    ]){const item=shown(current);assert.equal(reply(question,{current:item,project:item.project??-1}),answer,question+' after '+current)}
+    // Each summary states only what the answers it sums up already say.
+    const said=title=>shown(title).answer;
+    const [strongest,trio,challenges]=summaries.map(item=>item.answer);
+    for(const [summary,source,fact] of [
+        [strongest,said('React'),/nine/i],[strongest,said('TypeScript'),/six/i],[strongest,said('Laravel'),/three/i],[strongest,said('Python'),/four/i],[strongest,said('PostgreSQL'),/five/i],[strongest,said('Playwright'),/real browser/i],
+        [trio,said('AI projects'),/shows its sources/i],[trio,said('Why Walid'),/how often it is wrong/i],[trio,said('LifeOS lesson'),/twenty-seven browser scenarios/i],
+        [challenges,said('DevBrain AI lesson'),/unverified/i],[challenges,said('AutoSphere lesson'),/refuses the second booking/i],[challenges,said('GENESIS lesson'),/same seed always replays the same run/i]
+    ]){assert.match(summary,fact);assert.match(source,fact)}
+    assert.match(strongest,/eleven projects/);
+    assert.equal(projects.length,11);
+});
+
+// Recognition and playback as the test drives them: what was started, what is playing.
+const voices=()=>{
+    sessionStorage.setItem('orbit:awake','1');
+    window.starts=0;window.played=[];
+    window.SpeechRecognition=class {
+        start(){window.starts++;window.input=this;this.onstart()}
+        abort(){this.onend?.()}
+    };
+    HTMLMediaElement.prototype.play=function(){
+        window.track=this;this.live=true;window.played.push(this.src.split('/').pop());
+        Object.defineProperty(this,'paused',{configurable:true,get:()=>!this.live});
+        this.onplaying?.();return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause=function(){this.live=false};
+    window.hear=words=>{const result=[{transcript:words}];result.isFinal=true;window.input.onresult({resultIndex:0,results:[result]})};
+    window.finish=()=>{const clip=window.track;clip.live=false;clip.onended()};
+    window.quiet=()=>{const input=window.input;input.onerror({error:'no-speech'});input.onend()};
+};
+
+test('Orbit talks hands-free: it listens after each spoken answer, never while it speaks, waits through silence and pauses when idle',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(voices);
+    await p.goto(origin+'/demos/orbit/?idle=5');
+    const talk=()=>p.evaluate(()=>({talk:document.body.dataset.talk,starts:window.starts,label:document.getElementById('mic').getAttribute('aria-label'),armed:document.getElementById('mic').classList.contains('armed')}));
+    await p.click('#mic');
+    // The consent says what the conversation is before anything listens.
+    assert.match(await p.innerText('#mic-detail'),/listens after each answer.*cut it short by speaking.*until you press it again/s);
+    assert.equal((await talk()).starts,0);
+    await p.click('#allow-mic');
+    await p.waitForFunction(()=>window.starts===1);
+    assert.deepEqual(await talk(),{talk:'listening',starts:1,label:'Stop listening',armed:false});
+    // While Orbit speaks, recognition is off, so it cannot hear itself; the conversation stays open.
+    await p.evaluate(()=>window.hear('who is Walid'));
+    await p.waitForFunction(()=>window.played.at(-1)==='about-walid.mp3');
+    await p.waitForTimeout(600);
+    assert.deepEqual(await talk(),{talk:'open',starts:1,label:'Stop listening',armed:true});
+    // The answer over, it listens again by itself, with the voice on.
+    await p.evaluate(()=>window.finish());
+    await p.waitForFunction(()=>window.starts===2);
+    assert.equal(await p.innerText('#content h2'),'About Walid');
+    assert.equal((await talk()).talk,'listening');
+    // A silence is not the end: recognition stops, and Orbit starts it again.
+    await p.evaluate(()=>window.quiet());
+    await p.waitForFunction(()=>window.starts===3);
+    assert.equal(await p.innerText('#status'),'Listening…');
+    // Quiet for longer than the limit (five seconds here), the conversation pauses and the microphone goes dark.
+    await p.waitForTimeout(5200);
+    await p.evaluate(()=>window.quiet());
+    await p.waitForFunction(()=>document.body.dataset.talk==='off');
+    assert.equal(await p.innerText('#status'),'Conversation paused · Press the microphone or type');
+    assert.deepEqual(await talk(),{talk:'off',starts:3,label:'Start voice input',armed:false});
+    await p.waitForTimeout(700);
+    assert.equal((await talk()).starts,3);
+    // One press takes it up again, without asking twice.
+    await p.click('#mic');
+    await p.waitForFunction(()=>window.starts===4);
+    assert.ok(await p.locator('#consent').isHidden());
+    // "Stop" ends it.
+    await p.evaluate(()=>window.hear('stop'));
+    assert.deepEqual(await talk(),{talk:'off',starts:4,label:'Start voice input',armed:false});
+});
+
+test('A voice over Orbit\'s own cuts it short, and the microphone is released when the conversation or AI Mode ends',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    p.setDefaultTimeout(20000);
+    await p.addInitScript(voices);
+    await p.addInitScript(()=>{
+        // A microphone that hums as loudly as the test says, and remembers every track it gave out.
+        window.tracks=[];
+        navigator.mediaDevices.getUserMedia=async constraints=>{
+            window.asked=constraints;
+            const audio=new AudioContext(),tone=audio.createOscillator(),gain=audio.createGain(),out=audio.createMediaStreamDestination();
+            tone.frequency.value=440;gain.gain.value=0;tone.connect(gain);gain.connect(out);tone.start();
+            window.hum=level=>{gain.gain.value=level};
+            window.tracks.push(...out.stream.getTracks());
+            return out.stream;
+        };
+    });
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    const live=()=>p.evaluate(()=>window.tracks.map(track=>track.readyState));
+    await p.click('#mic');
+    await p.click('#allow-mic');
+    await p.waitForFunction(()=>window.starts===1);
+    // Echo cancellation is asked for, so that Orbit's voice is taken out of what the microphone hears.
+    assert.equal(await p.evaluate(()=>window.asked.audio.echoCancellation),true);
+    await p.evaluate(()=>window.hear('Compare his three strongest projects'));
+    await p.waitForFunction(()=>window.played.at(-1)==='three-strongest.mp3');
+    assert.equal(await p.evaluate(()=>window.starts),1);
+    // One microphone for the whole conversation: it stays open, and only measures the room.
+    assert.deepEqual(await live(),['live']);
+    assert.equal(await p.evaluate(()=>document.body.dataset.talk),'open');
+    // A little of Orbit's own voice in the room does not interrupt it.
+    await p.evaluate(()=>window.hum(.1));
+    await p.waitForTimeout(1300);
+    assert.equal(await p.evaluate(()=>window.starts),1);
+    assert.equal(await p.evaluate(()=>window.track.live),true);
+    // A voice that rises over it does: the clip stops and Orbit listens.
+    await p.evaluate(()=>window.hum(.8));
+    await p.waitForFunction(()=>window.starts===2);
+    assert.equal(await p.evaluate(()=>window.track.live),false);
+    assert.equal(await p.textContent('#state'),'LISTENING');
+    assert.deepEqual(await live(),['live']);
+    // "Stop" ends the conversation and gives the microphone back.
+    await p.evaluate(()=>{window.hum(0);window.hear('stop')});
+    await p.waitForFunction(()=>window.tracks.every(track=>track.readyState==='ended'));
+    assert.equal(await p.evaluate(()=>document.body.dataset.talk),'off');
+    // So does leaving AI Mode in the middle of one.
+    await p.click('#mic');
+    await p.waitForFunction(()=>window.starts===3&&window.tracks.length===2);
+    assert.deepEqual(await live(),['ended','live']);
+    await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    await p.waitForFunction(()=>window.tracks.every(track=>track.readyState==='ended'));
+});
+
+test('Orbit says so when the microphone is blocked, missing or unsupported, and typing still works',async t=>{
+    // The browser refuses the microphone.
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(voices);
+    await p.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('denied','NotAllowedError'))});
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.click('#mic');
+    await p.click('#allow-mic');
+    await p.locator('#state').getByText('ERROR').waitFor();
+    assert.equal(await p.innerText('#status'),'Microphone blocked · Allow it for this site, or type your question');
+    assert.equal(await p.evaluate(()=>window.starts),0);
+    assert.equal(await p.evaluate(()=>document.body.dataset.talk),'off');
+    assert.equal(await p.locator('#mic').getAttribute('aria-label'),'Start voice input');
+    await p.locator('#ask').fill('skills');
+    await p.locator('#ask').press('Enter');
+    assert.equal(await p.innerText('#content h2'),'Skills');
+    await p.close();
+    // Recognition itself reports each failure in its own words.
+    for(const [error,message] of [['not-allowed','Microphone blocked · Allow it for this site, or type your question'],['audio-capture','No microphone found · Type your question'],['network','Speech recognition is offline · Type your question']]){
+        const q=await visit(t);
+        await q.addInitScript(voices);
+        await q.addInitScript(error=>{window.SpeechRecognition.prototype.start=function(){window.starts++;this.onstart();this.onerror({error});this.onend()}},error);
+        await q.goto(origin+'/demos/orbit/');
+        await q.click('#mic');
+        await q.click('#allow-mic');
+        await q.locator('#state').getByText('ERROR').waitFor();
+        assert.equal(await q.innerText('#status'),message);
+        assert.equal(await q.evaluate(()=>document.body.dataset.talk),'off');
+        await q.close();
+    }
+    // A browser without speech recognition shows no microphone, and the question bar is all there is to it.
+    const r=await visit(t);
+    await r.addInitScript(()=>{delete window.SpeechRecognition;delete window.webkitSpeechRecognition});
+    await r.goto(origin+'/demos/orbit/');
+    assert.ok(await r.locator('#mic').isHidden());
+    await r.locator('#ask').fill('who is Walid');
+    await r.locator('#ask').press('Enter');
+    assert.equal(await r.innerText('#content h2'),'About Walid');
+});
+
+test('Recruiter mode gives the short tour, answers two-part questions in turn, opens the CV and gives way to a question',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(voices);
+    await p.addInitScript(()=>{window.opened=[];window.open=(url,target)=>{window.opened.push([url,target])}});
+    await p.goto(origin+'/demos/orbit/');
+    const ask=question=>p.evaluate(question=>{const bar=document.getElementById('ask');bar.value=question;document.querySelector('form').requestSubmit()},question);
+    const heading=()=>p.evaluate(()=>document.getElementById('panel').hidden?null:document.querySelector('#content h2').textContent);
+    // Two subjects: one answer after the other.
+    await ask('Show me his education and experience');
+    await p.waitForFunction(()=>window.played.at(-1)==='education.mp3');
+    assert.equal(await heading(),'Education');
+    await p.evaluate(()=>window.finish());
+    await p.waitForFunction(()=>window.played.at(-1)==='experience.mp3');
+    assert.equal(await heading(),'Experience');
+    await p.evaluate(()=>window.finish());
+    assert.deepEqual(await p.evaluate(()=>window.played),['education.mp3','experience.mp3']);
+    // A recruiter says so, and gets the tour: each step when the one before has been said.
+    await ask('I am a recruiter');
+    assert.equal(await p.evaluate(()=>document.body.dataset.guest),'recruiter');
+    const tour=['recruiter-mode','about-walid','strongest-skills','three-strongest','education','experience','why-walid','contact'];
+    const cards=[null,'About Walid','Strongest skills','Three strongest','Education','Experience','Why Walid','Contact'];
+    for(const [i,clip] of tour.entries()){
+        await p.waitForFunction(clip=>window.played.at(-1)===clip+'.mp3',clip);
+        assert.equal(await heading(),cards[i],clip);
+        if(!i)assert.match(await p.textContent('#status'),/^Recruiter mode\. A short tour/);
+        await p.evaluate(()=>window.finish());
+    }
+    assert.equal(await p.innerText('#status'),'Recruiter mode · Ask anything, or say “open his CV”');
+    assert.equal(await p.evaluate(()=>window.played.length),10);
+    // "Open his CV", typed, opens the file beside its card.
+    await p.locator('#ask').fill('Open his CV');
+    await p.locator('#ask').press('Enter');
+    assert.equal(await heading(),'CV');
+    assert.deepEqual(await p.evaluate(()=>window.opened),[['/Walid-Chyboub-fr.pdf','_blank']]);
+    // The briefing button now gives the recruiter's tour, and a question in the middle of it is answered instead.
+    await p.keyboard.press('Escape');
+    await p.click('#view');
+    await p.waitForFunction(()=>window.played.at(-1)==='recruiter-mode.mp3');
+    await p.evaluate(()=>window.finish());
+    await p.waitForFunction(()=>window.played.at(-1)==='about-walid.mp3');
+    await ask('What technical challenges has he solved?');
+    await p.waitForFunction(()=>window.played.at(-1)==='challenges-solved.mp3');
+    assert.equal(await heading(),'Challenges solved');
+    await p.evaluate(()=>window.finish());
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(()=>window.played.at(-1)),'challenges-solved.mp3');
+    assert.equal(await heading(),'Challenges solved');
+    // Closed, Orbit rests in the same mode.
+    await p.keyboard.press('Escape');
+    assert.equal(await p.innerText('#status'),'Recruiter mode · Ask me anything about Walid');
+    await p.close();
+
+    // A link for recruiters opens in that mode, and waits for a click before it speaks.
+    const q=await visit(t);
+    await q.addInitScript(voices);
+    await q.goto(origin+'/demos/orbit/?recruiter');
+    assert.equal(await q.evaluate(()=>document.body.dataset.guest),'recruiter');
+    assert.equal(await q.innerText('#status'),'Recruiter mode · Ask me anything about Walid');
+    assert.deepEqual(await q.evaluate(()=>window.played),[]);
+    await q.click('#view');
+    await q.waitForFunction(()=>window.played.at(-1)==='recruiter-mode.mp3');
+});
+
 test('Orbit forms what is typed before it is sent, and asks its own example when sent empty',async t=>{
     const p=await visit(t,{deviceScaleFactor:.3});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
