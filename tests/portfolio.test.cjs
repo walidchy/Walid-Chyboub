@@ -1388,6 +1388,163 @@ test('Orbit understands names, wishes and follow-up questions, also when they ar
     }
 });
 
+test('Orbit understands French and Moroccan Darija, in Latin letters and in Arabic script',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    const reply=(question,context)=>{const {action,item}=understand(question,context);return action?'!'+action:item.clip==='Listed skill'?item.title:item.clip||item.title};
+    for(const [question,answer] of Object.entries({
+        // A question that names Walid still asks for what it asks.
+        'What has Walid built?':'Projects','what did walid build':'Projects','les projets de Walid':'Projects','chno dar walid':'Projects','who is Walid':'About Walid',
+        // French.
+        'Quels sont ses projets ?':'Projects','Qu\'est-ce qu\'il a construit ?':'Projects','Montre-moi ses réalisations':'Projects','Quelles sont ses compétences ?':'Skills','Il sait faire quoi ?':'Skills','Quels langages maîtrise-t-il ?':'Skills',
+        'Où a-t-il étudié ?':'Education','Quel est son diplôme ?':'Education','Où a-t-il fait ses stages ?':'Experience','Dans quelle entreprise a-t-il travaillé ?':'Experience',
+        'Comment le contacter ?':'Contact','Je veux le recruter':'Contact','Est-il disponible ?':'Contact','Qui est Walid ?':'About Walid','C\'est qui ?':'About Walid','Pourquoi Walid ?':'Why Walid','Quels sont ses points forts ?':'Why Walid',
+        'Par où commencer ?':'Where to start','Quel est son meilleur projet ?':'Where to start','Parle-t-il anglais ?':'Languages','Dans quelle ville habite-t-il ?':'Location','Télécharger son CV':'CV',
+        'Des projets avec de l\'intelligence artificielle ?':'AI projects','Et la sécurité ?':'Security projects','Lesquels sont en ligne ?':'Live demos',
+        'Parle-moi de Sentinel AI':'Sentinel AI','Comment est construit DevBrain ?':'DevBrain AI build','Qu\'est-ce qui était difficile dans Food Relay ?':'Food Relay lesson',
+        Bonsoir:'Hello',Coucou:'Hello','Comment vas-tu ?':'How are you','Tu es qui ?':'Orbit','Comment tu t\'appelles ?':'Orbit','Es-tu un robot ?':'How I work','Que puis-je demander ?':'What to ask','Aide-moi':'What to ask',
+        'Merci beaucoup':'Thank you','À bientôt':'Goodbye','C\'est génial':'Kind words','Raconte une blague':'A joke','Montre-moi tout':'!everything','Arrête':'!stop','Répète':'!repeat','Le suivant':'!next','Le précédent':'!previous',Ferme:'!close',
+        // Darija in Latin letters.
+        'ach sawb':'Projects','wrini lmachari3':'Projects','chno kay3ref':'Skills','fin 9ra':'Education','l9raya dyalo':'Education','fin khdem':'Experience','fin dar stage':'Experience',
+        'kifach ntwasl m3ah':'Contact','bghit nkhdem m3ah':'Contact','chkoun howa':'About Walid','3lach walid':'Why Walid','mnin nbda':'Where to start','a7san machro3':'Where to start','wach kay3ref l anglais':'Languages','fin sakn':'Location',
+        'salam alaykoum':'Hello',labas:'How are you','ki dayr':'How are you','chkoun nta':'Orbit','chno smitek':'Orbit','wach nta robot':'How I work','chno n9der nsowlek':'What to ask','3awni':'What to ask',
+        'choukran bzaf':'Thank you','lah y7fdek':'Thank you',bslama:'Goodbye',thalla:'Goodbye','wa3r':'Kind words','tbarkllah 3lik':'Kind words',mzyan:'Kind words','da7kni':'A joke',
+        kolchi:'!everything',safi:'!stop',sket:'!stop','3awd':'!repeat','ma fhemtch':'!repeat','li moraha':'!next','li 9bel':'!previous',sedd:'!close',
+        'hder liya 3la sentinel':'Sentinel AI','kifach tsawb devbrain':'DevBrain AI build','chno s3ib f food relay':'Food Relay lesson',
+        // Darija in Arabic script.
+        'شنو دار وليد':'Projects','شنو كيعرف':'Skills','فين قرا':'Education','فين خدم':'Experience','كيفاش نتواصل معاه':'Contact','شكون وليد':'About Walid','علاش وليد':'Why Walid',
+        'السلام عليكم':'Hello','لاباس':'How are you','شكون نتا':'Orbit','بارك الله فيك':'Thank you','بسلامة':'Goodbye','واعر':'Kind words','كلشي':'!everything','سكت':'!stop','عاود':'!repeat',
+        // What Orbit does not know stays unknown in every language.
+        'quel temps fait il':'Try another question','chhal f sa3a':'Try another question'
+    }))assert.equal(reply(question),answer,question);
+    // With DevBrain under discussion.
+    for(const [question,answer] of Object.entries({
+        'Comment est-il construit ?':'DevBrain AI build','Qu\'est-ce qui était difficile ?':'DevBrain AI lesson','C\'est quoi ce projet ?':'DevBrain AI',
+        'kifach tsawb':'DevBrain AI build','chno s3ib fih':'DevBrain AI lesson','chno hada':'DevBrain AI',zidni:'DevBrain AI','ouvre le':'!open','7el':'!open','le suivant':'!next',zid:'!next'
+    }))assert.equal(reply(question,{project:0}),answer,question);
+    // Every reading ends at an answer that is already recorded: understanding adds no clip and no fact.
+    const {index}=await import('../demos/orbit/knowledge.mjs'),cues=(await import('../demos/orbit/cues.mjs')).default;
+    for(const question of ['Quels sont ses projets ?','chno kay3ref','فين قرا','Pourquoi Walid ?','wa3r','شكون نتا']){
+        const {item}=understand(question);
+        assert.ok(index.includes(item),question);
+        assert.ok(cues[(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-')],question+' has a recorded clip');
+    }
+});
+
+test('Orbit never shows a line twice: it waits veiled, appears with the voice, and a new question cuts it off at once',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(()=>{
+        sessionStorage.setItem('orbit:awake','1');
+        // Every clip Orbit starts, so that the test can see which are playing.
+        const Clip=window.Audio;
+        window.clips=[];
+        window.Audio=function(src){const clip=new Clip(src);window.clips.push(clip);return clip};
+    });
+    let release;
+    const held=new Promise(resolve=>{release=resolve});
+    await p.route('**/voice/thank-you.mp3',async r=>{await held;await r.fallback()});
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    const words=()=>p.evaluate(()=>{const all=[...document.querySelectorAll('#status span')];return{all:all.length,shown:all.filter(w=>!w.classList.contains('veil')).length}});
+    const ask=q=>p.evaluate(q=>{const bar=document.getElementById('ask');bar.value=q;document.querySelector('form').requestSubmit();return window.clips.map(c=>c.paused)},q);
+    // Until its voice starts, Orbit is thinking and the line stays out of sight, though it is in the page to be read aloud.
+    await p.click('#ask');
+    await ask('thanks');
+    assert.equal(await p.textContent('#state'),'THINKING');
+    assert.equal(await p.textContent('#status'),'My pleasure. Anything else?');
+    assert.deepEqual(await words(),{all:4,shown:0});
+    await p.waitForTimeout(400);
+    assert.equal((await words()).shown,0);
+    // With the voice the words come out in order, and none of them goes back.
+    release();
+    await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+    let last=0;
+    for(let n=0;n<40;n++){
+        const {shown}=await words();
+        assert.ok(shown>=last,'a word was taken back');
+        last=shown;
+        if(shown===4)break;
+        await p.waitForTimeout(150);
+    }
+    assert.equal(last,4);
+    // A long answer is cut off by the next question in the same breath.
+    await ask('Who is Walid?');
+    await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+    assert.equal(await p.evaluate(()=>window.clips.at(-1).paused),false);
+    const playing=await ask('What are his skills?');
+    assert.deepEqual(playing.slice(0,-1).filter(paused=>!paused),[],'every earlier clip has stopped');
+    assert.equal(await p.innerText('#content h2'),'Skills');
+    assert.equal(await p.textContent('#status'),'Thinking…');
+    await p.waitForFunction(()=>document.getElementById('status').textContent==='Speaking…');
+    assert.equal(await p.evaluate(()=>window.clips.filter(c=>!c.paused).length),1);
+});
+
+test('Orbit keeps the words on screen when its voice fails and no card shows them',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(()=>{
+        sessionStorage.setItem('orbit:awake','1');
+        Object.defineProperty(window,'speechSynthesis',{value:null});
+        HTMLMediaElement.prototype.play=()=>Promise.reject(new Error('Playback disabled'));
+    });
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.locator('#ask').fill('thanks');
+    await p.locator('#ask').press('Enter');
+    await p.locator('#state').getByText('ERROR').waitFor();
+    assert.ok(await p.locator('#panel').isHidden());
+    assert.equal(await p.innerText('#status'),'My pleasure. Anything else?');
+    assert.equal(await p.locator('#status .veil').count(),0);
+});
+
+test('Orbit shows what it is doing on a ring of its own: brackets that open with the microphone, comets while it thinks',async t=>{
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    p.setDefaultTimeout(30000);
+    await p.addInitScript(()=>{
+        sessionStorage.setItem('orbit:awake','1');
+        window.SpeechRecognition=class{start(){this.onstart()}abort(){this.onend()}};
+        // A microphone that hums as loudly as the test says.
+        navigator.mediaDevices.getUserMedia=async()=>{
+            const audio=new AudioContext(),tone=audio.createOscillator(),gain=audio.createGain(),out=audio.createMediaStreamDestination();
+            tone.frequency.value=440;gain.gain.value=.5;tone.connect(gain);gain.connect(out);tone.start();
+            window.hum=level=>{gain.gain.value=level};
+            return out.stream;
+        };
+    });
+    let release;
+    const held=new Promise(resolve=>{release=resolve});
+    await p.route('**/voice/about-walid.mp3',async r=>{await held;await r.fallback()});
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    const ring=()=>p.evaluate(()=>{
+        const mesh=window.__orbitGL.stage.scene.getObjectByName('rings.state'),u=mesh.material.uniforms;
+        return{shown:mesh.visible,listen:u.uListen.value,think:u.uThink.value,level:u.uLevel.value};
+    });
+    // Wait until each named value lies between its two bounds.
+    const until=want=>p.waitForFunction(want=>{
+        const mesh=window.__orbitGL.stage.scene.getObjectByName('rings.state'),u=mesh.material.uniforms;
+        const now={shown:Number(mesh.visible),listen:u.uListen.value,think:u.uThink.value,level:u.uLevel.value};
+        return Object.entries(want).every(([key,[from,to]])=>now[key]>=from&&now[key]<=to);
+    },want);
+    // At rest the ring is not drawn.
+    assert.deepEqual(await ring(),{shown:false,listen:0,think:0,level:0});
+    // Listening: the brackets are there, and open as far as the microphone is loud.
+    await p.click('#mic');
+    await p.click('#allow-mic');
+    await until({shown:[1,1],listen:[.9,1],level:[.5,1]});
+    await p.evaluate(()=>window.hum(0));
+    await until({listen:[.9,1],level:[0,.08]});
+    await p.evaluate(()=>window.hum(.5));
+    await until({level:[.5,1]});
+    await p.click('#mic');
+    await until({shown:[0,0],listen:[0,.01]});
+    // Thinking: the comets run until the voice starts.
+    await p.locator('#ask').fill('Who is Walid?');
+    await p.locator('#ask').press('Enter');
+    await until({shown:[1,1],think:[.9,1],listen:[0,.05]});
+    assert.equal(await p.textContent('#state'),'THINKING');
+    release();
+    await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+    await until({think:[0,.05]});
+});
+
 test('Orbit forms what is typed before it is sent, and asks its own example when sent empty',async t=>{
     const p=await visit(t,{deviceScaleFactor:.3});
     await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
