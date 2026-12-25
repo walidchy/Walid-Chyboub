@@ -114,11 +114,13 @@ async function exit(){
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
 let voice=true,request=0,recognition,consented=false;
-let clip,current,touring=false,analysis=null,unveil;
+let clip,current,touring=false,analysis=null,unveil,thinkTimer;
+// How long Orbit thinks before it answers aloud, in milliseconds.
+const THINK=600;
 // Any gesture lets the audio graph run, so replies can be analysed live.
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,prime,{capture:true,passive:true});
 function silence(){
-    clearTimeout(stepTimer);
+    clearTimeout(stepTimer);clearTimeout(thinkTimer);
     scene.envelope(null);
     analysis?.close();analysis=null;
     if(clip){
@@ -143,7 +145,7 @@ function speak(item,done,quiet=false){
     // an analyser, or else the clip's measured loudness at the current moment.
     const live=analysis=analyse(player);
     const signal=live?()=>live.level():()=>player.paused ? 0 : (levels[name]?.[Math.floor(player.currentTime*20)]||0)/100;
-    if(live){signal.bands=live.bands;signal.wave=live.wave}
+    if(live){signal.bands=live.bands;signal.wave=live.wave;signal.spectrum=live.spectrum}
     scene.envelope(signal);
     setState('thinking');
     const times=timing(item);
@@ -172,7 +174,12 @@ function speak(item,done,quiet=false){
         done?.();
         if(!done)talkOn();
     };
-    player.play().catch(async()=>{
+    // An answer takes a beat of thought: the clip loads meanwhile and the question
+    // reaches the core before the voice starts. A greeting, a briefing, a flight
+    // and reduced motion start at once.
+    const beat=quiet||touring||flight?.active()||paused||still.matches?0:THINK;
+    const start=()=>{if(clip===player)player.play().catch(mute)};
+    const mute=async()=>{
         if(clip!==player)return;
         // No recording plays, so what it would have paced follows the time instead.
         player.mute=true;
@@ -208,7 +215,8 @@ function speak(item,done,quiet=false){
         message.onboundary=event=>{if(clip===player)scene.cue?.(event.name)};
         message.onerror=failed;
         try{speech.speak(message)}catch{failed()}
-    });
+    };
+    if(beat)thinkTimer=setTimeout(start,beat);else start();
 }
 function setVoice(value){
     voice=value;

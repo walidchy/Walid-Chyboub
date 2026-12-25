@@ -144,7 +144,7 @@ export async function makeMind(stage,{pulse,threads,tones}){
       mind.updateMatrix();U.bm.value.copy(mind.matrix);
       // At rest the core is small; it opens up to show what it has in mind.
       // Alone, it stands a little larger; it makes room when the topics come out.
-      const size=pulse.size=(1+(OPEN-1)*U.obj.value*(1-.8*view.open)+(ALONE-1)*(1-U.obj.value)*(1-view.open))*(1+view.punch+(still?0:view.breath.scale*.012));
+      const size=pulse.size=(1+(OPEN-1)*U.obj.value*(1-.8*view.open)+(ALONE-1)*(1-U.obj.value)*(1-view.open))*(1+view.punch+(still?0:view.breath.scale*.012+pulse.posture));
       U.size.value=size;root.scale.setScalar(K*size);
       if(!still)U.orb.value+=dt*(held?.12:1);
       // Labels: technologies circle the core, everything else has its place.

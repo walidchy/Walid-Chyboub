@@ -35,7 +35,7 @@ export function makePulse(stage,{shared,regions,tones}){
         // The form the core holds: bm turns it, solid shows the resting web,
         // morph runs from one form to the next, obj is 1 away from the web.
         bm:{value:new THREE.Matrix4()},solid:{value:1},morph:{value:1},obj:{value:0},objTone:{value:new THREE.Color('#ffffff')},
-        orb:{value:0},spec:{value:new Float32Array(48)},size:{value:1},
+        orb:{value:0},spec:{value:new Float32Array(48)},size:{value:1},posture:{value:0},
         // The beat of the resting core: how strong it is, and how far it has run.
         beat:{value:0},age:{value:0}};
     const moods=Object.fromEntries(Object.entries(MOODS).map(([k,c])=>[k,new THREE.Color(c)])),rest=new THREE.Color(REST);
@@ -44,7 +44,7 @@ export function makePulse(stage,{shared,regions,tones}){
     // A ring of light across the core, from a point on its glass.
     function wave(x,y,z){const l=Math.hypot(x,y,z)||1;u.wave.value[slot++%5].set(x/l*R,y/l*R,z/l*R,u.t.value)}
     return {
-        uniforms:u,wave,size:1,wake:0,
+        uniforms:u,wave,size:1,wake:0,posture:0,
         update(view){
             const {fx,dt,cam,t}=view,ease=r=>dt?1-Math.exp(-dt*r):1;
             u.view.value.set(view.W,view.H);
@@ -72,9 +72,14 @@ export function makePulse(stage,{shared,regions,tones}){
             // It beats when nothing else moves it, and pauses under reduced motion.
             const beat=view.calm||view.paused?1:(t%BEAT)/1.6;
             u.age.value=beat;u.beat.value=beat<1?(1-beat)*Math.min(1,beat*9)*(1-this.wake*.6):0;
-            const spec=u.spec.value,freq=fx.spectrum;
+            // The core's bearing: it opens a little to listen and draws in to think.
+            this.posture+=((view.calm?0:.045*fx.mood.listening-.04*fx.mood.thinking*(1-fx.mood.error))-this.posture)*ease(4);
+            u.posture.value=this.posture;
+            // The voice ring: the spectrum an analyser measures, or else the clip's
+            // measured loudness as one even swell. Neither is invented.
+            const spec=u.spec.value,freq=fx.spectrum,swell=!freq&&fx.signal?Math.min(1,fx.energy*1.5):0;
             for(let i=0;i<48;i++){
-                const level=freq?Math.max(0,freq[Math.min(freq.length-1,2+Math.floor(i*i*.055+i*.9))]/255-.12)*1.15:0;
+                const level=freq?Math.max(0,freq[Math.min(freq.length-1,2+Math.floor(i*i*.055+i*.9))]/255-.12)*1.15:swell*(.3+.7*Math.sin(Math.PI*(i+.5)/48));
                 spec[i]+=(level-spec[i])*(dt?1-Math.exp(-dt*(level>spec[i]?30:8)):1);
             }
             // Real voice onsets, the ignition and errors cross the core as waves.

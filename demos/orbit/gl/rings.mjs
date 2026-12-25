@@ -41,7 +41,7 @@ export function makeRings(stage,{pulse,root}){
         const axis=new THREE.Group();axis.rotation.set(x,y,0);axis.add(m);root.add(axis);
         rings.push({m,axis,speed,x,y,hoop});
     }
-    const voice=new THREE.Mesh(new THREE.RingGeometry(R*1.06,R*1.36,256,1),shader('voice',0,1,false));
+    const voice=new THREE.Mesh(new THREE.RingGeometry(R*1.06,R*1.36,256,1),shader('voice',0,.8,false));
     voice.material.uniforms.rr.value.set(R*1.06,R*1.36,0);voice.name='rings.voice';voice.renderOrder=ORDER.scene;root.add(voice);
 
     // What Orbit is doing, on a ring of its own outside the others. It keeps still and is drawn at every tier.

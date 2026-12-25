@@ -1517,6 +1517,7 @@ test('Orbit shows what it is doing on a ring of its own: brackets that open with
         const mesh=window.__orbitGL.stage.scene.getObjectByName('rings.state'),u=mesh.material.uniforms;
         return{shown:mesh.visible,listen:u.uListen.value,think:u.uThink.value,level:u.uLevel.value};
     });
+    const bearing=()=>p.evaluate(()=>window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value);
     // Wait until each named value lies between its two bounds.
     const until=want=>p.waitForFunction(want=>{
         const mesh=window.__orbitGL.stage.scene.getObjectByName('rings.state'),u=mesh.material.uniforms;
@@ -1529,6 +1530,8 @@ test('Orbit shows what it is doing on a ring of its own: brackets that open with
     await p.click('#mic');
     await p.click('#allow-mic');
     await until({shown:[1,1],listen:[.9,1],level:[.5,1]});
+    // It opens a little to listen, and draws in to think.
+    await p.waitForFunction(()=>window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value>.035);
     await p.evaluate(()=>window.hum(0));
     await until({listen:[.9,1],level:[0,.08]});
     await p.evaluate(()=>window.hum(.5));
@@ -1539,10 +1542,67 @@ test('Orbit shows what it is doing on a ring of its own: brackets that open with
     await p.locator('#ask').fill('Who is Walid?');
     await p.locator('#ask').press('Enter');
     await until({shown:[1,1],think:[.9,1],listen:[0,.05]});
+    await p.waitForFunction(()=>window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value<-.03);
     assert.equal(await p.textContent('#state'),'THINKING');
     release();
     await p.waitForFunction(()=>document.body.dataset.state==='speaking');
     await until({think:[0,.05]});
+    await p.waitForFunction(()=>Math.abs(window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value)<.01);
+    assert.ok(Math.abs(await bearing())<.01);
+});
+
+test('Orbit takes a beat to think, then its own voice draws the ring around the core',async t=>{
+    // Where and when every clip starts to play.
+    const record=()=>{
+        sessionStorage.setItem('orbit:awake','1');
+        window.plays=[];
+        const play=HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play=function(){window.plays.push({clip:this.src.split('/').pop(),at:performance.now()});return play.call(this)};
+        window.put=question=>{const bar=document.getElementById('ask');bar.value=question;window.sent=performance.now();document.querySelector('form').requestSubmit()};
+        window.ring=()=>Array.from(window.__orbitGL.stage.scene.getObjectByName('rings.voice').material.uniforms.spec.value);
+    };
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    p.setDefaultTimeout(30000);
+    await p.addInitScript(record);
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await p.click('#ask');
+    assert.ok((await p.evaluate(()=>window.ring())).every(bar=>bar===0),'the ring is still at rest');
+    // A question changed within the beat is answered once: the first clip never starts.
+    await p.evaluate(()=>{window.put('thanks');window.put('how are you')});
+    assert.equal(await p.textContent('#state'),'THINKING');
+    await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+    const plays=await p.evaluate(()=>window.plays.map(play=>({clip:play.clip,after:play.at-window.sent})));
+    assert.deepEqual(plays.map(play=>play.clip),['how-are-you.mp3']);
+    assert.ok(plays[0].after>=550&&plays[0].after<1500,'it thinks for a beat: '+plays[0].after);
+    // The analyser's spectrum reaches the ring: some bars rise, and not all alike.
+    await p.waitForFunction(()=>{const bars=window.ring();return Math.max(...bars)>.2&&new Set(bars.map(bar=>bar.toFixed(2))).size>6});
+    await p.waitForFunction(()=>document.body.dataset.state==='standby');
+    await p.waitForFunction(()=>Math.max(...window.ring())<.02);
+    await p.close();
+
+    // Without an analyser the ring carries the clip's measured loudness, as one even swell.
+    const q=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    q.setDefaultTimeout(30000);
+    await q.addInitScript(record);
+    await q.addInitScript(()=>{delete window.AudioContext;delete window.webkitAudioContext});
+    await q.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await q.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await q.click('#ask');
+    await q.evaluate(()=>window.put('how are you'));
+    await q.waitForFunction(()=>Math.max(...window.ring())>.2);
+    const swell=await q.evaluate(()=>window.ring());
+    assert.ok(swell[24]>swell[0]&&swell[24]>swell[47]&&swell.every(bar=>bar>0),'one swell, highest in the middle');
+    await q.close();
+
+    // Reduced motion: there is nothing to watch, so the voice starts at once.
+    const r=await visit(t);
+    await r.addInitScript(record);
+    await r.goto(origin+'/demos/orbit/?renderer=2d');
+    await r.click('#ask');
+    await r.evaluate(()=>window.put('how are you'));
+    await r.waitForFunction(()=>window.plays.length===1);
+    assert.ok(await r.evaluate(()=>window.plays[0].at-window.sent)<300);
 });
 
 test('Orbit forms what is typed before it is sent, and asks its own example when sent empty',async t=>{
