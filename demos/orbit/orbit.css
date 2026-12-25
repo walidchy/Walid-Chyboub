@@ -266,3 +266,11 @@ body.tour #content a{font-size:13px}
  #journey { padding:0 4px }
  .tools { gap:3px }
 }
+/* The beacon's point shows the state too: it swells while listening, blinks while thinking and glows while speaking. */
+body[data-state=listening] .beacon i{animation:beacon-listen 1.4s ease-in-out infinite}
+body[data-state=thinking] .beacon i{animation:beacon-think .8s ease-in-out infinite alternate}
+body[data-state=speaking] .beacon i{animation:beacon-speak .9s ease-in-out infinite alternate}
+@keyframes beacon-listen{50%{transform:scale(1.9);opacity:.6}}
+@keyframes beacon-think{to{opacity:.2}}
+@keyframes beacon-speak{to{box-shadow:0 0 16px 3px var(--state)}}
+@media(prefers-reduced-motion:reduce){.beacon i{animation:none!important}}

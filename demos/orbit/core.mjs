@@ -270,6 +270,10 @@ export function makeCore(rand){
             c.strokeStyle=moodColor.listening;
             c.lineWidth=1.25;
             c.beginPath();c.moveTo(cx-w,cy+y*r);c.lineTo(cx+w,cy+y*r);c.stroke();
+            // Two brackets beside the core open with the sound it hears, as in the WebGL renderer.
+            const open=.17+.38*Math.min(1,energy);
+            c.globalAlpha=(.5+energy*.5)*fx.mood.listening*grow;c.lineWidth=1.6;
+            for(const side of [0,PI]){c.beginPath();c.arc(cx,cy,r*1.36,side-open,side+open);c.stroke()}
         }
         // Thinking: a scanning arc sweeps around the nucleus.
         if(fx.mood.thinking>.02){

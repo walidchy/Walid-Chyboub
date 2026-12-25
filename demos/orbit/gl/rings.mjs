@@ -3,7 +3,9 @@
 // turn around the core in depth, like a gyroscope, brighter where they pass in
 // front. The innermost ring draws the voice's spectrum while Orbit speaks or
 // listens; without an analyser it stays quiet. State tints blend in by weight,
-// and the rings flash as the core ignites and flare at an error.
+// and the rings flash as the core ignites and flare at an error. An outer ring
+// says what Orbit is doing: two brackets that open with the sound it hears
+// while it listens, and two comets that chase each other while it thinks.
 import {THREE,ORDER} from './stage.mjs';
 import {HEAD,ADD,R} from './pulse.mjs';
 import {moodTint} from './mood.mjs';
@@ -18,6 +20,7 @@ const KIND={
     arcs:'float id=floor(a*5.),q=fract(a*5.),long_=.3+.5*h1(id*3.7+1.);l=step(q,long_)*(.1+edge*.55+.5*(step(q,.012)+step(long_-.012,q)));l+=step(abs(r-.5),.16)*step(abs(q-long_-.06),.02)*.8;',
     scan:'float d=fract(a-t*.05);l=smoothstep(w*1.5,0.,abs(r-.5))*.5+step(fract(a*8.),.012)*step(abs(r-.5),.5)*.7;g=pow(d,26.)*smoothstep(w*2.4,0.,abs(r-.5))*1.5+step(.988,d)*step(abs(r-.5),.42)*1.6;',
     hoop:'float d=fract(a-t*way),line=smoothstep(w*1.6,0.,abs(r-.5));l=line*.5+step(fract(a*12.),.01)*step(abs(r-.5),.4)*.7;g=line*pow(d,14.)*1.7+exp(-sq(min(d,1.-d)*260.)-sq((r-.5)*4.))*2.;',
+    state:'float line=smoothstep(w*1.8,0.,abs(r-.5)),c=abs(a-.5)*2.,side=min(c,1.-c),open=.055+.12*uLevel;l=uListen*(smoothstep(open,open-.006,side)*line*(.7+uLevel*1.3)+step(abs(side-open),.0035)*.9);l+=uThink*line*(pow(fract(a-t*.42),7.)+pow(fract(a-t*.42+.5),7.))*1.5;',
     voice:'float m=abs(fract(a*2.+.5)*2.-1.),i=m*47.,v=mix(spec[int(i)],spec[min(47,int(i)+1)],fract(i)),q=fract(a*192.);l=smoothstep(.5,.34,abs(q-.5)*1.3)*step(r,.05+v*.95)*(.35+.8*r+v*.5);g=step(.55,r)*l*v;'
 };
 // kind, inner and outer radius, tilt about x and y, speed, brightness.
@@ -25,10 +28,10 @@ const FLAT=[['scale',1.96,2.05,.1,.08,.05,.34],['scan',2.32,2.38,.1,.08,0,.42],[
 const HOOPS=[['hoop',1.84,1.9,1.2,.34,.07,.55],['hoop',1.92,1.98,-.52,1.02,-.05,.45],['hoop',2,2.06,.7,-.95,.04,.4]];
 
 export function makeRings(stage,{pulse,root}){
-    const U=pulse.uniforms,own={uFlash:{value:0},uMood:{value:new THREE.Color()},uMoodWeight:{value:0}},rings=[];
+    const U=pulse.uniforms,own={uFlash:{value:0},uMood:{value:new THREE.Color()},uMoodWeight:{value:0},uListen:{value:0},uThink:{value:0},uLevel:{value:0}},rings=[];
     const shader=(kind,way,gain,depth)=>new THREE.ShaderMaterial({uniforms:{...U,...own,rr:{value:new THREE.Vector3()},way:{value:way},gain:{value:gain}},...ADD,side:THREE.DoubleSide,
         vertexShader:'varying vec2 q;varying float z;void main(){q=position.xy;vec4 m=modelViewMatrix*vec4(position,1.);z=(m.z-modelViewMatrix[3].z)/length(modelViewMatrix[0].xyz);gl_Position=projectionMatrix*m;}',
-        fragmentShader:HEAD+`uniform vec3 rr,uMood;uniform float way,gain,uFlash,uMoodWeight;uniform float spec[48];varying vec2 q;varying float z;void main(){float r=(length(q)-rr.x)/(rr.y-rr.x),a=atan(q.y,q.x)/6.28318+.5,l=0.,g=0.,w=fwidth(r)*1.2;
+        fragmentShader:HEAD+`uniform vec3 rr,uMood;uniform float way,gain,uFlash,uMoodWeight,uListen,uThink,uLevel;uniform float spec[48];varying vec2 q;varying float z;void main(){float r=(length(q)-rr.x)/(rr.y-rr.x),a=atan(q.y,q.x)/6.28318+.5,l=0.,g=0.,w=fwidth(r)*1.2;
           float edge=smoothstep(w,0.,abs(r-.06))+smoothstep(w,0.,abs(r-.94));${KIND[kind]}
           float near_=${depth?'(smoothstep(-1.4,1.5,z)*.86+.14)*(1.-obj*.6)':'1.'};vec3 ice=mix(mix(mix(mood,uMood,uMoodWeight),objTone,obj*.6),vec3(.75,.93,1.),.3),gold=mix(vec3(1.,.74,.36),uMood,uMoodWeight*.7);
           gl_FragColor=vec4((ice*l+gold*g)*gain*near_*(1.+band.y*.8+busy*.4)*smoothstep(.45,.95,born)*(1.+uFlash*2.2),1.);}`});
@@ -40,6 +43,10 @@ export function makeRings(stage,{pulse,root}){
     }
     const voice=new THREE.Mesh(new THREE.RingGeometry(R*1.06,R*1.36,256,1),shader('voice',0,1,false));
     voice.material.uniforms.rr.value.set(R*1.06,R*1.36,0);voice.name='rings.voice';voice.renderOrder=ORDER.scene;root.add(voice);
+
+    // What Orbit is doing, on a ring of its own outside the others. It keeps still and is drawn at every tier.
+    const sign=new THREE.Mesh(new THREE.RingGeometry(2.5,2.58,256,1),shader('state',0,.9,false)),signAxis=new THREE.Group();
+    sign.material.uniforms.rr.value.set(2.5,2.58,0);sign.name='rings.state';sign.renderOrder=ORDER.scene;sign.visible=false;signAxis.rotation.set(.1,.08,0);signAxis.add(sign);root.add(signAxis);
 
     // The burst: a circle of light that runs outward and fades.
     const burst=new THREE.Mesh(new THREE.PlaneGeometry(10.4,10.4),new THREE.ShaderMaterial({uniforms:{...U,since:{value:9},gold:{value:0}},...ADD,
@@ -56,6 +63,11 @@ export function makeRings(stage,{pulse,root}){
             const {fx,dt,t,cam}=view,tint=moodTint(fx,t);
             own.uFlash.value=Math.max(view.flash||0,tint.flare*.55);
             own.uMood.value.copy(MOODS[tint.key]);own.uMoodWeight.value=tint.weight;
+            // Listening opens the brackets with what the microphone measures; thinking sets the comets running.
+            own.uListen.value=fx.mood.listening;own.uThink.value=fx.mood.thinking*(1-fx.mood.error);
+            own.uLevel.value=Math.min(1,Math.max(fx.energy,U.band.value.y));
+            sign.visible=own.uListen.value>.01||own.uThink.value>.01;
+            signAxis.rotation.x=.1+cam.pitch*.5+Math.sin(t*.21)*.1;signAxis.rotation.y=.08+Math.sin(cam.yaw)*.3+Math.cos(t*.17)*.1;
             // They lean with the camera. The flat ones never turn edge-on; the
             // hoops tumble slowly, faster while Orbit thinks or speaks.
             const since=view.t-view.burst,line=fx.mood.thinking;
