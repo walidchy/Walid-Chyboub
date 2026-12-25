@@ -69,7 +69,10 @@ const inFilter = p => !tech || filters.get(tech).includes(projects.indexOf(p));
 let mode = 'map', here = -1, hover = -1, tech = '', T = 0, orbitRate = 1, flight = null, shift = 0, idle = 0, spin = 0, top = 84, W, H; const anchor = V(), v = V(), q = V();
 const ctl = new OrbitControls(camera, el); Object.assign(ctl, { enableDamping: true, dampingFactor: .05, enablePan: false, rotateSpeed: .5, zoomSpeed: .6, minDistance: 9, maxDistance: 90, minPolarAngle: .12, maxPolarAngle: 1.52, autoRotate: !calm, autoRotateSpeed: .16 });
 const homeAt = () => { const a = W / H, d = clamp(64 / Math.min(1.45, a), 40, 74), e = a > 1 ? .42 : .72; return V(Math.sin(.5) * Math.cos(e), Math.sin(e), Math.cos(.5) * Math.cos(e)).multiplyScalar(d); };
-function size() { W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); composer.setPixelRatio(ratio); composer.setSize(W, H); U.view.value.set(W, H); U.px.value = ratio * H / 800; if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); size.done = true; dirty = 3; measure(); placeCoach(); }
+function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); composer.setPixelRatio(ratio); composer.setSize(W, H); U.view.value.set(W, H); U.px.value = ratio * H / 800; if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
+// A screen that changes shape (a phone turned on its side) gets the whole galaxy back in view, from the side it was seen from.
+let touched = false; ctl.addEventListener('start', () => { touched = true; });
+function rehome() { const h = homeAt(), d = h.length(), e = Math.asin(h.y / d), az = Math.atan2(camera.position.x, camera.position.z), to = V(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d); fly(() => q.copy(to), () => v.set(0, 0, 0), { time: .9, warp: 0, arch: 0, done() { ctl.target.set(0, 0, 0); ctl.enabled = true; ctl.update(); } }); }
 
 const labels = list.map((w, i) => { const b = document.createElement('button'); b.textContent = w.p.name; b.style.setProperty('--c', w.L.c[1]); b.onclick = () => visit(i, { tell: true }); b.onpointerenter = b.onfocus = () => { hover = i; wake(); }; b.onpointerleave = b.onblur = () => { hover = -1; wake(); }; $('labels').append(b); b.setAttribute('aria-label', w.p.name); return b; });
 // What each label measures, the side of its world it stands on, and how long it waits out of sight after changing sides.
@@ -129,7 +132,7 @@ function visit(i, how = {}) {
   const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; fall = null; hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
   fly(() => q.copy(w.pos).add(off), () => w.pos, { time: how.time || clamp(camera.position.distanceTo(w.pos) * .055 + 1, 1.5, 2.8), warp: how.warp ?? 1, arch: how.arch ?? .16, landing: !!how.landing, done() { setMode('world'); anchor.copy(w.pos); ctl.target.copy(w.pos); ctl.minDistance = w.r * 1.9; ctl.maxDistance = w.r * 11; ctl.enabled = true; ctl.update(); const first = !seen.has(i); seen.add(i); count(); if (first && seen.size === list.length) party(); if (how.landing) { flyer.touchdown(); launch(); } } });
 }
-function home() { skipIntro(); if (mode === 'map' && !flight && !fall) return; fall = null; here = -1; flyer.clearPuff(); flyer.depart(); $('land').hidden = true; $('panel').classList.remove('on'); setMode('map'); const at = homeAt(); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2, warp: .55, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 9; ctl.maxDistance = 90; ctl.enabled = true; ctl.update(); invite(); } }); }
+function home() { skipIntro(); if (mode === 'map' && !flight && !fall) return; fall = null; here = -1; flyer.clearPuff(); flyer.depart(); $('land').hidden = true; $('panel').classList.remove('on'); setMode('map'); const at = homeAt(); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2, warp: .55, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 9; ctl.maxDistance = 90; ctl.enabled = true; ctl.update(); touched = false; invite(); } }); }
 function present(w) {
   $('panel').style.setProperty('--c', w.L.c[1]); $('panel').style.setProperty('--l', w.L.c[2]); $('shot').src = w.p.preview; $('shot').alt = `${w.p.name} screenshot`; $('topic').textContent = w.p.topic; $('name').textContent = w.p.name; $('sum').textContent = w.p.summary;
   $('stack').replaceChildren(...w.p.stack.map(s => { const n = projects.filter(p => p.stack.includes(s)).length, b = document.createElement(n > 1 ? 'button' : 'span'); b.textContent = s; if (n > 1) { b.title = `Show the ${n} worlds built with ${s}`; b.onclick = () => setTech(s); } return b; }));
@@ -240,8 +243,8 @@ function frame(dt, draw = true) {
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
-  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
-  if (gap < 250 && !calm) { slow = gap > 27 ? slow + 1 : Math.max(0, slow - 1); if (slow > 60 && ratio > .7) { ratio = Math.max(.7, ratio * .82); renderer.setPixelRatio(ratio); size(); slow = 0; } }
+  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); } frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
+  if (gap < 250 && !calm) { slow = gap > 27 ? slow + 1 : Math.max(0, slow - 1); if (slow > 60 && ratio > .7) { ratio = Math.max(.7, ratio * .82); renderer.setPixelRatio(ratio); size(); slow = 0; } else if (slow > 90 && bloom.enabled) { bloom.enabled = false; slow = 0; } }
   if (leaving >= 1) { leaving = 0; lensPass.uniforms.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }
@@ -264,11 +267,11 @@ if (!calm && !guided && !neurons?.length) openIntro(); else invite();
 run();
 return {
   visit, home, step, gaze, plunge, pilot, land, setTech, launch, frame, camera, renderer, list, U, flyer, labels, skipIntro,
-  get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; },
+  get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; }, get quality() { return { ratio, bloom: bloom.enabled }; },
   view, wake: () => { last = 0; dirty = 3; run(); },
   dispose() {
     gone = true; cancelAnimationFrame(raf); resizer.disconnect(); clearTimeout(hintId); clearTimeout(coachId); ctl.dispose(); if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
-    scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose?.(); }); composer.dispose(); bloom.dispose(); renderer.dispose(); renderer.forceContextLoss(); root.remove();
+    scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose?.(); }); for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); root.remove();
   }
 };
 }
