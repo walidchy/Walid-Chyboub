@@ -12,7 +12,7 @@ export function makeHole(U, phone) {
   const mat = side => new THREE.ShaderMaterial({ side, transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: side === THREE.FrontSide, uniforms: U,
     vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader: `uniform float t,party,hush;varying vec3 w;${NOISE}
-    vec3 fire(float k){return mix(mix(vec3(.55,.07,.015),vec3(1.5,.5,.12),smoothstep(0.,.45,k)),vec3(2.6,2.05,1.45),smoothstep(.42,1.,k));}
+    vec3 fire(float k){return mix(mix(mix(vec3(.55,.07,.015),vec3(1.5,.5,.12),smoothstep(0.,.45,k)),vec3(2.6,2.05,1.45),smoothstep(.42,.9,k)),vec3(2.2,2.5,3.1),smoothstep(.86,1.,k)*.7);}
     vec4 disk(vec3 x,vec3 v){float r=length(x.xz),a=atan(x.z,x.x),k=(r-2.35)/3.65;float s=0.,sw=0.;
       // Two copies of the flow fade in turn, so the shear never winds up.
       for(int i=0;i<2;i++){float q=fract(t*.045+float(i)*.5),b=a+(q*22.)*2.6/pow(r,1.5);float W=1.-abs(q*2.-1.);vec3 u=vec3(cos(b)*r*.75,sin(b)*r*.75,r*2.6);s+=W*(fbm(u*1.35)*.62+n3(vec3(cos(b)*2.4,sin(b)*2.4,r*11.))*.5);sw+=W;}
