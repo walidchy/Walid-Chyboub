@@ -2505,6 +2505,230 @@ test('The 3D Star Map visits worlds, follows a technology and gives everything b
     assert.ok(await p.evaluate(()=>document.activeElement.matches('.hero [data-map]')));
 });
 
+// The 3D map with its scene exposed, drawn only when a test asks for a frame.
+async function starMap(t,options={}){
+    const p=await visit(t,{viewport:{width:900,height:560},deviceScaleFactor:.3,...options},'/?mapRenderer=webgl&mapInspect');
+    p.setDefaultTimeout(40000);
+    // A shader that fails to compile is reported on the console, not thrown.
+    const broken=[];
+    p.on('console',m=>{if(m.type()==='error'&&/THREE|WebGL|shader/i.test(m.text()))broken.push(m.text())});
+    t.after(()=>assert.deepEqual(broken,[]));
+    await p.click('.hero [data-map]');
+    await p.waitForFunction(()=>window.__starMap);
+    await p.evaluate(()=>{
+        window.realFrame=window.requestAnimationFrame;
+        window.requestAnimationFrame=()=>0;
+        // Steps of the scene, moved but not painted, and the most the camera moved and turned in one.
+        // paint() draws one and waits for the GPU, so that every program in use has been compiled.
+        window.paint=()=>{const s=window.__starMap;s.frame(0);s.renderer.getContext().finish()};
+        window.advance=(seconds,dt=.05)=>{
+            const s=window.__starMap,log={move:0,turn:0,low:1e9};
+            for(let n=Math.round(seconds/dt);n>0;n--){
+                const at=s.camera.position.clone(),facing=s.camera.quaternion.clone();
+                s.frame(dt,false);
+                log.move=Math.max(log.move,at.distanceTo(s.camera.position));
+                log.turn=Math.max(log.turn,facing.angleTo(s.camera.quaternion));
+                log.low=Math.min(log.low,s.camera.position.length());
+            }
+            return log;
+        };
+        window.key=(key,type='keydown')=>document.body.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true}));
+    });
+    return p;
+}
+
+test('The 3D Star Map opens out of the dark, lights the hole, raises the worlds one by one and can be skipped',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const ui=name=>p.locator(`.deep [data-ui=${name}]`);
+    assert.ok(await p.locator('.deep.opening').count());
+    assert.ok(await ui('skip').isVisible());
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.deep [data-ui=labels]')).pointerEvents),'none');
+    // Dark first, then the hole, then the inner worlds before the outer ones.
+    const early=await p.evaluate(()=>{advance(.6);const s=__starMap;return{hush:s.U.hush.value,rise:s.list.map(w=>w.rise)}});
+    assert.equal(early.hush,0);
+    assert.ok(early.rise.every(r=>r===0));
+    const mid=await p.evaluate(()=>{advance(2.6);const s=__starMap;
+        return{hush:s.U.hush.value,opening:s.opening,rise:s.list.map(w=>[w.L.orbit,w.rise]).sort((a,b)=>a[0]-b[0]).map(w=>w[1])}});
+    assert.equal(mid.hush,1);
+    assert.ok(mid.opening);
+    assert.ok(mid.rise[0]>0&&mid.rise.at(-1)===0,'the nearest world rises first: '+mid.rise);
+    assert.deepEqual(mid.rise,[...mid.rise].sort((a,b)=>b-a));
+    // A key runs the rest at once, without a jump of the camera.
+    const end=await p.evaluate(()=>{key('x');const log=advance(1);const s=__starMap;
+        return{...log,opening:s.opening,rise:s.list.map(w=>w.rise),opened:sessionStorage.getItem('map:opened')}});
+    assert.equal(end.opening,false);
+    assert.ok(end.rise.every(r=>r===1));
+    assert.ok(end.move<6,'the camera glides to its place: '+end.move);
+    assert.equal(end.opened,'1');
+    assert.equal(await p.locator('.deep.opening').count(),0);
+    assert.ok(await ui('skip').isHidden());
+    // Fly is pointed out until it has been used once.
+    assert.match(await ui('coach').innerText(),/press P or Fly/);
+    assert.ok(await p.locator('.deep.invite').count());
+    await p.evaluate(()=>{key('p');advance(.1)});
+    assert.equal(await p.evaluate(()=>__starMap.flyer.state.launching),true);
+    assert.equal(await p.locator('.deep.invite').count(),0);
+    assert.ok(await ui('coach').isHidden());
+    assert.equal(await p.evaluate(()=>localStorage.getItem('map:flown')),'1');
+    // A key cuts the launch short too.
+    assert.equal(await p.evaluate(()=>{key('x');advance(.6);return __starMap.flyer.state.launching}),false);
+    await p.evaluate(()=>paint());
+});
+
+test('Fly mode launches from behind the ship, flies with weight, shows its instruments and lands on a project',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const ui=name=>p.locator(`.deep [data-ui=${name}]`);
+    await p.evaluate(()=>{__starMap.skipIntro();advance(1.2)});
+    // Launch: no control until the camera is behind the ship and the engines have lit.
+    const launch=await p.evaluate(()=>{
+        const s=__starMap;s.pilot();
+        const during={launching:s.flyer.state.launching,hud:document.querySelector('.deep [data-ui=hud]').classList.contains('on')};
+        const heading=s.flyer.nose.rotation.y;
+        document.querySelector('.deep canvas').dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:880,clientY:280,bubbles:true}));
+        const log=advance(1),still=s.flyer.state.launching&&heading===s.flyer.nose.rotation.y;
+        const rest=advance(2);log.move=Math.max(log.move,rest.move);paint();
+        const f=s.flyer,ahead=f.nose.getWorldDirection(s.camera.position.clone()).negate(),behind=s.camera.position.clone().sub(f.ship.position);
+        return{during,log,still,launching:f.state.launching,along:behind.dot(ahead),gap:behind.length(),shown:f.ship.visible};
+    });
+    assert.deepEqual(launch.during,{launching:true,hud:false});
+    assert.ok(launch.still,'the mouse does not steer during the launch');
+    assert.ok(launch.log.move<1.2,'the camera swings without a jump: '+launch.log.move);
+    assert.equal(launch.launching,false);
+    assert.ok(launch.shown&&launch.along<-1.5&&launch.gap>2&&launch.gap<5,'the camera sits behind the ship: '+JSON.stringify(launch));
+    assert.ok(await ui('hud').evaluate(e=>e.classList.contains('on')));
+    // Weight: thrust builds, the hull banks into a turn and levels again, boost widens the view.
+    const flight=await p.evaluate(()=>{
+        // Out in the open, clear of the worlds and the hole.
+        const s=__starMap,f=s.flyer,clear=()=>{f.nose.position.set(30,12,-40);f.nose.rotation.set(0,Math.PI,0)};
+        clear();key('s');advance(2.5);const stopped=f.state.speed;key('s','keyup');
+        clear();key('w');advance(.1);const first=f.state.speed;advance(3);const cruise=f.state.speed,fov=s.camera.fov;
+        clear();key('ArrowRight');advance(1.2);const bank=f.bank;key('ArrowRight','keyup');advance(3);const level=f.bank;
+        clear();key('Shift');advance(2.5);const fast=f.state.speed,wide=s.camera.fov;key('Shift','keyup');key('w','keyup');
+        return{first,cruise,fov,bank,level,fast,wide,stopped};
+    });
+    assert.ok(flight.first<flight.cruise*.5&&flight.cruise>8,'thrust builds up: '+JSON.stringify(flight));
+    assert.ok(flight.bank<-.25&&Math.abs(flight.level)<.05,'banks and levels: '+JSON.stringify(flight));
+    assert.ok(flight.fast>flight.cruise*1.6&&flight.wide>flight.fov+8,'boost is faster and wider: '+JSON.stringify(flight));
+    assert.ok(flight.stopped<1,'S brakes');
+    // Instruments: speed, the nearest world and its distance, chevrons for worlds out of view, the hole's warning.
+    const names=await p.evaluate(()=>__starMap.list.map(w=>w.p.name));
+    await p.evaluate(()=>{key('w');advance(1)});
+    assert.match(await ui('speed').locator('b').innerText(),/^\d{3}$/);
+    assert.notEqual(await ui('speed').locator('b').innerText(),'000');
+    assert.ok(names.includes(await ui('near').locator('b').innerText()));
+    assert.match(await ui('near').locator('span').innerText(),/^\d+\.\d u$/);
+    assert.ok(await ui('marks').locator('i').evaluateAll(all=>all.filter(i=>Number(i.style.opacity)>0).length)>=1);
+    assert.equal(await ui('alarm').innerText(),'');
+    await p.evaluate(()=>{key('w','keyup');__starMap.flyer.nose.position.set(8,0,0);__starMap.flyer.vel.set(0,0,0);advance(.05)});
+    assert.equal(await ui('alarm').innerText(),'Gravity well');
+    await p.evaluate(()=>{__starMap.flyer.nose.position.set(4.6,0,0);__starMap.flyer.vel.set(0,0,0);advance(.05)});
+    assert.equal(await ui('alarm').innerText(),'Event horizon. Pull away');
+    assert.ok(await ui('hud').evaluate(e=>e.classList.contains('danger')));
+    // Landing: an approach along a curve, a touchdown, and the project opens.
+    const world=await p.evaluate(()=>{const s=__starMap,w=s.list[3];s.flyer.vel.set(0,0,0);s.flyer.nose.position.copy(w.pos).multiplyScalar(1.18);advance(.1);return w.p.name});
+    assert.equal(await ui('land').innerText(),'Land on '+world);
+    const landing=await p.evaluate(()=>{
+        const s=__starMap,w=s.list[3];key('Enter');
+        const started={mode:s.mode,landing:s.flyer.landing};
+        const from=s.flyer.ship.position.distanceTo(w.pos);advance(1.8);const half=s.flyer.ship.position.distanceTo(w.pos),scale=s.flyer.ship.scale.x;
+        paint();const log=advance(1.2);paint();
+        return{started,from,half,scale,r:w.r,log,mode:s.mode,ship:s.flyer.ship.visible,ring:w.g.children.length};
+    });
+    assert.deepEqual(landing.started,{mode:'travel',landing:true});
+    assert.ok(landing.half<landing.from&&landing.half>landing.r&&landing.scale<1,'the ship comes down: '+JSON.stringify(landing));
+    assert.equal(landing.mode,'world');
+    assert.equal(landing.ship,false);
+    assert.ok(landing.log.move<1.5,'the camera follows the landing without a jump: '+landing.log.move);
+    await p.evaluate(()=>{window.requestAnimationFrame=window.realFrame;__starMap.wake()});
+    await p.locator('#viewer[open]').waitFor();
+    assert.equal(await p.locator('#viewer-title').innerText(),world);
+});
+
+test('Fly mode on a phone steers with a stick, boosts with a button and starts at once with reduced motion',async t=>{
+    const p=await starMap(t,{viewport:{width:390,height:780},hasTouch:true,isMobile:true});
+    const ui=name=>p.locator(`.deep [data-ui=${name}]`);
+    // Reduced motion: no opening and no launch film.
+    assert.equal(await p.evaluate(()=>__starMap.opening),false);
+    assert.ok(await ui('pad').isHidden());
+    await ui('fly').tap();
+    await p.evaluate(()=>advance(.1));
+    assert.equal(await p.evaluate(()=>__starMap.flyer.state.launching),false);
+    assert.ok(await ui('stick').isVisible());
+    assert.ok(await ui('boost').isVisible());
+    assert.match(await ui('hint').innerText(),/Stick steers/);
+    for(const name of ['stick','boost']){
+        const box=await ui(name).boundingBox();
+        assert.ok(box.width>=88&&box.height>=88&&box.x>=0&&box.x+box.width<=390&&box.y+box.height<=780,name+' is a thumb-sized target on screen');
+    }
+    const pad=await p.evaluate(()=>{
+        const s=__starMap,stick=document.querySelector('.deep [data-ui=stick]'),boost=document.querySelector('.deep [data-ui=boost]'),r=stick.getBoundingClientRect();
+        const send=(el,type,x,y,id)=>el.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));
+        const cx=r.left+r.width/2,cy=r.top+r.height/2,heading=s.flyer.nose.rotation.y;
+        send(stick,'pointerdown',cx,cy,11);send(stick,'pointermove',cx+60,cy-10,11);
+        // Two thumbs at once.
+        send(boost,'pointerdown',0,0,12);
+        const held={x:s.flyer.pad.x,y:s.flyer.pad.y,boost:s.flyer.pad.boost,knob:stick.firstElementChild.style.transform};
+        advance(1.5);const turned=s.flyer.nose.rotation.y-heading,fast=s.flyer.throttle;
+        send(stick,'pointerup',cx+60,cy-10,11);send(boost,'pointerup',0,0,12);
+        return{held,turned,fast,after:{...s.flyer.pad}};
+    });
+    assert.ok(pad.held.x>.8&&pad.held.y>0&&pad.held.boost&&pad.held.knob.includes('translate'),JSON.stringify(pad));
+    assert.ok(pad.turned<-.3,'the stick turns the ship right');
+    assert.ok(pad.fast>1.5,'boost opens the throttle');
+    assert.deepEqual(pad.after,{x:0,y:0,boost:false});
+});
+
+test('Star Map labels never overlap, whatever the angle, the filter or the screen',async t=>{
+    for(const viewport of [{width:900,height:560},{width:390,height:780}]){
+        const p=await starMap(t,{viewport});
+        const worst=await p.evaluate(()=>{
+            const s=__starMap,UP=s.camera.up,boxes=()=>[...document.querySelectorAll('.deep [data-ui=labels] button')].filter(b=>b.style.visibility==='visible').map(b=>b.getBoundingClientRect());
+            let hits=0,seen=0,most=0;
+            const check=()=>{
+                const all=boxes();seen+=all.length;most=Math.max(most,all.length);
+                for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+                    const a=all[i],b=all[j];
+                    if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)hits++;
+                }
+            };
+            for(let n=0;n<40;n++){
+                s.camera.position.applyAxisAngle(UP,Math.PI*2/40);
+                s.camera.position.y=n%2?8:30;
+                advance(.05);check();
+            }
+            s.setTech('Laravel',false);
+            for(let n=0;n<12;n++){s.camera.position.applyAxisAngle(UP,Math.PI/6);advance(.05);check()}
+            return{hits,seen,most};
+        });
+        assert.equal(worst.hits,0);
+        assert.ok(worst.most>=5&&worst.seen>150,'labels are still shown: '+JSON.stringify(worst));
+        await p.close();
+    }
+});
+
+test('Travel between worlds keeps clear of the hole and never jumps the camera',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const trips=await p.evaluate(()=>{
+        const s=__starMap;s.skipIntro();advance(1.2);
+        const out=[];
+        // Opposite sides of the hole, neighbours, and a change of mind half way.
+        for(const [to,stop] of [[0,3.2],[5,3.2],[2,1],[8,3.2],[1,3.2]]){
+            s.visit(to);const log=advance(stop);
+            const arrived=s.mode==='world',rest=arrived?advance(.3):null;
+            out.push({to,arrived,...log,settle:rest?.move});
+        }
+        s.home();out.push({to:'home',...advance(2.4),arrived:s.mode==='map'&&!s.flight});
+        return out;
+    });
+    for(const trip of trips){
+        assert.ok(trip.move<5,'no jump on the way to '+trip.to+': '+trip.move);
+        assert.ok(trip.turn<.5,'no snap of the view on the way to '+trip.to+': '+trip.turn);
+        assert.ok(trip.low>7.5,'the path to '+trip.to+' clears the hole: '+trip.low);
+        if(trip.settle!==undefined)assert.ok(trip.settle<.15,'the camera rests on arrival at '+trip.to+': '+trip.settle);
+    }
+    assert.deepEqual(trips.map(t=>t.arrived),[true,true,false,true,true,true]);
+});
+
 test('The 3D Star Map falls back to the chart when its scene cannot load',async t=>{
     const p=await visit(t,{},'/?mapRenderer=webgl');
     await p.route('**/space/galaxy.mjs',r=>r.abort());
