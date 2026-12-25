@@ -274,3 +274,6 @@ body[data-state=speaking] .beacon i{animation:beacon-speak .9s ease-in-out infin
 @keyframes beacon-think{to{opacity:.2}}
 @keyframes beacon-speak{to{box-shadow:0 0 16px 3px var(--state)}}
 @media(prefers-reduced-motion:reduce){.beacon i{animation:none!important}}
+/* A conversation is on: the microphone stays lit while Orbit thinks or speaks, and its ring slows until it listens again. */
+#mic.armed:before{animation-duration:2.2s}
+body[data-talk=open] #wave{opacity:.45}

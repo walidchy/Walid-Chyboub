@@ -4,7 +4,7 @@ import cues from './cues.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects} from './knowledge.mjs';
+import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects,person,strongest,trio,recruiter} from './knowledge.mjs';
 import {understand} from './understand.mjs';
 import {makeHint} from './hint.mjs';
 const el=id=>document.getElementById(id);
@@ -13,6 +13,10 @@ el('intern-count').textContent=counts.internships;
 const consent=el('consent');
 // What the status line says while nothing is asked.
 const REST='Ask me anything about Walid';
+// What a recruiter is offered to ask, once Recruiter mode is on.
+const RECRUITER=['Why should I hire him?','His strongest skills','Compare his top projects','What challenges has he solved?','Education and experience','Open his CV'];
+let recruiting=false;
+const rest=()=>recruiting?'Recruiter mode · '+REST:REST,examples=()=>recruiting?RECRUITER:EXAMPLES;
 // There is no menu. The question bar suggests what to ask, one example at a time.
 const EXAMPLES=['What has he built?','Does he know Laravel?','How is Sentinel AI built?','Where did he work?','What was hard in AutoSphere?','Who is Walid?','Which projects use AI?','How can I reach him?','Show me everything'];
 const nav=document.querySelector('nav');
@@ -114,7 +118,7 @@ async function exit(){
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
 let voice=true,request=0,recognition,consented=false;
-let clip,current,touring=false,analysis=null,unveil,thinkTimer;
+let clip,current,touring=false,analysis=null,unveil,thinkTimer,path=null;
 // How long Orbit thinks before it answers aloud, in milliseconds.
 const THINK=600;
 // Any gesture lets the audio graph run, so replies can be analysed live.
@@ -171,6 +175,8 @@ function speak(item,done,quiet=false){
         if(touring||quiet)scene.imagine(null);
         if(touring)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
         if(el('panel').hidden)setState('standby');else status('Ready');
+        // The clip is let go, so that Orbit can listen again.
+        clip=null;
         done?.();
         if(!done)talkOn();
     };
@@ -185,7 +191,7 @@ function speak(item,done,quiet=false){
         player.mute=true;
         analysis?.close();analysis=null;
         scene.envelope(null);
-        if(quiet){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
+        if(quiet){clip=null;scene.imagine(null);status('Voice on · '+rest());return}
         const failed=()=>{
             if(clip!==player)return;
             // With no card to read, the words themselves stay under the core.
@@ -236,7 +242,7 @@ el('sound').onclick=()=>{
     }
     if(!voice){
         if(touring)closeAnswer();
-        silence();if(el('panel').hidden)scene.imagine(null);
+        path=null;silence();if(el('panel').hidden)scene.imagine(null);
         status('Voice off');return;
     }
     recognition?.stopInput();
@@ -283,7 +289,8 @@ function playStep(i){
 function startTour(){
     closeAnswer();tour(true);playStep(0);
 }
-el('view').onclick=()=>touring?closeAnswer():startTour();
+// In Recruiter mode the briefing button gives the recruiter's tour.
+el('view').onclick=()=>touring||path?closeAnswer():recruiting?DO.recruiter():startTour();
 function stopFlightAudio(){
     recognition?.stopInput();silence();
 }
@@ -308,7 +315,7 @@ async function navigate(text){
                 depart:href=>{stopAll();window.top.location.assign(href)},
                 back(reply){
                     if(leaving)return;
-                    sync();scene.arrive?.();hint.offer(EXAMPLES);
+                    sync();scene.arrive?.();hint.offer(examples());
                     if(reply)return answer(reply);
                     el('journey').focus({preventScroll:true});
                     announce(recording('return'));
@@ -341,16 +348,47 @@ function send(question){
 }
 function ask(question){
     if(flight?.active()||requestsFlight(question))return navigate(question);
-    asked=question;send(question);
-    const {action,item}=understand(question,{project:subject});
-    if(action)DO[action]();else answer(item);
+    asked=question;send(question);path=null;
+    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!current?.chat?null:current});
+    if(action)DO[action]();else if(items)follow(items);else{answer(item);if(fetch)open(item.links[0][1])}
+}
+// "Open his CV": the file opens beside the answer. A typed or clicked request may
+// open a window; a spoken one may not, and then the link on the card is the way.
+function open(url){
+    if(navigator.userActivation&&!navigator.userActivation.isActive)return;
+    window.open(url,'_blank','noopener');
+}
+// Several answers in a row: a question with two subjects, or the recruiter's tour.
+// The next question, a command or closing the answer ends it.
+function follow(items,then){
+    tour(false);
+    el('asked').textContent=asked?'“'+asked+'”':'Response';asked='';
+    path={items:[...items],then};
+    onward();
+}
+function onward(){
+    const way=path,item=way?.items.shift();
+    if(!way||leaving)return;
+    if(!item){path=null;way.then?.();return talkOn()}
+    if(item.chat&&!item.picture){
+        if(!el('panel').hidden||unfolded){closeAnswer();path=way}
+        hush();current=item;request++;say(item);hint.offer(item.ask||examples());
+    }else show(item);
+    if(voice)speak(item,onward);
+    else stepTimer=setTimeout(onward,Math.max(4500,item.answer.length*62));
 }
 let asked='';
 // The project under discussion, so that "How is it built?" has an answer.
 let subject=-1;
 const step=by=>answer(projects[subject<0?0:(subject+by+projects.length)%projects.length]);
 const DO={
-    stop(){endTalk();silence();status('Stopped · Ask another question')},
+    stop(){path=null;endTalk();silence();status('Stopped · Ask another question')},
+    // A recruiter gets the short version: who he is, his strongest skills and projects, his background, why, and how to reach him.
+    recruiter(){
+        recruiting=true;document.body.dataset.guest='recruiter';
+        const find=title=>[...person,...topics].find(item=>item.title===title);
+        follow([recruiter,find('About Walid'),strongest,trio,find('Education'),find('Experience'),find('Why Walid'),find('Contact')],()=>{hint.offer(RECRUITER);status('Recruiter mode · Ask anything, or say “open his CV”')});
+    },
     repeat(){if(!current)everything();else if(el('panel').hidden)converse(current);else answer(current)},
     next:()=>step(1),previous:()=>step(-1),
     open:()=>launch(subject),
@@ -370,7 +408,7 @@ function highlight(topic,open=true){
     nodes.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===topic)));
 }
 function answer(item){
-    tour(false);
+    tour(false);path=null;
     el('asked').textContent=asked?'“'+asked+'”':'Response';asked='';
     // Small talk stays a line under the core. Everything else opens an answer.
     if(item.chat&&!item.picture)return converse(item);
@@ -380,7 +418,7 @@ function answer(item){
 function converse(item){
     if(!el('panel').hidden||unfolded)closeAnswer();
     hush();current=item;request++;
-    say(item);hint.offer(item.ask||EXAMPLES);
+    say(item);hint.offer(item.ask||examples());
     if(voice)speak(item);else talkOn();
 }
 // Seconds into an answer: the voice's own clock while it speaks, and the time
@@ -469,7 +507,7 @@ function show(item){
     const times=timing(item);
     scene.show({project,list:item.list||[],labels:item.labels||[],sign:item.sign||signs[project],form:item.form,...times});
     scene.imagine(item.picture||null);
-    hint.offer(item.ask||EXAMPLES);
+    hint.offer(item.ask||examples());
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;
     el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
@@ -495,11 +533,11 @@ function show(item){
     status(voice?'Thinking…':'Ready for another question',voice?'thinking':undefined);
 }
 function closeAnswer(){
-    hush();
+    hush();path=null;
     tour(false);request++;silence();recognition?.stopInput();
     // The panel closes before the scene turns back, so the tags return at once.
-    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(EXAMPLES);
-    status(REST);
+    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(examples());
+    status(rest());
 }
 el('close').onclick=()=>{endTalk();closeAnswer()};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition){endTalk();closeAnswer()}else exit()}});
@@ -581,69 +619,114 @@ el('allow-mic').onclick=()=>{
     consent.close();
     listen();
 };
-// A spoken conversation: after answering aloud, Orbit listens again until the
-// visitor presses the microphone, types, closes the answer or says nothing.
-let talking=false,talkTimer;
-function endTalk(){talking=false;clearTimeout(talkTimer);if(!recognition)micLit(false)}
+// A spoken conversation is hands-free. From "Start listening" until it ends, one
+// microphone stays open: Orbit listens after each answer, and goes on listening
+// through a silence until nothing has been said for IDLE. While Orbit speaks,
+// recognition is off, so it never hears itself; the open microphone only
+// measures the room, and a voice that rises over Orbit's own cuts it short.
+// The conversation ends with the microphone button, "stop", closing the answer,
+// a hidden tab, or leaving AI Mode, and the microphone is released with it.
+const IDLE=Math.min(120,Math.max(5,Number(new URLSearchParams(location.search).get('idle'))||25))*1000;
+const BLOCKED='Microphone blocked · Allow it for this site, or type your question';
+let talking=false,talkTimer,line=null,heard=0;
+function endTalk(){talking=false;clearTimeout(talkTimer);if(!recognition){micLit(false);hangUp()}}
 function micLit(on){
     el('mic').classList.toggle('active',on);
+    // Lit and waiting: the conversation is on while Orbit thinks or speaks.
+    el('mic').classList.toggle('armed',talking&&!recognition);
     el('mic').setAttribute('aria-label',on?'Stop listening':'Start voice input');
+    document.body.dataset.talk=talking?recognition?'listening':'open':'off';
 }
 function talkOn(){
     clearTimeout(talkTimer);
     if(!talking||leaving||flight?.active())return;
+    heard=performance.now();micLit(true);
     talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},350);
+}
+// The conversation's microphone, with its level, bands and spectrum measured.
+async function dial(){
+    if(line)return line;
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    const {meter}=await import('./meter.mjs');
+    // Without echo cancellation the microphone hears Orbit, so it does not listen for an interruption.
+    const mine={stream,level:0,bands:null,spectrum:null,echo:stream.getAudioTracks()[0]?.getSettings?.().echoCancellation!==false,over:0,floor:0,since:0,spoke:null,at:performance.now()};
+    mine.clear=await meter(stream,(level,bands,spectrum)=>{mine.level=level;mine.bands=bands;mine.spectrum=spectrum;overhear(mine)});
+    return line=mine;
+}
+function hangUp(){
+    if(!line)return;
+    line.stream.getTracks().forEach(track=>track.stop());
+    line.clear?.();line=null;
+}
+// While Orbit speaks: a sound louder than what the microphone heard of Orbit's
+// first half second, held for about a third of a second, is the visitor talking.
+function overhear(mine){
+    const now=performance.now(),dt=now-mine.at;mine.at=now;
+    if(!talking||recognition||!clip||clip.paused||!mine.echo||flight?.active()){mine.spoke=null;return}
+    if(mine.spoke!==clip){mine.spoke=clip;mine.since=now;mine.floor=0;mine.over=0}
+    if(now-mine.since<500){mine.floor=Math.max(mine.floor,mine.level);return}
+    mine.over=mine.level>Math.max(.3,mine.floor*1.8+.12)?mine.over+dt:Math.max(0,mine.over-dt*2);
+    if(mine.over>280){mine.over=0;path=null;heard=now;listen(true)}
 }
 async function listen(again=false){
     if(leaving||recognition)return;
     if(again)silence();else closeAnswer();
     let rec;
     try{rec=recognition=new Recognition()}
-    catch{return status('Voice unavailable · Type your question','error')}
+    catch{talking=false;micLit(false);hangUp();return status('Voice unavailable · Type your question','error')}
     rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;
-    let stream,clearMeter;
+    if(!heard)heard=performance.now();
     const stop=()=>{
-        stream?.getTracks().forEach(track=>track.stop());
-        clearMeter?.();
-        clearMeter=null;
         if(recognition!==rec)return;
         analysis?.close();analysis=null;
-        scene.envelope(null);recognition=null;micLit(talking)};
+        scene.envelope(null);recognition=null;micLit(talking);
+        if(!talking)hangUp()};
+    const fail=(text,state='error')=>{if(recognition!==rec)return;talking=false;stop();status(text,state)};
     rec.stopInput=()=>{stop();rec.abort();status('Stopped')};
     rec.onstart=()=>{if(recognition!==rec)return;status('Listening…');micLit(true)};
     rec.onresult=e=>{
         if(recognition!==rec)return;
         const result=e.results[e.resultIndex];
         const words=result[0].transcript;
+        heard=performance.now();
         if(!result.isFinal){status('Listening… '+words);foresee(words);return}
         clearTimeout(foresight);foreseen='';
         // Of what may have been said, the first reading that has an answer.
         const said=Array.from(result,option=>option.transcript);
-        stop();ask(said.find(text=>requestsFlight(text)||understand(text,{project:subject}).sure)||words);
+        stop();ask(said.find(text=>requestsFlight(text)||understand(text,{project:subject,current}).sure)||words);
     };
     rec.onerror=e=>{
-        if(recognition===rec)talking=false;
-        if(recognition===rec)status(e.error==='aborted'?'Stopped':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
+        if(recognition!==rec)return;
+        // Silence is not a failure: the conversation waits for the visitor.
+        if(e.error==='no-speech'){rec.silent=true;return}
+        talking=false;
+        status(e.error==='aborted'?'Stopped':e.error==='not-allowed'||e.error==='service-not-allowed'?BLOCKED:e.error==='audio-capture'?'No microphone found · Type your question':e.error==='network'?'Speech recognition is offline · Type your question':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
     };
-    rec.onend=()=>{if(recognition!==rec)return;talking=false;stop();if(el('status').textContent.startsWith('Listening'))status('Try again or type a question')};
+    rec.onend=()=>{
+        if(recognition!==rec)return;
+        const waiting=el('status').textContent.startsWith('Listening');
+        // Nothing was said. A conversation goes on listening until it has been quiet for too long.
+        if(talking&&waiting&&rec.silent&&!document.hidden&&performance.now()-heard<IDLE){stop();talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},150);return}
+        const idle=talking&&waiting&&rec.silent;
+        talking=false;stop();
+        if(waiting)status(idle?'Conversation paused · Press the microphone or type':'Try again or type a question');
+    };
     try{
         status('Starting microphone…');
         if(navigator.mediaDevices?.getUserMedia && window.AudioContext && !paused){
-            stream=await navigator.mediaDevices.getUserMedia({audio:true});
-            if(recognition!==rec)return stop();
-            const {meter}=await import('./meter.mjs');
-            if(recognition!==rec)return stop();
+            const mine=await dial();
+            if(recognition!==rec){if(!talking)hangUp();return}
             // The scene listens to the microphone's measured level and bands.
-            let micLevel=0,micBands=null,micSpectrum=null;
-            const mic=()=>micLevel;
-            mic.bands=()=>micBands;
-            mic.spectrum=()=>micSpectrum;
-            clearMeter=await meter(stream,(level,bands,spectrum)=>{if(recognition===rec){micLevel=level;micBands=bands;micSpectrum=spectrum;scene.envelope(mic)}});
-            if(recognition!==rec)return stop();
-            rec.start(stream.getAudioTracks()[0]);
+            const mic=()=>mine.level;
+            mic.bands=()=>mine.bands;
+            mic.spectrum=()=>mine.spectrum;
+            scene.envelope(mic);
+            rec.start(mine.stream.getAudioTracks()[0]);
         }else rec.start();
-    }catch{if(recognition===rec){talking=false;stop();status('Voice unavailable · Type your question','error')}}
+    }catch(error){fail(error?.name==='NotAllowedError'||error?.name==='SecurityError'?BLOCKED:error?.name==='NotFoundError'?'No microphone found · Type your question':'Voice unavailable · Type your question')}
 };
+// A hidden tab does not listen.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&talking){const input=recognition;endTalk();input?.stopInput();status('Conversation paused · Press the microphone or type')}});
 
 // Leaving the page, or AI Mode removing it, releases the GPU at once rather
 // than whenever the context is collected. A page kept in the back-forward
@@ -657,7 +740,16 @@ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()}
 try{voice=localStorage.getItem('orbit:muted')!=='true'}catch{}
 setVoice(voice);
 greetingDue=voice&&(parent!==window||!!navigator.userActivation?.hasBeenActive);
+// A link that ends in ?recruiter opens in Recruiter mode. The tour starts by itself
+// where sound may play (inside AI Mode, or after a click); otherwise Orbit waits,
+// already in that mode, for the briefing button or a question.
+const invited=new URLSearchParams(location.search).has('recruiter');
+if(invited){recruiting=true;document.body.dataset.guest='recruiter';hint.offer(RECRUITER);status(rest())}
 function greet(){
+    if(invited){
+        if(voice&&greetingDue)greetingTimer=setTimeout(()=>{if(!document.hidden&&!leaving&&!clip&&!recognition&&el('panel').hidden&&!path)DO.recruiter()},paused?250:0);
+        greetingDue=false;return;
+    }
     if(!greetingDue)return;
     greetingDue=false;
     greetingTimer=setTimeout(()=>{
