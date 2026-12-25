@@ -3,7 +3,9 @@
 // what it wants to know, and remembers the project that was just discussed, so
 // "How is it built?" works. Speech recognition bends names, so they also match
 // by their usual mishearings and within a letter or two. English comes first,
-// with the words a French or a Moroccan visitor is likely to use.
+// then French and Moroccan Darija, in Latin letters (with 3, 7 and 9 for the
+// sounds Latin lacks) and in Arabic script. Every reading leads to an answer
+// that already exists and is recorded; none of them adds a fact.
 import {projects,builds,lessons,internships,technologies,others,topics,ai,security,live,person,talk,unknown,index} from './knowledge.mjs';
 
 const plain=text=>text.toLowerCase().replace(/[’']/g,'\'').normalize('NFD').replace(/\p{M}/gu,'');
@@ -70,53 +72,53 @@ const by=(list,title)=>list.find(item=>item.title===title);
 const [work,skills,experience,education,contact]=topics;
 // What the visitor may tell Orbit to do, rather than ask.
 const COMMANDS=[
-    ['stop',/^(orbit )?(stop|quiet|silence|shut up|enough|mute|be quiet|sket|skout|tais toi)( talking| it| please| now)*$/],
-    ['repeat',/^(please )?(repeat|again|pardon|sorry|say (that|it) again|come again|what did you say|repete|3awd)( that| it| please)*$/],
-    ['next',/^(show me |go to |and )?(the )?(next|another|following|suivante?|one more)( one| project| please)*$/],
-    ['previous',/^(show me |go to )?(the )?(previous|last|precedente?)( one| project| please)*$/],
-    ['open',/^(please )?(open|launch|start|visit|run|ouvre|7el)( it| this| that| the)?( project| demo| case study| page| website| site| one)?( please)?$|^(take me there|show me the (demo|page))$/],
-    ['close',/^(close|back|go back|hide|cancel|done|fold away|retour|ferme)( it| this| that)?$/],
+    ['stop',/^(orbit )?(stop|quiet|silence|shut up|enough|mute|be quiet|sket|skot|skout|tais toi|arrete|arrete toi|ca suffit|chut|safi|baraka|7bes|hbes)( talking| it| please| now| orbit| svp| 3afak)*$|^(سكت|صافي|باراكا)$/],
+    ['repeat',/^(please )?(repeat|again|pardon|sorry|say (that|it) again|come again|what did you say|repete|repeter|redis|encore|encore une fois|tu peux repeter|j ai pas compris|je n ai pas compris|3awd|3awed|3awd liya|3awdha|ma fhemtch|mafhemtch)( that| it| please| svp| 3afak)*$|^(عاود|عاودها)$/],
+    ['next',/^(show me |go to |and |le |la |un |au |passe au |wrini )?(the )?(next|another|following|suivante?|one more|autre|prochaine?|li moraha|lli moraha|li mn b3d|li men be3d|wa7d akhor|wahd akhor|zid)( one| project| projet| please| svp| machro3| 3afak)*$/],
+    ['previous',/^(show me |go to |le |la |au |reviens au |wrini )?(the )?(previous|last|precedente?|d avant|li 9bel|lli 9bel|li 9bl)( one| project| projet| please| svp| machro3| 3afak)*$/],
+    ['open',/^(please )?(open|launch|start|visit|run|ouvre|ouvrir|ouvre le|lance|lance le|visite|7el|7ell|7ello|fta7|fte7|dkhol|dkhol lih)( it| this| that| the)?( project| projet| demo| case study| page| website| site| one| machro3)?( please| svp| 3afak)?$|^(take me there|show me the (demo|page)|emmene moi|vas y|dini lih)$/],
+    ['close',/^(close|back|go back|hide|cancel|done|fold away|retour|ferme|fermer|annuler|sedd|sed|sedo|rje3|rje3 lor|khrej)( it| this| that| ca| hadchi)?$/],
     ['briefing',/\b(briefing|recap|tour|brief me)\b/],
-    ['everything',/\b(everything|all topics|menu|kolchi)\b|^tout$|كلشي/]
+    ['everything',/\b(everything|all topics|menu|kolchi|kulchi|kolshi)\b|^tout$|\b(montre|affiche|voir) (moi )?tout\b|\btous les sujets\b|كلشي/]
 ];
 const ABOUT_ORBIT=[
-    ['How are you',/\bhow (are you|is it going|do you do|you doing)\b|\b(labas|ca va|kidayr|cv labas)\b/],
-    ['How I work',/\bhow (do|did) you (work|know|answer|do (that|this|it))\b|\b(chatgpt|gpt|claude|gemini|copilot)\b|\bare you (real|recorded|human|an? (bot|robot|machine|human|person|ai|real))\b|\byour voice\b/],
-    ['Orbit',/\bwho are you\b|\byour name\b|\bare you (jarvis|orbit)\b|\bwhat are you\b|\bjarvis\b|\bwho (made|built|created) you\b|\bchkoun nta\b|\bqui es tu\b/],
-    ['What to ask',/^help\b|\bwhat (can|should|do) (i|you) (ask|say|do)\b|\bhow can you help\b|\boptions\b/]
+    ['How are you',/\bhow (are you|is it going|do you do|you doing)\b|\b(labas|la bas|ca va|comment (vas tu|allez vous|tu vas)|tu vas bien|kidayr|ki dayr|kidayra|ki dayra|kif dayr|kifach dayr|cv labas|bikhir)\b|لاباس|كيداير|كي داير/],
+    ['How I work',/\bhow (do|did) you (work|know|answer|do (that|this|it))\b|\b(chatgpt|gpt|claude|gemini|copilot)\b|\bare you (real|recorded|human|an? (bot|robot|machine|human|person|ai|real))\b|\byour voice\b|\bcomment (tu |est ce que tu )?(marches?|fonctionnes?|sais|reponds)\b|\b(es tu|tu es|t es) (un |une )?(robot|humain|ia|machine|vrai|reel)\b|\bta voix\b|\bkifach (katkhdem|kat3ref|khdam|katjaweb)\b|\bwach nta (robot|bnadem|ia|machine)\b/],
+    ['Orbit',/\bwho are you\b|\byour name\b|\bare you (jarvis|orbit)\b|\bwhat are you\b|\bjarvis\b|\bwho (made|built|created) you\b|\b(chkoun|chkon|chkoune|achkoun) nta\b|\bnta (chkoun|chkon)\b|\bqui es tu\b|\b(tu es|t es) qui\b|\bc est quoi orbit\b|\b(ton nom|comment tu t appelles|tu t appelles comment)\b|\b(chno|chnou|achno|ach) (smitek|smiytek|smitk)\b|\bsmitek\b|\bqui t a (cree|fait|construit)\b|\bchkoun (sawbek|sayebek|sn3ek)\b|شكون نتا|شنو سميتك/],
+    ['What to ask',/^help\b|\bwhat (can|should|do) (i|you) (ask|say|do)\b|\bhow can you help\b|\boptions\b|^(aide|aide moi|a l aide|3awni|3aweni)\b|\b(que|quoi|qu est ce que) (puis je|je peux|peux tu|tu peux)( te)? (demander|faire|dire)\b|\bje peux (te )?demander quoi\b|\b(chno|chnou|ach|achno) (n9der|ymken|ne9der)( li)? (nsowlek|nsewlek|nsawlek|ndir|ngol)\b|\b(chno|ach) kat3ref\b/]
 ];
 const ABOUT_HIM=[
     ['Ask Walid',/\b(salary|paid|price|cost|how old|age|phone|whatsapp|married|girlfriend|wife|religion|religious|politics|address|birthday|born)\b/],
-    ['CV',/\b(cv|resume|curriculum)\b/],
+    ['CV',/\b(cv|resume|curriculum|sira datiya)\b|السيرة/],
     ['GitHub',/\bgit ?hub\b|\b(source code|open source|public repositories)\b/],
-    ['Languages',/\b(speaks?|spoken|fluent|mother tongue|langues?)\b|\b(human|foreign) languages?\b/],
-    ['Location',/\bwhere (does|is|do) (he|walid|you)\b(?!.*\b(work|study|intern))|\b(based|located|location|remote|remotely|relocate|relocation|on ?site|habite|sakn)\b|\bwhich (city|country)\b/],
-    ['Why Walid',/\bwhy (walid|him|should|hire|choose)\b|\b(strengths?|stands? out|different|qualities)\b/],
-    ['Where to start',/\bwhere (should|do|to|can)\b.*\b(start|begin)\b|\b(best|favou?rite|flagship|strongest|proudest|recommend|most (important|impressive|interesting|complex))\b/],
+    ['Languages',/\b(speaks?|spoken|fluent|mother tongue|langues?|loghat|lougha|lugha|kayhder|kayhdar|kayhdr)\b|\b(human|foreign) languages?\b|\b(parle|comprend) (t il |il )?(le |l |en )?(anglais|francais|arabe|darija|espagnol)\b|\bil parle\b|\bwach kay3ref (l )?(anglais|francais|fransawiya|ngliziya|l3arbiya)\b|لغات|كيهضر/],
+    ['Location',/\bwhere (does|is|do) (he|walid|you)\b(?!.*\b(work|study|intern))|\b(based|located|location|remote|remotely|relocate|relocation|on ?site|habite|habites|vit il|teletravail|sakn|saken|kayskon|kay3ich)\b|\bwhich (city|country)\b|\b(quelle? (ville|pays)|d ou (vient|est) il|il (vient|est) d ou|ou (est|vit) (il|walid)|mnin (howa|walid)|fin (kayn|howa|walid))\b|فين ساكن|فين كاين/],
+    ['Why Walid',/\bwhy (walid|him|should|hire|choose)\b|\b(strengths?|stands? out|different|qualities)\b|\bpourquoi (walid|lui|le (choisir|recruter|prendre)|l embaucher|devrait on)\b|\b(points? forts?|ses forces|ses atouts|ses qualites)\b|\b3lach (walid|howa|nkhtaro|nkhdmo|n5tar)\b|علاش وليد/],
+    ['Where to start',/\bwhere (should|do|to|can)\b.*\b(start|begin)\b|\b(best|favou?rite|flagship|strongest|proudest|recommend|most (important|impressive|interesting|complex))\b|\bpar (ou|quoi) (je )?commence\w*\b|\b(meilleure?|prefere|preferee|plus (important|impressionnant|interessant|complexe|fort)|a7san|ahsan|a7ssan|kbir machro3)\b|\bmnin (nbda|nebda)\b|\bbach (nbda|nebda)\b|منين نبدا|أحسن/],
     ['Design',/\b(design|designs|designer|figma|ui|ux)\b/]
 ];
 const SUBJECTS=[
-    [education,/\b(educat\w*|stud(y|ies|ying|ied)|school|universit\w*|degrees?|masters|master s|(his|a) master|bachelors?|diplomas?|ensias|formation|graduat\w*|qraya)\b|قراي|دراس/],
-    [contact,/\b(contact\w*|e ?mails?|hir(e|ing)|recruit\w*|availab\w*|reach|freelance|get in touch|message|write to|job offer|opportunit\w*|linkedin|embauch\w*)\b|تواصل/],
-    [experience,/\b(experience|intern\w*|stages?|jobs?|career|worked|company|companies|employ\w*)\b|\bwhere (did|has) (he|walid) work\b|خبر|تجرب/],
-    [ai,/\b(ai|a i|ia|ml|machine learning|artificial intelligence|intelligence artificielle|models?|llms?)\b/],
-    [security,/\b(security|secure|cyber\w*|hack\w*|attacks?|securite)\b/],
-    [live,/\b(live|online|demos?|try)\b/],
-    [skills,/\b(skills?|stack|technolog\w*|programming|languages?|frameworks?|tools?|competences?|good at|front ?end|back ?end|full ?stack|libraries)\b|مهار/],
-    [work,/\b(projects?|projets?|portfolio|work|works|built|build|apps?|applications?|websites?|sites?|machari3|mashari3)\b|مشاريع/],
-    [by(person,'About Walid'),/\b(walid|chyboub|him|he)\b|وليد|شكون/]
+    [education,/\b(educat\w*|stud(y|ies|ying|ied)|school|universit\w*|degrees?|masters|master s|(his|a) master|bachelors?|diplomas?|ensias|formation|graduat\w*|qraya|etudes?|etudie|etudiant|ecole|diplomes?|licence|scolaire|9raya|l9raya|9ra|kay9ra|9rayto|jami3a|madrasa)\b|قراي|قرا|دراس|جامع/],
+    [contact,/\b(contact\w*|e ?mails?|hir(e|ing)|recruit\w*|recrut\w*|availab\w*|disponib\w*|dispo|reach|freelance|get in touch|message|write to|job offer|opportunit\w*|linkedin|embauch\w*|joindre|lui ecrire|travailler avec lui|ntwasl|ntwassel|ntwasel|twasl|twasel|nhder m3ah|nhdar m3ah|n3iyet lih|nkhdem m3ah|nkhdm m3ah|nsift lih)\b|تواصل|نتواصل/],
+    [experience,/\b(experience|intern\w*|stages?|jobs?|career|worked|company|companies|employ\w*|stagiaire|travaille|emplois?|carriere|entreprises?|societes?|parcours professionnel|tajriba|tajarib|khdem|khdam|khedma|khdma|charika|tadrib)\b|\bwhere (did|has) (he|walid) work\b|\bfin (khdem|khdam|kaykhdem|dar stage)\b|خبر|تجرب|خدم|تدريب/],
+    [ai,/\b(ai|a i|ia|ml|machine learning|artificial intelligence|intelligence artificielle|models?|modeles?|llms?|apprentissage automatique|dakaa|dakae|dhakaa)\b|الذكاء|ذكاء/],
+    [security,/\b(security|secure|cyber\w*|hack\w*|attacks?|attaques?|securite|pirat\w*|amn|l2amn|himaya)\b|الأمن|أمن|حماية/],
+    [live,/\b(live|online|demos?|try|en ligne|essayer|tester en|njereb|njerreb|njarab|jereb|jerreb)\b/],
+    [skills,/\b(skills?|stack|technolog\w*|technos?|programming|programmation|languages?|langages?|frameworks?|tools?|outils|competences?|maitrise|good at|front ?end|back ?end|full ?stack|libraries|maharat|mharat)\b|\b(que|qu est ce qu il) sait( il)?( faire)?\b|\bil sait faire quoi\b|\b(chno|chnou|ach|achno) kay3ref\b|\bbach kaykhdem\b|مهار|شنو كيعرف/],
+    [work,/\b(projects?|projets?|portfolio|work|works|built|build|apps?|applications?|websites?|sites?|realisations?|travaux|machari3|mashari3|lmachari3|machro3|mchari3)\b|\b(qu a t il|qu est ce qu il a|il a) (fait|construit|realise|developpe|cree)\b|\b(chno|chnou|ach|achno) (dar|sawb|sayeb|sayb|khdem|sn3)\b|مشاريع|شنو دار|شنو صاوب/],
+    [by(person,'About Walid'),/\b(walid|chyboub|him|he|lui|howa|chkoun|chkon|achkoun)\b|\bqui est (il|ce)\b|\bc est qui\b|\bparle moi de lui\b|وليد|شكون/]
 ];
 const CHAT=[
-    ['Thank you',/\b(thanks?|thank you|merci|shukran|choukran|chokran)\b|شكر/],
-    ['Goodbye',/\b(bye|goodbye|good night|see you|ciao|au revoir|bslama)\b|بسلام/],
-    ['A joke',/\b(joke|funny|laugh|blague|nokta)\b/],
-    ['Kind words',/\b(cool|wow|nice|amazing|awesome|beautiful|impressive|great|love|well done|bravo|zwin|zwina|good job|perfect)\b/],
-    ['Hello',/^(hi|hello|hey|yo|salam|slm|salut|bonjour|good (morning|afternoon|evening))\b|^سلام/]
+    ['Thank you',/\b(thanks?|thank you|thx|merci|shukran|choukran|chokran|chokrane|choukrane|baraka llahou fik|barak allah fik|lah y7fdek|lay7fdek|allah y3tik sa7a|lah y3tik sa7a|ysslmo|yslmo)\b|شكر|بارك الله/],
+    ['Goodbye',/\b(bye|goodbye|good night|see you|ciao|tchao|au revoir|a bientot|a plus|a la prochaine|bonne (nuit|journee|soiree)|bslama|beslama|m3a salama|thalla|thella|lay3awnek|lah y3awnek|tsba7 3la khir)\b|بسلام|مع السلام/],
+    ['A joke',/\b(joke|funny|laugh|blague|rigolo|fais moi rire|nokta|nokat|da7kni|dhekni|d7kni)\b|نكتة|ضحكني/],
+    ['Kind words',/\b(cool|wow|nice|amazing|awesome|beautiful|impressive|great|love|well done|bravo|zwin|zwina|zouin|good job|perfect|super|genial|magnifique|incroyable|impressionnant|bien joue|chapeau|parfait|j adore|top|mzyan|mezyan|mzian|wa3r|wa3er|nadi|naadi|tbarkllah|tbarklah|tbark allah|khatir)\b|واعر|زوين|تبارك الله|مزيان/],
+    ['Hello',/^(hi|hello|hey|yo|salam|slm|salut|coucou|cc|bonjour|bonsoir|bjr|ahlan|marhba|salam (alaykoum|alikoum|3alikom|3likom|alaikum)|good (morning|afternoon|evening))\b|^(سلام|السلام|أهلا|اهلا|مرحبا)/]
 ];
 // What is asked about one project.
-const HOW=/\b(how|built|build|building|made|architecture|stack|technolog\w*|tech|behind|written|framework|coded|construit)\b/;
-const HARD=/\b(hard|hardest|difficult\w*|challeng\w*|problems?|issues?|results?|scores?|f1|accura\w*|perform\w*|learn\w*|lessons?|tricky|tested|wrong|difficile|defi)\b/;
-const WHAT=/\b(what|more|explain|describe|details?|about|tell)\b/;
+const HOW=/\b(how|built|build|building|made|architecture|stack|technolog\w*|technos?|tech|behind|written|framework|coded|construit|comment|developpe|fonctionne|avec quoi|kifach|kifash|bach (tsawb|tsayeb|mkhdoum|mkhdom|khdam|tbna)|bach)\b|كيفاش/;
+const HARD=/\b(hard|hardest|difficult\w*|challeng\w*|problems?|problemes?|issues?|results?|resultats?|scores?|f1|accura\w*|perform\w*|learn\w*|lessons?|lecons?|appris|tricky|tested|wrong|difficile|difficiles|dur|complique|defis?|s3ib|s3iba|sa3b|sa3ba|s3ab|mochkil|mouchkil|mochkila|machakil|t3elem|t3allem)\b|صعيب|مشكل/;
+const WHAT=/\b(what|more|explain|describe|details?|about|tell|quoi|c est quoi|explique|decris|parle|plus|chno|chnou|achno|ach|chnahowa|chnahiya|goul|gol|9oli|9ol|zidni|hder)\b|شنو/;
 
 // When nothing names its subject, the answer that shares the rarest words.
 const docs=index.filter(item=>item.samples&&!item.chat).map(item=>({item,words:new Set(split(item.samples))}));
@@ -150,8 +152,8 @@ export function understand(question,{project=-1}={}){
     if(self)return say(self);
     if(called.length)return say(called[0]);
     // The project under discussion: "How is it built?", "What was hard?"
-    if(project>=0&&(tokens.length<=4||/\b(it|its|this|that|project)\b/.test(text))){
-        const item=about(project,WHAT.test(text)&&/\b(it|this|that|more|project)\b/.test(text)?projects[project]:null);
+    if(project>=0&&(tokens.length<=4||/\b(it|its|this|that|project|projet|ce|cela|ca|celui|had|hada|hadak|hadchi|machro3)\b/.test(text))){
+        const item=about(project,WHAT.test(text)&&/\b(it|this|that|more|project|projet|ce|ca|plus|had|hada|hadak|hadchi|machro3|zidni)\b/.test(text)?projects[project]:null);
         if(item)return say(item);
     }
     const found=pick(person,ABOUT_HIM);
@@ -159,9 +161,10 @@ export function understand(question,{project=-1}={}){
     if(/\b(tests?|tested|testing|qa)\b/.test(text))return say(by(technologies,'Playwright'));
     const subject=pick(null,SUBJECTS.slice(0,-1));
     if(subject&&subject!==work)return say(subject);
-    // A plain "work" or "app" gives way to a project the other words describe.
-    const near=nearest(tokens);
-    if(near&&!(subject&&near===subject))return say(near);
+    // A plain "work" or "app" gives way to a project the other words describe,
+    // but not to Walid himself: "What has Walid built?" asks for his projects.
+    const near=nearest(tokens),him=by(person,'About Walid');
+    if(near&&!(subject&&(near===subject||near===him)))return say(near);
     if(subject)return say(subject);
     return say(pick(talk,CHAT)||pick(null,SUBJECTS.slice(-1))||unknown,CHAT.concat(SUBJECTS.slice(-1)).some(([,pattern])=>pattern.test(text)));
 }
