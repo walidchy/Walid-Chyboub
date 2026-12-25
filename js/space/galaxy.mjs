@@ -199,7 +199,7 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let last = 0, slow = 0, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let last = 0, slow = 0, crawl = 0, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 const touches = (p, cx, cy, bw, bh) => { const dx = Math.max(Math.abs(p.x - cx) - bw, 0), dy = Math.max(Math.abs(p.y - cy) - bh, 0); return dx * dx + dy * dy < (p.rad * 1.05) ** 2; };
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
@@ -227,13 +227,13 @@ function frame(dt, draw = true) {
   list.forEach((w, i) => { const m = tech ? inFilter(w.p) : true, kin = hover < 0 || mode !== 'map' || i === hover || common(w, list[hover]).length; w.lit = lerp(w.lit, i === hover ? 1 : tech && m ? .6 : 0, k(7)); w.dim = lerp(w.dim, !m ? .8 : !kin ? .45 : 0, k(6)); }); wireUp(dt);
   if (mode === 'pilot') flyer.hud({ W, H });
   // Labels keep clear of each other and of the worlds. The hovered and the nearest choose a side first; one with no free place waits out of sight.
-  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), placed = mode === 'pilot' ? [[W / 2, H * .62, W * .17, H * .13]] : [], far = camera.position.length(), spots = list.map((w, i) => { q.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const d = -q.z; q.copy(w.pos).project(camera); return { i, d, x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, rad: w.r * H / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.max(d, .01) }; });
+  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), placed = mode === 'pilot' ? [[W / 2, H * .62, W * .17, H * .13]] : [], floor = mode === 'pilot' ? 96 : 56, far = camera.position.length(), spots = list.map((w, i) => { q.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const d = -q.z; q.copy(w.pos).project(camera); return { i, d, x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, rad: w.r * H / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.max(d, .01) }; });
   for (const o of spots.slice().sort((a, b) => (b.i === hover) - (a.i === hover) || a.d - b.d)) {
     const w = list[o.i], b = labels[o.i], g = tags[o.i], sc = clamp(38 / o.d, .82, 1.15), bw = g.w * sc / 2 + 3, bh = g.h * sc / 2 + 2, gap = o.rad * 1.15 + 6; let at = null;
     const cover = far * far > 49 && v.copy(w.pos).sub(camera.position).normalize().cross(camera.position).length() < 2.9 && o.d > far;
     if (show && w.rise > .8 && o.d > 1 && !cover) {
       const sides = [[o.x, o.y + gap + bh], [o.x, o.y - gap - bh], [o.x + gap + bw + 2, o.y], [o.x - gap - bw - 2, o.y]];
-      for (let pass = 0; pass < 2 && !at; pass++) for (let n = 0; n < 4 && !at; n++) { const side = (g.slot + n) % 4, [cx, cy] = sides[side]; if (cx - bw < 6 || cx + bw > W - 6 || cy - bh < top || cy + bh > H - 56 || placed.some(r => Math.abs(r[0] - cx) < r[2] + bw && Math.abs(r[1] - cy) < r[3] + bh) || !pass && spots.some(p => p.i !== o.i && p.d > 1 && touches(p, cx, cy, bw, bh))) continue; at = [cx, cy, bw, bh, side]; }
+      for (let pass = 0; pass < 2 && !at; pass++) for (let n = 0; n < 4 && !at; n++) { const side = (g.slot + n) % 4, [cx, cy] = sides[side]; if (cx - bw < 6 || cx + bw > W - 6 || cy - bh < top || cy + bh > H - floor || placed.some(r => Math.abs(r[0] - cx) < r[2] + bw && Math.abs(r[1] - cy) < r[3] + bh) || !pass && spots.some(p => p.i !== o.i && p.d > 1 && touches(p, cx, cy, bw, bh))) continue; at = [cx, cy, bw, bh, side]; }
     }
     if (at) { placed.push(at); if (at[4] !== g.slot && g.on && !calm) g.wait = .16; g.slot = at[4]; b.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`; } g.wait = Math.max(0, g.wait - dt); g.on = !!at;
     const op = at && g.wait <= 0 ? (w.dim > .3 ? .28 : 1) : 0; b.style.opacity = op; b.style.visibility = op ? 'visible' : 'hidden'; b.classList.toggle('on', o.i === hover || (!!tech && inFilter(w.p))); b.classList.toggle('seen', seen.has(o.i));
@@ -244,7 +244,9 @@ function frame(dt, draw = true) {
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
   const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); } frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
-  if (gap < 250 && !calm) { slow = gap > 27 ? slow + 1 : Math.max(0, slow - 1); if (slow > 60 && ratio > .7) { ratio = Math.max(.7, ratio * .82); renderer.setPixelRatio(ratio); size(); slow = 0; } else if (slow > 90 && bloom.enabled) { bloom.enabled = false; slow = 0; } }
+  if (gap < 250 && !calm) { slow = gap > 27 ? slow + 1 : Math.max(0, slow - 1); if (slow > 60 && ratio > .7) { ratio = Math.max(.7, ratio * .82); renderer.setPixelRatio(ratio); size(); slow = 0; }
+    // Fewer pixels come first. Only a screen that still crawls, under 25 frames a second, gives up the bloom.
+    crawl = gap > 40 ? crawl + 1 : Math.max(0, crawl - 1); if (crawl > 90 && ratio <= .7 && bloom.enabled) { bloom.enabled = false; dirty = 3; } }
   if (leaving >= 1) { leaving = 0; lensPass.uniforms.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }
