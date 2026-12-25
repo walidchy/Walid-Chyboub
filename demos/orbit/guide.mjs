@@ -181,7 +181,9 @@ function speak(item,done,quiet=false){
         if(quiet){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
         const failed=()=>{
             if(clip!==player)return;
-            status(flight?.active()?text:'Voice unavailable · Read the response on screen','error');
+            // With no card to read, the words themselves stay under the core.
+            if(el('panel').hidden||flight?.active()){write(el('status'),item,{clock:()=>Infinity});setState('error')}
+            else status('Voice unavailable · Read the response on screen','error');
             if(done)stepTimer=setTimeout(done,Math.max(6000,text.length*62));
         };
         if(!speech||!window.SpeechSynthesisUtterance)return failed();
@@ -280,7 +282,7 @@ function stopFlightAudio(){
 function announce(item,done,note){
     stopFlightAudio();
     if(!item){status(note||'Tour stopped · Select a planet or ask Orbit');return}
-    status(item.answer);
+    say(item);
     if(voice)speak(item,done);
     else if(done)stepTimer=setTimeout(done,Math.max(5300,item.answer.length*62));
 }
@@ -352,7 +354,7 @@ const DO={
 function launch(project){
     const go=()=>{stopAll();window.top.location.assign(projects[project].links[0][1])};
     subject=project;endTalk();
-    status(opening.answer);
+    say(opening);
     if(voice)speak(opening,go);else go();
 }
 function highlight(topic,open=true){
@@ -370,7 +372,7 @@ function answer(item){
 function converse(item){
     if(!el('panel').hidden||unfolded)closeAnswer();
     hush();current=item;request++;
-    status(item.answer);hint.offer(item.ask||EXAMPLES);
+    say(item);hint.offer(item.ask||EXAMPLES);
     if(voice)speak(item);else talkOn();
 }
 // Seconds into an answer: the voice's own clock while it speaks, and the time
@@ -414,6 +416,15 @@ function write(box,item,{sentences,clock}){
     };
     unveil=setInterval(show,50);show();
 }
+// A line Orbit is about to speak waits veiled under the core, and each word shows as the
+// voice reaches it, so nothing is read twice. In silence the line is simply there.
+function say(item){
+    if(!voice)return status(item.answer);
+    // Should the voice never come, the line is shown after four seconds.
+    const since=performance.now();
+    write(el('status'),item,{clock:()=>performance.now()-since>4000?Infinity:-1});
+    setState('thinking');
+}
 // What Orbit says without an answer card stands under the core as a subtitle.
 function caption(item,times){
     setState('speaking');
@@ -432,7 +443,7 @@ function everything(){
     if(!el('panel').hidden)closeAnswer();
     hush();
     unfold(true,timing(overview));
-    status(overview.answer);
+    say(overview);
     if(voice)speak(overview);else talkOn();
 }
 el('everything').onclick=()=>{endTalk();everything()};
@@ -472,7 +483,8 @@ function show(item){
     el('panel').scrollTop=0;
     el('close').focus({preventScroll:true});
     write(copy,item,times);
-    status('Ready for another question');
+    // Until the voice starts, Orbit is thinking; in silence the card is the whole answer.
+    status(voice?'Thinking…':'Ready for another question',voice?'thinking':undefined);
 }
 function closeAnswer(){
     hush();
