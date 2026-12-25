@@ -2671,7 +2671,7 @@ async function starMap(t,options={}){
     p.on('console',m=>{if(m.type()==='error'&&/THREE|WebGL|shader/i.test(m.text()))broken.push(m.text())});
     t.after(()=>assert.deepEqual(broken,[]));
     await p.click('.hero [data-map]');
-    await p.waitForFunction(()=>window.__starMap);
+    await p.waitForFunction(()=>!!window.__starMap);
     await p.evaluate(()=>{
         window.realFrame=window.requestAnimationFrame;
         window.requestAnimationFrame=()=>0;
@@ -2884,6 +2884,87 @@ test('Travel between worlds keeps clear of the hole and never jumps the camera',
         if(trip.settle!==undefined)assert.ok(trip.settle<.15,'the camera rests on arrival at '+trip.to+': '+trip.settle);
     }
     assert.deepEqual(trips.map(t=>t.arrived),[true,true,false,true,true,true]);
+});
+
+test('The 3D Star Map follows a change of screen shape and of the motion setting, and gives its GPU back every time',async t=>{
+    const p=await starMap(t);
+    // Turned on its side, an untouched map glides back to show the whole galaxy; a view set by hand is left alone.
+    const wide=await p.evaluate(()=>__starMap.camera.position.length());
+    await p.setViewportSize({width:420,height:780});
+    await p.waitForFunction(()=>{advance(.1);return !__starMap.flight&&__starMap.camera.position.length()>60});
+    const tall=await p.evaluate(()=>__starMap.camera.position.length());
+    assert.ok(tall>wide+15,'a tall screen stands further back: '+wide+' → '+tall);
+    await p.mouse.move(60,700);
+    await p.mouse.down();
+    await p.mouse.move(120,690,{steps:3});
+    await p.mouse.up();
+    await p.evaluate(()=>advance(.2));
+    await p.setViewportSize({width:900,height:560});
+    await p.waitForFunction(()=>__starMap.renderer.domElement.clientWidth===900);
+    const kept=await p.evaluate(()=>{advance(.3);return{far:__starMap.camera.position.length(),mode:__starMap.mode}});
+    assert.equal(kept.mode,'map');
+    assert.ok(Math.abs(kept.far-tall)<1,'a view turned by hand keeps its distance: '+kept.far);
+    await p.close();
+
+    // Reduced motion, switched on during the opening, ends it at once.
+    const q=await visit(t,{viewport:{width:900,height:560},deviceScaleFactor:.3,reducedMotion:'no-preference'},'/?mapRenderer=webgl&mapInspect');
+    q.setDefaultTimeout(40000);
+    await q.addInitScript(()=>{
+        // Every WebGL context the page makes.
+        window.made=[];
+        const real=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(kind,...rest){
+            const context=real.call(this,kind,...rest);
+            if(context&&/webgl/.test(kind)&&!window.made.includes(context))window.made.push(context);
+            return context;
+        };
+    });
+    await q.reload();
+    await q.click('.hero [data-map]');
+    await q.locator('.deep.opening').waitFor();
+    await q.emulateMedia({reducedMotion:'reduce'});
+    await q.waitForFunction(()=>window.__starMap&&!window.__starMap.opening);
+    assert.equal(await q.locator('.deep.opening').count(),0);
+    await q.emulateMedia({reducedMotion:'no-preference'});
+    // Opened and closed five times, nothing of the scene is left: no canvas, no hook, and every context it made is lost.
+    for(let n=0;n<5;n++){
+        await q.click('.map-close');
+        await q.waitForFunction(()=>!document.querySelector('.deep')&&!window.__starMap);
+        await q.click('.hero [data-map]');
+        await q.waitForFunction(()=>!!window.__starMap);
+    }
+    await q.click('.map-close');
+    await q.waitForFunction(()=>!document.querySelector('.deep')&&!window.__starMap);
+    const left=await q.evaluate(()=>{
+        const gone=window.made.filter(c=>!c.canvas.isConnected);
+        return{gone:gone.length,alive:gone.filter(c=>!c.isContextLost()).length,canvases:document.querySelectorAll('#atlas canvas').length};
+    });
+    assert.ok(left.gone>=6,'six scenes were made and removed: '+JSON.stringify(left));
+    assert.equal(left.alive,0);
+});
+
+test('About stops drawing the workshop behind an open dialog and carries on when it closes',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    p.setDefaultTimeout(40000);
+    await p.addInitScript(()=>{
+        window.draws=0;
+        for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
+            const real=WebGL2RenderingContext.prototype[name];
+            WebGL2RenderingContext.prototype[name]=function(...args){if(this.canvas.closest?.('.workshop'))window.draws++;return real.apply(this,args)};
+        }
+    });
+    await p.goto(origin+'/?workshopRenderer=webgl#about');
+    await p.locator('.workshop.live canvas').waitFor();
+    const drawn=async()=>{const from=await p.evaluate(()=>window.draws);await p.waitForTimeout(700);return await p.evaluate(()=>window.draws)-from};
+    assert.ok(await drawn()>0,'the workshop is alive in view');
+    await p.keyboard.press('m');
+    await p.locator('#atlas[open]').waitFor();
+    await p.waitForTimeout(300);
+    assert.equal(await drawn(),0,'nothing is drawn behind the map');
+    await p.keyboard.press('Escape');
+    await p.locator('#atlas[open]').waitFor({state:'detached'}).catch(()=>{});
+    await p.waitForFunction(()=>!document.querySelector('dialog[open]'));
+    assert.ok(await drawn()>0,'it carries on once the map has closed');
 });
 
 test('The 3D Star Map falls back to the chart when its scene cannot load',async t=>{
