@@ -303,7 +303,9 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
             });
             // Commands given while the scene was loading.
             const wanted=view;
-            deep=scene;dispose=()=>{signals.abort();scene.dispose()};
+            deep=scene;dispose=()=>{signals.abort();scene.dispose();if(window.__starMap===scene)delete window.__starMap};
+            // Development and tests: ?mapInspect exposes the scene as window.__starMap.
+            if(new URLSearchParams(location.search).has('mapInspect'))window.__starMap=scene;
             const focused=document.activeElement===exit;
             map.querySelector('.deep [data-ui=exit]').append(exit);
             if(focused||document.activeElement===document.body)exit.focus({preventScroll:true});
