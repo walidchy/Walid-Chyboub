@@ -34,8 +34,22 @@ if(directory.length){
         index=(index+data.length+(e.key==='ArrowLeft'?-1:1))%data.length;
         map.querySelector('.coordinates h3').textContent=data[index].name;
     });
+    // The map takes the whole screen when it opens, where the browser allows it. It is asked for here, in
+    // the click itself, because a browser grants full screen only to a gesture; refused, the map opens in
+    // the window as before. Closing the map gives the screen back.
+    let screened=false;
+    function fill(){
+        if(!document.fullscreenEnabled||document.fullscreenElement)return;
+        document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{screened=true;if(!map.open)empty()}).catch(()=>{});
+    }
+    function empty(){
+        if(screened&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+        screened=false;
+    }
+    map.addEventListener('close',empty);
     function open(e){
         if(document.querySelector('dialog[open]'))return;
+        fill();
         trigger=e?.currentTarget||document.activeElement;
         if(active>=1&&active<=3)index=active-1;
         const shared=e?.detail?.technology;

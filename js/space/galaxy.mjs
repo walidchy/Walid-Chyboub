@@ -176,10 +176,12 @@ const land = () => { if (mode !== 'pilot' || near < 0 || !flyer.state.close) ret
 flyer.bind(listen);
 
 /* ---------- full screen, buttons, keys ---------- */
-const isFull = () => document.fullscreenElement === root;
+// The map opens on the whole screen (js/map.js asks for it in the click). The button leaves it, or asks for
+// the stage alone: only then, with nothing but the map on the screen, does the interface fade when left alone.
+const isFull = () => !!document.fullscreenElement, immersed = () => document.fullscreenElement === root;
 async function full() { if (guided) return; try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); } catch { hint('Full screen is not available in this browser'); } mark(); }
 function mark() { root.classList.toggle('full', isFull()); $('full').setAttribute('aria-pressed', isFull()); $('full').querySelector('span').textContent = isFull() ? 'Exit full screen' : 'Full screen'; idle = 0; dirty = 3; }
-listen(document, 'fullscreenchange', mark); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
+listen(document, 'fullscreenchange', mark); setTimeout(() => { if (!gone) mark(); }); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
 $('fly').onclick = pilot; $('dive').onclick = plunge; $('back').onclick = home; $('leave').onclick = home; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
 const wake = () => { idle = 0; root.classList.remove('quiet'); dirty = 3; run(); }; for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) listen(document, e, wake, { passive: true });
 listen(document, 'keydown', e => { if (viewer?.open || document.querySelector('#consent[open]') || e.target.closest?.('select,input,textarea') || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); keys.add(k); if (intro && k !== 'tab' && k !== 'shift' && k !== 'p' && k !== 'f') skipIntro(); if (mode === 'pilot' && flyer.state.launching && k !== 'p') flyer.skip(); if (k === 'f') full(); else if (k === 'p') pilot(); else if (k === 'enter' && mode === 'pilot') { e.preventDefault(); land(); } else if (mode !== 'pilot' && (k === 'arrowright' || k === 'arrowleft')) { e.preventDefault(); step(k === 'arrowright' ? 1 : -1); } else if ((k === ' ' || k.startsWith('arrow')) && mode === 'pilot') e.preventDefault(); });
@@ -241,7 +243,7 @@ function frame(dt, draw = true) {
     if (at) { placed.push(at); if (at[4] !== g.slot && g.on && !calm) g.wait = .16; g.slot = at[4]; b.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`; } g.wait = Math.max(0, g.wait - dt); g.on = !!at;
     const op = at && g.wait <= 0 ? (w.dim > .3 ? .28 : 1) : 0; b.style.opacity = op; b.style.visibility = op ? 'visible' : 'hidden'; b.classList.toggle('on', o.i === hover || (!!tech && inFilter(w.p))); b.classList.toggle('seen', seen.has(o.i));
   }
-  idle += dt; if (isFull() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) composer.render();
+  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) composer.render();
 } let birthFlash = 0;
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {
