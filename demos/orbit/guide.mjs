@@ -4,8 +4,8 @@ import cues from './cues.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects,person,strongest,trio,recruiter} from './knowledge.mjs';
-import {understand} from './understand.mjs';
+import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects,builds,person,strongest,trio,challenges,ai,recruiter,unknown} from './knowledge.mjs';
+import {understand,language,suggest} from './understand.mjs';
 import {makeHint} from './hint.mjs';
 const el=id=>document.getElementById(id);
 el('project-count').textContent=counts.projects;
@@ -16,7 +16,9 @@ const REST='Ask me anything about Walid';
 // What a recruiter is offered to ask, once Recruiter mode is on.
 const RECRUITER=['Why should I hire him?','His strongest skills','Compare his top projects','What challenges has he solved?','Education and experience','Open his CV'];
 let recruiting=false;
-const rest=()=>recruiting?'Recruiter mode · '+REST:REST,examples=()=>recruiting?RECRUITER:EXAMPLES;
+// A tour that a question interrupted, kept so that it can be taken up again.
+let pending=null;
+const rest=()=>recruiting?'Recruiter mode · '+REST:REST,examples=()=>recruiting?pending?['Continue the tour',...RECRUITER]:RECRUITER:EXAMPLES;
 // There is no menu. The question bar suggests what to ask, one example at a time.
 const EXAMPLES=['What has he built?','Does he know Laravel?','How is Sentinel AI built?','Where did he work?','What was hard in AutoSphere?','Who is Walid?','Which projects use AI?','How can I reach him?','Show me everything'];
 const nav=document.querySelector('nav');
@@ -118,13 +120,11 @@ async function exit(){
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
 let voice=true,request=0,recognition,consented=false;
-let clip,current,touring=false,analysis=null,unveil,thinkTimer,path=null;
-// How long Orbit thinks before it answers aloud, in milliseconds.
-const THINK=600;
+let clip,current,touring=false,analysis=null,unveil,path=null;
 // Any gesture lets the audio graph run, so replies can be analysed live.
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,prime,{capture:true,passive:true});
 function silence(){
-    clearTimeout(stepTimer);clearTimeout(thinkTimer);
+    clearTimeout(stepTimer);
     scene.envelope(null);
     analysis?.close();analysis=null;
     if(clip){
@@ -151,6 +151,8 @@ function speak(item,done,quiet=false){
     const signal=live?()=>live.level():()=>player.paused ? 0 : (levels[name]?.[Math.floor(player.currentTime*20)]||0)/100;
     if(live){signal.bands=live.bands;signal.wave=live.wave;signal.spectrum=live.spectrum}
     scene.envelope(signal);
+    // What Orbit is saying, as loud as it is at this moment: the microphone compares what it hears with it.
+    player.own=signal;
     setState('thinking');
     const times=timing(item);
     player.onplaying=()=>el('panel').hidden?caption(item,times):status('Speaking…');
@@ -180,10 +182,8 @@ function speak(item,done,quiet=false){
         done?.();
         if(!done)talkOn();
     };
-    // An answer takes a beat of thought: the clip loads meanwhile and the question
-    // reaches the core before the voice starts. A greeting, a briefing, a flight
-    // and reduced motion start at once.
-    const beat=quiet||touring||flight?.active()||paused||still.matches?0:THINK;
+    // Orbit thinks for as long as the clip takes to load, and not a moment longer:
+    // nothing is held back for show.
     const start=()=>{if(clip===player)player.play().catch(mute)};
     const mute=async()=>{
         if(clip!==player)return;
@@ -222,7 +222,7 @@ function speak(item,done,quiet=false){
         message.onerror=failed;
         try{speech.speak(message)}catch{failed()}
     };
-    if(beat)thinkTimer=setTimeout(start,beat);else start();
+    start();
 }
 function setVoice(value){
     voice=value;
@@ -348,9 +348,27 @@ function send(question){
 }
 function ask(question){
     if(flight?.active()||requestsFlight(question))return navigate(question);
+    // A question in the middle of a tour is answered, and the tour waits: "go on" takes it up again.
+    const guided=!!path?.tour;
+    if(guided)pending={all:path.all,items:path.items,then:path.then};
     asked=question;send(question);path=null;
-    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!current?.chat?null:current});
-    if(action)DO[action]();else if(items)follow(items);else{answer(item);if(fetch)open(item.links[0][1])}
+    // A question typed in French or in Darija sets the language Orbit listens in, unless the visitor chose one.
+    const written=language(question);
+    if(written&&!chosen&&written!==tongue)setTongue(written,false);
+    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!current?.chat?null:current,pending:!!pending});
+    // During a tour, "next" and "previous" move between its chapters.
+    if(guided&&(action==='next'||action==='previous')){
+        if(action==='previous')pending.items=pending.all.slice(Math.max(0,pending.all.length-pending.items.length-2));
+        return DO.resume();
+    }
+    if(action)DO[action]();
+    else if(items)follow(items);
+    // No answer: the nearest things Orbit can answer are offered instead.
+    else{answer(item===unknown?{...unknown,ask:nearby(question)}:item);if(fetch)open(item.links[0][1])}
+}
+function nearby(question){
+    const near=suggest(question);
+    return near.length?[...new Set([...near,...unknown.ask])].slice(0,3):unknown.ask;
 }
 // "Open his CV": the file opens beside the answer. A typed or clicked request may
 // open a window; a spoken one may not, and then the link on the card is the way.
@@ -360,10 +378,16 @@ function open(url){
 }
 // Several answers in a row: a question with two subjects, or the recruiter's tour.
 // The next question, a command or closing the answer ends it.
-function follow(items,then){
+function follow(items,then,guided=false,all=items){
     tour(false);
     el('asked').textContent=asked?'“'+asked+'”':'Response';asked='';
-    path={items:[...items],then};
+    // Two or three projects side by side: what their stacks share is worked out, not recited.
+    const sides=items.filter(item=>projects.includes(item));
+    if(!guided&&sides.length>1&&sides.length===items.length){
+        const stacks=sides.map(item=>builds[item.project].labels.map(({label})=>label)),shared=stacks[0].filter(name=>stacks.every(stack=>stack.includes(name)));
+        el('asked').textContent+=shared.length?' · Both use '.replace('Both',sides.length>2?'All':'Both')+shared.join(', '):' · No technology in common';
+    }
+    path={items:[...items],then,tour:guided,all:[...all]};
     onward();
 }
 function onward(){
@@ -374,6 +398,8 @@ function onward(){
         if(!el('panel').hidden||unfolded){closeAnswer();path=way}
         hush();current=item;request++;say(item);hint.offer(item.ask||examples());
     }else show(item);
+    // A tour says where it is: the chapter, and how many there are.
+    if(way.tour)el('asked').textContent='Recruiter tour · '+(way.all.length-way.items.length)+' of '+way.all.length;
     if(voice)speak(item,onward);
     else stepTimer=setTimeout(onward,Math.max(4500,item.answer.length*62));
 }
@@ -382,12 +408,28 @@ let asked='';
 let subject=-1;
 const step=by=>answer(projects[subject<0?0:(subject+by+projects.length)%projects.length]);
 const DO={
-    stop(){path=null;endTalk();silence();status('Stopped · Ask another question')},
+    stop(){path=pending=null;endTalk();silence();status('Stopped · Ask another question')},
     // A recruiter gets the short version: who he is, his strongest skills and projects, his background, why, and how to reach him.
+    // A presentation in chapters: who he is, his education, his strongest skills and projects, his experience,
+    // his work with AI, the problems he has solved, why it adds up, and how to reach him. A question in the
+    // middle is answered and "go on" returns to it; "next" and "previous" move between chapters.
     recruiter(){
-        recruiting=true;document.body.dataset.guest='recruiter';
+        recruiting=true;document.body.dataset.guest='recruiter';pending=null;
         const find=title=>[...person,...topics].find(item=>item.title===title);
-        follow([recruiter,find('About Walid'),strongest,trio,find('Education'),find('Experience'),find('Why Walid'),find('Contact')],()=>{hint.offer(RECRUITER);status('Recruiter mode · Ask anything, or say “open his CV”')});
+        follow([recruiter,find('About Walid'),find('Education'),strongest,trio,find('Experience'),ai,challenges,find('Why Walid'),find('Contact')],()=>{hint.offer(RECRUITER);status('Recruiter mode · Ask anything, or say “open his CV”')},true);
+    },
+    resume(){
+        if(!pending)return recruiting?DO.recruiter():DO.repeat();
+        const {all,items,then}=pending;pending=null;
+        follow(items,then,true,all);
+    },
+    // The language Orbit listens in. Listening starts again in the new one.
+    english:()=>DO.tongue('en'),french:()=>DO.tongue('fr'),arabic:()=>DO.tongue('ar'),
+    tongue(next){
+        setTongue(next);silence();
+        recognition?.stopInput();
+        status('Listening language: '+TONGUES[next][1]+' · Orbit answers in English');
+        if(talking)talkOn();
     },
     repeat(){if(!current)everything();else if(el('panel').hidden)converse(current);else answer(current)},
     next:()=>step(1),previous:()=>step(-1),
@@ -609,6 +651,7 @@ el('mic').onclick=()=>{
     }
     if(consented){talking=true;return listen()}
     closeAnswer();
+    el('lang').value=tongue;
     consent.showModal();
     sync();
 };
@@ -616,9 +659,30 @@ el('cancel-mic').onclick=()=>{consent.close();el('ask').focus()};
 consent.onclose=sync;
 el('allow-mic').onclick=()=>{
     consented=talking=true;
+    document.body.dataset.voice='on';
+    if(el('lang').value!==tongue)setTongue(el('lang').value);
     consent.close();
     listen();
 };
+// The language the visitor speaks. Orbit answers in English, in its recorded voice, and
+// reads typed English, French and Moroccan Darija. Hearing is the browser's own speech
+// recognition: it is asked for the language chosen here, and may not have every one.
+// Unchosen, the language follows the browser's, and then the language of a typed question.
+const TONGUES={en:['en-US','English','EN'],fr:['fr-FR','Français','FR'],ar:['ar-MA','العربية','AR']};
+let tongue='en',chosen=false;
+try{const kept=localStorage.getItem('orbit:lang');if(TONGUES[kept]){tongue=kept;chosen=true}}catch{}
+if(!chosen)tongue=(navigator.languages?.length?navigator.languages:[navigator.language||'en']).map(tag=>tag.slice(0,2).toLowerCase()).find(tag=>TONGUES[tag])||'en';
+function setTongue(next,keep=true){
+    if(!TONGUES[next])return;
+    tongue=next;
+    if(keep){chosen=true;try{localStorage.setItem('orbit:lang',next)}catch{}}
+    const [,name,short]=TONGUES[next];
+    el('tongue').textContent=short;
+    el('tongue').setAttribute('aria-label','Spoken language: '+name+'. Change');
+}
+setTongue(tongue,false);
+// The chip beside the microphone goes round the three, and listening starts again in the new one.
+el('tongue').onclick=()=>DO.tongue(Object.keys(TONGUES)[(Object.keys(TONGUES).indexOf(tongue)+1)%3]);
 // A spoken conversation is hands-free. From "Start listening" until it ends, one
 // microphone stays open: Orbit listens after each answer, and goes on listening
 // through a silence until nothing has been said for IDLE. While Orbit speaks,
@@ -651,33 +715,51 @@ async function dial(){
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     const {meter}=await import('./meter.mjs');
     // Without echo cancellation the microphone hears Orbit, so it does not listen for an interruption.
-    const mine={stream,level:0,bands:null,spectrum:null,echo:stream.getAudioTracks()[0]?.getSettings?.().echoCancellation!==false,over:0,floor:0,since:0,spoke:null,at:performance.now()};
-    mine.clear=await meter(stream,(level,bands,spectrum)=>{mine.level=level;mine.bands=bands;mine.spectrum=spectrum;overhear(mine)});
+    const mine={stream,level:0,bands:null,spectrum:null,echo:stream.getAudioTracks()[0]?.getSettings?.().echoCancellation!==false,over:0,floor:0,share:0,since:0,spoke:null,cut:0,strikes:0,deaf:false,at:performance.now()};
+    mine.clear=await meter(stream,(level,bands,spectrum)=>{mine.level=level;mine.bands=bands;mine.spectrum=spectrum;overhear(mine)},()=>paused||still.matches);
+    // A microphone unplugged in the middle of a conversation ends it, and says so.
+    stream.getAudioTracks()[0]?.addEventListener('ended',()=>{if(line!==mine)return;const input=recognition;endTalk();input?.stopInput();hangUp();status('Microphone disconnected · Type your question','error')});
     return line=mine;
 }
 function hangUp(){
+    delete document.body.dataset.barge;
     if(!line)return;
     line.stream.getTracks().forEach(track=>track.stop());
     line.clear?.();line=null;
 }
-// While Orbit speaks: a sound louder than what the microphone heard of Orbit's
-// first half second, held for about a third of a second, is the visitor talking.
+// While Orbit speaks, recognition is off and the open microphone only measures the
+// room. What it hears of Orbit follows Orbit's own loudness, so the share that comes
+// back through the loudspeakers is learnt as the answer plays: fast when it grows,
+// slowly when it falls. Only a sound well above that share, with the middle band of a
+// voice in it and held for about a third of a second, is the visitor cutting in. With
+// headphones nothing comes back and a quiet word is enough; with loud speakers the
+// line rises, and where Orbit fills the microphone no voice can cross it at all.
+// Two interruptions that nobody followed with a word were the room, not a person:
+// Orbit then stops listening for one until the conversation ends.
 function overhear(mine){
-    const now=performance.now(),dt=now-mine.at;mine.at=now;
-    if(!BARGE||!talking||recognition||!clip||clip.paused||!mine.echo||flight?.active()){mine.spoke=null;return}
-    if(mine.spoke!==clip){mine.spoke=clip;mine.since=now;mine.floor=0;mine.over=0}
-    if(now-mine.since<500){mine.floor=Math.max(mine.floor,mine.level);return}
-    mine.over=mine.level>Math.max(.3,mine.floor*1.8+.12)?mine.over+dt:Math.max(0,mine.over-dt*2);
-    if(mine.over>280){mine.over=0;path=null;heard=now;listen(true)}
+    const now=performance.now(),dt=Math.min(100,now-mine.at);mine.at=now;
+    if(!BARGE||mine.deaf||!talking||recognition||!clip||clip.paused||clip.mute||!mine.echo||flight?.active()){mine.spoke=null;return}
+    if(mine.spoke!==clip){mine.spoke=clip;mine.since=now;mine.floor=0;mine.share=0;mine.over=0}
+    const own=clip.own?.()||0,level=mine.level,back=own>.08?Math.min(4,level/own):0;
+    // The first half second only measures: the room, and how much of Orbit comes back.
+    if(now-mine.since<500){mine.floor=Math.max(mine.floor,level);mine.share=Math.max(mine.share,back);return}
+    const voiced=!mine.bands||mine.bands[1]>.1&&mine.bands[1]>mine.bands[0]*.3;
+    const loud=voiced&&level>Math.max(.3,Math.max(mine.floor,own*mine.share)*1.8+.12);
+    if(!loud&&back)mine.share+=(back-mine.share)*Math.min(1,dt/(back>mine.share?120:4000));
+    mine.over=loud?mine.over+dt:Math.max(0,mine.over-dt*2);
+    if(mine.over>280){mine.over=0;mine.cut=now;path=null;heard=now;listen(true)}
 }
+// A recognition that ends at once, three times running, is the browser refusing.
+let shorts=0,faults=0;
 async function listen(again=false){
     if(leaving||recognition)return;
     if(again)silence();else closeAnswer();
     let rec;
     try{rec=recognition=new Recognition()}
     catch{talking=false;micLit(false);hangUp();return status('Voice unavailable · Type your question','error')}
-    rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;
+    rec.lang=TONGUES[tongue][0];rec.interimResults=true;rec.maxAlternatives=5;
     if(!heard)heard=performance.now();
+    const listening=tongue==='en'?'Listening…':'Listening · '+TONGUES[tongue][1]+'…';
     const stop=()=>{
         if(recognition!==rec)return;
         analysis?.close();analysis=null;
@@ -685,13 +767,15 @@ async function listen(again=false){
         if(!talking)hangUp()};
     const fail=(text,state='error')=>{if(recognition!==rec)return;talking=false;stop();status(text,state)};
     rec.stopInput=()=>{stop();rec.abort();status('Stopped')};
-    rec.onstart=()=>{if(recognition!==rec)return;status('Listening…');micLit(true)};
+    rec.onstart=()=>{if(recognition!==rec)return;rec.began=performance.now();status(listening);micLit(true)};
     rec.onresult=e=>{
         if(recognition!==rec)return;
         const result=e.results[e.resultIndex];
         const words=result[0].transcript;
-        heard=performance.now();
-        if(!result.isFinal){status('Listening… '+words);foresee(words);return}
+        heard=performance.now();shorts=faults=0;
+        // A word right after an interruption: it was a real one, and the room is forgiven.
+        if(line?.cut)line.cut=line.strikes=0;
+        if(!result.isFinal){status(listening+' '+words);foresee(words);return}
         clearTimeout(foresight);foreseen='';
         // Of what may have been said, the first reading that has an answer.
         const said=Array.from(result,option=>option.transcript);
@@ -701,29 +785,47 @@ async function listen(again=false){
         if(recognition!==rec)return;
         // Silence is not a failure: the conversation waits for the visitor.
         if(e.error==='no-speech'){rec.silent=true;return}
+        // Nor is a connection that drops once: recognition is asked again, twice at most.
+        if(e.error==='network'&&talking&&faults<2){faults++;rec.fault=true;return}
+        // A language the browser cannot hear falls back to English, and says so.
+        if(e.error==='language-not-supported'&&tongue!=='en'){setTongue('en',false);rec.fault=true;rec.note='That language is not available for speech here · Listening in English';return}
         talking=false;
         status(e.error==='aborted'?'Stopped':e.error==='not-allowed'||e.error==='service-not-allowed'?BLOCKED:e.error==='audio-capture'?'No microphone found · Type your question':e.error==='network'?'Speech recognition is offline · Type your question':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
     };
     rec.onend=()=>{
         if(recognition!==rec)return;
-        const waiting=el('status').textContent.startsWith('Listening');
-        // Nothing was said. A conversation goes on listening until it has been quiet for too long.
-        if(talking&&waiting&&rec.silent&&!document.hidden&&performance.now()-heard<IDLE){stop();talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},150);return}
-        const idle=talking&&waiting&&rec.silent;
-        talking=false;stop();
-        if(waiting)status(idle?'Conversation paused · Press the microphone or type':'Try again or type a question');
+        const starting=el('status').textContent.startsWith('Starting'),waiting=el('status').textContent.startsWith('Listening')||rec.fault;
+        if(line?.cut){line.cut=0;if(++line.strikes>1){line.deaf=true;document.body.dataset.barge='off'}}
+        shorts=!rec.fault&&(!rec.began||performance.now()-rec.began<400)?shorts+1:0;
+        // Nothing was understood: a silence, a noise, a connection that dropped. A conversation
+        // goes on listening until it has been quiet for too long.
+        if(talking&&waiting&&shorts<3&&!document.hidden&&performance.now()-heard<IDLE){
+            stop();if(rec.note)status(rec.note);
+            talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},rec.fault?700:150);return;
+        }
+        const idle=talking&&waiting,refused=shorts>2;
+        talking=false;shorts=0;stop();
+        if(waiting||starting)status(refused||starting?'Voice input stopped · Press the microphone or type':idle?'Conversation paused · Press the microphone or type':'Try again or type a question');
     };
     try{
         status('Starting microphone…');
-        if(navigator.mediaDevices?.getUserMedia && window.AudioContext && !paused){
-            const mine=await dial();
+        if(navigator.mediaDevices?.getUserMedia && window.AudioContext){
+            // A browser prompt left unanswered keeps the microphone waiting. Orbit says so rather than seem stuck.
+            const slow=setTimeout(()=>{if(recognition===rec&&!line)status('Waiting for the microphone · Answer the browser’s prompt, or type your question')},4000);
+            let mine;
+            // A refusal is a refusal. Any other failure to open the microphone here (none found, or busy) is left
+            // to recognition itself, which may still hear, without a level to show or an interruption to notice.
+            try{mine=await dial()}catch(error){if(error?.name==='NotAllowedError'||error?.name==='SecurityError')throw error}finally{clearTimeout(slow)}
             if(recognition!==rec){if(!talking)hangUp();return}
+            if(!mine)return rec.start();
             // The scene listens to the microphone's measured level and bands.
             const mic=()=>mine.level;
             mic.bands=()=>mine.bands;
             mic.spectrum=()=>mine.spectrum;
             scene.envelope(mic);
-            rec.start(mine.stream.getAudioTracks()[0]);
+            // Recognition hears the conversation's own microphone where the browser takes a track, and its own otherwise.
+            const track=mine.stream.getAudioTracks()[0];
+            try{rec.start(track)}catch{rec.start()}
         }else rec.start();
     }catch(error){fail(error?.name==='NotAllowedError'||error?.name==='SecurityError'?BLOCKED:error?.name==='NotFoundError'?'No microphone found · Type your question':'Voice unavailable · Type your question')}
 };

@@ -277,3 +277,12 @@ body[data-state=speaking] .beacon i{animation:beacon-speak .9s ease-in-out infin
 /* A conversation is on: the microphone stays lit while Orbit thinks or speaks, and its ring slows until it listens again. */
 #mic.armed:before{animation-duration:2.2s}
 body[data-talk=open] #wave{opacity:.45}
+/* The language the visitor speaks: chosen with the microphone's consent, and shown as a
+   small chip beside the microphone once voice input is in use. */
+#tongue{display:none;flex:none;align-self:center;width:auto;height:28px;min-width:34px;padding:0 6px;margin-left:-4px;border:1px solid var(--line);border-radius:4px;background:none;color:#cfddef;font:11px var(--mono);letter-spacing:.06em}
+body[data-voice=on] #tongue{display:block}
+#tongue:hover,#tongue:focus-visible{color:#f0f7fe;border-color:#8ebef9}
+#consent p#mic-detail{margin-bottom:14px}
+#consent label{display:flex;align-items:center;justify-content:space-between;gap:12px;font:14px 'Space Grotesk',sans-serif;color:#f0f7fe;margin:0 0 8px}
+#consent select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:#071428;color:#f0f7fe;font:14px 'Space Grotesk',sans-serif}
+#consent p#lang-note{font-size:13px;color:#a9bdd6;margin-bottom:20px}
