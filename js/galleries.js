@@ -41,11 +41,11 @@ const projectGalleries = {
         ["phone", "An answer with its page numbers on a phone"],
     ],
     'security-lab': [
+        ["review", "Twelve findings, placed on the way of a request"],
+        ["finding", "A weak line in red above its fix in blue and the test that proves it"],
         ["portal", "Attacker Portal with a sample sign-in preset and its simulated terminal result"],
         ["payload", "SQL Injection tab with a sample name and the simulated check in the terminal below"],
         ["terminal", "Stored XSS tab with a sample message and simulated plain-text output in the terminal below"],
-        ["review", "Twelve findings, placed on the way of a request"],
-        ["finding", "A weak line in red above its fix in blue and the test that proves it"],
         ["service", "Petty Cash, the safe version, with a balance, transfers and notes"],
         ["react", "The account page of the React client"],
         ["angular", "The same page in the Angular client"],

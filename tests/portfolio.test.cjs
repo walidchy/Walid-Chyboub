@@ -519,10 +519,10 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     await p.goto(origin+'/projects/security-lab/');
     const links = p.locator('.screen-links a');
     assert.equal(await links.count(),10);
-    assert.match(await links.first().getAttribute('href'), /portal\.webp/);
-    assert.match(await links.nth(1).getAttribute('href'), /payload\.webp/);
-    assert.match(await links.nth(2).getAttribute('href'), /terminal\.webp/);
-    assert.match(await links.nth(3).getAttribute('href'), /review\.webp/);
+    assert.match(await links.first().getAttribute('href'), /review\.webp/);
+    assert.match(await links.nth(1).getAttribute('href'), /finding\.webp/);
+    assert.match(await links.nth(2).getAttribute('href'), /portal\.webp/);
+    assert.match(await links.nth(3).getAttribute('href'), /payload\.webp/);
     const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(7).click()]);
     assert.equal(reply.status(),200);
 });
@@ -647,7 +647,7 @@ test('slow project changes hide the old screenshot and ignore late responses', a
     const p = await visit(t,{},'/#archive');
     const gate = Promise.withResolvers();
     const pending = Promise.withResolvers();
-    await p.route('**/security-lab/*/portal.webp', async route => {
+    await p.route('**/security-lab/*/review.webp', async route => {
         pending.resolve();
         await gate.promise;
         await route.fallback();
@@ -708,9 +708,17 @@ test('collection navigation and return to the originating card', async t => {
     assert.ok(await p.locator('#card-security-lab').evaluate(el => el.getBoundingClientRect().top < innerHeight));
 });
 
+test('Security Lab opens on its review', async t => {
+    const p = await visit(t, {viewport:{width:1440,height:900}}, '/projects/security-lab/');
+    await p.locator('.lightbox:not([aria-busy]) img').waitFor();
+    assert.equal(await p.textContent('figcaption'),'Twelve findings, placed on the way of a request');
+    assert.equal((await p.locator('.tour button').first().textContent()).trim(),'See where each check belongs');
+    assert.equal(await p.locator('.tour button').first().getAttribute('aria-pressed'),'true');
+});
+
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
-    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone'],['security-lab','portal','phone']]) {
+    for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone'],['security-lab','review','phone']]) {
         for (const [frame, key] of [['window',screen],['phone',phone]]) {
             const img = p.locator('#card-'+slug+' .'+frame+' img');
             const src = await img.getAttribute('src');
