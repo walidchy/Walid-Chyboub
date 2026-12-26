@@ -131,7 +131,7 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
-    for (const [filter, count] of [['live',4], ['ai',3], ['security',2], ['full-stack',8], ['frontend',2], ['all',11]]) {
+    for (const [filter, count] of [['live',4], ['ai',4], ['security',2], ['full-stack',9], ['frontend',2], ['all',12]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
     }
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 84);
+    assert.equal(total, 91);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -286,7 +286,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
     const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
     await p.tap('.launchers [data-map]');
     const planets = p.locator('.world');
-    assert.equal(await planets.count(), 11);
+    assert.equal(await planets.count(), 12);
     const first = planets.first();
     const old = await first.boundingBox();
     await p.mouse.move(164,300);
@@ -386,17 +386,17 @@ test('shared screenshot opens the intended workflow and can be copied', async t 
     assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
 });
 
-test('all eleven case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
+test('all twelve case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
     const fs = require('node:fs');
     const sitemap = fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
     const routes = [...sitemap.matchAll(/<loc>https:\/\/walidchyboub.com(\/projects\/[^/]+\/)<\/loc>/g)];
-    assert.equal(routes.length,11);
+    assert.equal(routes.length,12);
     const p = await visit(t);
     const entries = await p.locator('.directory details').evaluateAll(rows => rows.map(row => ({
         slug:row.querySelector('.report').dataset.gallery, cover:row.querySelector('img[data-full]').dataset.full,
         repo:row.querySelector('a[href^="https://github.com/"]').href
     })));
-    assert.equal(new Set(entries.map(e=>e.repo)).size,11);
+    assert.equal(new Set(entries.map(e=>e.repo)).size,12);
     for (const [,route] of routes) {
         const html = fs.readFileSync(path.join(root,route,'index.html'),'utf8');
         assert.ok(html.includes('<h1 id="viewer-title">'));
@@ -444,7 +444,7 @@ test('featured cards show the whole picture behind their name at every width', a
 
 test('Daleel case study opens a working bilingual demo', async t => {
     const p = await visit(t, {viewport:{width:375,height:812}}, '/projects/daleel/');
-    assert.match(await p.innerText('.case-head .eyebrow'), /^07 /);
+    assert.match(await p.innerText('.case-head .eyebrow'), /^08 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     assert.equal(await p.textContent('.counter'), '3 / 8');
@@ -470,9 +470,9 @@ test('project search handles technologies, empty matches and keyboard selection'
     await p.fill('#finder input','no-such-tool');
     assert.ok(await p.locator('.no-results').isVisible());
     await p.fill('#finder input','AI');
-    assert.equal(await p.locator('.result:visible').count(),3);
-    await p.fill('#finder input','Python');
     assert.equal(await p.locator('.result:visible').count(),4);
+    await p.fill('#finder input','Python');
+    assert.equal(await p.locator('.result:visible').count(),5);
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('Enter');
     assert.equal(await p.locator('#viewer-title').innerText(),'Sentinel AI');
@@ -570,7 +570,7 @@ test('project pages share the home icon and serve the SVG', async t => {
 test('all cards keep working links, readable stacks and single-row actions', async t => {
     const p = await visit(t, {}, '/#archive');
     const cards = p.locator('.project-card');
-    assert.equal(await cards.count(), 11);
+    assert.equal(await cards.count(), 12);
     assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 4);
     for (const card of await cards.all()) {
         const slug = await card.locator('.report').getAttribute('data-gallery');
@@ -604,13 +604,13 @@ test('all cards keep working links, readable stacks and single-row actions', asy
     await p.fill('#finder input', 'full stack security');
     assert.equal(await p.locator('.result:visible strong').textContent(), 'Sentinel AI');
     await p.fill('#finder input', 'ML');
-    assert.equal(await p.locator('.result:visible').count(), 3);
+    assert.equal(await p.locator('.result:visible').count(), 4);
 });
 
 test('case studies expose architecture and stable galleries at narrow widths', async t => {
     const p = await visit(t, {hasTouch:true}, '/#archive');
     const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(links => links.map(a => a.href));
-    assert.equal(paths.length, 11);
+    assert.equal(paths.length, 12);
     for (const url of paths) {
         await p.goto(url);
         assert.equal(await p.locator('.story li').count(), 3);
@@ -836,7 +836,7 @@ test('invalid slide links normalize without losing case or filter', async t => {
 test('every workflow button and image caption matches its case metadata', async t => {
     const p = await visit(t,{},'/#archive');
     const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(a=>a.map(link=>link.href));
-    assert.equal(paths.length,11);
+    assert.equal(paths.length,12);
     for (const path of paths) {
         await p.goto(path);
         const media = (await p.locator('[type="application/ld+json"]').allTextContents()).map(text => JSON.parse(text)).find(data => data['@type'] === 'SoftwareSourceCode').associatedMedia;
@@ -923,7 +923,8 @@ test('featured studies link directly to the reported evidence', async t => {
 test('every card stands its first screen in a window and opens the complete gallery', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
     const covers = p.locator('summary .window img');
-    assert.equal(await covers.count(),11);
+    assert.equal(await covers.count(),12);
+    // NEXUS is a desktop program for Windows: it is the one project with no phone view.
     assert.equal(await p.locator('summary .phone img').count(),11);
     for (const cover of await covers.all()) {
         await cover.scrollIntoViewIfNeeded();
@@ -957,7 +958,7 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     assert.doesNotMatch(messages[0], /03:17|wc\.|knocks|hatch/i);
     await p.evaluate(() => wc.find());
     const index = messages.at(-1);
-    assert.equal(index.split('\n').length, 11);
+    assert.equal(index.split('\n').length, 12);
     await p.evaluate(() => wc.find('Spring Boot'));
     assert.match(messages.at(-1), /DevBrain AI/);
     await p.evaluate(() => wc.find('no_such_stack'));
@@ -1007,7 +1008,7 @@ test('the home route defers map rendering and keeps About links static', async t
     assert.equal(await p.locator('.world, #skills canvas').count(),0);
     for (let i=0;i<2;i++) {
         await p.click('.hero [data-map]');
-        assert.equal(await p.locator('.world').count(),11);
+        assert.equal(await p.locator('.world').count(),12);
         await p.keyboard.press('Escape');
     }
     await p.click('header [href="#about"]');
@@ -1665,7 +1666,7 @@ test('Orbit answers a recruiter: summaries, two-part questions, follow-ups and c
     // With the answer on screen: a step deeper, a choice from what was offered, the next one.
     for(const [question,current,answer] of [
         ['tell me more','DevBrain AI','DevBrain AI build'],['more','DevBrain AI build','DevBrain AI lesson'],['go on','DevBrain AI lesson','Sentinel AI'],
-        ['tell me more','Skills','Laravel'],['the second one','AI projects','Sentinel AI'],['the last one','AI projects','NotebookCW'],['the first','Projects','DevBrain AI'],
+        ['tell me more','Skills','Laravel'],['the second one','AI projects','Sentinel AI'],['the last one','AI projects','NEXUS'],['the third one','AI projects','NotebookCW'],['the first','Projects','DevBrain AI'],
         ['open the third one','Three strongest','LifeOS'],['the second one','Sentinel AI','Sentinel AI lesson'],['what about the next one','Sentinel AI','!next'],
         ['show me the screenshots','Sentinel AI','Sentinel AI'],['why is it interesting','Sentinel AI','Sentinel AI'],['how is it built and what was hard','Sentinel AI','Sentinel AI build + Sentinel AI lesson']
     ]){const item=shown(current);assert.equal(reply(question,{current:item,project:item.project??-1}),answer,question+' after '+current)}
@@ -1673,12 +1674,12 @@ test('Orbit answers a recruiter: summaries, two-part questions, follow-ups and c
     const said=title=>shown(title).answer;
     const [strongest,trio,challenges]=summaries.map(item=>item.answer);
     for(const [summary,source,fact] of [
-        [strongest,said('React'),/nine/i],[strongest,said('TypeScript'),/six/i],[strongest,said('Laravel'),/three/i],[strongest,said('Python'),/four/i],[strongest,said('PostgreSQL'),/five/i],[strongest,said('Playwright'),/real browser/i],
+        [strongest,said('React'),/ten/i],[strongest,said('TypeScript'),/seven/i],[strongest,said('Laravel'),/three/i],[strongest,said('Python'),/five/i],[strongest,said('PostgreSQL'),/five/i],[strongest,said('Playwright'),/real browser/i],
         [trio,said('AI projects'),/shows its sources/i],[trio,said('Why Walid'),/how often it is wrong/i],[trio,said('LifeOS lesson'),/twenty-seven browser scenarios/i],
         [challenges,said('DevBrain AI lesson'),/unverified/i],[challenges,said('AutoSphere lesson'),/refuses the second booking/i],[challenges,said('GENESIS lesson'),/same seed always replays the same run/i]
     ]){assert.match(summary,fact);assert.match(source,fact)}
-    assert.match(strongest,/eleven projects/);
-    assert.equal(projects.length,11);
+    assert.match(strongest,/twelve projects/);
+    assert.equal(projects.length,12);
 });
 
 // Recognition and playback as the test drives them: what was started, what is playing.
@@ -2326,7 +2327,7 @@ test('Star Map defers the sky modules, restores focus and reuses one set of plan
     for(let i=0;i<3;i++){
         await p.click('.hero [data-map]');
         await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
-        assert.equal(await p.locator('.world').count(),11);
+        assert.equal(await p.locator('.world').count(),12);
         await p.click('.map-close');
         await p.locator('#atlas').waitFor({state:'hidden'});
         assert.ok(await p.evaluate(()=>document.activeElement.matches('.hero [data-map]')));
@@ -3245,7 +3246,7 @@ test('Star Map filters real projects, inspects a planet and returns from the hor
     await p.click('.hero [data-map]');
     await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
     await p.selectOption('#atlas .technology','Python');
-    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['DevBrain AI','Sentinel AI','GENESIS','Security Lab']);
+    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['DevBrain AI','Sentinel AI','NEXUS','GENESIS','Security Lab']);
     await p.click('#atlas .inspect');
     assert.equal(await p.getAttribute('#atlas','data-view'),'planet');
     await p.click('#atlas .forward');
@@ -3281,14 +3282,14 @@ test('The 3D Star Map visits worlds, follows a technology and gives everything b
     const ui=name=>p.locator(`.deep [data-ui=${name}]`);
     await p.locator('#atlas.galaxy .deep canvas').waitFor();
     assert.equal(await p.locator('#system').isVisible(),false);
-    assert.equal(await ui('labels').locator('button').count(),11);
+    assert.equal(await ui('labels').locator('button').count(),12);
     await ui('tech').selectOption('Laravel');
     await p.waitForFunction(()=>document.querySelectorAll('.deep [data-ui=labels] .on').length===3);
     await p.keyboard.press('ArrowRight');
     await p.locator('.deep[data-mode=world]').waitFor();
     assert.equal(await ui('name').innerText(),'LifeOS');
     assert.equal(await ui('study').getAttribute('href'),'/projects/lifeos/');
-    assert.equal(await ui('seen').innerText(),'1 of 11 worlds explored');
+    assert.equal(await ui('seen').innerText(),'1 of 12 worlds explored');
     await p.keyboard.press('ArrowRight');
     await p.waitForFunction(()=>document.querySelector('.deep [data-ui=name]').textContent==='AutoSphere');
     await p.locator('.deep[data-mode=world]').waitFor();
@@ -3702,7 +3703,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await f.locator('#atlas[open] .tour-switch[aria-pressed=true]').waitFor();
     const ask=async q=>{await f.locator('#ask').fill(q);await f.locator('#ask').press('Enter')};
     const matches=()=>f.locator('.world:not(.dim)').allTextContents();
-    assert.match(await f.locator('#status').textContent(),/Eleven projects/);
+    assert.match(await f.locator('#status').textContent(),/Twelve projects/);
     await ask('Show me projects built with Laravel');
     assert.deepEqual(await matches(),['LifeOS','AutoSphere','Food Relay']);
     assert.equal(await f.locator('.tour-switch').textContent(),'Start tour');
@@ -3713,7 +3714,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await f.locator('.inspect').click();
     assert.equal(await f.locator('.coordinates h3').textContent(),'AutoSphere');
     await ask("Show me Walid’s AI projects");
-    assert.deepEqual(await matches(),['DevBrain AI','Sentinel AI','NotebookCW']);
+    assert.deepEqual(await matches(),['DevBrain AI','Sentinel AI','NEXUS','NotebookCW']);
     await ask('Take me to Sentinel AI');
     assert.equal(await f.locator('.field-notes h3').textContent(),'Sentinel AI');
     assert.equal(await f.locator('#atlas').evaluate(m=>m.scrollWidth-m.clientWidth),0);
