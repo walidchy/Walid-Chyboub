@@ -716,6 +716,20 @@ test('Security Lab opens on its review', async t => {
     assert.equal(await p.locator('.tour button').first().getAttribute('aria-pressed'),'true');
 });
 
+test('a frame much wider than the others stands as tall as them', async t => {
+    const p = await visit(t, {viewport:{width:1440,height:900}}, '/projects/genesis/');
+    const frame = p.locator('.lightbox:not([aria-busy]) img');
+    await frame.waitFor();
+    const size = async () => { const box = await frame.boundingBox(); return [box.width,box.height,(await p.locator('.lightbox').boundingBox()).height]; };
+    // The simulation frames have no empty band: they are wide, and take the width they need.
+    let [width,height,stage] = await size();
+    assert.ok(await p.locator('.lightbox.wide').count() && width > height*2 && height > stage-2, width+'x'+height+' in '+stage);
+    for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight');
+    await p.waitForFunction(() => /^5/.test(document.querySelector('.counter').textContent.trim()) && !document.querySelector('.lightbox[aria-busy]'));
+    [width,height,stage] = await size();
+    assert.ok(!await p.locator('.lightbox.wide').count() && height > stage-2 && Math.abs(width/height-1.6) < .02, width+'x'+height);
+});
+
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
     for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone'],['security-lab','review','phone']]) {

@@ -187,6 +187,7 @@ figcaption { color: var(--muted); font-size: 15px; margin-right: auto }
 
 @media (min-width:901px) {
     #viewer:not(.inspecting) .showroom { max-width: min(100%, calc(98dvh + 144px)); margin-inline: auto }
+    #viewer:not(.inspecting) .showroom:has(.wide) { max-width: min(100%, calc(125dvh + 144px)) }
 }
 
 #viewer:not(.inspecting) .lightbox.portrait { height: min(66dvh, 760px) }

@@ -199,6 +199,8 @@
             if (image !== frame) return;
             get('.thumbnails-toggle').disabled = get('.plus').disabled = false;
             full.classList.toggle('portrait', frame.naturalHeight > frame.naturalWidth);
+            // A frame much wider than the others takes more of the stage's width, so it stands as tall as them.
+            full.classList.toggle('wide', frame.naturalWidth > frame.naturalHeight * 1.9);
             full.removeAttribute('aria-busy');
             caption.textContent = alt;
             fitPortrait();
