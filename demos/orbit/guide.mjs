@@ -4,7 +4,7 @@ import cues from './cues.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
-import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects,builds,person,strongest,trio,challenges,ai,recruiter,unknown} from './knowledge.mjs';
+import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects,builds,unknown} from './knowledge.mjs';
 import {understand,language,suggest} from './understand.mjs';
 import {makeHint} from './hint.mjs';
 const el=id=>document.getElementById(id);
@@ -13,12 +13,7 @@ el('intern-count').textContent=counts.internships;
 const consent=el('consent');
 // What the status line says while nothing is asked.
 const REST='Ask me anything about Walid';
-// What a recruiter is offered to ask, once Recruiter mode is on.
-const RECRUITER=['Why should I hire him?','His strongest skills','Compare his top projects','What challenges has he solved?','Education and experience','Open his CV'];
-let recruiting=false;
-// A tour that a question interrupted, kept so that it can be taken up again.
-let pending=null;
-const rest=()=>recruiting?'Recruiter mode · '+REST:REST,examples=()=>recruiting?pending?['Continue the tour',...RECRUITER]:RECRUITER:EXAMPLES;
+
 // There is no menu. The question bar suggests what to ask, one example at a time.
 const EXAMPLES=['What has he built?','Does he know Laravel?','How is Sentinel AI built?','Where did he work?','What was hard in AutoSphere?','Who is Walid?','Which projects use AI?','How can I reach him?','Show me everything'];
 const nav=document.querySelector('nav');
@@ -191,7 +186,7 @@ function speak(item,done,quiet=false){
         player.mute=true;
         analysis?.close();analysis=null;
         scene.envelope(null);
-        if(quiet){clip=null;scene.imagine(null);status('Voice on · '+rest());return}
+        if(quiet){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
         const failed=()=>{
             if(clip!==player)return;
             // With no card to read, the words themselves stay under the core.
@@ -289,8 +284,7 @@ function playStep(i){
 function startTour(){
     closeAnswer();tour(true);playStep(0);
 }
-// In Recruiter mode the briefing button gives the recruiter's tour.
-el('view').onclick=()=>touring||path?closeAnswer():recruiting?DO.recruiter():startTour();
+el('view').onclick=()=>touring||path?closeAnswer():startTour();
 function stopFlightAudio(){
     recognition?.stopInput();silence();
 }
@@ -315,7 +309,7 @@ async function navigate(text){
                 depart:href=>{stopAll();window.top.location.assign(href)},
                 back(reply){
                     if(leaving)return;
-                    sync();scene.arrive?.();hint.offer(examples());
+                    sync();scene.arrive?.();hint.offer(EXAMPLES);
                     if(reply)return answer(reply);
                     el('journey').focus({preventScroll:true});
                     announce(recording('return'));
@@ -324,7 +318,7 @@ async function navigate(text){
             flight=await preparing;
         }
         if(id!==request||leaving)return;
-        hint.rest();flight.command(text);sync();
+        hint.REST;flight.command(text);sync();
     }catch{
         preparing=null;
         if(!leaving)status('Map unavailable · You can still ask about projects','error');
@@ -348,19 +342,11 @@ function send(question){
 }
 function ask(question){
     if(flight?.active()||requestsFlight(question))return navigate(question);
-    // A question in the middle of a tour is answered, and the tour waits: "go on" takes it up again.
-    const guided=!!path?.tour;
-    if(guided)pending={all:path.all,items:path.items,then:path.then};
     asked=question;send(question);path=null;
     // A question typed in French or in Darija sets the language Orbit listens in, unless the visitor chose one.
     const written=language(question);
     if(written&&!chosen&&written!==tongue)setTongue(written,false);
-    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!current?.chat?null:current,pending:!!pending});
-    // During a tour, "next" and "previous" move between its chapters.
-    if(guided&&(action==='next'||action==='previous')){
-        if(action==='previous')pending.items=pending.all.slice(Math.max(0,pending.all.length-pending.items.length-2));
-        return DO.resume();
-    }
+    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!current?.chat?null:current});
     if(action)DO[action]();
     else if(items)follow(items);
     // No answer: the nearest things Orbit can answer are offered instead.
@@ -376,18 +362,18 @@ function open(url){
     if(navigator.userActivation&&!navigator.userActivation.isActive)return;
     window.open(url,'_blank','noopener');
 }
-// Several answers in a row: a question with two subjects, or the recruiter's tour.
+// Several answers in a row: a question with two subjects.
 // The next question, a command or closing the answer ends it.
-function follow(items,then,guided=false,all=items){
+function follow(items,then){
     tour(false);
     el('asked').textContent=asked?'“'+asked+'”':'Response';asked='';
     // Two or three projects side by side: what their stacks share is worked out, not recited.
     const sides=items.filter(item=>projects.includes(item));
-    if(!guided&&sides.length>1&&sides.length===items.length){
+    if(sides.length>1&&sides.length===items.length){
         const stacks=sides.map(item=>builds[item.project].labels.map(({label})=>label)),shared=stacks[0].filter(name=>stacks.every(stack=>stack.includes(name)));
         el('asked').textContent+=shared.length?' · Both use '.replace('Both',sides.length>2?'All':'Both')+shared.join(', '):' · No technology in common';
     }
-    path={items:[...items],then,tour:guided,all:[...all]};
+    path={items:[...items],then};
     onward();
 }
 function onward(){
@@ -396,10 +382,8 @@ function onward(){
     if(!item){path=null;way.then?.();return talkOn()}
     if(item.chat&&!item.picture){
         if(!el('panel').hidden||unfolded){closeAnswer();path=way}
-        hush();current=item;request++;say(item);hint.offer(item.ask||examples());
+        hush();current=item;request++;say(item);hint.offer(item.ask||EXAMPLES);
     }else show(item);
-    // A tour says where it is: the chapter, and how many there are.
-    if(way.tour)el('asked').textContent='Recruiter tour · '+(way.all.length-way.items.length)+' of '+way.all.length;
     if(voice)speak(item,onward);
     else stepTimer=setTimeout(onward,Math.max(4500,item.answer.length*62));
 }
@@ -408,21 +392,7 @@ let asked='';
 let subject=-1;
 const step=by=>answer(projects[subject<0?0:(subject+by+projects.length)%projects.length]);
 const DO={
-    stop(){path=pending=null;endTalk();silence();status('Stopped · Ask another question')},
-    // A recruiter gets the short version: who he is, his strongest skills and projects, his background, why, and how to reach him.
-    // A presentation in chapters: who he is, his education, his strongest skills and projects, his experience,
-    // his work with AI, the problems he has solved, why it adds up, and how to reach him. A question in the
-    // middle is answered and "go on" returns to it; "next" and "previous" move between chapters.
-    recruiter(){
-        recruiting=true;document.body.dataset.guest='recruiter';pending=null;
-        const find=title=>[...person,...topics].find(item=>item.title===title);
-        follow([recruiter,find('About Walid'),find('Education'),strongest,trio,find('Experience'),ai,challenges,find('Why Walid'),find('Contact')],()=>{hint.offer(RECRUITER);status('Recruiter mode · Ask anything, or say “open his CV”')},true);
-    },
-    resume(){
-        if(!pending)return recruiting?DO.recruiter():DO.repeat();
-        const {all,items,then}=pending;pending=null;
-        follow(items,then,true,all);
-    },
+    stop(){path=null;endTalk();silence();status('Stopped · Ask another question')},
     // The language Orbit listens in. Listening starts again in the new one.
     english:()=>DO.tongue('en'),french:()=>DO.tongue('fr'),arabic:()=>DO.tongue('ar'),
     tongue(next){
@@ -460,7 +430,7 @@ function answer(item){
 function converse(item){
     if(!el('panel').hidden||unfolded)closeAnswer();
     hush();current=item;request++;
-    say(item);hint.offer(item.ask||examples());
+    say(item);hint.offer(item.ask||EXAMPLES);
     if(voice)speak(item);else talkOn();
 }
 // Seconds into an answer: the voice's own clock while it speaks, and the time
@@ -549,7 +519,7 @@ function show(item){
     const times=timing(item);
     scene.show({project,list:item.list||[],labels:item.labels||[],sign:item.sign||signs[project],form:item.form,...times});
     scene.imagine(item.picture||null);
-    hint.offer(item.ask||examples());
+    hint.offer(item.ask||EXAMPLES);
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;
     el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
@@ -578,8 +548,8 @@ function closeAnswer(){
     hush();path=null;
     tour(false);request++;silence();recognition?.stopInput();
     // The panel closes before the scene turns back, so the tags return at once.
-    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(examples());
-    status(rest());
+    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(EXAMPLES);
+    status(REST);
 }
 el('close').onclick=()=>{endTalk();closeAnswer()};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition){endTalk();closeAnswer()}else exit()}});
@@ -844,16 +814,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()}
 try{voice=localStorage.getItem('orbit:muted')!=='true'}catch{}
 setVoice(voice);
 greetingDue=voice&&(parent!==window||!!navigator.userActivation?.hasBeenActive);
-// A link that ends in ?recruiter opens in Recruiter mode. The tour starts by itself
-// where sound may play (inside AI Mode, or after a click); otherwise Orbit waits,
-// already in that mode, for the briefing button or a question.
-const invited=new URLSearchParams(location.search).has('recruiter');
-if(invited){recruiting=true;document.body.dataset.guest='recruiter';hint.offer(RECRUITER);status(rest())}
 function greet(){
-    if(invited){
-        if(voice&&greetingDue)greetingTimer=setTimeout(()=>{if(!document.hidden&&!leaving&&!clip&&!recognition&&el('panel').hidden&&!path)DO.recruiter()},paused?250:0);
-        greetingDue=false;return;
-    }
     if(!greetingDue)return;
     greetingDue=false;
     greetingTimer=setTimeout(()=>{

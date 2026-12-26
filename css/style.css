@@ -717,12 +717,6 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .hero .launchers:has(#open-orbit:not([hidden])) a[href*="filter=live"] {display:none}
     #open-orbit {padding-inline:11px}
 }
-/* Recruiter mode from the homepage: a quiet pill beside AI Mode on wide screens, and a line in Contact everywhere. */
-#open-recruiter:not([hidden]) { display:inline-flex; align-items:center; min-height:44px; white-space:nowrap }
-@media(max-width:900px) { #open-recruiter:not([hidden]) { display:none } }
-.recruit { margin:0 }
-.recruit button { min-height:44px; padding:0; color:#bbfaff; border-bottom:1px solid #70e5ff55 }
-.recruit button:hover, .recruit button:focus-visible { color:#fff; border-bottom-color:#bbfaff }
 #system[aria-busy] .worlds { visibility:hidden }
 
 /* The menu fits the narrowest phones. */

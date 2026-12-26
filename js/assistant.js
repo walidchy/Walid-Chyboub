@@ -3,17 +3,13 @@
 // it. Where full screen is refused, the dialog fills the viewport instead and the
 // iris also opens from the button. The homepage animation loop already stands
 // still while any dialog is open.
-// "For recruiters" opens the same AI Mode already in Recruiter mode: a short
-// presentation in chapters that a question can interrupt.
 (() => {
     const button=document.getElementById('open-orbit');
-    const guides=document.querySelectorAll('[data-recruiter]');
     const modal=document.getElementById('assistant');
     if(!modal.showModal) return;
     button.hidden=false;
-    guides.forEach(guide=>{guide.hidden=false});
     const still=matchMedia('(prefers-reduced-motion: reduce)');
-    let frame,closing=false,scroll=0,origin=button;
+    let frame,closing=false,scroll=0;
     const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
 
     // Full screen straight from the click, while the gesture still counts. iPhone
@@ -38,17 +34,16 @@
         setTimeout(end,900);
     }
 
-    function open(from=button,recruiter=false){
+    function open(){
         if(modal.open||document.querySelector('dialog[open]')) return;
-        origin=from;
-        const box=from.getBoundingClientRect();
+        const box=button.getBoundingClientRect();
         modal.style.setProperty('--iris-x',(box.left+box.width/2)+'px');
         modal.style.setProperty('--iris-y',(box.top+box.height/2)+'px');
         scroll=scrollY;
         closing=false;
         frame=document.createElement('iframe');
         frame.title='Orbit portfolio assistant';
-        frame.src='/demos/orbit/'+(recruiter?'?recruiter':'');
+        frame.src='/demos/orbit/';
         // Autoplay lets Orbit greet the visitor with the click that opened it.
         frame.allow='microphone; fullscreen; autoplay';
         frame.onload=()=>frame?.classList.add('ready');
@@ -83,8 +78,7 @@
     document.addEventListener('fullscreenchange',fullscreenChanged);
     document.addEventListener('webkitfullscreenchange',fullscreenChanged);
 
-    button.onclick=()=>open(button);
-    guides.forEach(guide=>{guide.onclick=()=>open(guide,true)});
+    button.onclick=open;
     // Escape pressed while focus is on the dialog itself rather than inside Orbit.
     modal.addEventListener('cancel',event=>{event.preventDefault();close()});
     window.addEventListener('message',event=>{
@@ -106,7 +100,7 @@
         entered=false;
         document.documentElement.classList.remove('ai-mode');
         if(Math.abs(scrollY-scroll)>1) scrollTo({top:scroll,behavior:'instant'});
-        origin.focus({preventScroll:true});
+        button.focus({preventScroll:true});
     }
     // A close event left over from a session already reopened changes nothing.
     modal.onclose=()=>{if(!modal.open) closed()};

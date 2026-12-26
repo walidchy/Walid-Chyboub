@@ -77,11 +77,10 @@ const by=(list,title)=>list.find(item=>item.title===title);
 const [work,skills,experience,education,contact]=topics;
 // What the visitor may tell Orbit to do, rather than ask.
 const COMMANDS=[
-    // The language to listen in, and going on with a tour that a question interrupted.
+    // The language to listen in.
     ['english',/^(please )?(speak |talk |listen |switch to |in |parle |ecoute |en |hder |b |b l )*(english|anglais|ingliziya|l ?ingliziya|nglizia)( please| svp| 3afak)?$|^(الإنجليزية|بالإنجليزية|انجليزية)$/],
     ['french',/^(please )?(speak |talk |listen |switch to |in |parle |ecoute |en |hder |b |b l )*(french|francais|fransawiya|l ?fransawiya|fransais)( please| svp| 3afak)?$|^(الفرنسية|بالفرنسية|فرنسية)$/],
     ['arabic',/^(please )?(speak |talk |listen |switch to |in |parle |ecoute |en |hder |b |b l )*(arabic|arabe|darija|3arbiya|l ?3arbiya|l3arbia|darja)( please| svp| 3afak)?$|^(العربية|بالعربية|الدارجة|بالدارجة|عربية|دارجة)$/],
-    ['resume',/^(please )?(continue|resume|go on with|carry on with|back to|return to|reprends|reprendre|continuer|continuez|kmel|kemmel|rje3 l)( with)?( the| la| le| l)? ?(tour|visit|visite|presentation|pitch|briefing|jawla)( please| svp| 3afak)?$/],
     ['stop',/^(orbit )?(stop|quiet|silence|shut up|enough|mute|be quiet|sket|skot|skout|tais toi|arrete|arrete toi|ca suffit|chut|safi|baraka|7bes|hbes)( talking| it| please| now| orbit| svp| 3afak)*$|^(سكت|صافي|باراكا)$/],
     ['repeat',/^(please )?(repeat|again|pardon|sorry|say (that|it) again|come again|what did you say|repete|repeter|redis|encore|encore une fois|tu peux repeter|j ai pas compris|je n ai pas compris|3awd|3awed|3awd liya|3awdha|ma fhemtch|mafhemtch)( that| it| please| svp| 3afak)*$|^(عاود|عاودها)$/],
     ['next',/^(show me |go to |and |what about |how about |and what about |le |la |un |au |passe au |wrini )?(the )?(next|another|following|suivante?|one more|autre|prochaine?|li moraha|lli moraha|li mn b3d|li men be3d|wa7d akhor|wahd akhor|zid)( one| project| projet| please| svp| machro3| 3afak)*$/],
@@ -89,7 +88,6 @@ const COMMANDS=[
     ['open',/^(please )?(open|launch|start|visit|run|ouvre|ouvrir|ouvre le|lance|lance le|visite|7el|7ell|7ello|fta7|fte7|dkhol|dkhol lih)( it| this| that| the)?( project| projet| demo| case study| page| website| site| one| machro3)?( please| svp| 3afak)?$|^(take me there|show me the (demo|page)|emmene moi|vas y|dini lih)$/],
     ['close',/^(close|back|go back|hide|cancel|done|fold away|retour|ferme|fermer|annuler|sedd|sed|sedo|rje3|rje3 lor|khrej)( it| this| that| ca| hadchi)?$/],
     ['briefing',/\b(briefing|recap|tour|brief me)\b/],
-    ['recruiter',/\b(recruiters?|recruteurs?|recruteuse|headhunter|chasseur de tetes)\b|\bhiring manager\b|\b(i am|i m|im|we are|we re|je suis|nous sommes) (hiring|en recrutement)\b|\b(mode|tour|visite) (recruteur|recrutement)\b|\b(elevator|quick|short) (pitch|summary|version)\b|^(the )?pitch$/],
     ['everything',/\b(everything|all topics|menu|kolchi|kulchi|kolshi)\b|^tout$|\b(montre|affiche|voir) (moi )?tout\b|\btous les sujets\b|كلشي/]
 ];
 const ABOUT_ORBIT=[
@@ -165,7 +163,7 @@ const CHOICE=/^(show me |open |and |go to |pick |choose |take |select |ouvre |mo
 const KNOWS=/\b(does|did|can|has|is|will) (he|walid)\b.*\b(know|knows|use|uses|used|code|codes|write|writes|program|work with|worked with|do|familiar|good (at|with|in)|experience (with|in))\b|\b(est ce qu il|il) (connait|maitrise|utilise|sait|code|programme)\b|\bwach (kay3ref|kaykhdem b|khdem b|3ndo tajriba)\b/;
 // One reading of a question. context.project is the project under discussion,
 // context.current the answer on screen.
-function one(question,{project=-1,current=null,pending=false}={}){
+function one(question,{project=-1,current=null}={}){
     const text=plain(question).replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim(),tokens=split(question);
     const say=(item,sure=true)=>({item,sure}),pick=(list,rules)=>{const rule=rules.find(([,pattern])=>pattern.test(text));return rule&&(typeof rule[0]==='string'?by(list,rule[0]):rule[0])};
     // What was just offered: the projects of a list, or the questions suggested under an answer.
@@ -177,8 +175,6 @@ function one(question,{project=-1,current=null,pending=false}={}){
             if(chosen)return say(chosen);
         }
     }
-    // "Go on", after a question that interrupted a tour, goes on with the tour.
-    if(pending&&MORE.test(text))return {action:'resume',sure:true};
     // A step deeper: a project's build, then what was hard, then the next project; elsewhere, the first thing suggested.
     if(current&&MORE.test(text)){
         const p=current.project;
