@@ -1,4 +1,4 @@
-// Twelve project worlds. Each surface is grown in the shader and lit by the disk at
+// Thirteen project worlds. Each surface is grown in the shader and lit by the disk at
 // the centre, and each carries something from the product it stands for.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { NOISE, LENS } from './hole.mjs';
@@ -6,6 +6,7 @@ import { rnd } from './stars.mjs';
 const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, TAU = Math.PI * 2;
 // kind: 0 gas giant, 1 living world with city lights, 2 molten, 3 cracked ice, 4 cratered rock
 export const LOOK = {
+  'aman': { r: 1.32, orbit: 21.3, a: .73, tilt: -.09, kind: 3, c: ['#103294', '#36a6eb', '#e9fffc'], escort: 'shield' },
   'devbrain-ai': { r: 1.65, orbit: 10.2, a: 1.15, tilt: .05, kind: 0, c: ['#24124f', '#7b52ff', '#e3d5ff'], ring: 1, escort: 'code' },
   'sentinel-ai': { r: 1.45, orbit: 14.6, a: 1.72, tilt: -.06, kind: 1, c: ['#04302e', '#12b891', '#b9ffe9'], escort: 'shield' },
   'lifeos': { r: 1.75, orbit: 18.8, a: 2.35, tilt: .07, kind: 0, c: ['#5c2c08', '#e39a3c', '#ffecc2'], ring: 2, escort: 'moons' },

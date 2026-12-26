@@ -131,7 +131,7 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
-    for (const [filter, count] of [['live',4], ['ai',4], ['security',2], ['full-stack',9], ['frontend',2], ['all',12]]) {
+    for (const [filter, count] of [['live',5], ['ai',4], ['security',3], ['full-stack',9], ['frontend',3], ['all',13]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
     }
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 91);
+    assert.equal(total, 97);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -286,7 +286,7 @@ test('mobile map selects every planet, including after rotation and resize', asy
     const p = await visit(t, {hasTouch:true,viewport:{width:390,height:844}});
     await p.tap('.launchers [data-map]');
     const planets = p.locator('.world');
-    assert.equal(await planets.count(), 12);
+    assert.equal(await planets.count(), 13);
     const first = planets.first();
     const old = await first.boundingBox();
     await p.mouse.move(164,300);
@@ -386,17 +386,17 @@ test('shared screenshot opens the intended workflow and can be copied', async t 
     assert.equal(await p.evaluate(() => window.link), 'https://walidchyboub.com/projects/food-relay/#screen/3');
 });
 
-test('all twelve case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
+test('all thirteen case studies have canonical URLs, structured data, readable HTML and working screenshots', async t => {
     const fs = require('node:fs');
     const sitemap = fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
     const routes = [...sitemap.matchAll(/<loc>https:\/\/walidchyboub.com(\/projects\/[^/]+\/)<\/loc>/g)];
-    assert.equal(routes.length,12);
+    assert.equal(routes.length,13);
     const p = await visit(t);
     const entries = await p.locator('.directory details').evaluateAll(rows => rows.map(row => ({
         slug:row.querySelector('.report').dataset.gallery, cover:row.querySelector('img[data-full]').dataset.full,
         repo:row.querySelector('a[href^="https://github.com/"]').href
     })));
-    assert.equal(new Set(entries.map(e=>e.repo)).size,12);
+    assert.equal(new Set(entries.map(e=>e.repo)).size,13);
     for (const [,route] of routes) {
         const html = fs.readFileSync(path.join(root,route,'index.html'),'utf8');
         assert.ok(html.includes('<h1 id="viewer-title">'));
@@ -444,7 +444,7 @@ test('featured cards show the whole picture behind their name at every width', a
 
 test('Daleel case study opens a working bilingual demo', async t => {
     const p = await visit(t, {viewport:{width:375,height:812}}, '/projects/daleel/');
-    assert.match(await p.innerText('.case-head .eyebrow'), /^08 /);
+    assert.match(await p.innerText('.case-head .eyebrow'), /^09 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     assert.equal(await p.textContent('.counter'), '3 / 8');
@@ -570,8 +570,8 @@ test('project pages share the home icon and serve the SVG', async t => {
 test('all cards keep working links, readable stacks and single-row actions', async t => {
     const p = await visit(t, {}, '/#archive');
     const cards = p.locator('.project-card');
-    assert.equal(await cards.count(), 12);
-    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 4);
+    assert.equal(await cards.count(), 13);
+    assert.equal(await cards.locator(':scope > .actions a:text-is("Live demo")').count(), 5);
     for (const card of await cards.all()) {
         const slug = await card.locator('.report').getAttribute('data-gallery');
         const actions = card.locator(':scope > .actions');
@@ -610,7 +610,7 @@ test('all cards keep working links, readable stacks and single-row actions', asy
 test('case studies expose architecture and stable galleries at narrow widths', async t => {
     const p = await visit(t, {hasTouch:true}, '/#archive');
     const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(links => links.map(a => a.href));
-    assert.equal(paths.length, 12);
+    assert.equal(paths.length, 13);
     for (const url of paths) {
         await p.goto(url);
         assert.equal(await p.locator('.story li').count(), 3);
@@ -693,6 +693,8 @@ test('collection navigation and return to the originating card', async t => {
     assert.equal(await p.textContent('#viewer-title'),'Daleel');
     await p.click('.case-prev');
     await p.click('.case-prev');
+    assert.equal(await p.textContent('#viewer-title'),'AMAN');
+    await p.click('.case-prev');
     assert.equal(await p.textContent('#viewer-title'),'Books Library');
     await p.keyboard.press('Escape');
     await p.click('[data-filter=security]');
@@ -701,7 +703,7 @@ test('collection navigation and return to the originating card', async t => {
     assert.equal(await p.textContent('h1'),'Sentinel AI');
     await p.click('.dismiss');
     await p.locator('#card-security-lab').waitFor();
-    assert.equal(await p.locator('.project-card:visible').count(),2);
+    assert.equal(await p.locator('.project-card:visible').count(),3);
     await p.waitForFunction(() => document.activeElement.closest('#card-security-lab'));
     assert.ok(await p.locator('#card-security-lab').evaluate(el => el.getBoundingClientRect().top < innerHeight));
 });
@@ -736,12 +738,12 @@ test('filtered search respects the selected collection', async t => {
     const p = await visit(t,{},'/#archive');
     await p.click('[data-filter=live]');
     await p.click('#search');
-    assert.equal(await p.locator('.result:visible').count(),4);
+    assert.equal(await p.locator('.result:visible').count(),5);
     await p.fill('#finder input','Sentinel');
     assert.match(await p.innerText('.no-results'),/Live demos/);
     await p.fill('#finder input','moviesports');
     await p.keyboard.press('Enter');
-    assert.equal(await p.textContent('.viewer-name'),'Project 1 / 4');
+    assert.equal(await p.textContent('.viewer-name'),'Project 2 / 5');
     await p.click('.case-next');
     assert.equal(await p.textContent('#viewer-title'),'Daleel');
 });
@@ -752,7 +754,7 @@ test('filter history restores the selected category and count', async t => {
     await p.click('[data-filter=frontend]');
     await p.goBack();
     await p.locator('[data-filter=security][aria-pressed=true]').waitFor();
-    assert.equal(await p.textContent('#total'),'02');
+    assert.equal(await p.textContent('#total'),'03');
     await p.goForward();
     await p.locator('[data-filter=frontend][aria-pressed=true]').waitFor();
     assert.ok(await p.locator('#card-daleel').isVisible());
@@ -764,7 +766,7 @@ test('a deep-linked preview returns keyboard focus to its card', async t => {
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => document.activeElement.matches('#moviesports summary'));
     assert.equal(new URL(p.url()).hash,'#card-moviesports');
-    assert.equal(await p.locator('.project-card:visible').count(),4);
+    assert.equal(await p.locator('.project-card:visible').count(),5);
 });
 
 test('conflicting card and filter URLs resolve to a visible card', async t => {
@@ -836,7 +838,7 @@ test('invalid slide links normalize without losing case or filter', async t => {
 test('every workflow button and image caption matches its case metadata', async t => {
     const p = await visit(t,{},'/#archive');
     const paths = await p.locator('.project-card > .actions a:first-child').evaluateAll(a=>a.map(link=>link.href));
-    assert.equal(paths.length,12);
+    assert.equal(paths.length,13);
     for (const path of paths) {
         await p.goto(path);
         const media = (await p.locator('[type="application/ld+json"]').allTextContents()).map(text => JSON.parse(text)).find(data => data['@type'] === 'SoftwareSourceCode').associatedMedia;
@@ -923,9 +925,9 @@ test('featured studies link directly to the reported evidence', async t => {
 test('every card stands its first screen in a window and opens the complete gallery', async t => {
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
     const covers = p.locator('summary .window img');
-    assert.equal(await covers.count(),12);
+    assert.equal(await covers.count(),13);
     // NEXUS is a desktop program for Windows: it is the one project with no phone view.
-    assert.equal(await p.locator('summary .phone img').count(),11);
+    assert.equal(await p.locator('summary .phone img').count(),12);
     for (const cover of await covers.all()) {
         await cover.scrollIntoViewIfNeeded();
         await cover.evaluate(img => img.decode());
@@ -958,7 +960,7 @@ test('DevTools discovery works across the index, viewer and standalone studies',
     assert.doesNotMatch(messages[0], /03:17|wc\.|knocks|hatch/i);
     await p.evaluate(() => wc.find());
     const index = messages.at(-1);
-    assert.equal(index.split('\n').length, 12);
+    assert.equal(index.split('\n').length, 13);
     await p.evaluate(() => wc.find('Spring Boot'));
     assert.match(messages.at(-1), /DevBrain AI/);
     await p.evaluate(() => wc.find('no_such_stack'));
@@ -1008,7 +1010,7 @@ test('the home route defers map rendering and keeps About links static', async t
     assert.equal(await p.locator('.world, #skills canvas').count(),0);
     for (let i=0;i<2;i++) {
         await p.click('.hero [data-map]');
-        assert.equal(await p.locator('.world').count(),12);
+        assert.equal(await p.locator('.world').count(),13);
         await p.keyboard.press('Escape');
     }
     await p.click('header [href="#about"]');
@@ -1378,7 +1380,7 @@ test('Orbit understands names, wishes and follow-up questions, also when they ar
         'projects built with laravel':'Laravel','what about java':'Spring Boot','next js':'Next.js','has he used vue js':'Vue.js','which database does he use':'PostgreSQL','How does he test?':'Playwright',
         'something about cars':'AutoSphere','what helps students with pdfs':'NotebookCW','donations to kitchens':'Food Relay','what about films':'MovieSports',
         // As speech recognition may write them.
-        'dev brain':'DevBrain AI','life o s':'LifeOS','auto sphere':'AutoSphere','food really':'Food Relay','note book c w':'NotebookCW','the sentinal project':'Sentinel AI','psychic learn':'scikit-learn','laravell':'Laravel',
+        'What is AMAN?':'AMAN','dev brain':'DevBrain AI','life o s':'LifeOS','auto sphere':'AutoSphere','food really':'Food Relay','note book c w':'NotebookCW','the sentinal project':'Sentinel AI','psychic learn':'scikit-learn','laravell':'Laravel',
         // French, Darija and Arabic.
         'montre moi ses projets':'Projects','quelle est sa formation':'Education','chkoun walid':'About Walid','machari3':'Projects','مشاريع':'Projects','شكرا':'Thank you',
         hello:'Hello','hi, show me the projects':'Projects','how are you':'How are you','are you jarvis?':'Orbit','are you a robot':'How I work','what can I ask':'What to ask',thanks:'Thank you',bye:'Goodbye','wow this is cool':'Kind words','tell me a joke':'A joke',
@@ -1674,12 +1676,12 @@ test('Orbit answers a recruiter: summaries, two-part questions, follow-ups and c
     const said=title=>shown(title).answer;
     const [strongest,trio,challenges]=summaries.map(item=>item.answer);
     for(const [summary,source,fact] of [
-        [strongest,said('React'),/ten/i],[strongest,said('TypeScript'),/seven/i],[strongest,said('Laravel'),/three/i],[strongest,said('Python'),/five/i],[strongest,said('PostgreSQL'),/five/i],[strongest,said('Playwright'),/real browser/i],
+        [strongest,said('React'),/eleven/i],[strongest,said('TypeScript'),/eight/i],[strongest,said('Laravel'),/three/i],[strongest,said('Python'),/five/i],[strongest,said('PostgreSQL'),/five/i],[strongest,said('Playwright'),/real browser/i],
         [trio,said('AI projects'),/shows its sources/i],[trio,said('Why Walid'),/how often it is wrong/i],[trio,said('LifeOS lesson'),/twenty-seven browser scenarios/i],
         [challenges,said('DevBrain AI lesson'),/unverified/i],[challenges,said('AutoSphere lesson'),/refuses the second booking/i],[challenges,said('GENESIS lesson'),/same seed always replays the same run/i]
     ]){assert.match(summary,fact);assert.match(source,fact)}
-    assert.match(strongest,/twelve projects/);
-    assert.equal(projects.length,12);
+    assert.match(strongest,/thirteen projects/);
+    assert.equal(projects.length,13);
 });
 
 // Recognition and playback as the test drives them: what was started, what is playing.
@@ -2310,7 +2312,7 @@ test('Star Map defers the sky modules, restores focus and reuses one set of plan
     for(let i=0;i<3;i++){
         await p.click('.hero [data-map]');
         await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
-        assert.equal(await p.locator('.world').count(),12);
+        assert.equal(await p.locator('.world').count(),13);
         await p.click('.map-close');
         await p.locator('#atlas').waitFor({state:'hidden'});
         assert.ok(await p.evaluate(()=>document.activeElement.matches('.hero [data-map]')));
@@ -3265,14 +3267,14 @@ test('The 3D Star Map visits worlds, follows a technology and gives everything b
     const ui=name=>p.locator(`.deep [data-ui=${name}]`);
     await p.locator('#atlas.galaxy .deep canvas').waitFor();
     assert.equal(await p.locator('#system').isVisible(),false);
-    assert.equal(await ui('labels').locator('button').count(),12);
+    assert.equal(await ui('labels').locator('button').count(),13);
     await ui('tech').selectOption('Laravel');
     await p.waitForFunction(()=>document.querySelectorAll('.deep [data-ui=labels] .on').length===3);
     await p.keyboard.press('ArrowRight');
     await p.locator('.deep[data-mode=world]').waitFor();
     assert.equal(await ui('name').innerText(),'LifeOS');
     assert.equal(await ui('study').getAttribute('href'),'/projects/lifeos/');
-    assert.equal(await ui('seen').innerText(),'1 of 12 worlds explored');
+    assert.equal(await ui('seen').innerText(),'1 of 13 worlds explored');
     await p.keyboard.press('ArrowRight');
     await p.waitForFunction(()=>document.querySelector('.deep [data-ui=name]').textContent==='AutoSphere');
     await p.locator('.deep[data-mode=world]').waitFor();
@@ -3686,7 +3688,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await f.locator('#atlas[open] .tour-switch[aria-pressed=true]').waitFor();
     const ask=async q=>{await f.locator('#ask').fill(q);await f.locator('#ask').press('Enter')};
     const matches=()=>f.locator('.world:not(.dim)').allTextContents();
-    assert.match(await f.locator('#status').textContent(),/Twelve projects/);
+    assert.match(await f.locator('#status').textContent(),/Thirteen projects/);
     await ask('Show me projects built with Laravel');
     assert.deepEqual(await matches(),['LifeOS','AutoSphere','Food Relay']);
     assert.equal(await f.locator('.tour-switch').textContent(),'Start tour');
@@ -3979,4 +3981,21 @@ test('the hero emblem turns 3D on a hardware GPU and stays flat on a software re
         assert.ok(await page.locator('.portal').evaluate(portal=>getComputedStyle(portal,'::after').opacity!=='0'));
         assert.deepEqual(errors,[]);
     }finally{await software.close()}
+});
+
+test('AMAN opens from its case page, explains a risky SMS and keeps the text local', async t => {
+    const p = await visit(t, {viewport:{width:390,height:844}}, '/projects/aman/');
+    await p.click('.case-head [href="/demos/aman/"]');
+    await p.locator('.field textarea').waitFor();
+    await p.waitForLoadState('networkidle');
+    const requests = [];
+    p.on('request', r => requests.push(r.url()));
+    await p.click('.samples button:first-of-type');
+    await p.click('.scan .primary');
+    assert.equal(await p.innerText('.verdict h2'), 'Risque élevé');
+    assert.equal(await p.innerText('.hosts code'), 'livraison.example');
+    assert.deepEqual(requests, []);
+    await p.selectOption('.language select','1');
+    await p.locator('html[dir=rtl]').waitFor({state:'attached'});
+    assert.equal(await p.innerText('.verdict h2'), 'الخطر كبير');
 });

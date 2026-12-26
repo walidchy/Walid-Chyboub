@@ -8,7 +8,7 @@ function createPlanet(index) {
     const palette = [
         [129,109,255], [46,226,198], [255,168,84], [87,214,232], [251,104,65], [69,219,164],
         [229,105,218], [228,100,70], [86,143,242], [247,206,119], [62,216,197],
-        [142,226,92]
+        [142,226,92], [85,169,255]
     ];
     const tint = palette[index % palette.length];
     const surface = document.createElement('canvas');

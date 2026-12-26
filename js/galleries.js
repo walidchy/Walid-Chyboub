@@ -8,6 +8,14 @@ const projectGalleries = {
         ["automations", "Automations that run only after every step has been seen and allowed"],
         ["voice", "Voice settings: hearing and speech models that stay on the computer"],
     ],
+    'aman': [
+        ["home", "Private message scanner against an illustrated Moroccan coast"],
+        ["result", "A simulated delivery message triggers a payment warning and a hostname check"],
+        ["trade", "A rental review flags an unverified visit before a deposit"],
+        ["radar", "Six scam scenarios and the signs to look for in Morocco"],
+        ["family", "A family quiz explains how to handle a caller asking for a code"],
+        ["phone", "The message scanner in Moroccan Darija on a phone"],
+    ],
     'genesis': [
         ["world", "A founding population foraging across a biome world, coloured by energy"],
         ["neural", "Neural minds: small brains that evolve to forage over generations"],
