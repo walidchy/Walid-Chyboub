@@ -918,4 +918,4 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-French and Arabic traineddata from @tesseract.js-data/fra and @tesseract.js-data/ara (1.0.0), https://github.com/naptha/tessdata. Tesseract language data is distributed under the Apache License 2.0 reproduced above.
+English, French and Arabic traineddata from @tesseract.js-data/eng, @tesseract.js-data/fra and @tesseract.js-data/ara (1.0.0), https://github.com/naptha/tessdata. Tesseract language data is distributed under the Apache License 2.0 reproduced above.

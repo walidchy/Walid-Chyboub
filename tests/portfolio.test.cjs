@@ -4034,8 +4034,8 @@ test('AMAN opens from its case page, explains a risky SMS and keeps the text loc
     p.on('request', r => requests.push(r.url()));
     await p.click('.samples button:first-of-type');
     await p.click('.scan .primary');
-    assert.equal(await p.innerText('.verdict h2'), 'Risque élevé');
-    assert.equal(await p.innerText('.hosts code'), 'livraison.example');
+    assert.equal(await p.innerText('.verdict h2'), 'High risk');
+    assert.equal(await p.innerText('.hosts code'), 'parcel.example');
     assert.deepEqual(requests, []);
     await p.selectOption('.language select','1');
     await p.locator('html[dir=rtl]').waitFor({state:'attached'});

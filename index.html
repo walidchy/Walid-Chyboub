@@ -412,20 +412,20 @@
                             </div>
                         </div>
                     </details>
-                    <details id="aman" data-versioned data-summary="Check suspicious messages, links and QR codes in Morocco without sending the content to a server." data-tone="#6cb6ff" data-year="2026" data-type="live security frontend">
+                    <details id="aman" data-versioned data-summary="Check suspicious messages, links and QR codes without sending the content to a server." data-tone="#6cb6ff" data-year="2026" data-type="live security frontend">
                         <summary><span class="micro">06</span><strong>AMAN</strong><span>Scam prevention</span></summary>
                         <div class="report" data-gallery="aman">
-                            <img loading="lazy" src="images/previews/aman.webp" data-full="images/galleries/aman/home.webp" data-phone="phone" alt="AMAN — Private message scanner against an illustrated Moroccan coast">
+                            <img loading="lazy" src="images/previews/aman.webp" data-full="images/galleries/aman/home.webp" data-phone="phone" alt="AMAN — Private message scanner with on-device checks">
                             <div class="report-text">
                                 <h3>AMAN</h3>
-                                <p>A text asks for a small delivery fee. Is the parcel real? AMAN helps people in Morocco spot pressure, read the actual hostname and verify the request independently before paying.</p>
+                                <p>A text asks for a small delivery fee. Is the parcel real? AMAN helps people spot pressure, read the actual hostname and verify the request independently before paying.</p>
                                 <div class="actions"><a class="pill" href="/demos/aman/">Live demo</a><a class="pill" href="https://github.com/walidchy/aman">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>React, TypeScript, Tesseract.js, jsQR, Vite, Playwright</p>
                                 <h4>Main features</h4>
-                                <ul><li>Check a message, URL, screenshot or QR image and review the reasons behind each warning.</li><li>Work through a purchase, rental, job offer or banking request in French, Darija or Arabic.</li><li>Practice with a family quiz or follow recovery steps after sharing a code or making a payment.</li></ul>
+                                <ul><li>Check a message, URL, screenshot or QR image and review the reasons behind each warning.</li><li>Work through a purchase, rental, job offer or banking request in English, French, Arabic or Darija.</li><li>Practice with a family quiz or follow recovery steps after sharing a code or making a payment.</li></ul>
                                 <h4>Architecture</h4>
-                                <p>React runs the checks locally. A worker reads screenshots with French and Arabic language packs. The QR decoder returns editable text. Neither path opens the submitted link.</p>
+                                <p>React runs the checks locally. A worker reads screenshots with English, French and Arabic language packs. The QR decoder returns editable text. Neither path opens the submitted link.</p>
                                 <h4>Technical challenge</h4>
                                 <p>Image recognition can misread a domain and rules can miss new scams. Visitors can correct the extracted text before checking it. An empty set of warnings never certifies a sender.</p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/aman#how-it-works">Review the checks</a> <a class="setup-link" href="https://github.com/walidchy/aman#quick-start">Run AMAN locally</a></p>

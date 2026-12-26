@@ -9,12 +9,12 @@ const projectGalleries = {
         ["voice", "Voice settings: hearing and speech models that stay on the computer"],
     ],
     'aman': [
-        ["home", "Private message scanner against an illustrated Moroccan coast"],
+        ["home", "Private message scanner with on-device checks"],
         ["result", "A simulated delivery message triggers a payment warning and a hostname check"],
         ["trade", "A rental review flags an unverified visit before a deposit"],
-        ["radar", "Six scam scenarios and the signs to look for in Morocco"],
+        ["radar", "Six scam scenarios and the signs to look for"],
         ["family", "A family quiz explains how to handle a caller asking for a code"],
-        ["phone", "The message scanner in Moroccan Darija on a phone"],
+        ["phone", "The mobile scanner in dark mode"],
     ],
     'genesis': [
         ["world", "A founding population foraging across a biome world, coloured by energy"],

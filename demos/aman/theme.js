@@ -1,7 +1,7 @@
-// Runs before the first paint, so a saved daytime coast never opens on the night one.
+// Match the saved appearance before the first paint.
 try {
-  if (localStorage.getItem('aman.theme') === 'light') {
-    document.documentElement.dataset.theme = 'light'
-    document.querySelector('meta[name="theme-color"]').content = '#ffffff'
+  if (localStorage.getItem('aman.theme') === 'night') {
+    document.documentElement.dataset.theme = 'night'
+    document.querySelector('meta[name="theme-color"]').content = '#111a2c'
   }
 } catch {}

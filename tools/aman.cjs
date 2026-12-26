@@ -8,7 +8,7 @@ const gallery = path.join(root,'images/galleries/aman');
 const build = process.argv[2] && path.resolve(process.argv[2],'dist-demo');
 
 async function refresh() {
-    if (!build || !['index.html','aman.svg','coast.svg','ocr/core.js','ocr/ara.traineddata.gz','ocr/fra.traineddata.gz','THIRD_PARTY.txt'].every(file=>fs.existsSync(path.join(build,file)))) {
+    if (!build || !['index.html','aman.svg','earth.svg','theme.js','ocr/eng.traineddata.gz','ocr/core.js','ocr/ara.traineddata.gz','ocr/fra.traineddata.gz','THIRD_PARTY.txt'].every(file=>fs.existsSync(path.join(build,file)))) {
         throw Error('Run npm run build:demo in AMAN, then node tools/aman.cjs <path-to-aman>');
     }
     const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -39,6 +39,8 @@ async function refresh() {
         }
         await page.goto(prefix,{waitUntil:'networkidle'});
         await page.locator('.field textarea').waitFor();
+        await page.locator('html[lang=en]').waitFor({state:'attached'});
+        await page.locator('.earth').evaluate(image => image.decode());
         await capture('home');
         await page.click('.samples button:first-of-type');
         await page.click('.scan .primary');
@@ -57,8 +59,8 @@ async function refresh() {
         await capture('family');
         await page.click('nav a[href="#scan"]');
         await page.setViewportSize({width:390,height:844});
-        await page.selectOption('.language select','1');
-        await page.locator('html[dir=rtl]').waitFor({state:'attached'});
+        await page.click('.theme');
+        await page.locator('html[data-theme=night]').waitFor({state:'attached'});
         await page.waitForLoadState('networkidle');
         await capture('phone');
     } finally {
