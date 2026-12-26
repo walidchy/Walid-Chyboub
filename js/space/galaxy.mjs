@@ -41,7 +41,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 // The quality this screen settled on the last time the map was open in this session, if it had to give any up.
 let kept = null; try { kept = JSON.parse(sessionStorage.getItem('map:quality')); } catch { }
 const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify({ ratio, bloom: bloom.enabled })); } catch { } };
-let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6, kept?.ratio > .5 ? kept.ratio : 9); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
+let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6, kept?.ratio >= .5 ? kept.ratio : 9); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .05, 600);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: touch ? 2 : 4 }));
 composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .5, 1.); composer.addPass(bloom); if (kept?.bloom === false) bloom.enabled = false;
@@ -204,7 +204,7 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let last = 0, slow = 0, crawl = 0, pace = 16, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 const touches = (p, cx, cy, bw, bh) => { const dx = Math.max(Math.abs(p.x - cx) - bw, 0), dy = Math.max(Math.abs(p.y - cy) - bh, 0); return dx * dx + dy * dy < (p.rad * 1.05) ** 2; };
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
@@ -255,8 +255,10 @@ function tick(now) {
   // bloom. What it settled on is kept for the session, so the map opens the next time as it ended.
   if (gap < 250 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
     if (slow > 750) { slow = 0;
-      if (pace > 27 && ratio > .7) { ratio = Math.max(.7, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
-      else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; dirty = 3; keep(); } }
+      if (pace > 27 && ratio > least) { ratio = Math.max(least, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
+      else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; crawl = 0; dirty = 3; keep(); } }
+      // Last of all, a screen that crawls even so (measured: an integrated GPU on a bad day) may go down to half the pixels.
+      else if (pace > 40 && least > .5) { if (++crawl > 1) { least = .5; crawl = 0; } }
       else crawl = 0; } }
   if (leaving >= 1) { leaving = 0; lensPass.uniforms.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
