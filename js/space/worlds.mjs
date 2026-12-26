@@ -1,4 +1,4 @@
-// Eleven project worlds. Each surface is grown in the shader and lit by the disk at
+// Twelve project worlds. Each surface is grown in the shader and lit by the disk at
 // the centre, and each carries something from the product it stands for.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { NOISE, LENS } from './hole.mjs';
@@ -16,6 +16,7 @@ export const LOOK = {
   'notebookcw': { r: 1.4, orbit: 15.2, a: 5.55, tilt: -.05, kind: 3, c: ['#071c4d', '#3f8dff', '#e2f0ff'], ring: 1, escort: 'pages' },
   'books-library': { r: 1.15, orbit: 20.4, a: 5.85, tilt: .06, kind: 4, c: ['#3c2a08', '#d9b34a', '#fff2c4'], escort: 'books' },
   'daleel': { r: 1.25, orbit: 14.4, a: .28, tilt: -.09, kind: 1, c: ['#062f3a', '#1cc2b4', '#fff0c9'], escort: 'beam' },
+  'nexus': { r: 1.55, orbit: 12.4, a: 2.82, tilt: -.04, kind: 3, c: ['#062a3a', '#35c6e6', '#dffaff'], escort: 'shield' },
   'genesis': { r: 1.5, orbit: 16.4, a: 4.55, tilt: .08, kind: 1, c: ['#12330f', '#8ee25c', '#f0ffd2'], escort: 'moons' },
 };
 // A project added later gets a world of its own before anyone designs one.
