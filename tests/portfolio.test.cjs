@@ -1650,7 +1650,7 @@ test('Orbit answers a recruiter: summaries, two-part questions, follow-ups and c
         'Quelles sont ses compétences principales ?':'Strongest skills','Comparez ses trois meilleurs projets':'Three strongest','Quels défis techniques a-t-il relevés ?':'Challenges solved',
         'Où a-t-il étudié et travaillé ?':'Education + Experience','Ouvrez son CV':'CV',
         // Who is asking.
-        'I am a recruiter':'!recruiter','recruiter mode':'!recruiter','We are hiring':'!recruiter','Je suis recruteur':'!recruiter','Je veux le recruter':'Contact',
+        'I am a recruiter':'Contact','We are hiring':'Contact','Je suis recruteur':'Contact','Je veux le recruter':'Contact',
         // Two subjects are answered in the order asked; one subject named twice is answered once.
         'Compare DevBrain and Sentinel':'DevBrain AI + Sentinel AI','What has he built and where did he work?':'Projects + Experience','skills, projects and contact':'Skills + Projects + Contact',
         'Tell me about Walid and why I should hire him':'About Walid + Why Walid','chno dar w fin 9ra':'Projects + Education','Hello and welcome':'Hello',
@@ -1981,9 +1981,6 @@ test('Orbit does not claim a skill that no project shows, offers what is nearest
     assert.equal(reply('parle français'),'!french');
     assert.equal(reply('b darija'),'!arabic');
     assert.equal(reply('in English please'),'!english');
-    assert.equal(reply('continue the tour'),'!resume');
-    assert.equal(reply('reprends la visite'),'!resume');
-    assert.equal(reply('go on',{pending:true}),'!resume');
     assert.equal(reply('the tour'),'!briefing');
     // A question with no answer: the nearest things that have one, by the words and the names it shares with them.
     assert.equal(reply('tell me about quantum physics'),'Try another question');
@@ -2003,35 +2000,42 @@ test('Orbit does not claim a skill that no project shows, offers what is nearest
     assert.equal(language('hello'),null);
 });
 
-test('Recruiter mode opens from the homepage: beside AI Mode on a wide screen, and from Contact on any',async t=>{
-    const p=await visit(t,{viewport:{width:1440,height:800}});
-    const pill=p.locator('#open-recruiter');
-    assert.equal(await pill.isVisible(),true);
-    assert.equal(await pill.textContent(),'For recruiters');
-    await pill.click();
-    assert.equal(new URL(await p.locator('#assistant iframe').getAttribute('src'),origin).search,'?recruiter');
-    const orbit=p.frameLocator('#assistant iframe');
-    await orbit.locator('body[data-guest=recruiter]').waitFor();
-    // Leaving gives the focus back to the button that opened it.
-    await orbit.locator('#exit').click();
-    await p.waitForFunction(()=>!document.querySelector('#assistant iframe'));
-    assert.equal(await p.evaluate(()=>document.activeElement.id),'open-recruiter');
-    // AI Mode itself opens as it did, with no mode chosen.
-    await p.click('#open-orbit');
-    assert.equal(new URL(await p.locator('#assistant iframe').getAttribute('src'),origin).search,'');
+test('The Star Map takes the whole screen when it opens, gives it back when it closes, and opens in the window where the screen is refused',async t=>{
+    const p=await visit(t);
+    await p.click('.hero [data-map]');
+    await p.waitForFunction(()=>document.fullscreenElement===document.documentElement);
+    assert.equal(await p.locator('#atlas').evaluate(map=>map.open),true);
+    await p.click('#atlas .map-close');
+    await p.waitForFunction(()=>!document.fullscreenElement&&!document.getElementById('atlas').open);
     await p.close();
 
-    // A phone has no room for it beside AI Mode. The line in Contact is there on every screen.
-    const q=await visit(t,{viewport:{width:390,height:780},isMobile:true,hasTouch:true});
-    assert.equal(await q.locator('#open-recruiter').isVisible(),false);
-    const line=q.locator('#contact [data-recruiter]');
-    await line.scrollIntoViewIfNeeded();
-    assert.match(await line.textContent(),/^Hiring\? Take the recruiter tour/);
-    const box=await line.boundingBox();
-    assert.ok(box.height>=44,'a finger can press it');
-    await line.click();
-    assert.equal(new URL(await q.locator('#assistant iframe').getAttribute('src'),origin).search,'?recruiter');
-    await q.frameLocator('#assistant iframe').locator('body[data-guest=recruiter]').waitFor();
+    // The 3D map's button knows the screen is taken, leaves it without closing the map, and takes the stage alone when asked again.
+    const q=await visit(t,{deviceScaleFactor:.3},'/?mapRenderer=webgl&mapInspect');
+    q.setDefaultTimeout(40000);
+    await q.click('.hero [data-map]');
+    await q.waitForFunction(()=>!!window.__starMap&&!!document.fullscreenElement);
+    const button=q.locator('#atlas .deep [data-ui=full]');
+    await q.waitForFunction(()=>document.querySelector('#atlas .deep [data-ui=full]').getAttribute('aria-pressed')==='true');
+    assert.equal(await button.textContent(),'Exit full screen');
+    // With the whole page on the screen the interface stays: it fades only when the stage alone is.
+    assert.equal(await q.evaluate(()=>{const s=window.__starMap;for(let n=0;n<120;n++)s.frame(.05,false);return document.querySelector('#atlas .deep').classList.contains('quiet')}),false);
+    await button.click();
+    await q.waitForFunction(()=>!document.fullscreenElement);
+    assert.equal(await button.textContent(),'Full screen');
+    assert.equal(await q.locator('#atlas').evaluate(map=>map.open),true);
+    await button.click();
+    await q.waitForFunction(()=>document.fullscreenElement===document.querySelector('#atlas .deep'));
+    await q.keyboard.press('Escape');
+    await q.close();
+
+    // A browser that refuses: the map opens in the window, as it did, and nothing is reported.
+    const r=await visit(t);
+    await r.evaluate(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new TypeError('not granted'))});
+    await r.click('.hero [data-map]');
+    await r.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
+    assert.equal(await r.evaluate(()=>document.fullscreenElement),null);
+    await r.click('#atlas .map-close');
+    assert.equal(await r.locator('#atlas').evaluate(map=>map.open),false);
 });
 
 test('The 3D Star Map gives up pixels in proportion to how slow its frames are, then its bloom, and opens the next time as it settled',async t=>{
@@ -2107,7 +2111,7 @@ test('Orbit says so when the microphone is blocked, missing or unsupported, and 
     assert.equal(await r.innerText('#content h2'),'About Walid');
 });
 
-test('Recruiter mode gives the short tour, answers two-part questions in turn, opens the CV and gives way to a question',async t=>{
+test('Orbit answers a two-part question in turn, opens the CV when asked, and shows a recruiter how to reach Walid',async t=>{
     const p=await visit(t);
     await p.addInitScript(voices);
     await p.addInitScript(()=>{window.opened=[];window.open=(url,target)=>{window.opened.push([url,target])}});
@@ -2123,71 +2127,42 @@ test('Recruiter mode gives the short tour, answers two-part questions in turn, o
     assert.equal(await heading(),'Experience');
     await p.evaluate(()=>window.finish());
     assert.deepEqual(await p.evaluate(()=>window.played),['education.mp3','experience.mp3']);
-    // A recruiter says so, and gets the tour: each step when the one before has been said.
-    await ask('I am a recruiter');
-    assert.equal(await p.evaluate(()=>document.body.dataset.guest),'recruiter');
-    // The presentation has its chapters: who he is, his education, his strongest skills and projects, his
-    // experience, his work with AI, the problems he has solved, why it adds up, and how to reach him.
-    const tour=['recruiter-mode','about-walid','education','strongest-skills','three-strongest','experience','ai-projects','challenges-solved','why-walid','contact'];
-    const cards=[null,'About Walid','Education','Strongest skills','Three strongest','Experience','AI projects','Challenges solved','Why Walid','Contact'];
-    for(const [i,clip] of tour.entries()){
-        await p.waitForFunction(clip=>window.played.at(-1)===clip+'.mp3',clip);
-        assert.equal(await heading(),cards[i],clip);
-        if(!i)assert.match(await p.textContent('#status'),/^Recruiter mode\. A short presentation in chapters/);
-        // Each chapter says where the presentation is.
-        else assert.equal(await p.textContent('#asked'),'Recruiter tour · '+(i+1)+' of 10');
-        await p.evaluate(()=>window.finish());
-    }
-    assert.equal(await p.innerText('#status'),'Recruiter mode · Ask anything, or say “open his CV”');
-    assert.equal(await p.evaluate(()=>window.played.length),12);
-    // "Open his CV", typed, opens the file beside its card.
-    await p.locator('#ask').fill('Open his CV');
-    await p.locator('#ask').press('Enter');
-    assert.equal(await heading(),'CV');
-    assert.deepEqual(await p.evaluate(()=>window.opened),[['/Walid-Chyboub-fr.pdf','_blank']]);
-    // The briefing button now gives the recruiter's tour, and a question in the middle of it is answered instead.
-    await p.keyboard.press('Escape');
-    await p.click('#view');
-    await p.waitForFunction(()=>window.played.at(-1)==='recruiter-mode.mp3');
-    await p.evaluate(()=>window.finish());
-    await p.waitForFunction(()=>window.played.at(-1)==='about-walid.mp3');
+    // A question in the middle of the two is answered instead, and the second is not played after it.
+    await ask('Show me his education and experience');
+    await p.waitForFunction(()=>window.played.at(-1)==='education.mp3'&&window.played.length===3);
     await ask('What technical challenges has he solved?');
     await p.waitForFunction(()=>window.played.at(-1)==='challenges-solved.mp3');
     assert.equal(await heading(),'Challenges solved');
     await p.evaluate(()=>window.finish());
     await p.waitForTimeout(500);
     assert.equal(await p.evaluate(()=>window.played.at(-1)),'challenges-solved.mp3');
-    assert.equal(await heading(),'Challenges solved');
-    // The presentation waited. "Go on" takes it up at the chapter after the one that was interrupted.
-    await ask('go on');
-    await p.waitForFunction(()=>window.played.at(-1)==='education.mp3');
-    assert.equal(await p.textContent('#asked'),'Recruiter tour · 3 of 10');
-    // "Next" and "previous" move between its chapters.
-    await ask('next');
-    await p.waitForFunction(()=>window.played.at(-1)==='strongest-skills.mp3');
-    assert.equal(await p.textContent('#asked'),'Recruiter tour · 4 of 10');
-    await ask('previous');
-    await p.waitForFunction(()=>window.played.at(-1)==='education.mp3');
-    assert.equal(await p.textContent('#asked'),'Recruiter tour · 3 of 10');
-    // "Stop" ends it, and nothing is left to take up.
-    await ask('stop');
-    await ask('go on');
-    await p.waitForTimeout(300);
-    assert.notEqual(await p.evaluate(()=>window.played.at(-1)),'strongest-skills.mp3');
-    // Closed, Orbit rests in the same mode.
+    // Two projects side by side: what their stacks share is worked out and shown.
+    await ask('Compare DevBrain and Sentinel');
+    await p.waitForFunction(()=>window.played.at(-1)==='devbrain-ai.mp3');
+    assert.equal(await p.textContent('#asked'),'“Compare DevBrain and Sentinel” · Both use PostgreSQL');
+    await p.evaluate(()=>window.finish());
+    await p.waitForFunction(()=>window.played.at(-1)==='sentinel-ai.mp3');
+    await p.evaluate(()=>window.finish());
+    // "Open his CV", typed, opens the file beside its card.
+    await p.locator('#ask').fill('Open his CV');
+    await p.locator('#ask').press('Enter');
+    assert.equal(await heading(),'CV');
+    assert.deepEqual(await p.evaluate(()=>window.opened),[['/Walid-Chyboub-fr.pdf','_blank']]);
+    // There is no mode for recruiters: one who says so is shown how to reach Walid, and Orbit stays as it is.
+    await ask('I am a recruiter');
+    await p.waitForFunction(()=>window.played.at(-1)==='contact.mp3');
+    assert.equal(await heading(),'Contact');
+    assert.equal(await p.evaluate(()=>document.body.dataset.guest),undefined);
+    await p.evaluate(()=>window.finish());
     await p.keyboard.press('Escape');
-    assert.equal(await p.innerText('#status'),'Recruiter mode · Ask me anything about Walid');
+    assert.equal(await p.innerText('#status'),'Ask me anything about Walid');
     await p.close();
-
-    // A link for recruiters opens in that mode, and waits for a click before it speaks.
+    // The old link opens Orbit as any other does.
     const q=await visit(t);
     await q.addInitScript(voices);
     await q.goto(origin+'/demos/orbit/?recruiter');
-    assert.equal(await q.evaluate(()=>document.body.dataset.guest),'recruiter');
-    assert.equal(await q.innerText('#status'),'Recruiter mode · Ask me anything about Walid');
-    assert.deepEqual(await q.evaluate(()=>window.played),[]);
-    await q.click('#view');
-    await q.waitForFunction(()=>window.played.at(-1)==='recruiter-mode.mp3');
+    assert.equal(await q.evaluate(()=>document.body.dataset.guest),undefined);
+    assert.equal(await q.locator('#open-recruiter,[data-recruiter]').count(),0);
 });
 
 test('Orbit forms what is typed before it is sent, and asks its own example when sent empty',async t=>{
