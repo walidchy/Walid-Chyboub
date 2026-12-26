@@ -25,6 +25,8 @@ const projectGalleries = {
     ],
     'security-lab': [
         ["portal", "Attacker Portal in the local lab, with field values hidden in this static preview"],
+        ["payload", "Offline example of a JSON payload with a message that contains bold tags"],
+        ["terminal", "Local terminal output showing how HTML escaping preserves the message as plain text"],
         ["review", "Twelve findings, placed on the way of a request"],
         ["finding", "A weak line in red above its fix in blue and the test that proves it"],
         ["service", "Petty Cash, the safe version, with a balance, transfers and notes"],
@@ -104,5 +106,10 @@ const projectGalleries = {
         ["phone", "The same street on a phone"],
     ],
 };
+
+// Resolve the other images beside the cover, including its build-time version.
+function galleryFolder(cover) {
+    return cover.slice(0, cover.lastIndexOf('/') + 1).replace(/^\//, '');
+}
 
 if (typeof module !== 'undefined') module.exports = projectGalleries;

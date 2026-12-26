@@ -2,6 +2,8 @@
 // and the CV already state, recorded once (tools/voice.py), and shown with what
 // belongs to it: projects on windows, technologies by their logos, short labels.
 // understand.mjs finds the answer to a question. Nothing is made up on the way.
+import galleryPaths from './gallery-paths.mjs';
+
 const cv=['Download CV','/Walid-Chyboub-fr.pdf'];
 const work=['All projects','/#archive'];
 const write=[['Send email','mailto:chyboubwalid@gmail.com'],['Contact form','/#contact'],['LinkedIn','https://www.linkedin.com/in/walid-chyboub-0b2108297/']];
@@ -126,7 +128,13 @@ export const builds=PROJECTS.map(([title,,,answer,stack],i)=>({title,answer,clip
 export const lessons=PROJECTS.map(([title,,,,,answer,result],i)=>({title,answer,clip:title+' lesson',samples:'hard challenge result',links:about(title),project:i,labels:result.map(label),ask:['How is it built?','What does it do?','Next project']}));
 // The sign the core shows for each project (pictures.svg), and its windows.
 export const signs=projects.map(({title})=>({label:title,icon:slugOf(title)}));
-export const windows=PROJECTS.map(([title,,,,,,,[first,second,caption]])=>({title,screens:['/images/'+first+'.webp','/images/galleries/'+slugOf(title)+'/'+second+'.webp'],caption}));
+export const windows=PROJECTS.map(([title,,,,,,,[first,second,caption]])=>{
+    const slug=slugOf(title);
+    const folder=galleryPaths[slug];
+    const screens=folder ? ['/'+folder+'preview.webp','/'+folder+second+'.webp']
+        : ['/images/'+first+'.webp','/images/galleries/'+slug+'/'+second+'.webp'];
+    return {title,screens,caption};
+});
 const at=(...titles)=>titles.map(title=>projects.findIndex(p=>p.title.startsWith(title)));
 const links=list=>list.flatMap(i=>projects[i].links);
 

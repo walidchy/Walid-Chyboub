@@ -47,7 +47,7 @@
                 mobile.loading = 'lazy';
                 mobile.decoding = 'async';
                 mobile.alt = '';
-                mobile.src = 'images/galleries/'+report.dataset.gallery+'/'+image.dataset.phone+'.webp';
+                mobile.src = galleryFolder(image.dataset.full)+image.dataset.phone+'.webp';
                 phone.append(mobile);
                 cover.append(phone);
             }
@@ -134,7 +134,7 @@
             const slide = slides[index];
             link.dataset.frame = index;
             const request = ++previewRequest;
-            const src = index ? slide[2] || 'images/galleries/'+group+'/'+slide[0]+'.webp' : poster.src;
+            const src = index ? slide[2] || galleryFolder(full)+slide[0]+'.webp' : poster.src;
             function display() {
                 if (request !== previewRequest) return;
                 original.src = src;

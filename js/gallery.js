@@ -22,7 +22,7 @@
         "genesis": [["Watch a founding population","world"],["See brains evolve over generations","neural"],["Cross the climate bands","climate"],["Break a world into islands","islands"],["Open the lab’s front page","home"],["Run it on a phone","phone"]],
         "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],
         "notebookcw": [["Check an answer against its page","answer"],["Read the briefing","briefing"],["Take the quiz","quiz"],["See the mark and the reasons","result"],["Compare two sources","compare"],["Start a notebook","welcome"],["Open it on a phone","phone"]],
-        "security-lab": [["Preview the Attacker Portal","portal"],["See where each check belongs","review"],["Compare a weak line with its fix","finding"],["Use the safe version","service"],["Open the React client","react"],["Open the Angular client","angular"],["Meet a wrong password","sign-in"],["Read the review on a phone","phone"]],
+        "security-lab": [["Preview the Attacker Portal","portal"],["Inspect the sample payload","payload"],["Read the terminal output","terminal"],["See where each check belongs","review"],["Compare a weak line with its fix","finding"],["Use the safe version","service"],["Open the React client","react"],["Open the Angular client","angular"],["Meet a wrong password","sign-in"],["Read the review on a phone","phone"]],
         "moviesports": [["Browse the film spotlight","home"],["Open a film","details"],["Check football tickets","football"],["Find a circuit","races"],["See the driver podium","drivers"],["Follow the team race","teams"],["Revisit what you saved","saved"],["Open it on a phone","mobile"]],
         "devbrain-ai": [["Read the repository as a map","overview"],["Open a method in its source","source"],["Follow a file to its imports","dependencies"],["Check what the answer cites","assistant"],["Measure functions against a limit","quality"],["Plan improvements on a board","tasks"],["Visit the public homepage","home"],["Look at the map on a phone","phone"]],
         "daleel": [["Pick one of eight doors","directory"],["Prepare a passport renewal","checklist"],["Read the list in Darija","darija"],["Carry it on a phone","mobile"],["Prepare a public job application","jobs"],["Finish a list and open the door","train"],["Follow a complaint at night","night"],["See the whole street at night","street"]],
@@ -288,7 +288,7 @@
         const project = standalone ? viewer : entry.querySelector('.report');
         const poster = standalone ? image : project.querySelector('img');
         const group = project.dataset.gallery;
-        const folder = 'images/galleries/' + group + '/';
+        const folder = galleryFolder(poster.dataset.full);
         const slides = projectGalleries[group];
         frames = slides
             ? slides.map(([file, alt, src]) => ({

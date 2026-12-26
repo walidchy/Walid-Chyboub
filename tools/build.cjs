@@ -29,7 +29,7 @@ function attr(block,key) {
 
 const galleries = require('../js/galleries.js');
 for (const [slug, frames] of Object.entries(galleries)) {
-    assert.ok(frames.length >= 5 && frames.length <= 8, slug+' needs five to eight frames');
+    assert.ok(frames.length >= 5 && frames.length <= 10, slug+' needs five to ten frames');
     assert.equal(new Set(frames.map(([key]) => key)).size, frames.length, slug+' duplicate screen');
     const payloads = [];
     for (const [key, caption] of frames) {
@@ -48,6 +48,9 @@ for (const [slug, frames] of Object.entries(galleries)) {
 }
 
 const filters = new Set([...source.matchAll(/data-filter="([^"]+)"/g)].map(match => match[1]));
+// Keep old direct links valid. A changed screenshot, thumbnail or preview gives
+// every surface of the opted-in gallery a fresh, content-addressed URL.
+const publishedFolders = {};
 const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)].map(([block]) => {
     const slug = attr(block,'id').replace(/^info-/,'');
     assert.match(slug,/^[\w-]+$/);
@@ -68,6 +71,17 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     if (phone) assert.ok(galleries[slug].some(([key]) => key === phone),slug+' phone view is not a gallery capture');
     const preview = attr(block,'src');
     assert.ok(fs.existsSync(path.join(root,preview)),slug+' preview missing');
+    const folder = 'images/galleries/'+slug+'/';
+    if (block.includes('data-versioned')) {
+        const digest = createHash('sha256');
+        digest.update(fs.readFileSync(path.join(root,preview)));
+        for (const [key] of galleries[slug]) {
+            for (const suffix of ['.webp','-thumb.webp']) {
+                digest.update(key+suffix).update(fs.readFileSync(path.join(root,folder,key+suffix)));
+            }
+        }
+        publishedFolders[slug] = folder+'v'+digest.digest('hex').slice(0,12)+'/';
+    }
     const year = block.match(/data-year="(\d+)"/)?.[1];
     const intro = read(block,/<p>(.*?)<\/p>/);
     const links = read(block,/<div class="actions">(.*?)<\/div>/);
@@ -113,7 +127,7 @@ function render(p,i) {
         keywords:p.stack,
         isPartOf:{'@id':origin+'/#website'},
         mainEntityOfPage:url,
-        associatedMedia:galleries[p.slug].map(([key,caption]) => ({'@type':'ImageObject',caption,contentUrl:origin+'/images/galleries/'+p.slug+'/'+key+'.webp'})),
+        associatedMedia:galleries[p.slug].map(([key,caption]) => ({'@type':'ImageObject',caption,contentUrl:origin+'/'+p.folder+key+'.webp'})),
         codeRepository:read(p.links,/href="(https:\/\/github.com\/[^"]+)"/)
     };
     const breadcrumb = {
@@ -126,7 +140,7 @@ function render(p,i) {
     };
 
     const alternatives = galleries[p.slug].map(([key,caption]) =>
-        '<li><a href="/images/galleries/'+p.slug+'/'+key+'.webp">'+caption+'</a></li>').join('');
+        '<li><a href="/'+p.folder+key+'.webp">'+caption+'</a></li>').join('');
     const body = shell
         .replace('<span class="micro viewer-name"></span>', '<a class="micro viewer-name" href="/#archive" aria-label="Walid Chyboub, project index">' +
             '<picture><source media="(max-width:600px)" srcset="/brand/wc.svg">' +
@@ -220,11 +234,29 @@ for (const [slug, frames] of Object.entries(galleries)) {
         }
     }
 }
+let homepage = source;
+for (const project of projects) {
+    const {slug,preview,image} = project;
+    project.folder = publishedFolders[slug] || 'images/galleries/'+slug+'/';
+    if (!publishedFolders[slug]) continue;
+    const dest = path.join(out,project.folder);
+    fs.mkdirSync(dest,{recursive:true});
+    for (const [key] of galleries[slug]) {
+        for (const suffix of ['.webp','-thumb.webp']) {
+            fs.copyFileSync(path.join(root,'images','galleries',slug,key+suffix),path.join(dest,key+suffix));
+        }
+    }
+    fs.copyFileSync(path.join(root,preview),path.join(dest,'preview.webp'));
+    project.preview = project.folder+'preview.webp';
+    project.image = project.folder+path.basename(image);
+    homepage = homepage.replaceAll(preview,project.preview).replaceAll(image,project.image);
+}
+write('demos/orbit/gallery-paths.mjs','export default '+JSON.stringify(publishedFolders)+';\n');
 const list = {
     '@context':'https://schema.org', '@type':'ItemList', name:'Projects by Walid Chyboub',
     itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,url:origin+p.href,name:p.name}))
 };
-write('index.html',secure(source.replace('</head>',tags(list)+'\n</head>')));
+write('index.html',secure(homepage.replace('</head>',tags(list)+'\n</head>')));
 for (const file of ['404.html','thankyou.html','demos/orbit/index.html','brand/guide.html'])
     write(file,secure(fs.readFileSync(path.join(root,file),'utf8')));
 // Both surfaces use the same map markup and the same public directory.

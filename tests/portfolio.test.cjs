@@ -142,7 +142,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Enter');
         await p.locator('#viewer[open]').waitFor();
         const count = await p.locator('.thumbs button').count();
-        assert.ok(count >= 3 && count <= 8);
+        assert.ok(count >= 5 && count <= 10);
         const seen = new Set();
         for (let i=0; i<count; i++) {
             if (i) await p.keyboard.press('ArrowRight');
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 82);
+    assert.equal(total, 84);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -518,10 +518,12 @@ test('without scripts the intro stays hidden and gallery links resolve', async t
     assert.ok(await p.locator('#startup').isHidden());
     await p.goto(origin+'/projects/security-lab/');
     const links = p.locator('.screen-links a');
-    assert.equal(await links.count(),8);
+    assert.equal(await links.count(),10);
     assert.match(await links.first().getAttribute('href'), /portal\.webp/);
-    assert.match(await links.nth(1).getAttribute('href'), /review\.webp/);
-    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(5).click()]);
+    assert.match(await links.nth(1).getAttribute('href'), /payload\.webp/);
+    assert.match(await links.nth(2).getAttribute('href'), /terminal\.webp/);
+    assert.match(await links.nth(3).getAttribute('href'), /review\.webp/);
+    const [reply] = await Promise.all([p.waitForResponse(r=>r.url().endsWith('angular.webp')),links.nth(7).click()]);
     assert.equal(reply.status(),200);
 });
 
@@ -645,7 +647,7 @@ test('slow project changes hide the old screenshot and ignore late responses', a
     const p = await visit(t,{},'/#archive');
     const gate = Promise.withResolvers();
     const pending = Promise.withResolvers();
-    await p.route('**/security-lab/portal.webp', async route => {
+    await p.route('**/security-lab/*/portal.webp', async route => {
         pending.resolve();
         await gate.promise;
         await route.fallback();
@@ -709,7 +711,13 @@ test('verified covers and technical evidence remain accessible', async t => {
     for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone'],['security-lab','portal','phone']]) {
         for (const [frame, key] of [['window',screen],['phone',phone]]) {
             const img = p.locator('#card-'+slug+' .'+frame+' img');
-            assert.equal(await img.getAttribute('src'),'images/galleries/'+slug+'/'+key+'.webp');
+            const src = await img.getAttribute('src');
+            if (slug === 'security-lab') {
+                assert.match(src,/^images\/galleries\/security-lab\/v[0-9a-f]{12}\//);
+                assert.ok(src.endsWith('/'+key+'.webp'));
+            } else {
+                assert.equal(src,'images/galleries/'+slug+'/'+key+'.webp');
+            }
         }
     }
     await p.goto(origin+'/projects/sentinel-ai/');
