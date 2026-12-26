@@ -9,7 +9,9 @@
 // A question with two subjects ("his education and experience") gets both
 // answers in turn. With the answer on screen as context, "tell me more" goes a
 // step deeper and "the second one" picks from what was just offered.
-import {projects,builds,lessons,internships,technologies,others,topics,ai,security,live,person,talk,unknown,index,summaries} from './knowledge.mjs';
+// A skill that no project shows is not claimed ("Does he know Rust?"), and a
+// question with no answer comes back with the nearest things Orbit can answer.
+import {projects,builds,lessons,internships,technologies,others,topics,ai,security,live,person,talk,unknown,unlisted,index,summaries} from './knowledge.mjs';
 
 const plain=text=>text.toLowerCase().replace(/[’']/g,'\'').normalize('NFD').replace(/\p{M}/gu,'');
 const split=text=>plain(text).replace(/'s\b/g,'').replace(/'/g,'').match(/[\p{L}0-9]+/gu)||[];
@@ -75,6 +77,11 @@ const by=(list,title)=>list.find(item=>item.title===title);
 const [work,skills,experience,education,contact]=topics;
 // What the visitor may tell Orbit to do, rather than ask.
 const COMMANDS=[
+    // The language to listen in, and going on with a tour that a question interrupted.
+    ['english',/^(please )?(speak |talk |listen |switch to |in |parle |ecoute |en |hder |b |b l )*(english|anglais|ingliziya|l ?ingliziya|nglizia)( please| svp| 3afak)?$|^(الإنجليزية|بالإنجليزية|انجليزية)$/],
+    ['french',/^(please )?(speak |talk |listen |switch to |in |parle |ecoute |en |hder |b |b l )*(french|francais|fransawiya|l ?fransawiya|fransais)( please| svp| 3afak)?$|^(الفرنسية|بالفرنسية|فرنسية)$/],
+    ['arabic',/^(please )?(speak |talk |listen |switch to |in |parle |ecoute |en |hder |b |b l )*(arabic|arabe|darija|3arbiya|l ?3arbiya|l3arbia|darja)( please| svp| 3afak)?$|^(العربية|بالعربية|الدارجة|بالدارجة|عربية|دارجة)$/],
+    ['resume',/^(please )?(continue|resume|go on with|carry on with|back to|return to|reprends|reprendre|continuer|continuez|kmel|kemmel|rje3 l)( with)?( the| la| le| l)? ?(tour|visit|visite|presentation|pitch|briefing|jawla)( please| svp| 3afak)?$/],
     ['stop',/^(orbit )?(stop|quiet|silence|shut up|enough|mute|be quiet|sket|skot|skout|tais toi|arrete|arrete toi|ca suffit|chut|safi|baraka|7bes|hbes)( talking| it| please| now| orbit| svp| 3afak)*$|^(سكت|صافي|باراكا)$/],
     ['repeat',/^(please )?(repeat|again|pardon|sorry|say (that|it) again|come again|what did you say|repete|repeter|redis|encore|encore une fois|tu peux repeter|j ai pas compris|je n ai pas compris|3awd|3awed|3awd liya|3awdha|ma fhemtch|mafhemtch)( that| it| please| svp| 3afak)*$|^(عاود|عاودها)$/],
     ['next',/^(show me |go to |and |what about |how about |and what about |le |la |un |au |passe au |wrini )?(the )?(next|another|following|suivante?|one more|autre|prochaine?|li moraha|lli moraha|li mn b3d|li men be3d|wa7d akhor|wahd akhor|zid)( one| project| projet| please| svp| machro3| 3afak)*$/],
@@ -154,9 +161,11 @@ const MORE=/^(tell me |say |give me |show me |dis m en |donne moi |et )?(a (bit|
 const NTH=[/\b(first|1st|premiere?|lowel|lowla)\b/,/\b(second|2nd|deuxieme|seconde|tani|tanya)\b/,/\b(third|3rd|troisieme|talet|talta)\b/,/\b(fourth|4th|quatrieme)\b/,/\b(last|derniere?|lekher|lakher)\b/];
 const CHOICE=/^(show me |open |and |go to |pick |choose |take |select |ouvre |montre moi |wrini |7el )?(the |le |la |number |numero )?[a-z0-9]+( one| project| option| projet| wahed| wa7ed)?( please| svp)?$/;
 
+// A skill asked about by name, when the name is none that the portfolio knows.
+const KNOWS=/\b(does|did|can|has|is|will) (he|walid)\b.*\b(know|knows|use|uses|used|code|codes|write|writes|program|work with|worked with|do|familiar|good (at|with|in)|experience (with|in))\b|\b(est ce qu il|il) (connait|maitrise|utilise|sait|code|programme)\b|\bwach (kay3ref|kaykhdem b|khdem b|3ndo tajriba)\b/;
 // One reading of a question. context.project is the project under discussion,
 // context.current the answer on screen.
-function one(question,{project=-1,current=null}={}){
+function one(question,{project=-1,current=null,pending=false}={}){
     const text=plain(question).replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim(),tokens=split(question);
     const say=(item,sure=true)=>({item,sure}),pick=(list,rules)=>{const rule=rules.find(([,pattern])=>pattern.test(text));return rule&&(typeof rule[0]==='string'?by(list,rule[0]):rule[0])};
     // What was just offered: the projects of a list, or the questions suggested under an answer.
@@ -168,6 +177,8 @@ function one(question,{project=-1,current=null}={}){
             if(chosen)return say(chosen);
         }
     }
+    // "Go on", after a question that interrupted a tour, goes on with the tour.
+    if(pending&&MORE.test(text))return {action:'resume',sure:true};
     // A step deeper: a project's build, then what was hard, then the next project; elsewhere, the first thing suggested.
     if(current&&MORE.test(text)){
         const p=current.project;
@@ -202,6 +213,8 @@ function one(question,{project=-1,current=null}={}){
     const within=text.replace(/\b(experience|background|expertise|expert|connaissances?|tajriba) (with|in|of|on|avec|en|dans|f|m3a)\b/,' ');
     const subject=within!==text&&SUBJECTS.slice(0,-1).find(([,pattern])=>pattern.test(within))?.[0]||pick(null,SUBJECTS.slice(0,-1));
     if(subject&&subject!==work)return say(subject);
+    // "Does he know Rust?": what no project of his shows is not claimed, and not answered with something else.
+    if(!subject&&KNOWS.test(text)&&!/\b(english|french|arabic|spanish|darija|anglais|francais|arabe|espagnol)\b/.test(text))return say(unlisted);
     // A plain "work" or "app" gives way to a project the other words describe,
     // but not to Walid himself: "What has Walid built?" asks for his projects.
     const near=nearest(tokens),him=by(person,'About Walid');
@@ -227,4 +240,29 @@ export function understand(question,context={}){
         if(!action&&sure&&item&&!item.chat&&item!==unknown&&item.title!=='Ask Walid'&&!items.includes(item))items.push(item);
     }
     return items.length>1?{item:items[0],items,sure:true}:whole;
+}
+
+// The nearest things Orbit can answer, for a question it cannot: the answers that share
+// its rarest words, and the names it almost says. They are offered, never spoken as fact.
+export function suggest(question,most=3){
+    const tokens=split(question),found=names(tokens).map(item=>item.title);
+    const scored=docs.map(({item,words})=>[tokens.reduce((sum,word)=>sum+(words.has(word)?rarity(word):0),0)/Math.sqrt(1+words.size/40),item.title])
+        .filter(([score])=>score>.45).sort((a,b)=>b[0]-a[0]).map(([,title])=>title);
+    return [...new Set([...found,...scored])].slice(0,most);
+}
+
+// The language a question is written in, where that is plain: Arabic script, or enough
+// words that belong to French, to Darija or to English and to no other. Short questions
+// are often anyone's ("Sentinel AI ?"), and then there is no answer.
+const FRENCH=/\b(est|sont|qui|quoi|quel|quelle|quels|quelles|pourquoi|comment|avec|dans|ses|projets?|competences?|parle|moi|bonjour|merci|il|elle|des|les|une|fait|travaille|etudes?|peux|veux|montre|ouvre|sur|ou|son|sa|je|tu|nous|vous|que|pour|cette|quelles|ecole|stage)\b/g;
+const DARIJA=/\b(wach|chno|chnou|achno|3lach|kifach|fou9ach|chkoun|dyal|dial|dyalo|bghit|3afak|wrini|goul|9oli|howa|kay\w+|kat\w+|machari3|khdem|khdam|mzyan|bzaf|chwiya|daba|hadchi|liya|m3a|3la|labas|fin 9ra|3ndo|3ndi)\b/g;
+const ENGLISH=/\b(what|how|does|did|is|are|the|his|he|about|tell|where|which|who|why|can|show|me|has|have|with|and|projects?|skills?|built|work|worked|study|studied)\b/g;
+export function language(question){
+    if(/[\u0600-\u06FF]/.test(question))return 'ar';
+    const text=plain(question).replace(/[^\p{L}0-9 ]+/gu,' '),count=pattern=>(text.match(pattern)||[]).length;
+    const words=text.split(/\s+/).filter(Boolean).length,fr=count(FRENCH),da=count(DARIJA),en=count(ENGLISH);
+    if(da>1&&da>=fr&&da>en)return 'ar';
+    if(fr>1&&fr>en&&fr/words>=.34)return 'fr';
+    if(en>1&&en>fr&&en>da&&en/words>=.34)return 'en';
+    return null;
 }

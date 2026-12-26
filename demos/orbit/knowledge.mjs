@@ -259,10 +259,12 @@ export const talk=[
     chat('Goodbye','bye goodbye see later ciao بسلامة','Goodbye. Walid would be glad to hear from you.',{ask:['Contact','CV','Projects']}),
     chat('Kind words','cool wow nice amazing awesome beautiful impressive great love','Thank you. It is made of lines, light, and a good deal of patience.',{ask:['How do you work?','Design','Projects']}),
     chat('A joke','joke funny laugh','There are ten kinds of people. Those who read binary, and those who do not.',{picture:{text:'10'},ask:['Projects','Skills','Contact']}),
-    chat('Recruiter mode','','Recruiter mode. A short tour: who Walid is, his strongest skills, his three strongest projects, and his background. Interrupt me whenever you like.',{ask:['Why should I hire him?','Open his CV','Contact']}),
+    chat('Recruiter mode','','Recruiter mode. A short presentation in chapters: who Walid is, his education, his strongest skills and projects, his experience, his work with AI, and the problems he has solved. Ask a question at any moment, then say go on.',{ask:['Why should I hire him?','Open his CV','Contact']}),
     chat('Opening','','Opening it now.')
 ];
 export const opening=talk.at(-1),recruiter=talk.at(-2);
+// A skill that no project shows: said plainly, with what the projects do show.
+export const unlisted={title:'Not in his portfolio',samples:'',answer:'Nothing in his portfolio shows that, so I will not claim it. What it does show, in working projects, is React, TypeScript, Laravel, Python and PostgreSQL. For anything else, ask Walid directly.',links:write,topic:1,list:[],labels:['React','TypeScript','Laravel','Python','PostgreSQL'].map(label),ask:['Strongest skills','Skills','Contact']};
 export const unknown={title:'Try another question',answer:'I do not know that one. I can tell you about Walid’s projects, his skills, his internships, or how to reach him.',links:[work,cv],ask:['Where should I start?','Skills','Contact']};
 
 // Everything at once: the five topics come out as they are named.
@@ -281,4 +283,4 @@ export const briefing=[
 ].map((step,i)=>({...step,project:step.title==='Portfolio briefing'?undefined:projects.findIndex(p=>p.title===step.title),clip:'Briefing '+(i+1)}));
 // Every answer to a question. Others belong to a moment: the greetings, the
 // briefing and the overview.
-export const index=[...topics,ai,security,live,...summaries,...person,...projects,...builds,...lessons,...internships,...technologies,...others,...talk,unknown];
+export const index=[...topics,ai,security,live,...summaries,...person,...projects,...builds,...lessons,...internships,...technologies,...others,...talk,unlisted,unknown];
