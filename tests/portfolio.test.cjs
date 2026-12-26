@@ -708,6 +708,24 @@ test('collection navigation and return to the originating card', async t => {
     assert.ok(await p.locator('#card-security-lab').evaluate(el => el.getBoundingClientRect().top < innerHeight));
 });
 
+test('a cover can frame one part of its screen', async t => {
+    const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
+    // Left, top, width and height of the part, then the full width of the frame.
+    for (const [slug,left,top,width,height,full] of [['genesis',302,111,500,312,1440],['nexus',320,22,1105,628,1440]]) {
+        const shown = await p.locator('#card-'+slug+' .crop').evaluate(crop => {
+            const img = crop.firstElementChild;
+            return [-img.offsetLeft/img.offsetWidth, (crop.offsetTop-img.offsetTop)/img.offsetWidth, crop.offsetWidth/img.offsetWidth, crop.offsetWidth/crop.offsetHeight];
+        });
+        [left/full,top/full,width/full,width/height].forEach((part,i) => assert.ok(Math.abs(shown[i]-part) < .012, slug+' '+i+': '+shown[i]+' for '+part));
+    }
+    assert.equal(await p.locator('.project-card .crop').count(),2);
+    // A phone gets the smaller preview, framed the same way.
+    const phone = await visit(t, {viewport:{width:390,height:844},isMobile:true,hasTouch:true}, '/#archive');
+    const preview = phone.locator('#card-genesis .crop img');
+    assert.match(await preview.getAttribute('src'),/\/preview\.webp$/);
+    assert.ok(Math.abs(await preview.evaluate(img => img.parentElement.offsetWidth/img.offsetWidth) - 500/1440) < .012);
+});
+
 test('Security Lab opens on its review', async t => {
     const p = await visit(t, {viewport:{width:1440,height:900}}, '/projects/security-lab/');
     await p.locator('.lightbox:not([aria-busy]) img').waitFor();

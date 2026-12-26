@@ -376,6 +376,9 @@ html:has(dialog[open]) { overflow: hidden }
     background: radial-gradient(circle at 10px 50%, #ff6d63 0 2.6px, transparent 3px), radial-gradient(circle at 20px 50%, #ffc14a 0 2.6px, transparent 3px), radial-gradient(circle at 30px 50%, #3ccf6a 0 2.6px, transparent 3px);
 }
 .cover img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; object-position: top }
+/* A cropped cover keeps the window's shape and shows one part of the screen, larger. */
+.cover .crop { display: block; aspect-ratio: var(--shape); overflow: hidden }
+.cover .crop img { width: calc(var(--zoom) * 100%); max-width: none; aspect-ratio: auto; margin: calc(var(--top) * -100%) 0 0 calc(var(--left) * -100%) }
 .project-card .phone {
     display: block; position: absolute; right: 5.5%; bottom: -9%; width: 21.5%; margin: 0; padding: 1.1%; overflow: hidden;
     border-radius: clamp(12px,1.35vw,20px); background: #05070d; box-shadow: 0 0 0 1px #ffffff3d, -14px 22px 34px -8px #000d;

@@ -38,7 +38,18 @@
             cover.className = 'cover';
             const browser = document.createElement('span');
             browser.className = 'window';
-            browser.append(image);
+            // A cover may frame one part of its screen: the part's left, top, width and height, then the frame's full width, in the frame's own pixels.
+            if (image.dataset.crop) {
+                const [left,top,width,height,full] = image.dataset.crop.split(' ').map(Number);
+                const crop = document.createElement('span');
+                crop.className = 'crop';
+                crop.style.setProperty('--shape',width/height);
+                crop.style.setProperty('--zoom',full/width);
+                crop.style.setProperty('--left',left/width);
+                crop.style.setProperty('--top',top/width);
+                crop.append(image);
+                browser.append(crop);
+            } else browser.append(image);
             cover.append(browser);
             if (image.dataset.phone) {
                 const phone = document.createElement('span');
