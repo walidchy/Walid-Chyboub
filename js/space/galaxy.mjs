@@ -38,10 +38,13 @@ const listen = (target, type, handler, options = {}) => target.addEventListener(
 
 /* ---------- stage ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
+// The quality this screen settled on the last time the map was open in this session, if it had to give any up.
+let kept = null; try { kept = JSON.parse(sessionStorage.getItem('map:quality')); } catch { }
+const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify({ ratio, bloom: bloom.enabled })); } catch { } };
+let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6, kept?.ratio > .5 ? kept.ratio : 9); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .05, 600);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: touch ? 2 : 4 }));
-composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .5, 1.); composer.addPass(bloom);
+composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .5, 1.); composer.addPass(bloom); if (kept?.bloom === false) bloom.enabled = false;
 const lensPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, warp: { value: 0 }, flash: { value: 0 }, dark: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: 'uniform sampler2D tDiffuse;uniform float warp,flash,dark;varying vec2 q;void main(){vec2 d=q-.5;float r=dot(d,d);vec2 o=d*(r*.004+warp*.016);vec3 c=vec3(texture2D(tDiffuse,q-o).r,texture2D(tDiffuse,q).g,texture2D(tDiffuse,q+o).b);c*=1.-smoothstep(.12,.62,r)*.75;c=mix(c,vec3(1.6,1.35,1.05),flash);gl_FragColor=vec4(c*(1.-dark),1.);}' }); composer.addPass(lensPass); composer.addPass(new OutputPass());
 const U = { t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 } };
@@ -199,7 +202,7 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let last = 0, slow = 0, crawl = 0, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let last = 0, slow = 0, crawl = 0, pace = 16, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 const touches = (p, cx, cy, bw, bh) => { const dx = Math.max(Math.abs(p.x - cx) - bw, 0), dy = Math.max(Math.abs(p.y - cy) - bh, 0); return dx * dx + dy * dy < (p.rad * 1.05) ** 2; };
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
@@ -244,9 +247,15 @@ function frame(dt, draw = true) {
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
   const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); } frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
-  if (gap < 250 && !calm) { slow = gap > 27 ? slow + 1 : Math.max(0, slow - 1); if (slow > 60 && ratio > .7) { ratio = Math.max(.7, ratio * .82); renderer.setPixelRatio(ratio); size(); slow = 0; }
-    // Fewer pixels come first. Only a screen that still crawls, under 25 frames a second, gives up the bloom.
-    crawl = gap > 40 ? crawl + 1 : Math.max(0, crawl - 1); if (crawl > 90 && ratio <= .7 && bloom.enabled) { bloom.enabled = false; dirty = 3; } }
+  // The time a frame takes, smoothed, is judged every three quarters of a second. A screen that is behind gives
+  // up pixels in proportion to how far behind it is, so an integrated GPU settles in about two seconds and not
+  // in twenty. Fewer pixels come first; only a screen that still crawls, under 25 frames a second, gives up the
+  // bloom. What it settled on is kept for the session, so the map opens the next time as it ended.
+  if (gap < 250 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
+    if (slow > 750) { slow = 0;
+      if (pace > 27 && ratio > .7) { ratio = Math.max(.7, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
+      else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; dirty = 3; keep(); } }
+      else crawl = 0; } }
   if (leaving >= 1) { leaving = 0; lensPass.uniforms.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }
