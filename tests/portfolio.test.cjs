@@ -3268,6 +3268,8 @@ test('The 3D Star Map visits worlds, follows a technology and gives everything b
     await p.locator('#atlas.galaxy .deep canvas').waitFor();
     assert.equal(await p.locator('#system').isVisible(),false);
     assert.equal(await ui('labels').locator('button').count(),13);
+    // The click that opened the map left the pointer over a world, which lights it like a match.
+    await p.mouse.move(2,2);
     await ui('tech').selectOption('Laravel');
     await p.waitForFunction(()=>document.querySelectorAll('.deep [data-ui=labels] .on').length===3);
     await p.keyboard.press('ArrowRight');
