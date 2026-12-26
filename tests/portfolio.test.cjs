@@ -2063,12 +2063,20 @@ test('The 3D Star Map gives up pixels in proportion to how slow its frames are, 
     await p.evaluate(()=>window.pump(120,7));
     assert.deepEqual(await quality(),{ratio:.7,bloom:false});
     assert.deepEqual(await p.evaluate(()=>JSON.parse(sessionStorage.getItem('map:quality'))),{ratio:.7,bloom:false});
+    // A screen that crawls even so goes down to half the pixels, last of all and after two more judgements.
+    await p.evaluate(()=>window.pump(120,14));
+    assert.deepEqual(await quality(),{ratio:.7,bloom:false});
+    await p.evaluate(()=>window.pump(120,7));
+    assert.deepEqual(await quality(),{ratio:.5,bloom:false});
+    // And no further, however slow.
+    await p.evaluate(()=>window.pump(120,21));
+    assert.deepEqual(await quality(),{ratio:.5,bloom:false});
     // Closed and opened again in the same session, the map starts where it settled.
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!window.__starMap);
     await p.click('.hero [data-map]');
     await p.waitForFunction(()=>!!window.__starMap);
-    assert.deepEqual(await quality(),{ratio:.7,bloom:false});
+    assert.deepEqual(await quality(),{ratio:.5,bloom:false});
 });
 
 test('Orbit says so when the microphone is blocked, missing or unsupported, and typing still works',async t=>{
