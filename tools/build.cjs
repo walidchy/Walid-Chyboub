@@ -288,6 +288,7 @@ const lastModified = sources => {
 };
 const pages = [
     ['/', ['index.html','css','js','demos/orbit']],
+    ['/demos/aman/', ['demos/aman']],
     ['/demos/daleel/', ['demos/daleel']],
     ['/demos/notebookcw/', ['demos/notebookcw']],
     ...projects.map(p => [p.href, ['images/galleries/'+p.slug]])

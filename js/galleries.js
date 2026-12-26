@@ -33,9 +33,9 @@ const projectGalleries = {
         ["phone", "An answer with its page numbers on a phone"],
     ],
     'security-lab': [
-        ["portal", "Attacker Portal in the local lab, with field values hidden in this static preview"],
-        ["payload", "Offline example of a JSON payload with a message that contains bold tags"],
-        ["terminal", "Local terminal output showing how HTML escaping preserves the message as plain text"],
+        ["portal", "Attacker Portal with a sample sign-in preset and its simulated terminal result"],
+        ["payload", "SQL Injection tab with a sample name and the simulated check in the terminal below"],
+        ["terminal", "Stored XSS tab with a sample message and simulated plain-text output in the terminal below"],
         ["review", "Twelve findings, placed on the way of a request"],
         ["finding", "A weak line in red above its fix in blue and the test that proves it"],
         ["service", "Petty Cash, the safe version, with a balance, transfers and notes"],
