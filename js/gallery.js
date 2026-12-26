@@ -19,6 +19,7 @@
     let frames = [], current = 0, touch;
 
     const tours = {
+        "nexus": [["See an order carried out","center"],["Watch it ask first","permission"],["Open a project it knows","project"],["Look back at what it did","history"],["Check the computer","machine"],["Set an automation","automations"],["Choose its voice","voice"]],
         "genesis": [["Watch a founding population","world"],["See brains evolve over generations","neural"],["Cross the climate bands","climate"],["Break a world into islands","islands"],["Open the lab’s front page","home"],["Run it on a phone","phone"]],
         "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],
         "notebookcw": [["Check an answer against its page","answer"],["Read the briefing","briefing"],["Take the quiz","quiz"],["See the mark and the reasons","result"],["Compare two sources","compare"],["Start a notebook","welcome"],["Open it on a phone","phone"]],

@@ -1,4 +1,13 @@
 const projectGalleries = {
+    'nexus': [
+        ["center", "The command center after an order: five steps, each one verified"],
+        ["permission", "A plan that waits for permission before any step runs"],
+        ["project", "A project read from its files: its commands and the services it needs"],
+        ["history", "The history of plans, with what each one did"],
+        ["machine", "The computer at a glance: processor, memory, programs and open ports"],
+        ["automations", "Automations that run only after every step has been seen and allowed"],
+        ["voice", "Voice settings: hearing and speech models that stay on the computer"],
+    ],
     'genesis': [
         ["world", "A founding population foraging across a biome world, coloured by energy"],
         ["neural", "Neural minds: small brains that evolve to forage over generations"],
