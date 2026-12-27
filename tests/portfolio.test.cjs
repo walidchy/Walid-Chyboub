@@ -1519,7 +1519,7 @@ test('Orbit never shows a line twice: it waits veiled, appears with the voice, a
     await p.goto(origin+'/demos/orbit/?renderer=2d');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake');
     const words=()=>p.evaluate(()=>{const all=[...document.querySelectorAll('#status span')];return{all:all.length,shown:all.filter(w=>!w.classList.contains('veil')).length}});
-    const ask=q=>p.evaluate(q=>{const bar=document.getElementById('ask');bar.value=q;document.querySelector('form').requestSubmit();return window.clips.map(c=>c.paused)},q);
+    const ask=q=>p.evaluate(q=>{const bar=document.getElementById('ask');bar.value=q;document.querySelector('form').requestSubmit();return{paused:window.clips.map(c=>c.paused),line:document.getElementById('status').textContent}},q);
     // Until its voice starts, Orbit is thinking and the line stays out of sight, though it is in the page to be read aloud.
     await p.click('#ask');
     await ask('thanks');
@@ -1545,9 +1545,10 @@ test('Orbit never shows a line twice: it waits veiled, appears with the voice, a
     await p.waitForFunction(()=>document.body.dataset.state==='speaking');
     assert.equal(await p.evaluate(()=>window.clips.at(-1).paused),false);
     const playing=await ask('What are his skills?');
-    assert.deepEqual(playing.slice(0,-1).filter(paused=>!paused),[],'every earlier clip has stopped');
+    assert.deepEqual(playing.paused.slice(0,-1).filter(paused=>!paused),[],'every earlier clip has stopped');
+    // Read in the same breath as the question: the voice may start before the test can ask again.
+    assert.equal(playing.line,'Thinking…');
     assert.equal(await p.innerText('#content h2'),'Skills');
-    assert.equal(await p.textContent('#status'),'Thinking…');
     await p.waitForFunction(()=>document.getElementById('status').textContent==='Speaking…');
     assert.equal(await p.evaluate(()=>window.clips.filter(c=>!c.paused).length),1);
 });
