@@ -3343,7 +3343,7 @@ async function starMap(t,options={}){
     p.on('console',m=>{if(m.type()==='error'&&/THREE|WebGL|shader/i.test(m.text()))broken.push(m.text())});
     t.after(()=>assert.deepEqual(broken,[]));
     await p.click('.hero [data-map]');
-    await p.waitForFunction(()=>!!window.__starMap);
+    await p.waitForFunction(()=>window.__starMap?.ready);
     await p.evaluate(()=>{
         window.realFrame=window.requestAnimationFrame;
         window.requestAnimationFrame=()=>0;
@@ -3510,12 +3510,15 @@ test('Fly mode launches from behind the ship, flies with weight, shows its instr
         const log=advance(1),still=s.flyer.state.launching&&heading===s.flyer.nose.rotation.y;
         const rest=advance(2);log.move=Math.max(log.move,rest.move);paint();
         const f=s.flyer,ahead=f.nose.getWorldDirection(s.camera.position.clone()).negate(),behind=s.camera.position.clone().sub(f.ship.position);
-        return{during,log,still,launching:f.state.launching,along:behind.dot(ahead),gap:behind.length(),shown:f.ship.visible};
+        // In lengths of the ship, which flies small beside the worlds.
+        const size=f.ship.scale.x;
+        return{during,log,still,launching:f.state.launching,along:behind.dot(ahead)/size,gap:behind.length()/size,shown:f.ship.visible,size,least:Math.min(...s.list.map(w=>w.r))};
     });
     assert.deepEqual(launch.during,{launching:true,hud:false});
     assert.ok(launch.still,'the mouse does not steer during the launch');
     assert.ok(launch.log.move<1.2,'the camera swings without a jump: '+launch.log.move);
     assert.equal(launch.launching,false);
+    assert.ok(launch.size*1.2<launch.least/2,'the ship is small beside the smallest world');
     assert.ok(launch.shown&&launch.along<-1.5&&launch.gap>2&&launch.gap<5,'the camera sits behind the ship: '+JSON.stringify(launch));
     assert.ok(await ui('hud').evaluate(e=>e.classList.contains('on')));
     // Weight: thrust builds, the hull banks into a turn and levels again, boost widens the view.
@@ -3559,7 +3562,7 @@ test('Fly mode launches from behind the ship, flies with weight, shows its instr
     assert.deepEqual(landing.started,{mode:'travel',landing:true});
     assert.ok(landing.half<landing.from&&landing.half>landing.r&&landing.scale<1,'the ship comes down: '+JSON.stringify(landing));
     assert.equal(landing.mode,'world');
-    assert.equal(landing.ship,false);
+    assert.equal(landing.ship,true,'the ship stands on the world it landed on');
     assert.ok(landing.log.move<1.5,'the camera follows the landing without a jump: '+landing.log.move);
     await p.evaluate(()=>{window.requestAnimationFrame=window.realFrame;__starMap.wake()});
     await p.locator('#viewer[open]').waitFor();
@@ -3597,7 +3600,154 @@ test('Fly mode on a phone steers with a stick, boosts with a button and starts a
     assert.ok(pad.held.x>.8&&pad.held.y>0&&pad.held.boost&&pad.held.knob.includes('translate'),JSON.stringify(pad));
     assert.ok(pad.turned<-.3,'the stick turns the ship right');
     assert.ok(pad.fast>1.5,'boost opens the throttle');
-    assert.deepEqual(pad.after,{x:0,y:0,boost:false});
+    // Without a throttle the ship cruises by itself; Brake stops it, and the autopilot leaves it waiting beside its world.
+    const calm=await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer,slow=document.querySelector('.deep [data-ui=slow]');
+        const press=type=>slow.dispatchEvent(new PointerEvent(type,{pointerId:13,pointerType:'touch',bubbles:true,cancelable:true}));
+        f.nose.position.set(30,12,-40);f.nose.rotation.set(0,Math.PI,0);advance(2);const cruise=f.state.speed;press('pointerdown');advance(2);const stopped=f.state.speed;press('pointerup');
+        document.querySelector('.deep [data-ui=auto]').click();let n=0;while(f.state.course>=0&&n++<400)s.frame(.05,false);advance(5);
+        return{cruise,stopped,close:f.state.close,parked:f.state.parked};
+    });
+    assert.ok(calm.cruise>4&&calm.stopped<.6&&calm.close&&calm.parked,JSON.stringify(calm));
+    assert.deepEqual(pad.after,{x:0,y:0,boost:false,brake:false});
+});
+
+test('The ship has mass: it glides, flies the same at any frame rate, stops at the ground and cannot outrun the hole for ever',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const r=await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer,out={};
+        const begin=()=>{if(s.mode==='map'){s.pilot();advance(3)}};
+        // Facing out of the well (1) or into it (-1), at rest.
+        const at=(R,facing,held,seconds)=>{
+            if(s.mode!=='pilot'){s.home();advance(2.6);begin()}
+            f.nose.position.set(0,0,R);f.nose.rotation.set(0,facing>0?Math.PI:0,0);f.vel.set(0,0,0);
+            held.forEach(k=>key(k));
+            for(let n=0;n<seconds*30&&s.mode==='pilot';n++)s.frame(1/30,false);
+            held.forEach(k=>key(k,'keyup'));
+            return{mode:s.mode,R:f.state.R,speed:f.state.speed};
+        };
+        s.skipIntro();advance(1.2);begin();
+        // The same three seconds of a turn under thrust, at sixty and at twelve frames a second.
+        const turn=dt=>{
+            at(40,1,[],3);f.nose.position.set(30,12,-40);f.nose.rotation.set(0,Math.PI,0);f.vel.set(0,0,0);
+            key('w');key('ArrowRight');for(let n=Math.round(3/dt);n>0;n--)s.frame(dt,false);key('w','keyup');key('ArrowRight','keyup');
+            return f.nose.position.toArray();
+        };
+        out.fast=turn(1/60);out.slow=turn(1/12);
+        // Let go of the throttle: it carries on.
+        f.nose.position.set(30,12,-40);f.nose.rotation.set(0,Math.PI,0);f.vel.set(0,0,0);key('w');advance(2);key('w','keyup');
+        const cruise=f.state.speed;advance(1);out.glide=f.state.speed/cruise;
+        // Flat out at a world: the hull stops at its ground.
+        const w=s.list[2];f.nose.position.copy(w.pos).multiplyScalar(1.6);f.nose.rotation.set(-Math.asin(w.pos.y/w.pos.length()),Math.atan2(w.pos.x,w.pos.z),0);f.vel.set(0,0,0);
+        key('Shift');let low=9;for(let n=0;n<40&&s.mode==='pilot';n++){s.frame(.1,false);low=Math.min(low,f.nose.position.distanceTo(w.pos)-w.r)}key('Shift','keyup');out.ground=low;
+        out.drift=at(6,1,[],1.2);out.hold=at(7,1,['s'],3);
+        out.near=at(4,1,['w'],2);out.edge=at(2.4,1,['w'],2);out.boost=at(2.4,1,['Shift'],2);
+        return out;
+    });
+    for(let i=0;i<3;i++)assert.ok(Math.abs(r.fast[i]-r.slow[i])<.05,'the same flight at 60 and 12 frames a second: '+JSON.stringify([r.fast,r.slow]));
+    assert.ok(r.glide>.65&&r.glide<1,'it glides on: '+r.glide);
+    assert.ok(r.ground>.1&&r.ground<.6,'it reaches the ground and stays out of it: '+r.ground);
+    assert.ok(r.drift.R<5.9,'the hole pulls a ship that does nothing: '+JSON.stringify(r.drift));
+    assert.ok(Math.abs(r.hold.R-7)<.15,'the brake holds it in place: '+JSON.stringify(r.hold));
+    assert.ok(r.near.mode==='pilot'&&r.near.R>8,'cruise power leaves from 4: '+JSON.stringify(r.near));
+    assert.equal(r.edge.mode,'fall','cruise power is not enough at 2.4');
+    assert.ok(r.boost.mode==='pilot'&&r.boost.R>8,'full boost still is: '+JSON.stringify(r.boost));
+});
+
+test('Near the hole the ship is warned, its clock slows, and it goes in ahead of a camera that looks back',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const ui=name=>p.locator(`.deep [data-ui=${name}]`);
+    await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer;s.skipIntro();advance(1.2);s.pilot();advance(3);
+        window.put=R=>{f.nose.position.set(R,0,0);f.vel.set(0,0,0);s.frame(.001,false)};
+        put(30);
+    });
+    assert.ok(await ui('time').evaluate(e=>!e.classList.contains('on')),'far out both clocks agree');
+    await p.evaluate(()=>put(4));
+    assert.ok(await ui('time').evaluate(e=>e.classList.contains('on')));
+    assert.equal(await ui('time').locator('b').innerText(),Math.sqrt(1-1/4).toFixed(2)+'×');
+    await p.evaluate(()=>put(2.9));
+    assert.equal(await ui('alarm').innerText(),'Full boost, or you are in');
+    const r=await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer,outward=()=>s.camera.getWorldDirection(s.camera.position.clone()).dot(s.camera.position.clone().normalize());
+        put(2.05);s.frame(.05,false);
+        const into={mode:s.mode,ship:f.ship.visible,look:outward()};
+        advance(.6);const ahead=f.ship.position.length()<s.camera.position.length();
+        advance(1.4);const back=outward(),gone=!f.ship.visible;
+        // Leaving half way, then falling again to the end.
+        s.home();const left=!f.ship.visible;advance(2.6);s.pilot();advance(3);put(2.05);advance(4.6);const flash=s.mode;advance(2.6);
+        return{into,ahead,back,gone,left,flash,mode:s.mode,seen:s.seen.size,ship:f.ship.visible};
+    });
+    assert.equal(r.into.mode,'fall');
+    assert.ok(r.into.ship&&r.ahead&&r.gone,'the ship goes in first: '+JSON.stringify(r));
+    assert.ok(r.back>.4,'the camera has turned to look out: '+r.back);
+    assert.ok(r.left);
+    assert.deepEqual([r.mode,r.seen,r.ship],['world',1,false]);
+    await p.evaluate(()=>paint());
+});
+
+test('The autopilot flies to a world round the hole, waits beside it and gives the ship back to any hand',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const ui=name=>p.locator(`.deep [data-ui=${name}]`);
+    assert.ok(await ui('auto').isHidden());
+    await p.evaluate(()=>{
+        const s=__starMap;s.skipIntro();advance(1.2);s.pilot();advance(3);
+        window.course=(i,from)=>{
+            const f=s.flyer;if(from){f.nose.position.set(...from);f.vel.set(0,0,0)}
+            document.querySelectorAll('.deep [data-ui=labels] button')[i].click();
+            let time=0,low=99,ground=9;while(f.state.course>=0&&time<20&&s.mode==='pilot'){s.frame(.05,false);time+=.05;low=Math.min(low,f.state.R);ground=Math.min(ground,f.state.dist)}
+            return{time,low,ground,mode:s.mode,near:f.state.near,close:f.state.close,speed:f.state.speed};
+        };
+    });
+    assert.match(await ui('auto').innerText(),/^Autopilot to /);
+    // From the far side of the hole to worlds all round it.
+    const trips=await p.evaluate(()=>__starMap.list.map((w,i)=>course(i,[-w.pos.x*1.1,2,-w.pos.z*1.1])));
+    trips.forEach((trip,i)=>assert.ok(trip.mode==='pilot'&&trip.near===i&&trip.close&&trip.time<15&&trip.low>5.5&&trip.ground>.15&&trip.speed<1.5,'to world '+i+': '+JSON.stringify(trip)));
+    // It stays beside the world and turned to it, and the way down is one key.
+    const wait=await p.evaluate(()=>{advance(6);const f=__starMap.flyer,w=__starMap.list[f.state.near],to=w.pos.clone().sub(f.nose.position).normalize();return{close:f.state.close,facing:-f.nose.getWorldDirection(w.pos.clone()).dot(to)}});
+    assert.ok(wait.close&&wait.facing>.97,JSON.stringify(wait));
+    assert.match(await ui('land').innerText(),/^Land on /);
+    // T sets off for a world not seen yet, a key on the stick takes over, and the button does both.
+    const hands=await p.evaluate(()=>{
+        const f=__starMap.flyer,button=document.querySelector('.deep [data-ui=auto]'),log=[];
+        key('t');advance(.2);log.push(f.state.course>=0,button.textContent);key('ArrowLeft');advance(.1);key('ArrowLeft','keyup');log.push(f.state.course);
+        button.click();log.push(f.state.course>=0);button.click();log.push(f.state.course);return log;
+    });
+    assert.deepEqual(hands,[true,'Autopilot on. Take over',-1,true,-1]);
+    await p.evaluate(()=>paint());
+});
+
+test('Flying works on French and Arabic keyboards, and a mouse that leaves the sky stops steering',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const r=await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer,sky=document.querySelector('.deep canvas');
+        const press=(key,code,type='keydown')=>document.body.dispatchEvent(new KeyboardEvent(type,{key,code,bubbles:true}));
+        const rest=()=>{f.nose.position.set(30,12,-40);f.nose.rotation.set(0,Math.PI,0);f.vel.set(0,0,0);advance(.1)};
+        const mouse=(type,x,y)=>sky.dispatchEvent(new PointerEvent(type,{pointerType:'mouse',clientX:x,clientY:y,bubbles:true}));
+        s.skipIntro();advance(1.2);press('ح','KeyP');const opened=s.mode;advance(3);
+        const speed={};for(const [name,key,code] of [['azerty','z','KeyW'],['arabic','ص','KeyW'],['printed','w','KeyZ']]){rest();press(key,code);advance(1);press(key,code,'keyup');speed[name]=f.state.speed}
+        rest();mouse('pointermove',450,280);advance(.1);for(let n=1;n<9;n++)mouse('pointermove',450+n*45,280);advance(.8);const turning=Math.abs(f.bank);
+        mouse('pointerleave',820,40);advance(2.5);
+        return{opened,speed,turning,after:Math.abs(f.bank)};
+    });
+    assert.equal(r.opened,'pilot');
+    for(const [name,speed] of Object.entries(r.speed))assert.ok(speed>7,name+' thrusts: '+speed);
+    assert.ok(r.turning>.2&&r.after<.03,'the turn ends when the mouse is gone: '+JSON.stringify(r));
+});
+
+test('The worlds of the Star Map are painted once and the sharp copy of a visited one is given back',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const r=await p.evaluate(()=>{
+        const s=__starMap,textures=()=>s.renderer.info.memory.textures;s.skipIntro();advance(1.2);paint();
+        const bare=s.list.filter(w=>w.own.skin.value.image.width<256).length,widths=[],held=[];
+        for(const i of [0,4,7,1]){s.visit(i);advance(1);for(let n=0;n<12;n++)paint();widths.push(s.list[i].own.skin.value.image.width/s.list[i].base.skin.image.width);held.push(textures())}
+        s.home();advance(2.6);
+        return{bare,widths,held,sharp:s.list.filter(w=>w.sharp).length};
+    });
+    assert.equal(r.bare,0,'every world wears its skin on the first picture');
+    assert.deepEqual(r.widths,[2,2,2,2]);
+    assert.ok(Math.max(...r.held)-r.held[1]<=1,'nothing piles up: '+r.held);
+    assert.equal(r.sharp,1);
 });
 
 test('Star Map labels never overlap, whatever the angle, the filter or the screen',async t=>{
