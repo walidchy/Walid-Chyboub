@@ -18,7 +18,7 @@ function fabric(profile, crease=.003) {
             const a=j*2*PI/sides, n=i*sides+j, next=i*sides+(j+1)%sides;
             const ripple=sin(i*2.5+sin(3*a+i*.3)*1.2)+.45*cos(5*a-i);
             p.push((x+crease*ripple)*cos(a),y+crease*1.65*cos(2*a+i*.5),(z+crease*ripple)*sin(a));
-            if(i)index.push(n,n-sides,next,next,n-sides,next-sides);
+            if(i)index.push(n,next,n-sides,next,next-sides,n-sides);
         }
     }
     const g=new THREE.BufferGeometry();
@@ -30,18 +30,19 @@ function fabric(profile, crease=.003) {
 // with a little reflected light from the suit itself in the shadows.
 export function suitLight(open) {
     return new THREE.ShaderMaterial({
-        vertexColors:true, uniforms:{open},
+        vertexColors:true, uniforms:{open,core:{value:new THREE.Vector3()},inSpace:{value:0}},
         vertexShader:`varying vec3 n,v,paint;
         void main(){
             vec4 p=modelViewMatrix*vec4(position,1.);
             v=-p.xyz; n=normalMatrix*normal; paint=color;
             gl_Position=projectionMatrix*p;
         }`,
-        fragmentShader:`uniform float open; varying vec3 n,v,paint;
+        fragmentShader:`uniform float open,inSpace; uniform vec3 core; varying vec3 n,v,paint;
         void main(){
             vec3 N=normalize(n), V=normalize(v);
             float f=pow(clamp(1.-dot(N,V),0.,1.),3.);
-            vec3 L=normalize(vec3(-.48,.67,-.85));
+            vec3 fromCore=mat3(viewMatrix)*core;
+            vec3 L=normalize(mix(normalize(vec3(-.48,.67,-.85)),fromCore,.79*inSpace));
             float key=max(0.,dot(L,N));
             float warm=max(0.,dot(N,normalize(vec3(.9,.45,.35))));
             float bounce=max(0.,dot(N,normalize(vec3(-.5,.48,.7))));
@@ -80,6 +81,12 @@ export function astronaut(mat,lit) {
         .add(box(.172,.058,.026,.007),rubber,[0,.103,.261]);
     for(let i=0;i<6;i++)body.add(box(.15,.007,.01,.002),alloy,[0,.313+i*.012,.319]);
     const lights=kit().add(box(.126,.014,.009,.004),'#88dcff',[0,.401,.321]);
+    // Rigid chest controller over the pleated, soft pressure bladder.
+    body.add(box(.24,.165,.065,.024),shell,[0,.338,-.151])
+        .add(box(.176,.091,.021,.008),web,[0,.337,-.188])
+        .add(box(.086,.035,.01,.004),alloy,[-.026,.345,-.201])
+        .add(box(.105,.017,.008,.003),rescue,[0,.407,-.178]);
+    lights.add(box(.032,.013,.008,.003),'#62dbff',[.052,.346,-.203]);
     for(const s of [-1,1]) {
         hips.add(box(.077,.111,.068,.012),web,[s*.137,.053,.108],[0,s*.48,0])
             .add(box(.067,.053,.077,.008),alloy,[s*.137,.082,.108],[0,s*.48,0])
@@ -88,6 +95,9 @@ export function astronaut(mat,lit) {
         body.add(tube([[s*.14,.045,.09],[s*.19,.31,.093],[s*.177,.46,.05],[s*.15,.486,-.046],[s*.12,.32,-.128]],.025),web)
             .add(tube([[s*.111,.106,.236],[s*.199,.079,.22],[s*.224,.083,.114],[s*.213,.134,.059]],.018),rubber)
             .add(box(.045,.283,.08,.018),shell,[s*.166,.29,.19])
+            .add(box(.066,.152,.115,.023),web,[s*.169,.247,.246])
+            .add(band(.032,.052),alloy,[s*.175,.235,.297],[PI/2,0,0])
+            .add(band(.024,.016),rubber,[s*.175,.235,.32],[PI/2,0,0])
             .add(box(.042,.07,.028,.008),web,[s*.096,.246,.312]);
         for(let j=0;j<3;j++)lights.add(oval(.005,.006,.004),j===2?'#ff7134':'#92eeff',[s*.095,.232+j*.014,.328]);
     }
@@ -108,7 +118,25 @@ export function astronaut(mat,lit) {
             .add(tube([[s*.131,.228,-.062],[s*.121,.266,.068],[s*.1,.187,.124],[s*.11,.082,.119]],.009),alloy);
     }
     attach(head,helmet);
-    const visor=new THREE.Mesh(oval(.164,.15,.124),new THREE.MeshStandardMaterial({color:'#1e3040',emissive:'#142e43',metalness:.84,roughness:.14}));
+    // Curved, coated face shield. The disk's reflection follows its world
+    // direction as the head turns independently of both body and camera.
+    const visor=new THREE.Mesh(oval(.164,.15,.124),new THREE.ShaderMaterial({
+        uniforms:{core:mat.uniforms.core},
+        vertexShader:`varying vec3 N,E;void main(){
+            vec4 p=modelViewMatrix*vec4(position,1.);
+            N=normalMatrix*normal;E=-p.xyz;
+            gl_Position=projectionMatrix*p;
+        }`,
+        fragmentShader:`uniform vec3 core; varying vec3 N,E;void main(){
+            vec3 n=normalize(N),eye=normalize(E);
+            vec3 reflected=reflect(-eye,n)*mat3(viewMatrix);
+            float d=length(reflected-core), rim=pow(1.-clamp(dot(eye,n),0.,1.),3.);
+            float disk=exp(-abs(d-.29)*27.)+.55*exp(-abs(reflected.y-core.y)*38.-d*2.3);
+            vec3 glass=mix(vec3(.024,.012,.011),vec3(.93,.39,.068),smoothstep(-.53,1.,reflected.y));
+            glass+=vec3(1.95,2.35,3.)*disk+vec3(.32,.6,.88)*rim;
+            gl_FragColor=vec4(glass,1.);
+        }`
+    }));
     visor.position.set(0,.15,-.099);head.add(visor);
 
     const limbs=[-1,1].map(s=>{
@@ -157,20 +185,22 @@ export function astronaut(mat,lit) {
         return {s,arm,elbow,wrist,thigh,knee,foot};
     });
 
-    function pose(t, crouch, dive, spread, bank) {
-        const sway=sin(t*2.3);
-        torso.rotation.x=-.065-.49*crouch+.225*dive;
-        head.rotation.set(.09+.27*dive+.13*crouch,.38*sin(t*1.52)-.22+bank*.32,-.08*sway);
+    function pose(t, crouch, dive, spread, bank, pitch, tuck, rollRate, spring) {
+        const sway=sin(t*1.32);
+        spread*=1-.57*tuck;
+        torso.rotation.x=-.065-.49*crouch+.24*dive+.12*pitch;
+        torso.rotation.z=-.13*bank;
+        head.rotation.set(.09+.27*dive+.13*crouch,(.46-.3*dive)*sin(t*1.23)-.15-bank*.51,-.08*sway);
         for(const {s,arm,elbow,wrist,thigh,knee,foot} of limbs){
-            const kick=s*(.15+.12*sway)*dive;
-            thigh.rotation.set(.08+.7*crouch+.055*dive+kick,0,s*(.065+.24*dive));
-            knee.rotation.x=-.16-1.46*crouch-.72*dive-1.9*kick;
+            const kick=s*(.12+.13*sway+.055*rollRate+.115*bank)*dive;
+            thigh.rotation.set(.08+.7*crouch+.12*dive+kick+.15*tuck-.15*pitch+(.08+s*.27)*spring,0,s*(.065+.24*dive));
+            knee.rotation.x=-.16-1.46*crouch-.64*dive-1.48*kick+.4*tuck-(.4+s*.3)*spring;
             foot.rotation.set(.08+.76*crouch-.66*dive+kick*.58,-s*(.08+.22*dive),s*(.064+.23*dive));
-            arm.rotation.set(-.22-.69*crouch+.02*dive+s*(.12*sway+bank*.35)*spread,
+            arm.rotation.set(-.22-.69*crouch+.09*dive+.29*pitch+(.82-s*.38)*spring+s*(.18*sway+bank*.48)*spread,
                 s*(-.3+.34*spread),s*(.19+.22*crouch+spread*(1.02+.08*sway))+bank*.28);
-            elbow.rotation.set(.38+.26*crouch+.18*dive,0,s*(.06+.23*spread));
+            elbow.rotation.set(.38+.26*crouch+.14*dive+.31*tuck,0,s*(.06+.23*spread));
             wrist.rotation.set(-.16+.22*spread,0,-s*(.08+.2*spread));
         }
     }
-    return {root,pose};
+    return {root,pose,pack};
 }

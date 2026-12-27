@@ -24,7 +24,26 @@ const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria
 <button data-ui="full" class="btn ic" aria-pressed="false" title="Full screen (F)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg><span>Full screen</span></button><span data-ui="exit"></span></header>
 <div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p>
 <div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="boost" type="button">Boost</button></div>
-<button data-ui="land" class="btn" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button><p data-ui="jumpHelp" role="status" hidden></p><button data-ui="skipJump" class="btn" type="button" hidden>Skip jump</button><p data-ui="coach" role="status" hidden></p><p data-ui="hint" class="ui"></p>
+<button data-ui="land" class="btn" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button>
+<section data-ui="eva" aria-label="Astronaut controls" hidden>
+  <div class="meters" aria-hidden="true">
+    <span data-ui="trajectory"></span><span><b data-ui="velocity"></b> u/s</span><span>Core <b data-ui="range"></b> u</span>
+  </div>
+  <div class="eva-controls">
+    <p data-ui="jumpHelp" role="status"></p>
+    <div data-ui="launchControls">
+      <button type="button" data-ui="exterior" class="btn" aria-keyshortcuts="C">Outside</button>
+      <button type="button" data-ui="push" class="btn" aria-keyshortcuts="Space"><span>Push off</span></button>
+    </div>
+    <div data-ui="jets" hidden>
+      <button type="button" data-ui="camera" class="btn" aria-keyshortcuts="C" aria-pressed="false">Side view</button>
+      <button type="button" data-ui="assist" class="btn" aria-keyshortcuts="G" aria-pressed="false" title="Fire the pack toward the black hole. Steer to cancel.">To core</button>
+      <button type="button" data-ui="brake" class="btn" aria-keyshortcuts="S">Brake</button>
+      <button type="button" data-ui="burn" class="btn" aria-keyshortcuts="W">Thrust</button>
+    </div>
+  </div>
+  <button data-ui="skipJump" class="btn" type="button">Skip jump</button>
+</section><p data-ui="coach" role="status" hidden></p><p data-ui="hint" class="ui"></p>
 <section data-ui="panel" aria-live="polite"><img data-ui="shot" alt=""><p data-ui="topic"></p><h3 data-ui="name"></h3><p data-ui="sum"></p><div data-ui="stack"></div>
 <div class="acts"><button type="button" data-ui="go" class="btn">Open project</button><a data-ui="study" class="btn" target="_blank" rel="noopener">Case study</a><a data-ui="live" class="btn" target="_blank" rel="noopener">Live demo</a><a data-ui="git" class="btn" target="_blank" rel="noopener">GitHub</a></div>
 <div class="move"><button data-ui="back" class="btn">Back to galaxy</button><button data-ui="prev" class="btn" aria-label="Previous world">←</button><button data-ui="next" class="btn" aria-label="Next world">→</button></div></section>`;
@@ -70,12 +89,14 @@ const flyer = makePilot({ scene, camera, U, list, touch, $, hint: s => hint(s) }
 let jumper;
 function clearFall() {
   if (fall?.boarding) flyer.end();
-  if (fall) { origin = down = null; stick.set(0,0); }
+  if (fall) { origin = down = null; stick.set(0,0); keys.clear(); }
   fall = null;
   jumper?.hide();
   U.dive.value = 0;
   worlds.visible = galaxy.comets.visible = true;
-  $('skipJump').hidden = $('jumpHelp').hidden = true;
+  $('eva').hidden = true;
+  clearJets();
+  links.visible = true;
 }
 const sun = new THREE.PointLight('#ffd9a8', 900, 0, 1.7); scene.add(sun, new THREE.HemisphereLight('#7f9be0', '#1b1230', .7));
 
@@ -185,9 +206,18 @@ function plunge(captured = false) {
   const p = camera.position;
   fall = { t: boarding ? -.8 : 0, boarding, p0: p.clone(), k: 0, r: p.length(), a: Math.atan2(p.z, p.x), e: Math.asin(clamp(p.y / p.length(), -1, 1)), q0: camera.quaternion.clone(), to, captured };
   if (!captured) {
-    jumper ??= makeJump(camera);
-    $('skipJump').hidden = $('jumpHelp').hidden = false;
-    $('jumpHelp').textContent = touch ? 'Drag to steer' : 'Drag or use arrows to steer';
+    jumper ??= makeJump({scene,camera,flyer,list});
+    jumper.start(boarding);
+    keys.clear(); clearJets();
+    $('eva').hidden = false;
+    $('launchControls').hidden = false;
+    $('exterior').textContent = 'Outside';
+    $('jets').hidden = true;
+    $('camera').setAttribute('aria-pressed','false');
+    $('camera').textContent = 'Side view';
+    $('jumpHelp').textContent = touch ? 'Hold and release to jump' : 'Hold Space or Push off, then release';
+    links.visible = false;
+    readSuit();
     U.hush.value = U.birth.value = 1;
     $('dive').classList.remove('hot');
     U.warp.value = shift = 0;
@@ -196,7 +226,7 @@ function plunge(captured = false) {
 }
 function emerge(skip = false) {
   if (!fall) return;
-  const i = fall.to, w = list[i], refocus = document.activeElement === $('skipJump');
+  const i = fall.to, w = list[i], refocus = $('eva').contains(document.activeElement);
   clearFall();
   if (refocus) root.focus({ preventScroll: true });
   camera.position.copy(w.pos).add(V(8, 5, -9).applyAxisAngle(UP, i));
@@ -205,8 +235,89 @@ function emerge(skip = false) {
   visit(i, { time: skip ? .01 : 2, arch: 0, warp: skip ? 0 : .8, tell: true });
 }
 $('skipJump').onclick = () => emerge(true);
+const jetInput = { boost:false, brake:false };
+function clearJets() {
+  jetInput.boost = jetInput.brake = false;
+  for (const id of ['push','burn','brake']) $(id).classList.remove('held');
+  jumper?.cancelHold();
+}
+function viewSuit() {
+  if (!jumper || jumper.state.stage === 'off') return;
+  jumper.changeView();
+  syncView();
+}
+function syncView() {
+  $('exterior').textContent = jumper.state.side ? 'Inside' : 'Outside';
+  $('camera').setAttribute('aria-pressed',String(jumper.state.side));
+  $('camera').textContent = jumper.state.side ? 'Chase view' : 'Side view';
+}
+// After a mouse click Space should launch the suit. Keep focus on the
+// button for keyboard activation so tab navigation remains predictable.
+$('camera').onclick = $('exterior').onclick = e => {
+  viewSuit();
+  if (e.detail) root.focus({preventScroll:true});
+};
+function guideSuit() {
+  if (jumper?.state.stage !== 'space') return;
+  jumper.homeBurn();
+  syncView();
+}
+$('assist').onclick = e => {
+  guideSuit();
+  if (e.detail) root.focus({preventScroll:true});
+};
+for (const id of ['push','brake','burn']) {
+  const button = $(id);
+  const toggle = (on, cancel = false) => {
+    button.classList.toggle('held', on);
+    if (id === 'push') {
+      if (cancel) jumper?.cancelHold();
+      else if (on) jumper?.press();
+      else jumper?.release();
+    } else jetInput[id === 'burn' ? 'boost' : id] = on;
+  };
+  let pointer = null;
+  listen(button,'pointerdown', e => {
+    if (pointer !== null || e.button !== 0 || button.closest('[hidden]')) return;
+    e.preventDefault(); pointer = e.pointerId;
+    try { button.setPointerCapture(pointer); } catch { }
+    toggle(true);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) listen(button,type,e=>{
+    if (pointer !== e.pointerId) return;
+    pointer = null; toggle(false,type !== 'pointerup');
+  });
+  listen(button,'contextmenu',e=>e.preventDefault());
+  listen(button,'keydown',e=>{
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) toggle(true); }
+  });
+  listen(button,'keyup',e=>{ if (e.key === ' ' || e.key === 'Enter') toggle(false); });
+  const reset = () => { pointer = null; toggle(false,true); };
+  listen(button,'blur',reset);
+  listen(window,'blur',reset);
+  listen(document,'visibilitychange',reset);
+  listen(button,'click',e=>{
+    if (!e.detail && !pointer && id === 'push') { toggle(true); toggle(false); }
+  });
+}
+function readSuit() {
+  const {suit,stage,thrust,charge,assist} = jumper.state, flying = stage === 'space';
+  if (flying && $('jets').hidden) {
+    if ($('launchControls').contains(document.activeElement)) root.focus({preventScroll:true});
+    $('launchControls').hidden = true; $('jets').hidden = false;
+    $('jumpHelp').textContent = touch ? 'Drag to steer' : 'Arrows or drag to steer · W thrust · S brake · C camera · G to core';
+  }
+  if (!flying) $('push').style.setProperty('--charge',charge.toFixed(3));
+  if ($('assist').getAttribute('aria-pressed') !== String(assist))
+    $('assist').setAttribute('aria-pressed',String(assist));
+  const status = flying ? (assist ? 'To core' : thrust > .02 ? 'Firing jets' : suit.path()) : 'Airlock';
+  if ($('trajectory').textContent !== status) $('trajectory').textContent = status;
+  const speed = suit.velocity.length().toFixed(1), range = suit.position.length().toFixed(1);
+  if ($('velocity').textContent !== speed) $('velocity').textContent = speed;
+  if ($('range').textContent !== range) $('range').textContent = range;
+}
 function chase(f, dt) {
-  const t = f.t, narrow = 1 - smoothstep(W / H, .42, 1);
+  const t = f.t;
   if (f.boarding) {
     if (t < 0) {
       const hull = flyer.ship, move = smoothstep(t, -.8, 0);
@@ -217,21 +328,19 @@ function chase(f, dt) {
     flyer.end();
     f.boarding = false;
   }
-  worlds.visible = galaxy.comets.visible = false;
   U.dive.value = 1;
-  const travel = smoothstep(t, 1.65, 7.65), spin = smoothstep(t, 4.7, 7.65);
-  // Keep the disk above the shoulders until the suit flies ahead of us.
-  const radius = lerp(24 + narrow * 9, 1.23, travel ** 1.34);
-  const a = f.a + travel * .65 + spin * 1.26, elevation = .235 - .139 * travel;
-  camera.position.set(Math.cos(a) * Math.cos(elevation), Math.sin(elevation), Math.sin(a) * Math.cos(elevation)).multiplyScalar(radius);
-  camera.lookAt(0, 0, 0);
-  camera.rotateZ(-.095 + travel * .36 + spin * .49);
-  camera.rotateX(-(.146 + .044 * narrow) * (1 - spin));
-  const steer = axis => keys.has(axis) ? 1 : 0;
-  if (t > 3.65 && !$('jumpHelp').hidden) $('jumpHelp').hidden = true;
-  jumper.update(t, dt, clamp(stick.x + steer('arrowright') + steer('d') - steer('arrowleft') - steer('a'), -1, 1),
-    clamp(stick.y + steer('arrowup') + steer('w') - steer('arrowdown') - steer('s'), -1, 1));
-  return { fov: 49 + narrow * 6 + travel * 9 + spin * 26, warp: spin ** 3 * .62, dark: 1 - smoothstep(t, 0, .29) + smoothstep(t, 6.97, 7.58) };
+  const key = name => Number(keys.has(name));
+  const result = jumper.update(dt, {
+    x: clamp(stick.x + key('arrowright') + key('d') - key('arrowleft') - key('a'), -1, 1),
+    y: clamp(stick.y + key('arrowup') - key('arrowdown'), -1, 1),
+    boost: jetInput.boost || key('w') || key('shift') || key(' '),
+    brake: jetInput.brake || key('s')
+  });
+  if (!result.hit) { readSuit(); return result; }
+  if (result.hit.type === 'world') visit(result.hit.index, {tell:true,warp:0,arch:0});
+  else if (result.hit.type === 'escape') { home(); hint('You escaped the gravity well'); }
+  else emerge();
+  return {fov:42,warp:0,dark:0};
 }
 function party() { U.party.value = 1; U.glow.value = .001; hint(`You explored all ${list.length} worlds. The core is celebrating.`); }
 
@@ -265,12 +374,15 @@ listen(document, 'keydown', e => {
   if (viewer?.open || document.querySelector('#consent[open]') ||
       e.target.closest?.('select,input,textarea,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === 'j') { if (!e.repeat) plunge(); return; }
+  if (k === 'j' && !fall) { if (!e.repeat) plunge(); return; }
   if (e.target.closest?.('button') && (k === 'enter' || k === ' ')) return;
   if (fall) {
     if (k.startsWith('arrow') || k === ' ') e.preventDefault();
-    if (k === ' ' && !e.repeat) emerge(true);
-    else keys.add(k);
+    if (k === 'c' && !e.repeat) viewSuit();
+    else if (k === 'g' && !e.repeat) guideSuit();
+    else if ((k === ' ' || k === 'j') && jumper?.state.stage === 'deck') {
+      if (!e.repeat) jumper.press();
+    } else if (!e.repeat) keys.add(k);
     return;
   }
   keys.add(k);
@@ -283,7 +395,15 @@ listen(document, 'keydown', e => {
     e.preventDefault(); step(k === 'arrowright' ? 1 : -1);
   } else if ((k === ' ' || k.startsWith('arrow')) && mode === 'pilot') e.preventDefault();
 });
-listen(document, 'keyup', e => keys.delete(e.key.toLowerCase())); listen(window, 'blur', () => { keys.clear(); holding = false; origin = down = null; stick.set(0,0); flyer.release(); });
+listen(document, 'keyup', e => {
+  const k = e.key.toLowerCase();
+  if (fall && (k === ' ' || k === 'j')) jumper?.release();
+  keys.delete(k);
+});
+function clearInput() {
+  keys.clear(); clearJets(); holding = false; origin = down = null; stick.set(0,0); flyer.release();
+}
+listen(window, 'blur', clearInput);
 const ray = new THREE.Raycaster(), mp = new THREE.Vector2(); let down = null, origin = null;
 const hit = e => { mp.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(mp, camera); const h = ray.intersectObjects(list.map(w => w.body), false)[0]; if (h) return h.object.userData.i; const d = ray.ray.distanceToPoint(v.set(0, 0, 0)); return d < 2.7 ? 'hole' : -1; };
 // The stick and Boost appear for a thumb: on a touch screen, or from the first touch on any other.
@@ -326,7 +446,7 @@ function frame(dt, draw = true) {
   } else if (fall && !fall.captured) {
     fall.t += dt;
     ({ fov, warp, dark } = chase(fall, dt));
-    if (fall.t >= 7.65 || calm) { emerge(calm); dark = warp = 0; fov = 42; }
+
   } else if (fall) {
     const f = fall; f.k = Math.min(1, f.k + dt / 4.2); const x = f.k, r = lerp(f.r, 1.22, 1 - (1 - x) ** 2.4), a = f.a + 5.2 * x ** 2.2, e = lerp(f.e, .1, x); camera.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); m4.lookAt(camera.position, v.set(0, 0, 0), UP); q4.setFromRotationMatrix(m4).multiply(roll.setFromAxisAngle(v.set(0, 0, 1), Math.sin(x * Math.PI) * .7 + x * x * 1.4)); camera.quaternion.slerpQuaternions(f.q0, q4, smoothstep(x, 0, .3)); fov += 46 * x ** 4; warp = smoothstep(x, .72, 1) * .9; dark = smoothstep(x, .9, .985);
     if (x === 1 || calm) { emerge(calm); dark = warp = 0; }
@@ -375,7 +495,7 @@ function run() { if (!raf && !gone) raf = requestAnimationFrame(tick); }
 // Into the world, then to its project.
 function launch() { if (leaving) return; if (calm) return arrive?.(list[selected].p, selected); leaving = .001; run(); }
 const resizer = new ResizeObserver(() => { size(); run(); }); resizer.observe(root); size();
-listen(document, 'visibilitychange', () => { last = 0; dirty = 3; keys.clear(); holding = false; flyer.release(); run(); }); if (viewer) listen(viewer, 'close', () => { last = 0; dirty = 3; run(); });
+listen(document, 'visibilitychange', () => { last = 0; dirty = 3; clearInput(); run(); }); if (viewer) listen(viewer, 'close', () => { last = 0; dirty = 3; run(); });
 listen(el, 'webglcontextlost', e => { e.preventDefault(); if (!gone) lost(); });
 // Orbit's neurons, handed over where they were on screen, scatter into the arms.
 let sparks = null; if (neurons?.length && !calm) {
@@ -390,7 +510,7 @@ if (!calm && !guided && !neurons?.length) openIntro(); else invite();
 run();
 return {
   visit, home, step, gaze, plunge, pilot, land, setTech, launch, frame, camera, renderer, list, U, flyer, labels, skipIntro,
-  get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; }, get quality() { return { ratio, bloom: bloom.enabled }; },
+  get jumper() { return jumper?.state; }, get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; }, get quality() { return { ratio, bloom: bloom.enabled }; },
   view, wake: () => { last = 0; dirty = 3; run(); },
   dispose() {
     gone = true; cancelAnimationFrame(raf); resizer.disconnect(); clearTimeout(hintId); clearTimeout(coachId); ctl.dispose(); if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});

@@ -119,6 +119,12 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     if (!launch) { seat(camera.position); gaze(camera.quaternion); }
   }
   function end() { ship.visible = dust.visible = false; trails.forEach(t => { t.visible = false; }); lamp.intensity = glow.intensity = 0; launch = drop = null; away = 0; state.flying = state.launching = false; state.near = -1; state.close = false; hud(null); }
+  // After push-off the vacant hull coasts independently of the suit.
+  function coast() {
+    end();
+    ship.scale.setScalar(1);
+    push.value = 0;
+  }
   // Leaving the cockpit: the ship runs on ahead and is gone.
   function depart() { if (!ship.visible || drop) return end(); launch = null; state.flying = state.launching = false; away = .001; dust.visible = false; hud(null); }
   const skip = () => { if (launch) hurry = 7; };
@@ -213,5 +219,5 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     listen(boost, 'contextmenu', ev => ev.preventDefault());
   }
   const release = () => { pad.x = pad.y = 0; pad.boost = false; $('stick').firstElementChild.style.transform = ''; $('stick').classList.remove('held'); $('boost').classList.remove('held'); };
-  return { ship, nose, vel, state, pad, begin, end, depart, skip, step, tick, hud, bind, release, approach, descend, touchdown, clearPuff, get landing() { return !!drop; }, get throttle() { return throttle; }, get bank() { return bank; } };
+  return { ship, nose, vel, state, pad, begin, end, coast, depart, skip, step, tick, hud, bind, release, approach, descend, touchdown, clearPuff, get landing() { return !!drop; }, get throttle() { return throttle; }, get bank() { return bank; } };
 }

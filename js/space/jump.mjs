@@ -1,5 +1,5 @@
-// Rear airlock and chase camera. Metres in the cabin, map units outside.
-// The rig rides with the camera, so the pilot stays in frame through a roll.
+// Ship and astronaut share map space. Only the meshes use metres locally.
+import { makeBody, HORIZON } from './gravity.mjs';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { kit, tube } from '../workshop/kit.mjs';
 import { astronaut, suitLight } from './suit.mjs';
@@ -51,6 +51,17 @@ function airlock(mat,lit) {
         plate(door,black,s*.13,.3,-.944,.125,2.45,.07);
         plate(door,gold,s*.061,.3,-.935,.017,2.54,.042);
         for(let i=0;i<7;i++)plate(door,dark,s*.64,-.73+i*.32,-.965,.86,.016,.04);
+        // The outside of each retracting leaf carries a recessed panel,
+        // a pressure seal and an interrupted amber stripe.
+        plate(door,steel,s*.66,.3,-1.23,1.13,2.91,.045);
+        plate(door,black,s*.66,.29,-1.267,.88,2.55,.032);
+        for(let i=0;i<5;i++)
+            plate(door,i===1?tile:steel,s*.66,-.69+i*.486,-1.29,.76,.44,.023);
+        for(let i=0;i<6;i++)
+            plate(door,dark,s*.66,.65+i*.058,-1.308,.52,.024,.018);
+        plate(door,gold,s*.155,.3,-1.275,.052,2.77,.028);
+        plate(door,gold,s*.66,-.17,-1.311,.76,.13,.02);
+        plate(lights,'#96dcff',s*.53,1.62,-1.015,.71,.064,.065);
         const panel=door.mesh(mat);doors.push(panel);root.add(panel);
     }
     // Recessed grilles above the hatch.
@@ -74,46 +85,254 @@ function airlock(mat,lit) {
     return {root,shadow,open(k){doors.forEach((d,i)=>d.position.x=(i?1:-1)*1.32*k)}};
 }
 
-export function makeJump(camera) {
+const HATCH = .46, METRE = .046, UP = new THREE.Vector3(0,1,0), V = () => new THREE.Vector3();
+const { clamp } = THREE.MathUtils;
+
+// Dust suspended around the pilot, crossed at the actual relative velocity.
+// Wrap each particle independently in a small moving volume.
+function particles() {
+    const count=280, a=new Float32Array(count*6);
+    let seed=711;
+    for(let i=0;i<a.length;i+=6) for(let j=0;j<3;j++) {
+        seed=seed*16807%2147483647;
+        a[i+j]=a[i+j+3]=seed/2147483647;
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(a,3));
+    const uniforms={eye:{value:V()},travel:{value:V()}};
+    const m=new THREE.ShaderMaterial({
+        uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+        vertexShader:`uniform vec3 eye,travel;varying float glow;
+          void main(){
+            vec3 delta=mod(position*3.-eye+1.5,3.)-1.5;
+            float r=length(delta),tail=float(gl_VertexID%2);
+            glow=(1.-smoothstep(.65,1.5,r))*smoothstep(.21,.42,r)*(1.-.86*tail);
+            gl_Position=projectionMatrix*viewMatrix*vec4(eye+delta+travel*tail,1.);
+          }`,
+        fragmentShader:`varying float glow;void main(){gl_FragColor=vec4(.53,.75,1.,.67*glow);}`
+    });
+    const streaks=new THREE.LineSegments(g,m);
+    streaks.frustumCulled=false;streaks.renderOrder=9;
+    return streaks;
+}
+
+// Thrust points in the direction of acceleration. Exhaust goes the other way.
+function nozzle(){
+    const mesh=new THREE.Mesh(new THREE.ConeGeometry(.022,.39,12,1,true).translate(0,.195,0),
+        new THREE.ShaderMaterial({
+            transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+            side:THREE.DoubleSide,
+            vertexShader:`varying float f;void main(){f=1.-uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+            fragmentShader:`varying float f;void main(){gl_FragColor=vec4(mix(vec3(.17,.46,1.5),vec3(.8,1.7,2.),f),f*f);}`
+        }));
+    mesh.renderOrder=9;
+    return mesh;
+}
+
+export function makeJump({scene,camera,flyer,list}) {
     const rig=new THREE.Group(), open={value:0}, mat=suitLight(open);
     const lit=new THREE.MeshBasicMaterial({vertexColors:true,color:new THREE.Color(2.2,2.2,2.2)});
-    const actor=astronaut(mat,lit), hatch=airlock(mat,lit);
-    rig.scale.setScalar(.16); rig.visible=false;
-    rig.add(actor.root,hatch.root);camera.add(rig);
-    let bank=0, lift=0;
-    function hide(){
-        rig.visible=false;bank=lift=0;
-    }
-    function update(t,dt,x,y) {
-        rig.visible=true;
-        const door=ramp(t,.08,1.29), push=ramp(t,1.5,2.15), dive=ramp(t,1.48,3.06);
-        const spread=ramp(t,1.69,3.35), pull=ramp(t,5.1,7.32);
-        const crouch=ramp(t,.97,1.62)*(1-ramp(t,1.62,1.99));
-        open.value=door;
-        // The suit bends at the hips and knees before pushing off the deck.
-        const settle=1-Math.exp(-dt*4);
-        bank=lerp(bank,x,settle);lift=lerp(lift,y,settle);
-        actor.pose(t,crouch,dive,spread,bank);
-        const hero=actor.root, aspect=camera.aspect, narrow=1-ramp(aspect,.42,1.05);
-        const h=2*Math.tan(camera.fov*PI/360);
-        const distance=lerp(3.24+narrow*.34,3.35+narrow*1.09,dive)+pull*6;
-        const span=distance*h;
-        const dx=lerp(-.115+narrow*.107,(.07+bank*.17+.034*sin(t*1.42))*(1-narrow*.71),dive);
-        const dy=lerp(-.03,-.127+.045*lift+.014*sin(t*2),dive);
-        hero.position.set(span*dx*(1-pull),span*dy*(1-pull)-.267*crouch+.12*sin(push*PI),-distance);
-        hero.rotation.set(-dive*(.99+.065*sin(t*1.7)+.1*lift)-pull*.38,
-            -.07+dive*(.43+.12*cos(t*1.6)-bank*.49),
-            dive*(.25+.18*sin(t*1.52)-bank*.63)+pull*.85,'ZXY');
-        // The camera crosses the threshold after the astronaut has cleared it.
-        const deck=hatch.root;
-        deck.position.set(lerp(-.115+narrow*.107,0,dive)*span,-.03*span,-distance+Math.max(0,t-1.43)**2*2.43);
-        deck.visible=t<3.48;
-        if(deck.visible) {
-            hatch.open(door);
-            hatch.shadow.material.uniforms.lift.value=push;
+    const actor=astronaut(mat,lit), hatch=airlock(mat,lit), dust=particles();
+    const hero=actor.root, deck=hatch.root, jets=[nozzle(),nozzle()];
+    hero.scale.setScalar(METRE);deck.scale.setScalar(METRE);
+    rig.add(hero,deck,dust,...jets);scene.add(rig);rig.visible=false;
+    const suit=makeBody(list), ship=makeBody(list), hull=flyer.ship;
+    const forward=V(), right=V(), up=V(), thrust=V(), launchDirection=V(), tmp=V(), local=V(), aim=V();
+    const basis=new THREE.Matrix4(), target=new THREE.Quaternion(), travel=new THREE.Quaternion();
+    const orbit=new THREE.Quaternion(), lean=new THREE.Quaternion(), angles=new THREE.Euler(0,0,0,'ZXY');
+    let age=0, charge=0, held=false, queued=false, releaseTime=0, stage='off';
+    let assist=false, bank=0, pitch=0, rollRate=0, pitchRate=0, side=false, view=0, distance=0, burn=0;
+    const state={suit,ship,hero,deck,rig,get stage(){return stage},get charge(){return charge},
+        get thrust(){return burn},get side(){return side},get assist(){return assist},get held(){return held}};
+
+    // Snapshot the pilot's state at the airlock. While choosing the jump,
+    // ship and suit share the same rest frame. Release resumes both bodies.
+    function start(piloting) {
+        age=charge=releaseTime=bank=pitch=rollRate=pitchRate=view=burn=0;
+        queued=held=side=assist=false;stage='deck';rig.visible=false;deck.visible=true;
+        if(piloting) {
+            ship.reset(hull.position,flyer.vel);
+            deck.quaternion.copy(hull.quaternion).multiply(target.setFromAxisAngle(UP,PI));
+        } else {
+            const az=Math.atan2(camera.position.x,camera.position.z);
+            // Stand clear of the planetary plane, facing the accretion disk.
+            const p=tmp.set(sin(az),.42,cos(az)).setLength(24);
+            ship.reset(p,right.crossVectors(UP,p).setLength(.32));
+            deck.quaternion.setFromRotationMatrix(basis.lookAt(p,aim.set(0,0,0),UP));
+            hull.quaternion.copy(deck.quaternion).multiply(target.setFromAxisAngle(UP,PI));
         }
-        hero.scale.setScalar(1-ramp(t,6.57,7.29));
-        hero.visible=t<7.29;
+        launchDirection.set(0,0,-1).applyQuaternion(deck.quaternion);
+        deck.position.copy(ship.position).addScaledVector(launchDirection,HATCH);
+        travel.copy(deck.quaternion);
+        suit.reset(deck.position,ship.velocity);
+        distance=3.35;
     }
-    return {rig,update,hide};
+
+    function press(){
+        if(stage==='deck' && !queued)held=true;
+    }
+    function release(){
+        if(!held)return;
+        held=false;queued=true;
+    }
+    function cancelHold(){held=false;if(!queued)charge=0;}
+    function changeView(){
+        if(stage==='off')return;
+        side=!side;
+        // Switch between the airlock and an exterior observer. Sweeping
+        // through the solid bulkhead while on deck would clip the cabin.
+        if(stage==='deck') {
+            view=side?PI-.12:0;
+            distance=side?6.8:3.35;
+        }
+    }
+    function homeBurn(){
+        if(stage!=='space')return;
+        assist=!assist;
+        if(assist)side=false;
+    }
+    function hide(){
+        if(stage==='off')return;
+        stage='off';rig.visible=false;camera.near=.05;flyer.end();
+    }
+
+    function pushOff(){
+        // This is a one-time impulse, independent of the following camera.
+        const impulse=(2.3+2.7*charge)*METRE;
+        suit.velocity.copy(ship.velocity).addScaledVector(launchDirection,impulse)
+            .addScaledVector(up.set(0,1,0).applyQuaternion(deck.quaternion),(.8+.91*charge)*METRE);
+        stage='space';
+        flyer.coast();
+    }
+
+    function guide(dt,input) {
+        const free=ramp(suit.elapsed,.36,.68);
+        right.set(1,0,0).applyQuaternion(travel);
+        up.set(0,1,0).applyQuaternion(travel);
+        forward.set(0,0,-1).applyQuaternion(travel);
+        // The jets change velocity. Letting go leaves the lateral component intact.
+        thrust.copy(right).multiplyScalar(input.x).addScaledVector(up,input.y).clampLength(0,1)
+            .multiplyScalar(2.85).addScaledVector(forward,input.boost?4.6:0).multiplyScalar(free);
+        // Realistic leg speeds at the sill. The pack supplies the rest
+        // of the launch impulse over a short burn as the boots clear it.
+        const burnTime=.55;
+        const fired=Math.max(0,Math.min(dt,burnTime-suit.elapsed));
+        if(fired>0)thrust.addScaledVector(launchDirection,(1.16+1.79*charge)*fired/(dt*burnTime));
+        if(input.x||input.y||input.boost||input.brake)assist=false;
+        if(assist && free>0) {
+            // Cancel transverse velocity and accelerate inwards. Limited
+            // acceleration still allows a fast flyby or a planet intercept.
+            aim.copy(suit.position).normalize().negate();
+            const closing=Math.max(4.8,aim.dot(suit.velocity));
+            thrust.copy(aim).multiplyScalar(closing).sub(suit.velocity)
+                .multiplyScalar(3).clampLength(0,5.5).multiplyScalar(free);
+        }
+        const brake=input.brake && free>.5;
+        const hit=suit.step(dt,thrust,brake);
+        if(brake)thrust.copy(suit.velocity).negate().clampLength(0,1).multiplyScalar(6);
+        burn=thrust.length();
+        ship.step(dt);
+        hull.position.copy(ship.position);
+        deck.position.copy(ship.position).addScaledVector(launchDirection,HATCH);
+        if(hit)return hit;
+
+        // Transport the travel frame with the velocity vector. Avoid a flip
+        // at the poles and do not snap round while braking to a standstill.
+        const speed=suit.velocity.length();
+        if(speed>.025) {
+            aim.copy(suit.velocity).normalize();
+            target.setFromUnitVectors(forward,aim).multiply(travel);
+            travel.rotateTowards(target,dt*free*Math.min(2.25,target.angleTo(travel)*4.2));
+        }
+        // Damp rotational motion separately from translation. The shoulders
+        // lead a steering burn and the legs catch up after the pilot lets go.
+        rollRate+=dt*((input.x*free-bank)*27-rollRate*7.5);
+        pitchRate+=dt*((input.y*free-pitch)*24-pitchRate*7);
+        bank+=rollRate*dt;pitch+=pitchRate*dt;
+        return null;
+    }
+
+    function update(dt,input) {
+        age+=dt;rig.visible=true;camera.near=.007;
+        const door=ramp(age,.04,1.12), narrow=1-ramp(camera.aspect,.4,1.06);
+        if(stage==='deck'){
+            if(held)charge=Math.min(1,charge+dt/1.15);
+            if(queued && door===1) {
+                releaseTime+=dt;
+                if(releaseTime>=.29)pushOff();
+            }
+        }
+        const airborne=stage==='space';
+        if(airborne) {
+            const hit=guide(dt,input);
+            if(hit)return {hit};
+        }
+        const elapsed=suit.elapsed, dive=ramp(elapsed,0,.83), extend=ramp(elapsed,.05,.94);
+        const clear=suit.position.distanceTo(deck.position)>.33;
+        if(!airborne && side && !hull.visible) {
+            flyer.coast();
+            hull.position.copy(ship.position);
+        }
+        hull.visible=(side || clear) && !ship.contact;
+        deck.visible=(!clear || side) && !ship.contact;
+        const brace=(.14+.86*charge)*ramp(age,.07,.4);
+        const crouch=lerp(brace,1,ramp(releaseTime,0,.14))*(1-ramp(releaseTime,.14,.29));
+        const bend=airborne ? 0 : crouch;
+        open.value=door;hatch.open(door);hatch.shadow.material.uniforms.lift.value=airborne?1:0;
+        const speed=suit.velocity.length(), radius=suit.position.length();
+        const pull=1-ramp(radius,HORIZON,5);
+        const airborneTilt=.075*sin(elapsed*1.58)+bank*.09;
+        const tucked=clamp(burn*.12+pull*.76,0,1)*dive;
+        const spring=ramp(elapsed,0,.19)*(1-ramp(elapsed,.19,.77));
+        actor.pose(age,bend,dive,extend,bank,pitch,tucked,rollRate,spring);
+        hero.position.copy(suit.position).addScaledVector(up.set(0,1,0).applyQuaternion(deck.quaternion),-.26*bend*METRE);
+        hero.quaternion.copy(travel).multiply(lean.setFromEuler(angles.set(
+            -dive*(1.13+airborneTilt+.25*pitch+.19*tucked)-.08*bend-.32*spring,
+            dive*(.16*cos(elapsed*1.42)-.29*bank),dive*(.13*sin(elapsed*1.9)-.78*bank))));
+        if(airborne && burn>.02) {
+            tmp.copy(thrust).normalize().negate();
+            jets.forEach((jet,i)=>{
+                const sign=i?1:-1;
+                actor.pack.localToWorld(jet.position.set(sign*.175,.235,.32));
+                // The jets cant out symmetrically to keep the plume clear.
+                right.set(sign*.23,0,0).applyQuaternion(hero.quaternion).add(tmp).normalize();
+                jet.quaternion.setFromUnitVectors(UP,right);
+                jet.scale.set(METRE*1.8,METRE*(1+burn*.23)*(.91+.09*sin(age*45+i)),METRE*1.8);
+            });
+        }
+        for(const jet of jets)jet.visible=airborne && burn>.02;
+
+        // The camera moves independently around a world-space subject.
+        // A profile view exposes the departing ship and the curved trajectory.
+        const departure=side ? 1-ramp(elapsed,.41,1.38) : 0;
+        const angle=side ? lerp(2.16,PI-.12,departure) : 0;
+        view=lerp(view,angle,1-Math.exp(-dt*4.2));
+        // Keep the core in the top of the frame during an approach, even
+        // in portrait. The camera correction never influences the controls.
+        aim.copy(suit.position).normalize().negate();
+        forward.set(0,0,-1).applyQuaternion(travel);
+        const focus=ramp(aim.dot(forward),.68,.96)*dive*(.55+.34*narrow);
+        target.setFromUnitVectors(forward,aim);
+        orbit.identity().slerp(target,focus).multiply(travel)
+            .multiply(target.setFromAxisAngle(UP,view));
+        const profile=sin(view*.8);
+        const wanted=3.28+.52*narrow+departure*3.52+dive*(.39+.73*narrow+profile*.67)+Math.min(speed*.042,.42)*dive;
+        distance=lerp(distance,wanted,1-Math.exp(-dt*6));
+        const lift=lerp(.52,1.37+.29*narrow+.28*pitch,dive)+departure*.57;
+        local.set(.26*(1-narrow)+dive*(bank*.56-.42),lift,distance).multiplyScalar(METRE).applyQuaternion(orbit);
+        camera.position.copy(suit.position).add(local);
+        aim.set(0,lerp(.058,.46+.15*narrow-.27*profile,dive),0).multiplyScalar(METRE).applyQuaternion(orbit).add(suit.position);
+        up.set(0,1,0).applyQuaternion(orbit);
+        camera.quaternion.setFromRotationMatrix(basis.lookAt(camera.position,aim,up));
+        camera.rotateZ(-bank*.17*dive);
+        mat.uniforms.core.value.copy(suit.position).normalize().negate();
+        mat.uniforms.inSpace.value=dive;
+        dust.visible=airborne;
+        dust.material.uniforms.eye.value.copy(camera.position);
+        dust.material.uniforms.travel.value.copy(suit.velocity).multiplyScalar(-.011).clampLength(0,.1);
+        return {fov:50+5*narrow+Math.min(11,speed*1.1)*dive+pull*18,warp:pull**3*.34,
+            dark:1-ramp(age,0,.19)+1-ramp(radius,HORIZON,1.94)};
+    }
+
+    return {state,start,press,release,cancelHold,changeView,homeBurn,hide,update};
 }
