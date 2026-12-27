@@ -5,7 +5,7 @@
 // Gas and sky are painted once into textures (surface.mjs): they hardly move.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { NOISE, LENS } from './hole.mjs';
-import { GRADIENT, SHEET } from './surface.mjs';
+import { GRADIENT, ONE, SHEET } from './surface.mjs';
 let seed = 4711; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const gauss = () => rnd() + rnd() + rnd() - 1.5;
 // How tightly the arms are wound. The worlds and the disk go round toward a growing angle, so an arm falls back as it reaches out.
 const TAU = Math.PI * 2, PITCH = 2.35, REACH = 38, add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
@@ -20,7 +20,7 @@ const DOT = 'float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*(exp(-d*d*9
 
 // Light in rgb and dust in a, seen from above. Square roots keep the faint parts smooth in eight bits.
 const DISK = `varying vec2 uv0;${GRADIENT}
-vec2 cells(vec2 q,float f,float keep,float size){vec2 g=q*f,i=floor(g),o=vec2(0.);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 c=i+vec2(x,y);vec3 r=h33(vec3(c,f));if(r.z>keep)continue;float d=length(g-c-r.xy),s=size*(.35+r.z/keep);o+=vec2(exp(-d*d/(s*s)),exp(-d*d/(s*s*9.)));}return o;}
+vec2 cells(vec2 q,float f,float keep,float size){vec2 g=q*f,i=floor(g),o=vec2(0.);for(int x=-1;x<=one;x++)for(int y=-1;y<=one;y++){vec2 c=i+vec2(x,y);vec3 r=h33(vec3(c,f));if(r.z>keep)continue;float d=length(g-c-r.xy),s=size*(.35+r.z/keep);o+=vec2(exp(-d*d/(s*s)),exp(-d*d/(s*s*9.)));}return o;}
 void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=length(q),a=atan(q.y,q.x),k=clamp((r-6.)/30.,0.,1.);
   float bend=fb(vec3(q*.13,2.),4),s=${SPIRAL}+bend*1.15,fluff=fb(vec3(q*.55+bend*2.,5.),7),wisp=ridge(vec3(q*.42+bend*1.6,8.),7),tear=ridge(vec3(cos(a)*r*.3+s*.8,sin(a)*r*.3,s*1.7),6);
   float A=pow(.5+.5*cos(s*2.),3.2),B=pow(.5+.5*cos(s*2.+3.1416),6.)*.42,arms=(A+B)*smoothstep(7.,11.,r)*smoothstep(38.,25.,r);
@@ -123,7 +123,7 @@ export function makeGalaxy(U, phone) {
   const kept = [];
   // Called once the renderer is there: the two paintings are made as soon as their programs are built, fade in, and stay.
   async function paintAll(renderer, painter, width, open) {
-    const make = async (into, code, w, h, o) => { const target = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), ...o }), m = new THREE.ShaderMaterial({ vertexShader: SHEET, fragmentShader: code, depthTest: false, depthWrite: false }); kept.push(target); await painter.ready(m, target); if (open()) { painter.paint(m, target); into.value = target.texture; } m.dispose(); };
+    const make = async (into, code, w, h, o) => { const target = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), ...o }), m = new THREE.ShaderMaterial({ vertexShader: SHEET, fragmentShader: code, uniforms: { one: ONE }, depthTest: false, depthWrite: false }); kept.push(target); await painter.ready(m, target); if (open()) { painter.paint(m, target); into.value = target.texture; } m.dispose(); };
     await Promise.all([make(paint, DISK, width * 1.5, width * 1.5), make(sky, SKY, width, width / 2, { wrapS: THREE.RepeatWrapping, type: THREE.HalfFloatType })]);
   }
   return { root, sky: heaven, comets, warp, budget, paint: paintAll, ink(dt) { if (paint.value) inked.value = Math.min(1, inked.value + dt); }, dispose() { for (const t of kept) t.dispose(); } };

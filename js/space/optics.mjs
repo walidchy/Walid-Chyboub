@@ -31,6 +31,8 @@ export function makeOptics(renderer, painter, samples) {
     // Switched off by the map when a screen cannot keep up.
     glow: { enabled: true }, lens: film.uniforms,
     size(w, h) { stage.setSize(w, h); steps.forEach((t, i) => t.setSize(Math.max(1, w >> i + 1), Math.max(1, h >> i + 1))); },
+    // Builds every program of the scene before its first picture, off the main thread where the browser can.
+    ready(scene, camera) { if (!renderer.extensions.has('KHR_parallel_shader_compile')) return Promise.resolve(); renderer.setRenderTarget(stage); const built = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); return built; },
     render(scene, camera) {
       renderer.setRenderTarget(stage); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
       if (optics.glow.enabled) {

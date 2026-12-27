@@ -105,6 +105,10 @@
 }
 #atlas .deep header { z-index:3 }
 #atlas .deep [data-ui=panel] { z-index:2; max-height:calc(100% - var(--deck) - 76px); overflow:auto; scrollbar-width:none }
+/* Until the first picture is ready: a ring where the hole will be. */
+#atlas .deep.waking::before { content:''; position:absolute; inset:auto; left:50%; top:50%; width:74px; height:74px; margin:-37px; border-radius:50%; background:none; border:1px solid #ffcf8f; box-shadow:0 0 26px #ff9a3c73,inset 0 0 20px #ff9a3c59; opacity:.5; animation:waking 1.5s ease-in-out infinite alternate; z-index:0 }
+#atlas .deep.waking .ui { opacity:0 }
+@keyframes waking { from { opacity:.16; transform:scale(.9) } to { opacity:.75; transform:none } }
 /* The opening: the controls wait until the worlds have arrived. */
 #atlas .deep.opening .ui { opacity:0; pointer-events:none }
 #atlas .deep.opening header>:not([data-ui=exit]) { pointer-events:none }

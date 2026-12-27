@@ -450,7 +450,7 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let built = false, ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 const touches = (p, cx, cy, bw, bh) => { const dx = Math.max(Math.abs(p.x - cx) - bw, 0), dy = Math.max(Math.abs(p.y - cy) - bh, 0); return dx * dx + dy * dy < (p.rad * 1.05) ** 2; };
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
@@ -511,7 +511,7 @@ function frame(dt, draw = true) {
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
-  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); if (fall) emerge(true); } frame(Math.min(.12, gap / 1000)); drawn?.(); drawn = null;
+  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); if (fall) emerge(true); } frame(Math.min(.12, gap / 1000)); drawn?.(); drawn = null; root.classList.remove('waking');
   // The time a frame takes, smoothed, is judged every three quarters of a second. A screen that is behind gives
   // up pixels in proportion to how far behind it is, so an integrated GPU settles in about two seconds and not
   // in twenty. Fewer pixels come first; only a screen that still crawls, under 25 frames a second, gives up the
@@ -527,12 +527,14 @@ function tick(now) {
   if (leaving >= 1) { leaving = 0; lens.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }
-function run() { if (!raf && !gone) raf = requestAnimationFrame(tick); }
+function run() { if (!raf && !gone && built) raf = requestAnimationFrame(tick); }
 // Into the world, then to its project.
 function launch() { if (leaving) return; if (calm) return arrive?.(list[selected].p, selected); leaving = .001; run(); }
 const resizer = new ResizeObserver(() => { size(); run(); }); resizer.observe(root); size();
 // Sky, gas and the skins of the worlds are painted once, as sharp as this screen can show.
 const room = Math.min(W, H) * ratio, skins = makeSkins(renderer, painter, room > 560 ? 1024 : room > 280 ? 512 : 256); worlds.dress(skins);
+// The first picture waits for its programs, behind a ring of light where the hole will be, instead of stopping the page.
+root.classList.add('waking'); optics.ready(scene, camera).then(() => { built = true; run(); });
 const painted = Promise.all([galaxy.paint(renderer, painter, skins.width, () => !gone), skins.warm([4, ...list.map(w => w.L.kind)])]).then(() => { ready = true; dirty = 3; if (!gone) run(); });
 listen(document, 'visibilitychange', () => { last = 0; dirty = 3; clearInput(); run(); }); if (viewer) listen(viewer, 'close', () => { last = 0; dirty = 3; run(); });
 listen(el, 'webglcontextlost', e => { e.preventDefault(); if (!gone) lost(); });
