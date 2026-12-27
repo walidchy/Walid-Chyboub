@@ -3804,6 +3804,24 @@ test('Travel between worlds keeps clear of the hole and never jumps the camera',
     assert.deepEqual(trips.map(t=>t.arrived),[true,true,false,true,true,true]);
 });
 
+test('No trip between any two worlds goes through a third one or snaps the view, on a wide and a tall screen',async t=>{
+    for(const viewport of [{width:900,height:560},{width:390,height:780}]){
+        const p=await starMap(t,{viewport,reducedMotion:'no-preference'});
+        const worst=await p.evaluate(()=>{
+            const s=__starMap,out={trips:0,turn:0,ground:9,low:99,which:''};s.skipIntro();advance(1.2);
+            const ground=()=>Math.min(...s.list.map(w=>s.camera.position.distanceTo(w.pos)-w.r));
+            for(let a=0;a<s.list.length;a++)for(let b=0;b<s.list.length;b++)if(a!==b){
+                s.visit(a);advance(3.2);s.visit(b);out.trips++;
+                for(let n=0;n<16;n++){const log=advance(.2),near=ground();out.turn=Math.max(out.turn,log.turn);out.low=Math.min(out.low,log.low);if(near<out.ground)out.ground=near,out.which=a+' to '+b}
+            }
+            return out;
+        });
+        assert.equal(worst.trips,156);
+        assert.ok(worst.turn<.5&&worst.ground>.2&&worst.low>7.5,JSON.stringify(worst));
+        await p.close();
+    }
+});
+
 test('The 3D Star Map follows a change of screen shape and of the motion setting, and gives its GPU back every time',async t=>{
     const p=await starMap(t);
     // Turned on its side, an untouched map glides back to show the whole galaxy; a view set by hand is left alone.

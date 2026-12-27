@@ -160,9 +160,27 @@ function fly(goal, look, { time = 2.3, warp = 1, arch = .22, done, landing = fal
   if (!flight && ctl.enabled) { ctl.enableDamping = false; ctl.update(); ctl.enableDamping = !calm; }
   const p0 = camera.position.clone(), q0 = camera.quaternion.clone(); flight = { k: 0, time: calm ? .01 : time, p0, q0, goal, look, warp: calm ? 0 : warp, arch, done, landing, soft }; ctl.enabled = false;
 }
-// The middle of a path is pushed out until the whole of it clears the hole.
-function bend(a, m, b) { for (let n = 0; n < 3; n++) { let low = 1e9; for (let i = 1; i < 8; i++) { const s = i / 8; low = Math.min(low, v.copy(a).multiplyScalar((1 - s) ** 2).addScaledVector(m, 2 * s * (1 - s)).addScaledVector(b, s * s).length()); } if (low >= 8.5) return; if (m.lengthSq() < .01) m.set(0, 1, 0); m.setLength(m.length() + (8.5 - low) * 2.4); } }
-function standFor(w) { const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), narrow = W < 820; if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate(); return s.multiplyScalar(w.r * (narrow ? 5.6 : 4.3)).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * 1.25, 0)); }
+// The middle of a path is pushed out until the whole of it clears the hole, and then every world on the way.
+const along = (a, m, b, k) => v.copy(a).multiplyScalar((1 - k) ** 2).addScaledVector(m, 2 * k * (1 - k)).addScaledVector(b, k * k);
+function bend(a, m, b) {
+  for (let n = 0; n < 18; n++) {
+    let low = 1e9; for (let i = 1; i < 16; i++) low = Math.min(low, along(a, m, b, i / 16).length());
+    if (low < 9) { if (m.lengthSq() < .01) m.set(0, 1, 0); m.setLength(m.length() + (9.2 - low) * 2.4); continue; }
+    let worst = 0, at = null, k = 0; for (const w of list) for (let i = 1; i < 24; i++) { const need = w.r * 1.3 + .5 - along(a, m, b, i / 24).distanceTo(w.pos); if (need > worst) worst = need, at = w, k = i / 24; }
+    if (!at) return; along(a, m, b, k).sub(at.pos); v.y += .2; m.addScaledVector(v.normalize(), (worst + .3) / Math.max(.3, 2 * k * (1 - k)));
+  }
+}
+// Where the camera stands to look at a world: a little sunward, on the side it comes from, unless a neighbour is in the way there.
+function standFor(w) {
+  const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), far = w.r * (W < 820 ? 5.6 : 4.3); if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate();
+  let best = null, room = -1e9; for (const [side, lift] of [[1, 1.25], [-1, 1.25], [.9, 2.6], [-.9, 2.6]]) {
+    const at = s.clone().multiplyScalar(far * side).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * lift, 0)); let free = 9;
+    // Neither inside another world nor behind one.
+    for (const other of list) if (other !== w) for (const k of [1, .7, .45]) free = Math.min(free, v.copy(at).multiplyScalar(k).add(w.pos).distanceTo(other.pos) - other.r * (other.L.ring ? 1.3 : 1));
+    if (free > room) room = free, best = at; if (room > .7) break;
+  }
+  return best;
+}
 function visit(i, how = {}) {
   const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; worlds.focus(touch ? -1 : i); fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; clearFall(); hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
   fly(() => q.copy(w.pos).add(off), () => w.pos, { time: how.time || clamp(camera.position.distanceTo(w.pos) * .055 + 1, 1.5, 2.8), warp: how.warp ?? 1, arch: how.arch ?? .16, landing: !!how.landing, done() { setMode('world'); anchor.copy(w.pos); ctl.target.copy(w.pos); ctl.minDistance = w.r * 1.9; ctl.maxDistance = w.r * 11; ctl.enabled = true; ctl.update(); const first = !seen.has(i); seen.add(i); count(); if (first && seen.size === list.length) party(); if (how.landing) { flyer.touchdown(); launch(); } } });
@@ -462,8 +480,12 @@ function frame(dt, draw = true) {
   let warp = 0, flash = 0, dark = 0, fov = 42;
   if (intro) dark = playIntro(dt);
   else if (flight) {
-    const f = flight; f.k = Math.min(1, f.k + dt / f.time); const x = f.k, s = f.soft ? (x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2) : x < .5 ? 16 * x ** 5 : 1 - (2 - 2 * x) ** 5 / 2, end = f.goal().clone(), mid = V().addVectors(f.p0, end).multiplyScalar(.5), L = f.p0.distanceTo(end); mid.y += L * f.arch; bend(f.p0, mid, end);
-    camera.position.copy(f.p0).multiplyScalar((1 - s) ** 2).addScaledVector(mid, 2 * s * (1 - s)).addScaledVector(end, s * s); m4.lookAt(camera.position, f.look(), UP); camera.quaternion.slerpQuaternions(f.q0, q4.setFromRotationMatrix(m4), smoothstep(x, 0, .7)); warp = f.warp * Math.sin(clamp(x, 0, 1) * Math.PI) ** 3 * clamp(L / 22, .25, 1); fov += warp * 34;
+    const f = flight; f.k = Math.min(1, f.k + dt / f.time); const x = f.k, s = f.soft ? (x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2) : x < .5 ? 16 * x ** 5 : 1 - (2 - 2 * x) ** 5 / 2, end = f.goal().clone(), mid = V().addVectors(f.p0, end).multiplyScalar(.5), L = f.p0.distanceTo(end);
+    // The way round is chosen once, so that it cannot change sides in the middle.
+    if (!f.round) { const straight = mid.clone(); mid.y += L * f.arch; bend(f.p0, mid, end); f.round = mid.clone().sub(straight); } else mid.add(f.round);
+    camera.position.copy(f.p0).multiplyScalar((1 - s) ** 2).addScaledVector(mid, 2 * s * (1 - s)).addScaledVector(end, s * s); m4.lookAt(camera.position, f.look(), UP); q4.setFromRotationMatrix(m4);
+    // Passing close to what it looks at, the camera turns no faster than an eye would follow.
+    const want = roll.slerpQuaternions(f.q0, q4, smoothstep(x, 0, .7)); if (f.time < .1) camera.quaternion.copy(want); else camera.quaternion.rotateTowards(want, dt * 5); warp = f.warp * Math.sin(clamp(x, 0, 1) * Math.PI) ** 3 * clamp(L / 22, .25, 1); fov += warp * 34;
     if (f.landing) flyer.descend(x, dt, calm);
     if (x === 1) { flight = null; spin = 0; f.done?.(); }
   } else if (fall && !fall.captured) {

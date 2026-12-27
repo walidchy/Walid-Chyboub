@@ -124,6 +124,10 @@
 #atlas .deep [data-ui=hud] { position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .5s; font-family:'Space Grotesk',Arial,sans-serif; color:#e6efff; z-index:1 }
 #atlas .deep[data-mode=pilot] [data-ui=hud].on { opacity:1 }
 #atlas .deep [data-ui=hud]::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at center,transparent 45%,#ff9a3c 140%); opacity:calc(var(--pull,0)*.55) }
+/* A soft shade keeps the instruments readable in front of a bright world. */
+#atlas .deep [data-ui=hud]::after { content:''; position:absolute; inset:auto 0 0; height:calc(150px + var(--deck)); background:linear-gradient(transparent,#02030ab3); z-index:-1 }
+#atlas .deep[data-mode=pilot] :is([data-ui=land],[data-ui=hint]) { z-index:2 }
+#atlas .deep.thumbs [data-ui=hud]::after { inset:0 0 auto; height:240px; background:linear-gradient(#02030ab3 40%,transparent) }
 #atlas .deep [data-ui=hud] p { position:absolute; margin:0; display:flex; align-items:baseline; gap:8px; text-shadow:0 1px 4px #000 }
 #atlas .deep [data-ui=speed] { left:clamp(16px,2.4vw,36px); bottom:calc(30px + var(--deck)); padding-bottom:9px }
 #atlas .deep [data-ui=speed] b { font-size:30px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:.02em }
