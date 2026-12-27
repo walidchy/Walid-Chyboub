@@ -1580,7 +1580,7 @@ function heldVoice(){
 test('Every word Orbit says has its moment in the recording, and a long answer is cut into phrases that fit',async()=>{
     const {index,overview,greetings,briefing}=await import('../demos/orbit/knowledge.mjs');
     const {recording,lines}=await import('../demos/orbit/expedition.mjs');
-    const {slug,timed,phrases,duration}=await import('../demos/orbit/words.mjs');
+    const {slug,timed,phrases,duration,moments}=await import('../demos/orbit/words.mjs');
     const {default:levels}=await import('../demos/orbit/levels.mjs');
     const text=words=>words.map(word=>word.text).join(' ');
     for(const item of [...index,overview,...greetings,...briefing,...Object.keys(lines).map(recording)]){
@@ -1597,7 +1597,14 @@ test('Every word Orbit says has its moment in the recording, and a long answer i
             assert.deepEqual(parts.flat(),words);
             for(const part of parts)assert.ok(text(part).length<=limit,text(part));
         }
+        for(const at of moments(item)||[])assert.ok(at>=0&&at<end,slug(item)+' '+at);
     }
+    // A label comes with the words that say it, also when they are other words: “Asks permission” with “asks before anything”.
+    const {projects}=await import('../demos/orbit/knowledge.mjs'),said=(item,at)=>timed(item).filter(word=>word.at<=at+.2).at(-1).text;
+    const first=title=>{const item=projects.find(p=>p.title===title);return moments(item).slice(2).map(at=>said(item,at))};
+    assert.deepEqual(first('NEXUS'),['whole','asks','checks','works']);
+    assert.deepEqual(first('GENESIS'),['genome','neural','evolves.','Nothing']);
+    assert.deepEqual(first('Books Library'),['title','reading','English','Open']);
 });
 
 test('Orbit writes with a point of light that stays under the word it says, and rests with reduced motion',async t=>{
@@ -2421,10 +2428,10 @@ test('Orbit brings out each piece of an answer when its name is spoken',async t=
     });
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
-    const {default:cues}=await import('../demos/orbit/cues.mjs');
+    const {moments}=await import('../demos/orbit/words.mjs'),{topics}=await import('../demos/orbit/knowledge.mjs');
     await askOrbit(p,'What are his skills?');
     const shown=()=>p.locator('#marks>.in').allTextContents(),until=async second=>{await p.evaluate(second=>{window.second=second},second);await p.waitForTimeout(1900)};
-    const at=cues.skills.pieces;
+    const at=moments(topics.find(topic=>topic.title==='Skills'));
     await until(at[0]+.05);
     assert.deepEqual(await shown(),['React']);
     await until(at[4]+.05);
@@ -4493,7 +4500,7 @@ test('Guided tour follows the actual end of each recording and stops on a new co
 
 // The words once stood one under the other here, over the map, and pushed the question bar off the screen.
 test('What Orbit says on the Star Map stands in lines above its question bar, which keeps its place',async t=>{
-    const {default:cues}=await import('../demos/orbit/cues.mjs');
+    const {moments}=await import('../demos/orbit/words.mjs'),{projects}=await import('../demos/orbit/knowledge.mjs');
     for(const [kind,width,height] of [['webgl',1366,768],['webgl',390,780],['2d',1366,768],['2d',390,844],['2d',844,390]]){
         const where=kind+' '+width+'×'+height,p=await visit(t,{viewport:{width,height},deviceScaleFactor:kind==='webgl'?.3:1,reducedMotion:'no-preference'});
         p.setDefaultTimeout(40000);
@@ -4523,12 +4530,12 @@ test('What Orbit says on the Star Map stands in lines above its question bar, wh
         await p.evaluate(()=>window.track.onended());
         await p.waitForFunction(()=>window.saying('nexus'));
         if(kind==='webgl')await p.waitForFunction(()=>document.querySelector('.deep').dataset.mode==='world');
-        const {pieces}=cues.nexus,facts=()=>p.evaluate(()=>[...document.querySelectorAll('.deep [data-ui=facts] span.on')].map(s=>s.textContent));
+        const beside=kind==='webgl'&&width>820,facts=()=>p.evaluate(()=>[...document.querySelectorAll('.deep [data-ui=facts] span.on')].map(s=>s.textContent));
         await look('nexus',1);
         if(kind==='webgl')assert.deepEqual(await facts(),[]);
-        for(const at of pieces.slice(2))await look('nexus',at+.2);
-        // Beside a world on a wide screen its facts have come out by now, clear of each other and of everything else.
-        if(kind!=='webgl'||width<=820){assert.deepEqual(await facts(),[]);await p.close();continue}
+        // Beside a world on a wide screen its facts come out one by one as they are named, clear of each other and of everything else.
+        for(const [n,at] of moments(projects.find(p=>p.title==='NEXUS')).slice(2).entries()){await look('nexus',at+.2);assert.equal((await facts()).length,beside?n+1:0,where+' '+at)}
+        if(!beside){await p.close();continue}
         assert.deepEqual(await facts(),['Whole tasks','Asks permission','Checks each step','Works offline']);
         await p.waitForTimeout(900);
         const boxes=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.deep [data-ui=facts] span'),document.querySelector('.deep .who'),document.querySelector('.deep [data-ui=panel]'),document.querySelector('#atlas .map-close,.deep [data-ui=close]'),document.getElementById('status')].filter(Boolean).map((e,i)=>{const r=e.getBoundingClientRect();return[i+' '+e.textContent.slice(0,16),[r.left,r.top,r.right,r.bottom].map(Math.round)]})));

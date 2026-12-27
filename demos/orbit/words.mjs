@@ -76,6 +76,30 @@ function listen(words,weight,total,heard,from,to){
     return out;
 }
 
+// When each window and label of an answer comes out. A label comes with the words that say it,
+// also when they are other words, like “asks before anything” for “Asks permission”. One that
+// is not said at all has its share of the way from cues.mjs.
+export function moments(item){
+    const pieces=cues[slug(item)]?.pieces,labels=item.labels||[];
+    if(!pieces||!labels.length)return pieces;
+    const words=timed(item),first=pieces.length-labels.length;
+    return pieces.map((at,i)=>i<first?at:named(words,labels[i-first].label)??at);
+}
+const plain=text=>text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),SMALL=/^(the|and|its|your|each|every|one|for|with|not)$/;
+// Two forms of one word: “quizzes” and “quiz”, “incidents” and “incident”.
+const alike=(a,b)=>{const n=Math.max(4,Math.min(a.length,b.length)-1);return a.slice(0,n)===b.slice(0,n)};
+// Where most of a label's words are said, and closest together. Null if none is.
+function named(words,label){
+    const parts=label.split(/\s+/).map(plain).filter(part=>part.length>2&&!SMALL.test(part)),said=words.map(({text})=>plain(text));
+    let best=0,at=null;
+    said.forEach((word,i)=>{
+        if(!parts.some(part=>alike(part,word)))return;
+        const near=said.slice(i,i+parts.length+3),places=parts.map(part=>near.findIndex(word=>alike(part,word))).filter(place=>place>=0),score=places.length-Math.max(...places)*.1;
+        if(score>best){best=score;at=Math.max(0,words[i].at-.12)}
+    });
+    return at;
+}
+
 // The words as phrases of at most so many letters. A phrase ends with a sentence, or
 // where a long sentence can be cut: at a comma, before a small joining word, or between
 // two words. A sentence of a few words joins its neighbour, and a short question the answer

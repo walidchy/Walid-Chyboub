@@ -1,7 +1,7 @@
 import {requestsFlight,prepareFlight,recording} from './expedition.mjs';
 import levels from './levels.mjs';
 import cues from './cues.mjs';
-import {slug,duration} from './words.mjs';
+import {slug,duration,moments} from './words.mjs';
 import {makeWriter} from './writer.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
@@ -323,7 +323,7 @@ function announce(item,done,note){
     if(!item){status(note??'Tour stopped · Select a planet or ask Orbit');return}
     const when=say(item);
     // The facts of a world come out beside it at the moment they are named.
-    if(item.project>=0)flight?.tell(item.labels.map(({label})=>label),{at:cues[slug(item)]?.pieces.slice(2).map(when),clock:timing(item).clock});
+    if(item.project>=0)flight?.tell(item.labels.map(({label})=>label),{at:moments(item)?.slice(2).map(when),clock:timing(item).clock});
     if(voice)speak(item,done);
     else if(done)stepTimer=setTimeout(done,(duration(item)+1.4)*1000);
 }
@@ -475,7 +475,7 @@ function timing(item){
     if(!times)return {at:null,clock:silent};
     // Nothing comes before the voice does. Once it has ended, everything is out.
     let speaking=null;
-    return {at:times.pieces,clock(){
+    return {at:moments(item),clock(){
         speaking??=clip;
         if(!speaking)return silent()>4?Infinity:0;
         return clip!==speaking?Infinity:clip.mute?silent():clip.currentTime;
