@@ -376,7 +376,7 @@ function flyShip(dt) {
   if (st.course >= 0 && (kx || ky || f.x || f.y || input.thrust || input.boost || input.brake || nudge > 90)) { flyer.plot(-1); if (stick.lengthSq()) rebase(); hint('You have the ship'); }
   if (st.course >= 0) nudge = Math.max(0, nudge - dt * 60);
   const out = flyer.step(dt, input, calm);
-  if (st.arrived >= 0) { hint(`${list[st.arrived].p.name} is ahead. ${touch ? 'Tap Land' : 'Press Enter to land'}`); st.arrived = -1; rebase(); }
+  if (st.arrived >= 0) { hint(`Beside ${list[st.arrived].p.name}. ${touch ? 'Tap Land' : 'Press Enter to land'}`); st.arrived = -1; rebase(); }
   near = st.near; const close = st.close, b = $('land'); b.hidden = !close; root.classList.toggle('landable', close); const say = close ? `Land on ${list[near].p.name}` : ''; if (close && b.textContent !== say) b.textContent = say; hover = st.course >= 0 ? st.course : close ? near : -1;
   // One button offers the next world to fly to by itself, and gives the ship back while it does.
   const a = $('auto'), next = st.course >= 0 ? st.course : nextWorld(), text = st.course >= 0 ? 'Autopilot on. Take over' : `Autopilot to ${list[next].p.name}`; a.hidden = st.launching; if (a.textContent !== text) a.textContent = text; a.classList.toggle('hot', st.course >= 0);
