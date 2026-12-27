@@ -471,11 +471,15 @@ test('project search handles technologies, empty matches and keyboard selection'
     assert.ok(await p.locator('.no-results').isVisible());
     await p.fill('#finder input','AI');
     assert.equal(await p.locator('.result:visible').count(),4);
+    // The field of a project finds it too, and stands under its name.
+    await p.fill('#finder input','productivity');
+    assert.deepEqual(await p.locator('.result:visible').evaluateAll(all=>all.map(r=>[r.querySelector('strong').textContent,r.querySelector('small').textContent])),[['LifeOS','Productivity']]);
     await p.fill('#finder input','Python');
     assert.equal(await p.locator('.result:visible').count(),5);
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('Enter');
     assert.equal(await p.locator('#viewer-title').innerText(),'DevBrain AI');
+    assert.match(await p.textContent('.case-head .eyebrow'),/^02 +\/ +Developer tools/);
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
@@ -2943,6 +2947,85 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
     }),[3,1,0]);
 });
 
+test('Orbit\'s voice leaves the heart of the core in shells and its outer threads trail a turn, and both rest with reduced motion',async t=>{
+    const p=await visit(t,{},'/demos/orbit/');
+    const r=await p.evaluate(async()=>{
+        const {makePulse,ECHO,SPAN}=await import('/demos/orbit/gl/pulse.mjs');
+        // The pulse alone, driven by hand: a word that lasts a tenth of a second, then a turn.
+        const drive=calm=>{
+            const uTime={value:0},pulse=makePulse({},{shared:{uTime,uRatio:{value:1}},regions:Array.from({length:5},()=>({lit:0})),tones:Array(5).fill('#6ea6ff')}),u=pulse.uniforms;
+            const fx={energy:0,bands:[0,0,0],measured:false,mood:{listening:0,thinking:0,error:0},ripples:[],spectrum:null,signal:null,alarm:-1};
+            const cam={scale:1,zoom:1,distance:900,yaw:0,pitch:0,cx:400,cy:300};
+            const view={fx,cam,dt:1/60,t:0,W:800,H:600,gather:1,grow:1,reach:1,fade:1,focus:0,selected:-1,hovered:-1,pointer:[0,0,0],calm,paused:false};
+            const run=seconds=>{for(let n=Math.round(seconds*60);n>0;n--){view.t+=view.dt;uTime.value=view.t;pulse.update(view)}};
+            // Where in the row the loudness stands: 0 at the heart, 1 at the rim.
+            const front=()=>{const row=[...u.echo.value],sum=row.reduce((a,b)=>a+b,0);return sum?row.reduce((a,b,i)=>a+b*i,0)/sum/ECHO:null};
+            run(.5);fx.energy=1;run(.1);fx.energy=0;
+            const early=front();run(SPAN*.5);const later=front();run(SPAN);const gone=front();
+            const still=u.lag.value;let swing=0,back=0;
+            for(let n=0;n<14;n++){cam.yaw+=.03;run(1/60);swing=Math.max(swing,Math.abs(u.lag.value))}
+            const side=Math.sign(u.lag.value);
+            for(let n=0;n<150;n++){run(1/60);back=Math.max(back,-side*u.lag.value)}
+            return{early,later,gone,still,swing,back,end:Math.abs(u.lag.value)};
+        };
+        return{moving:drive(false),calm:drive(true)};
+    });
+    assert.ok(r.moving.early<.15&&r.moving.later>r.moving.early+.35,'a word travels outward: '+JSON.stringify(r.moving));
+    assert.equal(r.moving.gone,null,'and leaves nothing behind');
+    assert.equal(r.moving.still,0);
+    assert.ok(r.moving.swing>.05&&r.moving.back>.005&&r.moving.back<r.moving.swing,'the shells follow late and swing past a little: '+JSON.stringify(r.moving));
+    assert.ok(r.moving.end<.01,'then they come to rest: '+r.moving.end);
+    assert.equal(r.calm.swing,0,'with reduced motion nothing trails');
+});
+
+test('The windows of the projects stand round the core without covering one another, on a desktop and on a phone',async t=>{
+    for(const viewport of [{width:1280,height:720},{width:390,height:780}]){
+        const p=await visit(t,{viewport,deviceScaleFactor:.3});
+        await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+        await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+        await p.waitForFunction(()=>window.__orbitGL&&'ready' in document.getElementById('sky').dataset,null,{timeout:30000});
+        for(const [question,count] of [['What has he built?',13],['Show me projects built with Laravel',3]]){
+            await askOrbit(p,question);
+            await p.waitForFunction(count=>{const {stage}=window.__orbitGL;let n=0;stage.scene.traverse(o=>{if(o.visible&&/^window\./.test(o.name))n++});return n===count},count,{timeout:10000});
+            await p.waitForTimeout(200);
+            const r=await p.evaluate(()=>{
+                const {stage}=window.__orbitGL,V=stage.camera.position.constructor,boxes=[];
+                stage.scene.updateMatrixWorld();
+                stage.scene.traverse(o=>{
+                    if(!o.visible||!/^window\./.test(o.name))return;
+                    // The glass itself: the plane reaches a little past it for the glow.
+                    const at=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>new V(x*.53,y*.53*534/768,0).applyMatrix4(o.matrixWorld).project(stage.camera)).map(v=>[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]);
+                    boxes.push([Math.min(...at.map(a=>a[0])),Math.min(...at.map(a=>a[1])),Math.max(...at.map(a=>a[0])),Math.max(...at.map(a=>a[1]))]);
+                });
+                let cover=0;const area=b=>(b[2]-b[0])*(b[3]-b[1]);
+                boxes.forEach((a,i)=>boxes.slice(i+1).forEach(b=>{const x=Math.min(a[2],b[2])-Math.max(a[0],b[0]),y=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(x>0&&y>0)cover=Math.max(cover,x*y/Math.min(area(a),area(b)))}));
+                return{cover,outside:boxes.filter(b=>b[0]<0||b[1]<0||b[2]>innerWidth||b[3]>innerHeight).length};
+            });
+            assert.ok(r.cover<.04&&r.outside===0,question+' at '+viewport.width+': '+JSON.stringify(r));
+        }
+        await p.close();
+    }
+});
+
+test('Orbit\'s spoken line steps aside for a card, and the question bar types no examples over the map',async t=>{
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    p.setDefaultTimeout(40000);
+    await p.evaluate(()=>localStorage.setItem('orbit:muted','true'));
+    await p.goto(origin+'/demos/orbit/?renderer=2d&mapRenderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await p.locator('#ask').fill('What has he built?');await p.locator('#ask').press('Enter');
+    await p.locator('#panel').waitFor();
+    // The card says it all; the line under the core would only repeat the state.
+    await p.waitForFunction(()=>getComputedStyle(document.getElementById('status')).opacity==='0');
+    await p.click('#close');
+    await p.waitForFunction(()=>getComputedStyle(document.getElementById('status')).opacity==='1');
+    await p.click('#journey');
+    await p.locator('#atlas[open]').waitFor();
+    await p.waitForFunction(()=>document.getElementById('ask').placeholder==='Next planet');
+    const seen=await p.evaluate(async()=>{const seen=new Set();for(let n=0;n<16;n++){seen.add(document.getElementById('ask').placeholder);await new Promise(done=>setTimeout(done,100))}return[...seen]});
+    assert.deepEqual(seen,['Next planet']);
+});
+
 test('Orbit pictures each technology, project and spoken figure from the site’s own icons',async t=>{
     const {signs,technologies,others,person,talk,topics,briefing}=await import('../demos/orbit/knowledge.mjs');
     const sheets=['images/tech.svg','demos/orbit/pictures.svg'].map(file=>fs.readFileSync(path.join(root,file),'utf8')).join('');
@@ -3308,7 +3391,7 @@ test('The 3D Star Map visits worlds, follows a technology and gives everything b
     p.setDefaultTimeout(40000);
     await p.click('.hero [data-map]');
     const ui=name=>p.locator(`.deep [data-ui=${name}]`);
-    await p.locator('#atlas.galaxy .deep canvas').waitFor();
+    await p.locator('#atlas.galaxy .deep [data-ui=stage] canvas').waitFor();
     assert.equal(await p.locator('#system').isVisible(),false);
     assert.equal(await ui('labels').locator('button').count(),13);
     // The click that opened the map left the pointer over a world, which lights it like a match.
@@ -3318,6 +3401,9 @@ test('The 3D Star Map visits worlds, follows a technology and gives everything b
     await p.keyboard.press('ArrowRight');
     await p.locator('.deep[data-mode=world]').waitFor();
     assert.equal(await ui('name').innerText(),'LifeOS');
+    assert.equal(await ui('topic').innerText(),'Productivity');
+    assert.equal(await p.locator('.deep [data-ui=bar] i').count(),13);
+    assert.equal(await p.locator('.deep [data-ui=bar] .on').count(),1,'one mark lit for one world explored');
     assert.equal(await ui('study').getAttribute('href'),'/projects/lifeos/');
     assert.equal(await ui('seen').innerText(),'1 of 13 worlds explored');
     await p.keyboard.press('ArrowRight');
@@ -3422,20 +3508,87 @@ test('Star Map jump waits for a push, leaves the hatch and reaches a new project
         key(' ');advance(.8);
         const charge=s.jumper.charge;
         key(' ','keyup');advance(1.55);paint();
-        const mid={mode:s.mode,lit:s.U.dive.value,deck:deck.visible,stage:s.jumper.stage,
+        const mid={mode:s.mode,deck:deck.visible,stage:s.jumper.stage,
             separate:rig.visible&&rig.parent.isScene,moved:hero.position.distanceTo(deck.position)>.5,
             followingPhysics:hero.position.distanceTo(suit.position)<.001};
         advance(11);
         return {start,open,waiting,charge,mid,mode:s.mode,seen:[...s.seen],selected:s.selected,
-            hit:suit.contact?.type,hidden:!rig.visible,lit:s.U.dive.value,skip:document.querySelector('[data-ui=eva]').hidden};
+            hit:suit.contact?.type,hidden:!rig.visible,skip:document.querySelector('[data-ui=eva]').hidden};
     });
     assert.ok(result.open<result.start-.8,'the doors slide apart before launch');
     assert.ok(result.waiting&&result.charge>.6);
-    assert.deepEqual(result.mid,{mode:'fall',lit:1,deck:false,stage:'space',separate:true,moved:true,followingPhysics:true});
+    assert.deepEqual(result.mid,{mode:'fall',deck:false,stage:'space',separate:true,moved:true,followingPhysics:true});
     assert.equal(result.hit,'horizon');
     assert.equal(result.mode,'world');
     assert.deepEqual(result.seen,[0,result.selected]);
-    assert.ok(result.hidden&&result.skip&&result.lit===0);
+    assert.ok(result.hidden&&result.skip);
+});
+
+test('A jump changes neither the light nor the colours of the map, and its hatch opens on the hole',async t=>{
+    const p=await starMap(t,{viewport:{width:480,height:300},deviceScaleFactor:1,reducedMotion:'no-preference'});
+    const r=await p.evaluate(()=>{
+        const s=__starMap,scene=s.camera.parent,gl=s.renderer.getContext();
+        s.skipIntro();advance(1.2);s.pilot();advance(3.2);
+        // The hole, the worlds and the stars from one fixed place, without the ship or the astronaut in front of them.
+        const eye=s.camera.clone();eye.clear();eye.clearViewOffset();eye.position.set(13,5,17);eye.lookAt(0,0,0);
+        const look=()=>{
+            const shown=[s.flyer.ship,s.jumper?.rig].filter(o=>o?.visible);
+            for(const o of shown)o.visible=false;
+            s.renderer.setRenderTarget(null);s.renderer.render(scene,eye);
+            const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,data=new Uint8Array(w*h*4);
+            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);
+            for(const o of shown)o.visible=true;
+            const mean=(x0,x1,y0,y1)=>{const sum=[0,0,0];let n=0;for(let y=Math.floor(y0*h);y<y1*h;y++)for(let x=Math.floor(x0*w);x<x1*w;x++,n++)for(let c=0;c<3;c++)sum[c]+=data[(y*w+x)*4+c];return sum.map(v=>v/n)};
+            return{stars:s.renderer.info.render.points,all:mean(0,1,0,1),hole:mean(.3,.7,.3,.7),fill:s.U.fill.value,trace:s.U.trace.value};
+        };
+        advance(1);const flight=look();
+        key('j');key('j','keyup');advance(2.2);const deck=look(),hatch=s.jumper.deck;
+        const out=s.camera.position.clone().set(0,0,-1).applyQuaternion(hatch.quaternion).dot(hatch.position.clone().normalize());
+        key(' ');advance(.6);key(' ','keyup');advance(1.2);const suit=look();
+        return{flight,deck,suit,out,stage:s.jumper.stage};
+    });
+    assert.equal(r.stage,'space');
+    assert.ok(r.out<-.99,'the hatch opens on the hole: '+r.out);
+    assert.ok(r.flight.hole[0]>r.flight.hole[2]*1.2,'the disk is warm: '+r.flight.hole);
+    for(const view of [r.deck,r.suit]){
+        assert.equal(view.stars,r.flight.stars,'no star comes or goes');
+        assert.ok(Math.abs(view.fill-r.flight.fill)<.005&&Math.abs(view.trace-r.flight.trace)<.02,JSON.stringify(view));
+        for(const part of ['all','hole'])for(let c=0;c<3;c++)
+            assert.ok(Math.abs(view[part][c]-r.flight[part][c])<Math.max(3,r.flight[part][c]*.08),part+' keeps its colour: '+r.flight[part]+' → '+view[part]);
+    }
+});
+
+test('The ring of light round the shadow of the hole is one even line, where light is just not caught',async t=>{
+    const p=await starMap(t,{viewport:{width:480,height:480},deviceScaleFactor:1});
+    const views=await p.evaluate(()=>{
+        const s=__starMap,scene=s.camera.parent,gl=s.renderer.getContext(),hole=scene.children.find(o=>o.look);
+        for(const o of scene.children)if(o!==hole)o.visible=false;
+        const out=[];
+        for(const [far,half] of [[30,10],[12,21]]){
+            // From straight above the disk leaves the ring free all the way round.
+            const eye=s.camera.clone();eye.clear();eye.clearViewOffset();eye.fov=half*2;eye.aspect=1;eye.updateProjectionMatrix();eye.position.set(0,far,.001);eye.lookAt(0,0,0);
+            hole.look(far);s.renderer.setRenderTarget(null);s.renderer.render(scene,eye);
+            const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,data=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);
+            // Light bends from 7 units inward. There a ray that passes 2.573 from the middle is the last to be caught.
+            const edge=Math.tan(Math.asin(2.573/far))/Math.tan(half*Math.PI/180)*h/2;
+            const at=(a,d)=>data[(Math.round(h/2-.5+Math.sin(a)*d)*w+Math.round(w/2-.5+Math.cos(a)*d))*4];
+            const ring=[];let dark=0,fall=0;
+            for(let n=0;n<180;n++){
+                const a=n/90*Math.PI;let best=0;
+                for(let d=edge-2;d<=edge+2;d+=.5)best=Math.max(best,at(a,d));
+                ring.push(best);dark=Math.max(dark,at(a,edge*.7));
+                // From the dark the light only grows until it reaches the line: no second edge inside it.
+                for(let d=edge-14;d<edge-1;d++)fall=Math.max(fall,at(a,d)-at(a,d+1));
+            }
+            out.push({far,edge,low:Math.min(...ring),high:Math.max(...ring),dark,fall});
+        }
+        return out;
+    });
+    for(const r of views){
+        assert.ok(r.dark<12,'the shadow is dark: '+JSON.stringify(r));
+        assert.ok(r.low>60&&r.low>r.high*.6,'no gaps and no beads: '+JSON.stringify(r));
+        assert.ok(r.fall<14,'one edge, not two: '+JSON.stringify(r));
+    }
 });
 
 test('Star Map jump can fly past the core, coast and engage a return burn',async t=>{
@@ -3496,8 +3649,8 @@ test('Jump with reduced motion visits a project without playing the dive',async 
     assert.deepEqual(await p.evaluate(()=>{
         key('j');advance(.1);
         const s=__starMap;
-        return [s.mode,s.seen.size,s.U.dive.value,!!s.jumper];
-    }),['world',1,0,false]);
+        return [s.mode,s.seen.size,!!s.jumper];
+    }),['world',1,false]);
 });
 
 test('Fly mode launches from behind the ship, flies with weight, shows its instruments and lands on a project',async t=>{
@@ -3538,7 +3691,7 @@ test('Fly mode launches from behind the ship, flies with weight, shows its instr
     assert.ok(flight.bank<-.25&&Math.abs(flight.level)<.05,'banks and levels: '+JSON.stringify(flight));
     assert.ok(flight.fast>flight.cruise*1.6&&flight.wide>flight.fov+8,'boost is faster and wider: '+JSON.stringify(flight));
     assert.ok(flight.stopped<1,'S brakes');
-    // Instruments: speed, the nearest world and its distance, chevrons for worlds out of view, the hole's warning.
+    // Instruments: speed, the nearest world and its distance, a chart, an arrow to a world out of view, the hole's warning.
     const names=await p.evaluate(()=>__starMap.list.map(w=>w.p.name));
     await p.evaluate(()=>{key('w');advance(1)});
     assert.match(await ui('speed').locator('b').innerText(),/^\d{3}$/);
@@ -3546,6 +3699,18 @@ test('Fly mode launches from behind the ship, flies with weight, shows its instr
     assert.ok(names.includes(await ui('near').locator('b').innerText()));
     assert.match(await ui('near').locator('span').innerText(),/^\d+\.\d u$/);
     assert.ok(await ui('marks').locator('i').evaluateAll(all=>all.filter(i=>Number(i.style.opacity)>0).length)>=1);
+    assert.ok(names.includes(await ui('marks').locator('span').innerText()),'the arrow names the world it points to');
+    // The chart is turned so that the way ahead is up: a world straight ahead of the ship is drawn above it.
+    const chart=await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer,c=document.querySelector('.deep [data-ui=radar]'),g=c.getContext('2d');
+        const ink=()=>{const d=g.getImageData(0,0,c.width,c.height).data,bright=(x,y)=>{const i=(Math.round(y)*c.width+Math.round(x))*4;return d[i]+d[i+1]+d[i+2]};const m=c.width/2,R=m-6*c.width/c.clientWidth;return{core:bright(m,m),bright,m,R}};
+        f.nose.position.set(20,0,0);f.vel.set(0,0,0);f.nose.rotation.set(0,Math.PI/2,0);advance(.05);
+        const a=ink(),at=f.nose.position;
+        // Heading for the hole from 20 units away: the ship stands below the middle of the chart.
+        const below=a.bright(a.m,a.m+at.length()/26*a.R);
+        return{on:c.classList.contains('on'),core:a.core,below};
+    });
+    assert.ok(chart.on&&chart.core<60&&chart.below>500,'the hole is in the middle and the ship below it: '+JSON.stringify(chart));
     assert.equal(await ui('alarm').innerText(),'');
     await p.evaluate(()=>{key('w','keyup');__starMap.flyer.nose.position.set(8,0,0);__starMap.flyer.vel.set(0,0,0);advance(.05)});
     assert.equal(await ui('alarm').innerText(),'Gravity well');
@@ -3584,6 +3749,8 @@ test('Fly mode on a phone steers with a stick, boosts with a button and starts a
     assert.ok(await ui('stick').isVisible());
     assert.ok(await ui('boost').isVisible());
     assert.match(await ui('hint').innerText(),/Stick steers/);
+    assert.equal(await ui('alarm').innerText(),'','a tall screen starts its flight inside the map');
+    assert.ok(await ui('radar').evaluate(c=>c.classList.contains('on')));
     for(const name of ['stick','boost']){
         const box=await ui(name).boundingBox();
         assert.ok(box.width>=88&&box.height>=88&&box.x>=0&&box.x+box.width<=390&&box.y+box.height<=780,name+' is a thumb-sized target on screen');
@@ -3758,13 +3925,21 @@ test('Star Map labels never overlap, whatever the angle, the filter or the scree
         const p=await starMap(t,{viewport});
         const worst=await p.evaluate(()=>{
             const s=__starMap,UP=s.camera.up,boxes=()=>[...document.querySelectorAll('.deep [data-ui=labels] button')].filter(b=>b.style.visibility==='visible').map(b=>b.getBoundingClientRect());
-            let hits=0,seen=0,most=0;
+            let hits=0,seen=0,most=0,over=0;
             const check=()=>{
                 const all=boxes();seen+=all.length;most=Math.max(most,all.length);
                 for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
                     const a=all[i],b=all[j];
                     if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)hits++;
                 }
+                // Nor does a name stand on the shadow of the hole, or on a world nearer than its own.
+                const W=innerWidth,H=innerHeight,cam=s.camera,scale=H/2/Math.tan(cam.fov*Math.PI/360),spot=(pos,r)=>{const v=pos.clone().project(cam),d=-pos.clone().applyMatrix4(cam.matrixWorldInverse).z;return{x:(v.x+1)/2*W,y:(1-v.y)/2*H,r:r*scale/d,d}};
+                const hole=spot(cam.position.clone().set(0,0,0),2.2),globes=s.list.map(w=>spot(w.pos,w.r*.9)),covers=(o,b)=>Math.hypot(Math.max(b.left-o.x,o.x-b.right,0),Math.max(b.top-o.y,o.y-b.bottom,0))<o.r;
+                document.querySelectorAll('.deep [data-ui=labels] button').forEach((label,i)=>{
+                    if(label.style.visibility!=='visible')return;
+                    const b=label.getBoundingClientRect();
+                    if(covers(hole,b)||globes.some((o,j)=>j!==i&&o.d<globes[i].d-.5&&covers(o,b)))over++;
+                });
             };
             for(let n=0;n<40;n++){
                 s.camera.position.applyAxisAngle(UP,Math.PI*2/40);
@@ -3773,9 +3948,10 @@ test('Star Map labels never overlap, whatever the angle, the filter or the scree
             }
             s.setTech('Laravel',false);
             for(let n=0;n<12;n++){s.camera.position.applyAxisAngle(UP,Math.PI/6);advance(.05);check()}
-            return{hits,seen,most};
+            return{hits,seen,most,over};
         });
         assert.equal(worst.hits,0);
+        assert.equal(worst.over,0,'a name hides the hole or a nearer world '+worst.over+' times');
         assert.ok(worst.most>=5&&worst.seen>150,'labels are still shown: '+JSON.stringify(worst));
         await p.close();
     }
@@ -3924,7 +4100,7 @@ test('Orbit guides the 3D Star Map with the same commands',async t=>{
     await ask('Show me projects built with Laravel');
     assert.equal(await p.innerText('#content h2'),'Laravel');
     await p.locator('#content button',{hasText:'Explore in Star Map'}).click();
-    await p.locator('.deep canvas').waitFor();
+    await p.locator('.deep [data-ui=stage] canvas').waitFor();
     assert.equal(await p.locator('.deep [data-ui=tech]').inputValue(),'Laravel');
     await ask('Next planet');
     assert.equal(await name(),'LifeOS');

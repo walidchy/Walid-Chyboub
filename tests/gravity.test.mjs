@@ -56,6 +56,21 @@ test('A planet diverts the suit and touching it selects that specific world',()=
     assert.deepEqual(b.step(2),{type:'world',index:1});
 });
 
+test('The way ahead on the chart ends where the suit does, and looking ahead moves nothing',()=>{
+    const worlds=[{pos:v(16,.5,0),r:1}];
+    for(const [at,drift,list] of [[v(0,0,24),v(0,0,-1.4),[]],[v(20,0,0),v(-3,0,0),worlds],[v(12,0,0),v(0,Math.sqrt(MU/12),0),[]],[v(14,1,3),v(-1,.4,2.4),[]]]) {
+        const body=makeBody(list);body.reset(at,drift);
+        const before=[body.position,body.velocity,body.gravity].map(x=>x.clone());
+        const ahead=body.foresee(12,.2);
+        [body.position,body.velocity,body.gravity].forEach((x,i)=>assert.ok(x.equals(before[i])));
+        assert.deepEqual(ahead.points.slice(0,2),[at.x,at.z]);
+        assert.equal(ahead.end,body.step(12)?.type??null);
+        // Seen from above it ends beside the place that the flight itself reaches.
+        const [x,z]=ahead.points.slice(-2);
+        assert.ok(Math.hypot(x-body.position.x,z-body.position.z)<.6,x+','+z+' and '+body.position.toArray());
+    }
+});
+
 function launch(charge=0,drift=null) {
     const camera=new PerspectiveCamera(50,1.5,.05,600);
     camera.position.set(2,8,30);
