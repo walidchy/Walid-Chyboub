@@ -1,5 +1,7 @@
-// The projects' windows: dark glass with the project's own screen on it. For a
-// list they leave the core one after another and circle it. An answer about one
+// The projects' windows: the project's own screen behind a sheet of glass, with its
+// name at the foot. For a list they leave the core one after another and stand
+// round it at even distances, as large as the free part of the screen allows, so
+// that none covers another. An answer about one
 // project brings out two: its first screen on the left, under the sign the core
 // shows for it, and a second one on the right. Until a screen has loaded, its
 // window shows a small drawing of what the project does.
@@ -34,6 +36,18 @@ const ART={
     lock(c,x,y,w,h){const m=x+w/2;c.strokeRect(m-60,y+h*.42,120,h*.5);c.beginPath();c.arc(m,y+h*.42,42,Math.PI,0);c.stroke();c.beginPath();c.arc(m,y+h*.64,11,0,7);c.fill()},
     shelf(c,x,y,w,h){for(let i=0;i<15;i++){const b=h*(.5+(i*37%40)/100);c[i%4===1?'fillRect':'strokeRect'](x+i*w/15+3,y+h-b,w/15-7,b)}c.fillRect(x,y+h,w,4)}
 };
+// The way round the core is an ellipse walked at an even pace: turns[] gives the angle
+// after each share of it. Counted by angle, the windows would crowd at its two ends.
+const STEPS=96,turns=new Float32Array(STEPS+1);
+let shaped='';
+function walk(A,B){
+    if(shaped===(shaped=A.toFixed(2)+B.toFixed(2)))return;
+    const at=[0],N=720;
+    for(let i=1;i<=N;i++){const a=(i-.5)/N*Math.PI*2;at.push(at[i-1]+Math.hypot(A*Math.sin(a),B*Math.cos(a)))}
+    for(let i=0,k=0;i<=STEPS;i++){const s=at[N]*i/STEPS;while(k<N-1&&at[k+1]<s)k++;turns[i]=(k+(s-at[k])/(at[k+1]-at[k]))/N*Math.PI*2}
+}
+// The angle after this share of the way, from the top and to the right.
+const after=share=>{const x=(((share+.75)%1)+1)%1*STEPS,i=Math.min(STEPS-1,x|0);return turns[i]+(turns[i+1]-turns[i])*(x-i)};
 const PICK=['graph','alert','pages','plan','route','route','play','lock','shelf','pages'];
 
 export function makePanels({projects,tone,U,parent}){
@@ -46,28 +60,29 @@ export function makePanels({projects,tone,U,parent}){
         const material=new THREE.ShaderMaterial({uniforms:{...U,map:{value:map},show:{value:0},hot:{value:0},warm:{value:0},ink:{value:ink},id:{value:i}},transparent:true,depthWrite:false,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
             vertexShader:HEAD+'uniform float id;varying vec2 q;void main(){q=position.xy/vec2('+WIDTH+','+(WIDTH*H/W).toFixed(4)+')+.5;vec3 p=position;p.z+=sin(uv.x*3.14159)*.05+.01*sin(t*1.4+id);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
             // The window opens from the top behind a line of light. Its screen is
-            // a little cool and dim until it matters, and white pages never glare.
-            fragmentShader:HEAD+`uniform sampler2D map;uniform float show,hot,warm;uniform vec3 ink;varying vec2 q;void main(){float cut=1.-q.y;if(cut>show*1.1)discard;vec4 m=texture2D(map,q);vec2 e=(.5-abs(q-.5))*vec2(1.438,1.);float d=e.x<0.&&e.y<0.?-length(e):min(e.x,e.y),w=fwidth(d),in_=smoothstep(-w,w,d);
-              float lum=dot(m.rgb,vec3(.3,.6,.1));vec3 screen=mix(mix(ink*lum,m.rgb,.7)*(.62-.22*lum),m.rgb*(.9-.36*lum),hot);
-              float line=smoothstep(w*1.6,w*.4,abs(d-w)),glow=exp(-abs(d)*(d<0.?44.:26.))*(d<0.?.3:.16),sweep=exp(-sq((fract(t*.16+q.x*.1+id_)*1.8-.4-cut)*13.))*.1,birth=exp(-sq((cut-show*1.06)*58.))*step(show,.995);
-              vec3 rim=mix(ink,vec3(1.,.74,.36),warm);vec3 c=mix(vec3(.004,.012,.034),screen*(.95+.05*sin(q.y*520.)),m.a)*in_+rim*((line*.85+glow)*(.72+hot*.3+warm*.3)+sweep*in_)+mix(rim,vec3(1.,.8,.5),.6)*birth*1.5*in_;gl_FragColor=vec4(c*smoothstep(0.,.05,show),in_*.97*smoothstep(0.,.05,show));}`.replace('id_',(i*.137%1).toFixed(3))});
+            // a little dim until it matters, and white pages never glare.
+            fragmentShader:HEAD+`uniform sampler2D map;uniform float show,hot,warm;uniform vec3 ink;varying vec2 q;void main(){float cut=1.-q.y;if(cut>show*1.1)discard;vec4 m=texture2D(map,q);vec2 e=abs(q-.5)*vec2(1.438,1.)-vec2(.669,.45);float d=.05-length(max(e,0.))-min(max(e.x,e.y),0.),w=fwidth(d),in_=smoothstep(-w,w,d);
+              float lum=dot(m.rgb,vec3(.3,.6,.1));vec3 screen=mix(mix(ink*lum,m.rgb,.86)*(.8-.3*lum),m.rgb*(1.-.32*lum),hot);
+              float line=smoothstep(w*1.5,w*.3,abs(d-w*.8))*.5,glow=exp(-abs(d)*(d<0.?52.:40.))*(d<0.?.16:.07),sweep=exp(-sq((fract(t*.07+q.x*.22+id_)*2.6-.5-cut-q.x*.35)*9.))*.055,birth=exp(-sq((cut-show*1.06)*58.))*step(show,.995);
+              vec3 rim=mix(ink,vec3(1.,.74,.36),warm);vec3 c=mix(vec3(.004,.012,.034),screen,m.a)*in_+rim*((line+glow)*(.75+hot*.5+warm*.8)+sweep*in_)+mix(rim,vec3(1.,.8,.5),.6)*birth*1.5*in_;gl_FragColor=vec4(c*smoothstep(0.,.05,show),in_*.97*smoothstep(0.,.05,show));}`.replace('id_',(i*.137%1).toFixed(3))});
         const mesh=new THREE.Mesh(plane,material);
         mesh.userData.i=i;mesh.visible=false;mesh.name='window.'+i;mesh.renderOrder=BEFORE;parent.add(mesh);
         return {i,canvas,map,material,mesh,at:new THREE.Vector3(),tail:new THREE.Vector3(),scale:1,show:0,hot:0,fresh:0,src:null};
     }
-    // Title bar, then the screen, or the drawing that stands in for it. In a
-    // list the windows are small, so their titles are larger.
+    // The screen fills the window, or the drawing that stands in for it, and darkens
+    // toward its foot for the name. In a list the windows are small, so their names are larger.
     function paint(item){
-        const {title,art,image,large}=item,c=item.canvas.getContext('2d'),color='#'+ink.getHexString(THREE.SRGBColorSpace),BAR=large?54:112;
+        const {title,art,image,large}=item,c=item.canvas.getContext('2d'),color='#'+ink.getHexString(THREE.SRGBColorSpace),size=large?40:74;
         if(!title)return;
         c.clearRect(0,0,W,H);
-        if(image)c.drawImage(image,0,0,image.naturalWidth,image.naturalWidth*(H-BAR)/W,0,BAR,W,H-BAR);
-        else{c.strokeStyle=c.fillStyle=color;c.lineWidth=5;c.lineJoin='round';c.globalAlpha=.8;ART[art](c,60,BAR+70,W-120,H-BAR-140);c.globalAlpha=1}
-        c.fillStyle='#071833';c.fillRect(0,0,W,BAR);
-        c.fillStyle=color;for(let d=0;d<3;d++){c.globalAlpha=.9-d*.25;c.beginPath();c.arc(W-26-d*24,BAR/2,6,0,7);if(large)c.fill()}
-        c.globalAlpha=1;c.fillStyle='#f3f8ff';c.textBaseline='middle';
-        c.font=`600 ${large?36:76}px "Space Grotesk",sans-serif`;
-        c.fillText(title,large?22:28,BAR/2+(large?2:5));
+        if(image){const tall=Math.min(image.naturalHeight,image.naturalWidth*H/W),wide=tall*W/H;c.drawImage(image,(image.naturalWidth-wide)/2,0,wide,tall,0,0,W,H)}
+        else{c.strokeStyle=c.fillStyle=color;c.lineWidth=5;c.lineJoin='round';c.globalAlpha=.8;ART[art](c,60,70,W-120,H-size*1.7-110);c.globalAlpha=1}
+        const foot=c.createLinearGradient(0,H-size*3.1,0,H);
+        foot.addColorStop(0,'rgba(3,8,20,0)');foot.addColorStop(.55,'rgba(3,8,20,.86)');foot.addColorStop(1,'rgba(3,8,20,.97)');
+        c.fillStyle=foot;c.fillRect(0,H-size*3.1,W,size*3.1);
+        c.fillStyle='#f3f8ff';c.textBaseline='alphabetic';
+        c.font=`600 ${size}px "Space Grotesk",sans-serif`;
+        c.fillText(title,large?30:40,H-(large?30:42),W-80);
         item.map.needsUpdate=true;
     }
     function load(item,src,title,art){
@@ -103,14 +118,24 @@ export function makePanels({projects,tone,U,parent}){
         update(view,camera,world){
             // A pair stands beside the core, as large as the room next to the answer allows.
             const room=Math.min(1,Math.max(.45,(view.room/(view.cam.scale*view.cam.zoom*K*1.04*Math.max(view.size,1))-1.74)/2.22));
-            const {dt}=view,still=view.paused||view.calm,k=r=>still?1:1-Math.exp(-dt*r),narrow=view.W<=920;
+            const {dt,cam}=view,still=view.paused||view.calm,k=r=>still?1:1-Math.exp(-dt*r),narrow=view.W<=920;
+            // What is free round the core, in its own units: up to the answer, the header and the question bar.
+            const unit=cam.scale*cam.zoom*K*1.04*Math.max(view.size,1),n=Math.max(list.length,1);
+            const across=Math.min(narrow?view.W-cam.cx-8:view.room,cam.cx-(narrow?8:24))/unit,down=Math.min(cam.cy-(narrow?100:78),(narrow?view.H*.42:view.H-136)-cam.cy)/unit;
+            let wide=1.3,A=3,B=1.8;
+            for(let i=0;i<3;i++){
+                A=Math.max(2.2,Math.min(4.4,across-wide*.54));B=Math.max(1.45,Math.min(2.3,down-wide*.38));
+                const round=Math.PI*(3*(A+B)-Math.sqrt((3*A+B)*(A+3*B)));
+                wide=Math.max(.92,Math.min(n<5?1.9:1.5,round/n/1.19));
+            }
+            walk(A,B);
             // The screens load soon after the entrance, before anyone asks.
             if(wait<1.5&&view.reach>=1&&(wait+=dt)>=1.5&&!navigator.connection?.saveData)loadAll();
-            turn+=still||hover>=0||one>=0?0:dt*.1;
+            turn+=still||hover>=0||one>=0?0:dt*.011;
             world.getWorldQuaternion(facing).invert().multiply(camera.quaternion);
             for(const o of every){
                 const place=o.second?-1:list.indexOf(o.i),mine=o.second?one>=0:o.i===one,called=on&&(mine?!(o.second&&narrow):one<0&&place>=0);
-                const a=Math.max(place,0)/Math.max(list.length,1)*Math.PI*2+turn-Math.PI/2,front=Math.sin(a);
+                const a=after(Math.max(place,0)/n+turn),front=Math.sin(a);
                 // On its way out a window follows its moment in the answer.
                 const piece=mine?Number(!!o.second):place,due=called?view.pieces[piece]||0:0;
                 o.show=still?Number(due>0):due>o.show?due:called&&(due>0||o.stays)?o.show:Math.max(0,o.show-dt/.6);
@@ -118,16 +143,18 @@ export function makePanels({projects,tone,U,parent}){
                 o.mesh.visible=o.show>.02;
                 if(!o.mesh.visible){o.at.set(0,0,0);continue}
                 const out=settle(o.show),flight=1-ramp(0,.9,o.show),side=o.second?1:-1,lit=mine||o.i===hover&&!o.second||o.second&&hover===o.i;
-                if(!mine)go.set(Math.cos(a)*3,front*-(narrow?1.95:1.76),front*1.1+.15);
+                // Up to four stand beside the core, left and right in turn, and leave its picture free.
+                if(!mine&&n<5&&!narrow){const s=place%2?1:-1,rows=Math.ceil((n-(place%2))/2);go.set(s*Math.max(2,Math.min(2.45+wide*.5,across-wide*.52)),((rows-1)/2-(place>>1))*wide*.8+.04,.3)}
+                else if(!mine)go.set(Math.cos(a)*A,front*-B,front*.45+.2);
                 else if(narrow)go.set(0,-2.35,1.2);
-                else go.set(side*(1.76+1.14*room),.04,.4);
+                else{const half=WIDTH*1.15*room;go.set(side*Math.max(1.76+1.14*room,Math.min(2.5+half,across-half)),.04,.4)}
                 [go.x,go.y]=path(go.x,go.y,o.show,-1);go.z*=out;
                 still||flight>.02?o.at.copy(go):o.at.lerp(go,k(7));
                 o.tail.copy(o.at).multiplyScalar(mine?(narrow?.76:.62):.86);
-                o.scale+=((mine?(narrow?2.7:2.3*room):(lit?1.42:1.24)*(narrow?1.15:1))-o.scale)*k(8);
+                o.scale+=((mine?(narrow?2.7:2.3*room):wide/WIDTH*(lit?1.12:1))-o.scale)*k(8);
                 o.hot+=((lit?1:0)-o.hot)*k(8);
                 o.mesh.position.copy(o.at);o.mesh.scale.setScalar(o.scale*(.2+.8*out));
-                o.mesh.quaternion.copy(facing).multiply(tilt.setFromAxisAngle(Y,(mine?(narrow?0:-side*.4):-Math.cos(a)*.4)+flight*1.7*(go.x<0?1:-1)));
+                o.mesh.quaternion.copy(facing).multiply(tilt.setFromAxisAngle(Y,(mine?(narrow?0:-side*.4):-Math.cos(a)*.24)+flight*1.7*(go.x<0?1:-1)));
                 o.material.uniforms.show.value=.045+.955*ramp(.42,1,o.show);o.material.uniforms.hot.value=o.hot;o.material.uniforms.warm.value=o.fresh;
                 o.mesh.renderOrder=BEFORE+.1+(mine?.5:front*.03);
             }

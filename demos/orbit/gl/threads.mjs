@@ -5,7 +5,7 @@
 // fold back in afterwards. When the core shows a form, its lines step aside and
 // hold it like a shell.
 import {THREE,ORDER} from './stage.mjs';
-import {HEAD,ADD,R,K} from './pulse.mjs';
+import {HEAD,ADD,R,K,ECHO} from './pulse.mjs';
 import {smooth} from '../motion.mjs';
 const {hypot,sin,cos,sqrt,PI,min,max}=Math;
 
@@ -86,19 +86,26 @@ const COUNTS={high:{core:360,loose:58,topic:30,far:24},medium:{core:240,loose:38
 const SEG={high:64,medium:52,low:40},BEADS={high:3,medium:2,low:1},SHARE={high:1,medium:.66,low:.4};
 const KIND={core:0,topic:1,far:2,loose:3};
 
+// The axis of a field leans to the right and a little away, and it does so for the
+// visitor, whichever way the scene is turned: its two lobes always show side by side.
+const LEAN=[.951,.309,.97,.242];
+export const TILT=`vec3 spin(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}
+vec3 lean(vec3 p){p.xy=vec2(p.x*${LEAN[0]}-p.y*${LEAN[1]},p.x*${LEAN[1]}+p.y*${LEAN[0]});return vec3(p.x,p.y*${LEAN[2]}+p.z*${LEAN[3]},p.z*${LEAN[2]}-p.y*${LEAN[3]});}`;
 // What moves every line: its own turning, breath, the voice, the way a topic
-// flies out of the core, and the space a form takes.
-const LIVE=`uniform float lead,beat,age;uniform vec3 hub[5],seat[5];uniform float out_[5];
-vec3 spin(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}
-vec3 lean(vec3 p){return vec3(p.x*.966-p.y*.259,(p.x*.259+p.y*.966)*.891-p.z*.454,(p.x*.259+p.y*.966)*.454+p.z*.891);}
+// flies out of the core, and the space a form takes. What Orbit says runs out
+// from the heart in shells, as loud as it was when it left; what it hears runs in.
+const LIVE=`uniform float lead,beat,age,slide,lag,ill,echo[${ECHO}];uniform vec2 bearing;uniform vec3 hub[5],seat[5];uniform float out_[5];
+float heard(float d){float k=clamp(d*${(1/(R*1.1)).toFixed(4)},0.,1.),i=clamp(mix(k,1.-k,step(lead,-.02))*${ECHO}.-slide,0.,${ECHO-1.01});int a=int(i);return mix(echo[a],echo[a+1],fract(i));}
+${TILT}
 vec3 live(vec3 p,float seed,float region,float type,out float inner){
   inner=0.;
-  if(region<4.5){int r=int(region+.5);float o=out_[r];return seat[r]+lean(spin(p-hub[r],flow*.16+seed*.05))*(.25+.75*o);}
-  p=lean(spin(p,flow*.09));float d=length(p);inner=1.-smoothstep(${(R*1.0).toFixed(2)},${(R*2).toFixed(2)},d);
+  if(region<4.5){int r=int(region+.5);float o=out_[r];return seat[r]+spin(lean(spin(p-hub[r],flow*.16+seed*.05+bearing.x)),-bearing.x)*(.25+.75*o);}
+  // Turned, the field spins about its own axis, and the outer shells trail behind and swing past.
+  float d=length(p);p=lean(spin(p,flow*.09+bearing.x-lag*min(d*d*${(1/(R*R)).toFixed(4)},1.6)));inner=1.-smoothstep(${(R*1.0).toFixed(2)},${(R*2).toFixed(2)},d);
   float shell=${R.toFixed(2)}*size*(.94+.08*fract(seed*37.)),r=d<${R.toFixed(2)}?mix(d*size,shell,obj):d+(size-1.)*${R.toFixed(2)};
-  p*=r/max(d,1e-4)*(1.+inner*(band.x*.07+band.y*.05*sin(d*8.-t*9.)));
+  p*=r/max(d,1e-4)*(1.+inner*(band.x*.03+heard(d)*.06)*(1.-obj));
   p+=.018*sin(p.yzx*1.7+t*vec3(.5,.43,.57)+seed*6.)*(1.+band.x*1.5);
-  vec3 e=touch.xyz*${(R*.92).toFixed(3)};float g=distance(p,e);return mix(p,e,touch.w*.2*exp(-g*g*2.6)*(1.-obj));}
+  vec3 e=touch.xyz*${(R*.92).toFixed(3)};float g=distance(p,e);return spin(mix(p,e,touch.w*.2*exp(-g*g*2.6)*(1.-obj)),-bearing.x);}
 // Light on its way: outward, inward, or both ways while nobody speaks.
 float beam(float s,float seed){float h=fract(seed*91.7),way=fract(seed*13.3)<.5?1.:-1.,q=fract(flow*(.045+.075*h)+seed*7.);float e=(s-(way>0.?q:1.-q)*1.12+.06)*way;
   float on=smoothstep(0.,.12,h-.62+busy*.42+band.y*.6+abs(lead)*.2)*(1.-clamp(-lead*way,0.,1.));return on*(e>0.?exp(-e*e*11000.):exp(-e*e*520.)*.55+exp(-e*e*11000.)*.45);}`;
@@ -129,25 +136,32 @@ export function makeThreads(stage,{pulse,regions}){
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(at,3));g.setAttribute('along',new THREE.BufferAttribute(along,4,true));
     g.setAttribute('run',new THREE.BufferAttribute(run,2,true));g.setAttribute('kind',new THREE.BufferAttribute(kind,4));g.setIndex(new THREE.BufferAttribute(index,1));
-    const mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,...ADD,side:THREE.DoubleSide,vertexShader:HEAD+LIVE+`uniform float gain;attribute vec4 along,kind;attribute vec2 run;varying float s,x,w,seed,lum,calm;varying vec3 tint;
+    const mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,...ADD,side:THREE.DoubleSide,vertexShader:HEAD+LIVE+`uniform float gain;attribute vec4 along,kind;attribute vec2 run;varying float s,x,w,seed,lum,calm,soft;varying vec3 tint;
     void main(){s=run.x;seed=run.y;float inner=0.;int r=int(kind.x+.5);float far=step(1.5,kind.y)*step(kind.y,2.5),loose=step(2.5,kind.y),topic=step(.5,kind.y)*step(kind.y,1.5);
       vec3 T=along.xyz,p,ahead;if(far>.5){p=position+.12*sin(position.yzx*.3+t*.12+seed*9.);ahead=p+T*.05;}
       else{p=live(position,seed,kind.x,kind.y,inner);float skip;ahead=live(position+T*.05,seed,kind.x,kind.y,skip);}
       vec4 A=projectionMatrix*modelViewMatrix*vec4(p,1.),B=projectionMatrix*modelViewMatrix*vec4(ahead,1.);
       vec2 d=normalize((B.xy/B.w-A.xy/A.w)*view+1e-5);float o=topic>.5?out_[r]:1.,F=r<5?focus[r]:0.,near_=near(A)*(1.-far),depth=lensK/A.w;
-      vec3 hubAt=topic>.5?seat[r]:vec3(0.),N=normalize(p-hubAt+1e-5);
+      vec3 hubAt=topic>.5?seat[r]:vec3(0.),N=normalize(p-hubAt+1e-5),at=(modelViewMatrix*vec4(p,1.)).xyz,heart=(modelViewMatrix*vec4(hubAt,1.)).xyz;
       // Nearer lines are a little wider and brighter; those behind sink back.
-      float z=(modelViewMatrix*vec4(p,1.)).z-(modelViewMatrix*vec4(hubAt,1.)).z,front=clamp(.5+z*mix(.42,1.3,topic),0.,1.);
-      w=kind.z*.01*clamp(depth,.6,1.7)*(1.+F*.35+near_*.5);x=along.w*(w*.5+1.1);A=push(A,7.*(1.-far));A.xy+=vec2(-d.y,d.x)*x*2./view*A.w;gl_Position=A;
+      float z=at.z-heart.z,front=clamp(.5+z*mix(.42,1.3,topic),0.,1.);
+      // A thread is a fibre of glass. It takes light on its side and never on its end: from the heart, and from a
+      // window up on the left whose reflection slides along it as the core turns.
+      vec3 T3=normalize(mat3(modelViewMatrix)*(ahead-p)+1e-6),V3=normalize(-at),H3=heart-at;float away=length(H3)/length(modelViewMatrix[0].xyz)*mix(1.,.2,1.-topic);
+      vec2 on=vec2(dot(T3,normalize(H3+1e-5)),dot(T3,vec3(-.52,.72,.46))),flat_=sqrt(max(vec2(0.),1.-on*on));float eye=dot(T3,V3),turned=sqrt(max(0.,1.-eye*eye));
+      vec2 shine=pow(max(vec2(0.),flat_*turned-on*eye),vec2(9.,42.));float fibre=.42+.6*flat_.x/(.55+away*away*6.)+shine.x*.35+shine.y*1.5;
+      // The picture is sharp a little in front of the heart. What is nearer or farther softens, as through a lens.
+      soft=(1.-far)*(1.-topic)*smoothstep(.3,1.25,abs(z*${(1/K).toFixed(4)}/size-.42)/${(R*.92).toFixed(3)});float thin=kind.z*.01*clamp(depth,.6,1.7)*(1.+F*.35+near_*.5);
+      w=thin+soft*2.4;x=along.w*(w*.5+1.1);A=push(A,7.*(1.-far));A.xy+=vec2(-d.y,d.x)*x*2./view*A.w;gl_Position=A;
       float rim=1.-abs(normalize(normalMatrix*N).z),W=far>.5?0.:waves(p),deep=length(position)/${R.toFixed(2)};
-      lum=gain*mix(.05,.34,front*front)*(.5+.8*fract(seed*57.))*(1.+near_*1.8+W*1.9+inner*(band.x*1.2+band.y*.8)+(1.-topic)*(1.-obj)*beat*exp(-sq((deep-age*1.25)*3.2))*1.9);
+      lum=gain*mix(.05,.34,front*front)*(.5+.8*fract(seed*57.))*(1.+near_*1.8+W*1.9+(1.-topic)*(inner*(band.x*.2+smoothstep(.25,.95,heard(length(p)/size))*1.25)+(1.-obj)*beat*exp(-sq((deep-age*1.25)*3.2))*1.9))*mix(1.,fibre,1.-far)*mix(1.,thin/w*1.5,soft);
       lum*=topic>.5?(.85+F*1.5)*o*o*(.25+.9*rim):(1.-dim*.25)*mix(1.,.6+.75*rim,step(.86,deep));
       lum*=mix(1.,.04+1.35*pow(rim,2.4),inner*obj*step(length(p),${(R*1.02).toFixed(3)}*size)*(1.-topic));
-      if(far>.5)lum=.016+.018*fract(seed*57.);
+      if(far>.5)lum=.009+.012*fract(seed*57.);
       float grow=smoothstep(.3,1.,born)*1.12;lum*=mix(smoothstep(0.,.07,s)*smoothstep(1.,.93,s),smoothstep(0.,.06,s)*smoothstep(1.,.3,s)*.75,loose)*smoothstep(grow,grow-.1,s)*step(.3,born);
-      // Blue in front, violet in the depth, white where it is active.
-      tint=mix(mix(vec3(.2,.1,.72),vec3(.24,.55,1.),front),vec3(.72,.93,1.),clamp(F*.4+near_*.4+W*.4+front*front*.2+(1.-smoothstep(.1,.5,deep))*.25*(1.-topic),0.,.85));tint=mix(tint,mood*1.1,.24*(1.-far));calm=inner*(1.-busy*.6)*(1.-min(1.,band.y*2.));}`,
-    fragmentShader:HEAD+LIVE.replace(/vec3 spin[\s\S]*?\(1\.-obj\)\);\}/,'')+`varying float s,x,w,seed,lum,calm;varying vec3 tint;void main(){float d=abs(x),line=clamp(w*.5+.55-d,0.,1.)*min(w,1.);float P=beam(s,seed)*(1.-.62*calm);
+      // Ice in front, deep blue behind, white where it is active.
+      tint=mix(mix(vec3(.035,.13,.5),vec3(.24,.55,1.),front),vec3(.72,.93,1.),clamp(F*.4+near_*.4+W*.4+front*front*.2+shine.y*.5+(1.-smoothstep(.1,.5,deep))*.25*(1.-topic),0.,.85));tint=mix(tint,mood*1.1,.24*(1.-far));tint=mix(tint,mood*(tint.r+tint.g+tint.b)*.42,ill*.8*(1.-far));calm=inner*(1.-busy*.6)*(1.-min(1.,band.y*2.));}`,
+    fragmentShader:HEAD+LIVE.replace(/vec3 spin[\s\S]*?-bearing\.x\);\}(?=\n\/\/ Light)/,'')+`varying float s,x,w,seed,lum,calm,soft;varying vec3 tint;void main(){float d=abs(x),line=mix(clamp(w*.5+.55-d,0.,1.)*min(w,1.),exp(-d*d/(w*w*.16+.12)),soft);float P=beam(s,seed)*(1.-.62*calm);
       gl_FragColor=vec4(tint*line*lum+(mix(tint,vec3(1.),.72)*line*1.25+tint*exp(-d*d*1.4)*.3)*P*min(1.,lum*7.),1.);}`}));
     mesh.frustumCulled=false;mesh.name='threads.lines';mesh.renderOrder=ORDER.scene;root.add(mesh);
 
@@ -165,7 +179,7 @@ export function makeThreads(stage,{pulse,regions}){
       vec3 hubAt=topic>.5?seat[r]:vec3(0.);float front=clamp(.5+(m.z-(modelViewMatrix*vec4(hubAt,1.)).z)*mix(.42,1.3,topic),0.,1.),P=beam(b.x,b.y),rim=1.-abs(normalize(normalMatrix*normalize(p-hubAt+1e-5)).z);
       gl_PointSize=(1.2+h*h*1.8+P*2.6+near_)*px*clamp(lensK/gl_Position.w,.6,1.7);
       float a=(.08+.5*front*front)*(.35+.65*h)*(.85+.15*sin(t*(.7+h)+b.y*40.))*(1.+F*1.2+near_*1.5)*o*o+P*1.4*o+waves(p)*.8*(1.-topic);a*=(1.-dim*.3*(1.-topic))*mix(1.,.03+1.6*pow(rim,3.),inner*obj*(1.-topic)*step(length(p),${(R*1.02).toFixed(3)}*size));
-      c=mix(mix(mix(vec3(.3,.2,1.),vec3(.24,.6,1.),front),mood,.25),vec3(1.),clamp(.2+P+F*.3,0.,.9))*a*smoothstep(.75,1.,born);}`,
+      c=mix(mix(mix(vec3(.07,.24,.8),vec3(.24,.6,1.),front),mood,.25),vec3(1.),clamp(.2+P+F*.3,0.,.9))*a*smoothstep(.75,1.,born);}`,
     fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(0.,1.-d),1.5),1.);}'}));
     points.frustumCulled=false;points.name='threads.sparks';points.renderOrder=ORDER.scene;root.add(points);
 
@@ -174,8 +188,8 @@ export function makeThreads(stage,{pulse,regions}){
     ng.index=plane.index;ng.setAttribute('position',plane.attributes.position);
     ng.setAttribute('who',new THREE.InstancedBufferAttribute(new Float32Array(nuclei.flat()),2));
     const glow=new THREE.Mesh(ng,new THREE.ShaderMaterial({uniforms:U,...ADD,vertexShader:HEAD+`uniform float out_[5],beat;uniform vec3 seat[5];attribute vec2 who;varying vec2 q;varying float a,core;void main(){q=position.xy;core=step(4.5,who.x);int r=int(who.x+.5);float F=r<5?focus[r]:0.,o=r<5?out_[r]:1.;
-      vec4 m=modelViewMatrix*vec4(r<5?seat[r]:vec3(0.),1.);m.xy+=q*who.y*${K.toFixed(5)}*(1.+core*(size-1.+band.x*.22+band.y*.1))*(.4+.6*o);gl_Position=projectionMatrix*m;a=(core>.5?(1.-obj)*(1.+band.x*1.4+busy*.4+beat*.5):(.16+F*.3)*o)*smoothstep(.2,.8,born)*(.93+.07*sin(t*.9+who.x*1.7));}`,
-    fragmentShader:HEAD+`varying vec2 q;varying float a,core;void main(){float d=length(q),k=max(0.,1.-d);vec3 ice=mix(vec3(.12,.34,1.),mood,.4);gl_FragColor=vec4((mix(vec3(.3,.12,1.),ice,smoothstep(.0,.6,k))*pow(k,2.6)*.2+mix(ice,vec3(1.),.72)*(exp(-d*d*(core>.5?210.:150.))*.95+exp(-d*d*(core>.5?26.:40.))*.13))*a,1.);}`}));
+      vec4 m=modelViewMatrix*vec4(r<5?seat[r]:vec3(0.),1.);m.xy+=q*who.y*${K.toFixed(5)}*(1.+core*(size-1.+band.x*.22+band.y*.1))*(.4+.6*o);gl_Position=projectionMatrix*m;a=(core>.5?(1.-obj)*(1.+band.x*.5+busy*.35+beat*.5):(.035+F*.12)*o)*smoothstep(.2,.8,born)*(.93+.07*sin(t*.9+who.x*1.7));}`,
+    fragmentShader:HEAD+`varying vec2 q;varying float a,core;void main(){float d=length(q),k=max(0.,1.-d);vec3 ice=mix(vec3(.12,.34,1.),mood,.4);gl_FragColor=vec4((mix(vec3(.05,.2,.85),ice,smoothstep(.0,.6,k))*pow(k,2.6)*.2+mix(ice,vec3(1.),.72)*(exp(-d*d*(core>.5?210.:150.))*.95+exp(-d*d*(core>.5?26.:40.))*.13))*a,1.);}`}));
     glow.frustumCulled=false;glow.name='threads.nuclei';glow.renderOrder=ORDER.scene;root.add(glow);
 
     // Fewer lines shine a little more, so that the mind keeps its presence.

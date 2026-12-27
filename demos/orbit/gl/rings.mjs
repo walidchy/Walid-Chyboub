@@ -14,26 +14,34 @@ const MOODS={listening:new THREE.Color('#9fdcff'),thinking:new THREE.Color('#dbe
 // Flat rings and hoops per tier, besides the voice's.
 const COUNT={high:6,medium:6,low:4};
 // Each kind turns r (0 to 1 across the band) and a (0 to 1 around it) into light
-// l, and into gold g for what runs along it.
+// l, and into gold g for what runs along it. All of it is engraved in pixels:
+// hair() is a line as wide as it is told on any screen, comb() a row of ticks,
+// and cut() an edge, each with an even, soft border.
+const TOOLS=`float hair(float d,float wide){return clamp(wide*.5+.5-abs(d)/fr,0.,1.);}
+float cut(float d){return clamp(.5+d/fr,0.,1.);}
+float comb(float count,float wide){return clamp(wide*.5+.5-abs(fract(a*count+.5)-.5)/(count*fa),0.,1.)*clamp(2.2-count*fa*5.,0.,1.);}
+float bead(float d,float size){return exp(-sq(min(d,1.-d)/fa/size)-sq((r-.5)/fr/size));}`;
 const KIND={
-    scale:'float n=fract(a*180.),big=step(fract(a*36.),.2);l=smoothstep(.42,.3,abs(n-.5))*step(r,.35+big*.6)*(.3+big*.6);',
-    arcs:'float id=floor(a*5.),q=fract(a*5.),long_=.3+.5*h1(id*3.7+1.);l=step(q,long_)*(.1+edge*.55+.5*(step(q,.012)+step(long_-.012,q)));l+=step(abs(r-.5),.16)*step(abs(q-long_-.06),.02)*.8;',
-    scan:'float d=fract(a-t*.05);l=smoothstep(w*1.5,0.,abs(r-.5))*.5+step(fract(a*8.),.012)*step(abs(r-.5),.5)*.7;g=pow(d,26.)*smoothstep(w*2.4,0.,abs(r-.5))*1.5+step(.988,d)*step(abs(r-.5),.42)*1.6;',
-    hoop:'float d=fract(a-t*way),line=smoothstep(w*1.6,0.,abs(r-.5));l=line*.5+step(fract(a*12.),.01)*step(abs(r-.5),.4)*.7;g=line*pow(d,14.)*1.7+exp(-sq(min(d,1.-d)*260.)-sq((r-.5)*4.))*2.;',
-    state:'float line=smoothstep(w*1.8,0.,abs(r-.5)),c=abs(a-.5)*2.,side=min(c,1.-c),open=.055+.12*uLevel;l=uListen*(smoothstep(open,open-.006,side)*line*(.7+uLevel*1.3)+step(abs(side-open),.0035)*.9);l+=uThink*line*(pow(fract(a-t*.42),7.)+pow(fract(a-t*.42+.5),7.))*1.5;',
-    voice:'float m=abs(fract(a*2.+.5)*2.-1.),i=m*47.,v=mix(spec[int(i)],spec[min(47,int(i)+1)],fract(i)),q=fract(a*192.);l=smoothstep(.5,.34,abs(q-.5)*1.3)*step(r,.05+v*.95)*(.35+.8*r+v*.5);g=step(.55,r)*l*v;'
+    scale:'float i=floor(a*180.+.5),five=step(mod(i,5.),.5),big=step(mod(i,15.),.5);l=comb(180.,1.)*cut(.26+five*.24+big*.42-r)*cut(r)*(.34+five*.24+big*.42);',
+    arcs:'float id=floor(a*5.),q=fract(a*5.),end=.34+.46*h1(id*3.7+1.),k=clamp(q/end,0.,1.);l=(hair(r-.5,1.)*.95+hair(r-.86,1.)*.3)*sqrt(max(0.,sin(k*3.1416)))*step(q,end)+exp(-sq((q-end)/fa/5./1.6)-sq((r-.5)/fr/1.6));',
+    scan:'float d=fract(a-t*.05);l=hair(r-.5,1.)*.55+comb(24.,1.)*step(abs(r-.5),.24)*.5+comb(8.,1.)*step(abs(r-.5),.46)*.5;g=pow(d,34.)*hair(r-.5,1.5)*1.1+bead(d,1.9)*2.2;',
+    hoop:'float d=fract(a-t*way);l=hair(r-.5,1.)*.6+comb(12.,1.)*step(abs(r-.5),.34)*.45;g=hair(r-.5,1.3)*pow(d,16.)*1.2+bead(d,1.8)*2.;',
+    state:'float line=hair(r-.5,1.5),c=abs(a-.5)*2.,side=min(c,1.-c),open=.055+.12*uLevel;l=uListen*(smoothstep(open,open-.004,side)*line*(.7+uLevel*1.1)+exp(-sq((side-open)/fa/2./1.3))*cut(r-.04)*cut(.96-r)*.9);l+=uThink*line*(pow(fract(a-t*.42),7.)+pow(fract(a-t*.42+.5),7.))*1.35;',
+    // The low notes of a voice are far louder than its high ones, so each bar is weighed against its own pitch.
+    voice:'float m=abs(fract(a*2.+.5)*2.-1.),i=m*47.,v=min(1.,mix(spec[int(i)],spec[min(47,int(i)+1)],fract(i))*mix(.5,1.5,i/47.)),tip=.03+v*.97;l=comb(192.,1.25)*cut(tip-r)*cut(r)*(.3+v*.75)*(1.-.62*r/tip);'
 };
 // kind, inner and outer radius, tilt about x and y, speed, brightness.
-const FLAT=[['scale',1.96,2.05,.1,.08,.05,.34],['scan',2.32,2.38,.1,.08,0,.42],['arcs',2.14,2.22,.1,.08,-.09,.3]];
-const HOOPS=[['hoop',1.84,1.9,1.2,.34,.07,.55],['hoop',1.92,1.98,-.52,1.02,-.05,.45],['hoop',2,2.06,.7,-.95,.04,.4]];
+const FLAT=[['scale',1.96,2.05,.1,.08,.05,.5],['scan',2.32,2.38,.1,.08,0,.6],['arcs',2.14,2.22,.1,.08,-.09,.55]];
+const HOOPS=[['hoop',1.84,1.9,1.2,.34,.07,.6],['hoop',1.92,1.98,-.52,1.02,-.05,.5],['hoop',2,2.06,.7,-.95,.04,.45]];
 
 export function makeRings(stage,{pulse,root}){
     const U=pulse.uniforms,own={uFlash:{value:0},uMood:{value:new THREE.Color()},uMoodWeight:{value:0},uListen:{value:0},uThink:{value:0},uLevel:{value:0}},rings=[];
     const shader=(kind,way,gain,depth)=>new THREE.ShaderMaterial({uniforms:{...U,...own,rr:{value:new THREE.Vector3()},way:{value:way},gain:{value:gain}},...ADD,side:THREE.DoubleSide,
-        vertexShader:'varying vec2 q;varying float z;void main(){q=position.xy;vec4 m=modelViewMatrix*vec4(position,1.);z=(m.z-modelViewMatrix[3].z)/length(modelViewMatrix[0].xyz);gl_Position=projectionMatrix*m;}',
-        fragmentShader:HEAD+`uniform vec3 rr,uMood;uniform float way,gain,uFlash,uMoodWeight,uListen,uThink,uLevel;uniform float spec[48];varying vec2 q;varying float z;void main(){float r=(length(q)-rr.x)/(rr.y-rr.x),a=atan(q.y,q.x)/6.28318+.5,l=0.,g=0.,w=fwidth(r)*1.2;
-          float edge=smoothstep(w,0.,abs(r-.06))+smoothstep(w,0.,abs(r-.94));${KIND[kind]}
-          float near_=${depth?'(smoothstep(-1.4,1.5,z)*.86+.14)*(1.-obj*.6)':'1.'};vec3 ice=mix(mix(mix(mood,uMood,uMoodWeight),objTone,obj*.6),vec3(.75,.93,1.),.3),gold=mix(vec3(1.,.74,.36),uMood,uMoodWeight*.7);
+        // A hoop that turns its edge to the visitor fades out, instead of breaking up into dots.
+        vertexShader:'varying vec2 q;varying float z,flat_;void main(){q=position.xy;vec4 m=modelViewMatrix*vec4(position,1.);z=(m.z-modelViewMatrix[3].z)/length(modelViewMatrix[0].xyz);flat_=smoothstep(.03,.16,abs(dot(normalize(m.xyz),normalize(modelViewMatrix[2].xyz))));gl_Position=projectionMatrix*m;}',
+        fragmentShader:HEAD+`uniform vec3 rr,uMood;uniform float way,gain,uFlash,uMoodWeight,uListen,uThink,uLevel;uniform float spec[48];varying vec2 q;varying float z,flat_;float r,a,fr,fa;${TOOLS}
+          void main(){r=(length(q)-rr.x)/(rr.y-rr.x);a=atan(q.y,q.x)/6.28318+.5;fr=max(fwidth(r),1e-5);fa=max(min(fwidth(a),fwidth(fract(a+.5))),1e-6);float l=0.,g=0.;${KIND[kind]}
+          float near_=${depth?'(smoothstep(-1.4,1.5,z)*.86+.14)*(1.-obj*.6)*flat_':'1.'};vec3 ice=mix(mix(mix(mood,uMood,uMoodWeight),objTone,obj*.6),vec3(.75,.93,1.),.3),gold=mix(vec3(1.,.74,.36),uMood,uMoodWeight*.7);
           gl_FragColor=vec4((ice*l+gold*g)*gain*near_*(1.+band.y*.8+busy*.4)*smoothstep(.45,.95,born)*(1.+uFlash*2.2),1.);}`});
     for(const [kind,from,to,x,y,speed,gain] of [...FLAT,...HOOPS]){
         const hoop=kind==='hoop',m=new THREE.Mesh(new THREE.RingGeometry(from,to,192,1),shader(kind,speed*1.6,gain,hoop));

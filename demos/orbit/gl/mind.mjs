@@ -6,7 +6,7 @@
 // dragging still turns it.
 import {THREE,ORDER} from './stage.mjs';
 import {HEAD,ADD,R,K,OPEN,ALONE} from './pulse.mjs';
-import {restingPoints} from './threads.mjs';
+import {restingPoints,TILT} from './threads.mjs';
 import {makeForm,makeSecond,makePicture,BUILDERS,LIVE,rnd} from './forms.mjs';
 import {readPictures} from './pictures.mjs';
 import {path,ramp} from '../motion.mjs';
@@ -60,14 +60,18 @@ export async function makeMind(stage,{pulse,threads,tones}){
     current=key;now=next;U.morph.value=0;
   }
   U.src = { value: 0 }; U.dst = { value: 0 };
-  const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + LIVE + `uniform float src,dst;attribute vec4 s,ma,mb;attribute vec3 to,o;varying vec3 c;
+  const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, ...ADD, vertexShader: HEAD + LIVE + TILT.replace(/^vec3 spin.*\n/,'') + `uniform float src,dst;uniform vec2 bearing;attribute vec4 s,ma,mb;attribute vec3 to,o;varying vec3 c;
+    // Between forms the particles rest on the threads, and turn with them.
+    vec3 rest(vec3 p){p=lean(spin(p,flow*.09+bearing.x));float c=cos(bearing.y),s=sin(bearing.y);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
     void main(){float b=clamp((born*1.45-s.x*.45),0.,1.);b=b*b*(3.-2.*b);float a=(1.-b)*(3.5+s.y*2.),ga,gb;mat4 mv=modelViewMatrix*bm;
-    float k=clamp(morph*1.5-s.x*.5,0.,1.);k=k*k*(3.-2.*k);float mid=k*(1.-k)*4.;vec3 A=(bm*vec4(live(position,ma,mv,ga),1.)).xyz,B=(bm*vec4(live(to,mb,mv,gb),1.)).xyz;float glow=mix(ga,gb,k),form=mix(src,dst,k);
+    float k=clamp(morph*1.5-s.x*.5,0.,1.);k=k*k*(3.-2.*k);float mid=k*(1.-k)*4.;vec3 A=src<.5?rest(position):(bm*vec4(live(position,ma,mv,ga),1.)).xyz,B=dst<.5?rest(to):(bm*vec4(live(to,mb,mv,gb),1.)).xyz;if(src<.5)ga=1.;if(dst<.5)gb=1.;float glow=mix(ga,gb,k),form=mix(src,dst,k);
     vec3 q=mix(A,B,k);float sw=mid*(1.2+s.y);q.xz=mat2(cos(sw),-sin(sw),sin(sw),cos(sw))*q.xz;q=mix(q,normalize(q+(s.xyz-.5)*.4)*(1.05+s.z*.4),mid*.6);
     q=mix(o,q,b);q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz;q.y+=sin(b*3.14)*(s.z-.5)*1.8;q*=1.+band.x*.03;
     float W=waves(q),h=exp(-dot(q,q)*3.);vec4 m=modelViewMatrix*vec4(q,1.);gl_Position=push(projectionMatrix*m,8.*form);float g=near(gl_Position);
-    gl_PointSize=(.85+s.z*s.z*1.1+W*1.8+(1.-b)*1.2+band.z*1.2*s.x+form*(.5+min(glow,2.)*.35)+mid*.7+g)*px*lensK/-m.z;
-    vec3 rest=mix(mood,vec3(1.),h*.7)*(.02+s.z*.04),shape=mix(objTone,vec3(.85,.95,1.),.1+.45*step(.84,s.w)+.25*clamp(glow-1.2,0.,1.))*(.2+s.z*.32)*glow;
+    // A form has a front and a back: what is nearer is brighter and a little larger.
+    float front=mix(1.,mix(.3,1.3,clamp(.5+(m.z-modelViewMatrix[3].z)/length(modelViewMatrix[0].xyz)*.62,0.,1.)),form*(1.-mid));
+    gl_PointSize=(.85+s.z*s.z*1.1+W*1.8+(1.-b)*1.2+band.z*1.2*s.x+form*(.2+min(glow,2.)*.34)*front+mid*.7+g)*px*lensK/-m.z;
+    vec3 rest=mix(mood,vec3(1.),h*.7)*(.02+s.z*.04),shape=mix(objTone,vec3(.85,.95,1.),.1+.45*step(.84,s.w)+.25*clamp(glow-1.2,0.,1.))*(.24+s.z*.4)*glow*front;
     c=(mix(rest,shape,max(form,mid*.35))+mix(mood,objTone,form)*(W*.8+(1.-b)*.3+band.z*s.x*.6+g*.35*min(glow,1.)+mid*.16)+vec3(1.,.66,.28)*mid*step(.72,s.w)*.34)*smoothstep(0.,.12,born);}`,
     fragmentShader: 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(0.,1.-d),1.6),1.);}' }));
   pts.frustumCulled = false; pts.name = 'mind.particles'; pts.renderOrder = ORDER.interior; root.add(pts);

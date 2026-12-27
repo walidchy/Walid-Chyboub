@@ -337,7 +337,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
             c.globalCompositeOperation='lighter';
             for(const [delay,level] of [[0,1],[.14,.4]]){
                 if(age<delay)continue;
-                c.strokeStyle='rgba(60,225,255,'+(.75*fade*level).toFixed(3)+')';
+                c.strokeStyle='rgba(158,206,255,'+(.6*fade*level).toFixed(3)+')';
                 c.lineWidth=1.2+(age-delay)*2;
                 c.beginPath();c.arc(x,y,tapRadius(age-delay),0,Math.PI*2);c.stroke();
             }

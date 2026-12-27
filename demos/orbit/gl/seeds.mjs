@@ -6,7 +6,7 @@ import {THREE,ORDER} from './stage.mjs';
 import {HEAD,ADD} from './pulse.mjs';
 import {makeForm,LIVE} from './forms.mjs';
 
-const POINTS={high:3000,medium:1800,low:800},SIZE=.43;
+const POINTS={high:3000,medium:2000,low:800},SIZE=.5;
 
 export function makeSeeds(stage,{pulse,net,root,count}){
     const n=POINTS[stage.tier]||POINTS.medium,total=n*count;
@@ -31,8 +31,8 @@ export function makeSeeds(stage,{pulse,net,root,count}){
         // On the way it is a swarm; it falls into shape as it arrives.
         float k=smoothstep(.45+who.y*.3,.8+who.y*.2,o);vec3 loose=normalize(who.yzw-.5)*(.5+who.w);p=mix(loose,p,k);
         vec4 m=modelViewMatrix*vec4(spot[r]+p*${SIZE}*(1.+F*.16)/size,1.);gl_Position=push(projectionMatrix*m,6.);float n=near(gl_Position);
-        gl_PointSize=(.9+who.z*who.z*1.2+F*.4+n*.5)*px*clamp(lensK/-m.z,.7,1.6);
-        c=mix(mix(mood,vec3(.62,.84,1.),.45),vec3(1.),step(.9,who.w)*.6+F*.25)*(.24+who.z*.34)*min(g,2.)*(.8+F*.9+n*.6)*smoothstep(.05,.4,o)*smoothstep(.6,1.,born);}`,
+        gl_PointSize=(.95+who.z*who.z*1.1+F*.4+n*.5)*px*clamp(lensK/-m.z,.7,1.6);
+        c=mix(mix(mood,vec3(.62,.84,1.),.45),vec3(1.),step(.9,who.w)*.6+F*.25)*(.42+who.z*.5)*min(g,2.)*mix(.45,1.35,clamp(.5+(m.z-(modelViewMatrix*vec4(spot[r],1.)).z)/length(modelViewMatrix[0].xyz)*1.6,0.,1.))*(.9+F*.9+n*.6)*smoothstep(.05,.4,o)*smoothstep(.6,1.,born);}`,
       fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(0.,1.-d),1.4),1.);}'}));
     points.frustumCulled=false;points.name='seeds';points.renderOrder=ORDER.scene+.1;root.add(points);
     const setTier=tier=>g.setDrawRange(0,Math.min(n,POINTS[tier]||POINTS.medium)*count);

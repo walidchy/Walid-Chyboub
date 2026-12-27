@@ -35,10 +35,10 @@ export function makeLinks(stage,{pulse,root}){
               if(G<.004||dot(B,B)<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
               pluck=heat[i]*heat[i]*min(.07,length(B)*.03)+band.y*.03;
               vec3 p=strand(B,id,l.y,s),q=strand(B,id,l.y,s+.012);vec4 a=projectionMatrix*modelViewMatrix*vec4(p,1.),b=projectionMatrix*modelViewMatrix*vec4(q,1.);
-              vec2 d=normalize((b.xy/b.w-a.xy/a.w)*view+1e-5);w=clamp(lensK/a.w,.7,1.6)*(.95+.35*sin(l.y*40.));x=l.w*(w*.5+1.2);a.xy+=vec2(-d.y,d.x)*x*2./view*a.w;gl_Position=a;
+              vec2 d=normalize((b.xy/b.w-a.xy/a.w)*view+1e-5);w=clamp(lensK/a.w,.7,1.6)*(.72+.26*sin(l.y*40.));x=l.w*(w*.5+1.2);a.xy+=vec2(-d.y,d.x)*x*2./view*a.w;gl_Position=a;
               float head=G*1.06;lum=smoothstep(head,head-.03,s)*(.32+.26*fract(l.y*7.3+id*.37))*smoothstep(0.,.1,s);tip=exp(-sq((s-head)*22.))*smoothstep(1.02,.86,G);warm=max(heat[i],tip);
               float run=fract(flow*.22+l.y*.9+id*.37),e=s-run;tip+=(exp(-e*e*(e>0.?9000.:420.)))*(.35+band.y*1.2+busy*.5)*step(s,head);
-              tint=mix(mix(vec3(.34,.2,1.),vec3(.3,.66,1.),smoothstep(0.,.55,s)),vec3(1.,.74,.36),warm*.85);}`,
+              tint=mix(mix(vec3(.1,.32,.95),vec3(.32,.66,1.),smoothstep(0.,.55,s)),vec3(1.,.74,.36),warm*.85);}`,
             fragmentShader:`varying float x,w,s,lum,tip,warm;varying vec3 tint;void main(){float d=abs(x),line=clamp(w*.5+.55-d,0.,1.);gl_FragColor=vec4(tint*line*lum*(1.+warm)+(mix(tint,vec3(1.),.5)*line+tint*exp(-d*d*1.3)*.35)*tip,1.);}`}));
         mesh.frustumCulled=false;mesh.name='links';mesh.renderOrder=ORDER.scene+.05;root.add(mesh);
     }

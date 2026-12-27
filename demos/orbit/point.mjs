@@ -2,8 +2,8 @@
 // has fallen in, the point flares and goes out. Both renderers draw the same
 // sprite in CSS pixels, so it keeps its size however small the scene has become.
 export const POINT_RADIUS=72;
-// From the centre outward: white hot, the brand cyan, then a faint blue halo.
-const STOPS=[[0,'rgba(236,254,255,1)'],[.04,'rgba(217,252,255,.9)'],[.12,'rgba(0,229,255,.42)'],[.35,'rgba(25,140,255,.12)'],[1,'rgba(25,140,255,0)']];
+// From the centre outward: white hot, the core's own ice, then a faint blue halo.
+const STOPS=[[0,'rgba(244,249,255,1)'],[.04,'rgba(226,239,255,.9)'],[.12,'rgba(116,172,255,.42)'],[.35,'rgba(45,112,255,.12)'],[1,'rgba(45,112,255,0)']];
 // Brightness from 0 to 1 as closing runs from 1 (open) to 0 (closed): it
 // rises over the last 30% of the collapse, peaks at 15% and is gone at the end.
 export function pointLevel(collapse){

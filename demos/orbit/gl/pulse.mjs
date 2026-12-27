@@ -5,6 +5,7 @@
 import {THREE} from './stage.mjs';
 import {R as CORE} from '../core.mjs';
 import {moodTint} from './mood.mjs';
+import {spring} from '../motion.mjs';
 
 export const R=1.62,K=CORE/R;
 export const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
@@ -13,6 +14,9 @@ export const REST='#6ea6ff';
 // while it is alone.
 export const OPEN=1.36,ALONE=1.42;
 const BEAT=5.2;
+// The voice leaves the heart as shells of light. ECHO holds its loudness over the
+// last SPAN seconds, newest first, and a shell takes that long to reach the rim.
+export const ECHO=24,SPAN=.85;
 // The mind keeps its colour whatever it does; only an error warms it.
 const MOODS={listening:'#9fdcff',thinking:'#c9dcff',error:'#ff9988'};
 
@@ -37,9 +41,12 @@ export function makePulse(stage,{shared,regions,tones}){
         bm:{value:new THREE.Matrix4()},solid:{value:1},morph:{value:1},obj:{value:0},objTone:{value:new THREE.Color('#ffffff')},
         orb:{value:0},spec:{value:new Float32Array(48)},size:{value:1},posture:{value:0},
         // The beat of the resting core: how strong it is, and how far it has run.
-        beat:{value:0},age:{value:0}};
+        beat:{value:0},age:{value:0},
+        // The last moments of the voice, and how far the outer shells trail behind a turn.
+        echo:{value:new Float32Array(ECHO)},slide:{value:0},lag:{value:0},bearing:{value:new THREE.Vector2()},ill:{value:0}};
     const moods=Object.fromEntries(Object.entries(MOODS).map(([k,c])=>[k,new THREE.Color(c)])),rest=new THREE.Color(REST);
-    let slot=0,lastRipple=-1,lastIdle=0,seed=5381;
+    let slot=0,lastRipple=-1,lastIdle=0,seed=5381,heard=0,yaw=null;
+    const trail=spring(34,5.2);
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     // A ring of light across the core, from a point on its glass.
     function wave(x,y,z){const l=Math.hypot(x,y,z)||1;u.wave.value[slot++%5].set(x/l*R,y/l*R,z/l*R,u.t.value)}
@@ -59,6 +66,7 @@ export function makePulse(stage,{shared,regions,tones}){
             else u.band.value.set(fx.energy*.7,fx.energy*.5,0);
             const tint=moodTint(fx,t);
             u.mood.value.copy(rest).lerp(moods[tint.key],tint.weight);
+            u.ill.value=tint.key==='error'?tint.weight:0;
             u.busy.value=fx.mood.thinking*(1-.8*fx.mood.error);
             u.dir.value=fx.mood.listening>.5?-1:1;
             // The core rests until something wakes it: a voice, a question being
@@ -72,6 +80,16 @@ export function makePulse(stage,{shared,regions,tones}){
             // It beats when nothing else moves it, and pauses under reduced motion.
             const beat=view.calm||view.paused?1:(t%BEAT)/1.6;
             u.age.value=beat;u.beat.value=beat<1?(1-beat)*Math.min(1,beat*9)*(1-this.wake*.6):0;
+            // Loudness, one sample every SPAN/ECHO seconds. Between two samples the whole row slides on.
+            const step=SPAN/ECHO,row=u.echo.value;
+            for(heard+=dt;heard>=step;heard-=step)row.copyWithin(1,0,ECHO-1),row[0]=fx.energy;
+            u.slide.value=heard/step;
+            if(!dt||view.paused)row.fill(0);
+            // Turned by hand or by a glide, the shells follow the heart late and swing past it a little.
+            const turned=Math.max(-.16,Math.min(.16,cam.yaw-(yaw??cam.yaw)));
+            yaw=cam.yaw;u.bearing.value.set(cam.yaw,cam.pitch);
+            if(view.calm||view.paused||!dt){trail.rest();u.lag.value=0}
+            else{trail.hit(turned*9);u.lag.value=Math.max(-.9,Math.min(.9,trail.step(dt)))}
             // The core's bearing: it opens a little to listen and draws in to think.
             this.posture+=((view.calm?0:.045*fx.mood.listening-.04*fx.mood.thinking*(1-fx.mood.error))-this.posture)*ease(4);
             u.posture.value=this.posture;

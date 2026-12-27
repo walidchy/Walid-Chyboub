@@ -58,7 +58,7 @@ export function makeRipples(stage,{shared,touched}){
         fragmentShader:`varying vec2 vUv;uniform float uTime;${touch}${linear}
         void main(){
             vec2 px=vec2(vUv.x,1.-vUv.y)*uView;
-            vec3 cyan=lin(vec3(0.,.9,1.)),violet=lin(vec3(.57,.36,1.)),c=vec3(0.);
+            vec3 near_=lin(vec3(.62,.85,1.)),far_=lin(vec3(.2,.45,.95)),c=vec3(0.);
             for(int i=0;i<${MAX_TAPS};i++){
                 vec4 t=uTap[i];float age=uTime-t.z;
                 if(t.w<=0.||age<0.||age>${TAP_LIFE.toFixed(2)})continue;
@@ -68,7 +68,7 @@ export function makeRipples(stage,{shared,touched}){
                     if(a<0.)continue;
                     float r=tapRadius(a),w=1.1+a*2.4;
                     float ring=exp(-pow(abs((l-r)/w),2.)),glow=exp(-pow(abs((l-r)/(16.+a*36.)),2.))*.22;
-                    c+=mix(cyan,violet,min(1.,a*1.2))*(ring*.9+glow)*fade*t.w*(e==0?1.:.4);
+                    c+=mix(near_,far_,min(1.,a*1.2))*(ring*.6+glow*.8)*fade*t.w*(e==0?1.:.4);
                 }
             }
             gl_FragColor=vec4(c,1.);
