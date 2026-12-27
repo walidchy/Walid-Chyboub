@@ -3179,6 +3179,37 @@ test('The windows of the projects stand round the core without covering one anot
     }
 });
 
+test('In the briefing the windows of a project stand clear of its figures, the core and the words',async t=>{
+    const {default:cues}=await import('../demos/orbit/cues.mjs');
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    p.setDefaultTimeout(40000);
+    await p.addInitScript(()=>sessionStorage.setItem('orbit:awake','1'));
+    await p.addInitScript(heldVoice);
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&document.body.dataset.phase==='awake');
+    await p.click('#view');
+    await p.waitForFunction(()=>window.saying('briefing-1'));
+    await p.evaluate(()=>window.track.onended());
+    await p.waitForFunction(()=>window.saying('briefing-2'));
+    await p.evaluate(s=>{window.second=s},cues['briefing-2'].figures[2]+.5);
+    for(const [width,height] of [[1536,695],[1366,768],[1280,720],[1180,820],[1024,768]]){
+        await p.setViewportSize({width,height});
+        await p.waitForTimeout(2200);
+        const r=await p.evaluate(()=>{
+            const {stage}=window.__orbitGL,V=stage.camera.position.constructor,windows=[];
+            stage.scene.updateMatrixWorld();
+            stage.scene.traverse(o=>{
+                if(!o.visible||!/^window\./.test(o.name))return;
+                const at=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>new V(x*.53,y*.53*534/768,0).applyMatrix4(o.matrixWorld).project(stage.camera)).map(v=>[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]);
+                windows.push([Math.min(...at.map(a=>a[0])),Math.min(...at.map(a=>a[1])),Math.max(...at.map(a=>a[0])),Math.max(...at.map(a=>a[1]))].map(Math.round));
+            });
+            return{windows,figures:Math.round(document.getElementById('cards').getBoundingClientRect().right),words:Math.round(document.getElementById('status').getBoundingClientRect().top)};
+        });
+        assert.equal(r.windows.length,2);
+        for(const [left,top,right,bottom] of r.windows)assert.ok(left>=r.figures&&right<=width&&top>=60&&bottom<=r.words&&right-left>=width*.08,width+'×'+height+': '+JSON.stringify(r));
+    }
+});
+
 test('Orbit\'s spoken line steps aside for a card, and the question bar types no examples over the map',async t=>{
     const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     p.setDefaultTimeout(40000);

@@ -121,7 +121,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         view.punch=paused||calm?0:recoil.step(dt);view.burst=burst;
     }
     // 1 while a topic is open: the scene turns to it and moves aside for the answer.
-    let focus=0,highlight=-1,nodesHidden=true,reading=0;
+    let focus=0,highlight=-1,nodesHidden=true,reading=0,figures=0;
     // What the scene reacts to: the voice signal and Orbit's state. Each state
     // weight eases in and out so changes of state blend.
     // The director keeps Orbit's state; its blended weights are the scene's mood.
@@ -242,14 +242,18 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         // has no card: the core stands in the middle, and its figures on the left.
         cam.cx=W/2-(m?0:focus*(1-reading)*min(W*.14,250));
         cam.cy=m?H*(.44-focus*(.19-reading*.1)):H*(.47-reading*.017);
-        // The room beside the core, right until the answer's edge and left until the figures, for the windows.
-        view.room=W*.974-min(400,W*.31)*(1-reading)-16-cam.cx;view.left=24+(m?0:reading*(min(250,W*.2)+max(18,W*.02)-8));view.size=stage?.mind.size||1;
+        // The room beside the core, for the windows: left until the figures and right until the
+        // answer's edge. Where the figures leave too little, the core moves over a little.
+        view.left=24+(m?0:figures*(min(250,W*.2)+max(18,W*.02)-8));
+        if(!m)cam.cx+=figures*max(0,min(W*.05,cam.scale*2.47+view.left-cam.cx));
+        view.room=W*.974-min(400,W*.31)*(1-reading)-16-cam.cx;view.size=stage?.mind.size||1;
         cam.prepare();
     }
     function paint(dt=0){
         if(!W)return;
-        const briefing=document.body.classList.contains('told');
-        reading+=((briefing?1:0)-reading)*(dt?1-exp(-dt*4):1);
+        const briefing=document.body.classList.contains('told'),ease=dt?1-exp(-dt*4):1;
+        reading+=((briefing?1:0)-reading)*ease;
+        figures+=((document.body.classList.contains('tour')?1:0)-figures)*ease;
         const state=director.state;
         // An error's first moment: a coral flare and one shock across the
         // membrane (gl/mood.mjs). Calm and paused scenes only take the tint.
