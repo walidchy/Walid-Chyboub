@@ -16,7 +16,7 @@ if(directory.length){
     const assistant=document.getElementById('assistant');
     const data=directory.map(entry=>({
         name:entry.querySelector('strong').textContent,preview:entry.querySelector('.report img').src,
-        topic:entry.querySelector('summary span:last-child').textContent,summary:entry.dataset.summary,
+        topic:entry.querySelector('summary strong+span').textContent,summary:entry.dataset.summary,
         types:entry.dataset.type.split(' '),stack:entry.querySelector('h4 + p').textContent.split(', '),
         github:entry.querySelector('a[href*="github.com/"]')?.href,
         live:entry.querySelector('.actions a:not([href*="github.com/"])')?.href,

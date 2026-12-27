@@ -325,7 +325,7 @@
             const title = content.querySelector('h3');
             get('#viewer-title').textContent = title.textContent;
             get('.case-head .summary').textContent = entry.dataset.summary;
-            get('.case-head .eyebrow').textContent = [String(number+1).padStart(2,'0'),entry.querySelector('summary span:last-child').textContent,entry.dataset.year].filter(Boolean).join('  /  ');
+            get('.case-head .eyebrow').textContent = [String(number+1).padStart(2,'0'),entry.querySelector('summary strong+span').textContent,entry.dataset.year].filter(Boolean).join('  /  ');
             viewer.style.setProperty('--tone', entry.dataset.tone);
             const links = content.querySelector('.actions');
             get('.case-head .actions').replaceChildren(...links.children);

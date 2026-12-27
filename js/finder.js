@@ -8,7 +8,7 @@
     const entries = [...document.querySelectorAll('.directory details')];
     const projects = entries.map(entry => {
         const name = entry.querySelector('strong').textContent;
-        const type = entry.querySelector('summary span:last-child').textContent;
+        const type = entry.querySelector('summary strong+span').textContent;
         const tools = entry.querySelector('h4+p').textContent;
         const tags = entry.dataset.type.split(' ');
         const features = [...entry.querySelectorAll('.report li')].map(item => item.textContent);
