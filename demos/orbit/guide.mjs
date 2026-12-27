@@ -1,6 +1,8 @@
 import {requestsFlight,prepareFlight,recording} from './expedition.mjs';
 import levels from './levels.mjs';
 import cues from './cues.mjs';
+import {slug,duration} from './words.mjs';
+import {makeWriter} from './writer.mjs';
 import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
@@ -51,6 +53,10 @@ function sync(){
     el('motion').setAttribute('aria-label',paused?'Play animation':'Pause animation');
 }
 sync();
+// What Orbit says is written by a point of light that leaves the core, or in the Star Map the
+// world on show, and goes back when all is said.
+const writer=makeWriter({line:el('status'),light:el('light'),still:()=>paused||still.matches,loud:()=>scene.level?.()||0,
+    from:()=>flight?.active()?flight.heart():scene.heart(.8),home(){if(!flight?.active())scene.stir(.45)}});
 const hint=makeHint(el('ask'),still);
 hint.offer(EXAMPLES);
 document.fonts.ready.then(()=>scene.refresh());
@@ -83,6 +89,7 @@ phase(entrance?.phase??'awake');
 if(!entrance||entrance.hud)phase('hud');
 entrance?.on(phase);
 function status(text,state){
+    writer.free();
     el('status').textContent=text;
     // With a card open these say what the core already shows, and the line stays out of sight.
     el('status').classList.toggle('quiet',/^(Ready|Thinking…|Speaking…)/.test(text));
@@ -117,7 +124,7 @@ async function exit(){
 el('exit').onclick=exit;
 const speech=window.speechSynthesis;
 let voice=true,request=0,recognition,consented=false;
-let clip,current,touring=false,analysis=null,unveil,path=null;
+let clip,current,touring=false,analysis=null,path=null;
 // Any gesture lets the audio graph run, so replies can be analysed live.
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,prime,{capture:true,passive:true});
 function silence(){
@@ -137,10 +144,10 @@ function silence(){
 // once it plays, the subtitle shows the words unless an answer card shows them.
 // A quiet greeting gives up silently if the browser blocks sound.
 function speak(item,done,quiet=false){
-    const {title,answer:text,clip:recording}=item;
+    const text=item.answer;
     if(leaving||!voice)return;
     silence();
-    const name=slug({title,clip:recording});
+    const name=slug(item);
     const player=clip=new Audio('voice/'+name+'.mp3');
     // The scene follows the voice itself: live loudness, bands and waveform from
     // an analyser, or else the clip's measured loudness at the current moment.
@@ -153,26 +160,11 @@ function speak(item,done,quiet=false){
     setState('thinking');
     const times=timing(item);
     player.onplaying=()=>el('panel').hidden?caption(item,times):status('Speaking…');
-    if(touring){
-        const rows=el('cards').lastElementChild.querySelectorAll('div');
-        const {figures}=cues[name];
-        let said=-1;
-        player.ontimeupdate=()=>{
-            let reading=-1;
-            rows.forEach((row,i)=>{
-                const now=player.currentTime>=figures[i] && player.currentTime<(figures[i+1]??player.duration);
-                row.classList.toggle('reading',now);
-                if(now)reading=i;
-            });
-            if(reading!==said){said=reading;scene.imagine(reading<0?null:{text:current.metrics[reading][0]})}
-        };
-    }
     player.onended=()=>{
         if(clip!==player)return;
         scene.envelope(null);
         analysis?.close();analysis=null;
         if(touring||quiet)scene.imagine(null);
-        if(touring)el('cards').querySelectorAll('.reading').forEach(row=>row.classList.remove('reading'));
         if(el('panel').hidden)setState('standby');else status('Ready');
         // The clip is let go, so that Orbit can listen again.
         clip=null;
@@ -191,10 +183,10 @@ function speak(item,done,quiet=false){
         if(quiet){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
         const failed=()=>{
             if(clip!==player)return;
-            // With no card to read, the words themselves stay under the core.
-            if(el('panel').hidden||flight?.active()){write(el('status'),item,{clock:()=>Infinity});setState('error')}
+            // With no card to read, the words themselves stand under the core.
+            if(el('panel').hidden||flight?.active()){const since=performance.now();writer.line(item,{clock:()=>(performance.now()-since)/1000,plain:true});setState('error')}
             else status('Voice unavailable · Read the response on screen','error');
-            if(done)stepTimer=setTimeout(done,Math.max(6000,text.length*62));
+            if(done)stepTimer=setTimeout(done,(duration(item)+1.4)*1000);
         };
         if(!speech||!window.SpeechSynthesisUtterance)return failed();
         if(!speech.getVoices().length && speech.addEventListener){
@@ -243,12 +235,15 @@ el('sound').onclick=()=>{
         status('Voice off');return;
     }
     recognition?.stopInput();
-    if(touring){clearTimeout(stepTimer);speak(current,advance);return}
+    if(touring){clearTimeout(stepTimer);speak(current,advance);figures(current,el('cards').lastElementChild,timing(current).clock);return}
     if(el('panel').hidden){scene.imagine(DAY[dayPart()]);speak(greetings[dayPart()],null,true)}else speak(current);
 };
-function tour(value){
+// told: the core stands in the middle and has no card beside it, as in the briefing and
+// for as long as its last question waits for an answer.
+function tour(value,told=value){
     touring=value;
     document.body.classList.toggle('tour',value);
+    document.body.classList.toggle('told',told);
     el('view').textContent=value?'■ Stop':'▷ Briefing';
     el('view').setAttribute('aria-label',value?'Stop briefing':voice?'Play spoken briefing':'Read briefing');
     if(!value)el('cards').replaceChildren();
@@ -258,14 +253,16 @@ function advance(){
     const i=briefing.indexOf(current);
     if(i+1<briefing.length)playStep(i+1);
     else {
-        tour(false);scene.refresh();
-        status('Briefing complete · Ask a question');
+        // Its last words ask which project to explore, so all of them come out to be picked.
+        tour(false,true);
+        scene.show({list:projects.map((_,n)=>n)});hint.offer(['DevBrain AI','AI projects','Live demos']);
+        setState('standby');
     }
 }
+// A step of the briefing is told under the core. Its figures stand on the left with the way
+// to what they are about.
 function playStep(i){
-    const item=briefing[i];
-    const card=document.createElement('article');
-    const heading=document.createElement('h3');
+    const item=briefing[i],card=document.createElement('article'),heading=document.createElement('h3'),links=document.createElement('p');
     heading.textContent='0'+(i+1)+' / '+item.title;
     card.append(heading);
     for(const [value,label] of item.metrics){
@@ -273,15 +270,46 @@ function playStep(i){
         metric.textContent=value;
         row.append(label,metric);card.append(row);
     }
+    links.append(...item.links.map(link));
+    card.append(links);
     el('cards').append(card);
-    show(item);
-    if(voice)speak(item,advance);
-    else {
-        status('Briefing '+(i+1)+' of '+briefing.length+' · Voice off');
-        stepTimer=setTimeout(advance,levels['briefing-'+(i+1)].length*50);
-        // Read in silence, each figure still appears at its moment.
-        cues['briefing-'+(i+1)].figures.forEach((at,n)=>setTimeout(()=>{if(touring&&!voice&&current===item)scene.imagine({text:item.metrics[n][0]})},at*1000));
-    }
+    const when=show(item);
+    if(voice)speak(item,advance);else stepTimer=setTimeout(advance,(duration(item)+1.6)*1000);
+    figures(item,card,timing(item).clock,when);
+}
+// Each figure comes when it is said, or in silence when it is written: it counts up beside
+// its name, and the core draws it.
+let beat;
+function figures(item,card,clock,when=t=>t){
+    const rows=[...card.querySelectorAll('div')],moments=cues[slug(item)].figures.map(when);
+    let said=-1;
+    for(const row of el('cards').querySelectorAll('.reading'))row.classList.remove('reading');
+    card.classList.add('counting');
+    clearInterval(beat);
+    beat=setInterval(()=>{
+        if(!touring||current!==item)return clearInterval(beat);
+        const now=clock(),over=now===Infinity;
+        let reading=moments.length-1;
+        while(!over&&reading>=0&&moments[reading]>now)reading--;
+        if(reading===said&&!over)return;
+        for(let n=said+1;n<=reading;n++)count(rows[n],item.metrics[n][0]);
+        rows.forEach((row,n)=>row.classList.toggle('reading',n===reading&&!over));
+        said=reading;
+        if(over)return clearInterval(beat);
+        scene.imagine(reading<0?null:{text:item.metrics[reading][0]});
+    },50);
+}
+// From nothing up to a value, written the way the value is written: 82,332 or 91.35%.
+function count(row,value){
+    const metric=row.querySelector('b'),whole=parseFloat(value.replace(/,/g,'')),places=(value.split('.')[1]||'').replace(/\D/g,'').length,start=performance.now();
+    row.classList.add('told');
+    if(paused||still.matches)return;
+    (function step(){
+        const k=Math.min(1,(performance.now()-start)/750),now=whole*(1-(1-k)**3);
+        if(k===1||!row.isConnected)return void(metric.textContent=value);
+        metric.textContent=(value.includes(',')?Math.round(now).toLocaleString('en-US'):now.toFixed(places).padStart(value.replace(/[^\d.]/g,'').length,'0'))+(value.endsWith('%')?'%':'');
+        requestAnimationFrame(step);
+    })();
 }
 function startTour(){
     closeAnswer();tour(true);playStep(0);
@@ -293,9 +321,11 @@ function stopFlightAudio(){
 function announce(item,done,note){
     stopFlightAudio();
     if(!item){status(note||'Tour stopped · Select a planet or ask Orbit');return}
-    say(item);
+    const when=say(item);
+    // The facts of a world come out beside it at the moment they are named.
+    if(item.project>=0)flight?.tell(item.labels.map(({label})=>label),{at:cues[slug(item)]?.pieces.slice(2).map(when),clock:timing(item).clock});
     if(voice)speak(item,done);
-    else if(done)stepTimer=setTimeout(done,Math.max(5300,item.answer.length*62));
+    else if(done)stepTimer=setTimeout(done,(duration(item)+1.4)*1000);
 }
 async function navigate(text){
     hush();
@@ -348,7 +378,7 @@ function ask(question){
     // A question typed in French or in Darija sets the language Orbit listens in, unless the visitor chose one.
     const written=language(question);
     if(written&&!chosen&&written!==tongue)setTongue(written,false);
-    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!current?.chat?null:current});
+    const {action,item,items,fetch}=understand(question,{project:subject,current:el('panel').hidden&&!touring&&!current?.chat?null:current});
     if(action)DO[action]();
     else if(items)follow(items);
     // No answer: the nearest things Orbit can answer are offered instead.
@@ -387,7 +417,7 @@ function onward(){
         hush();current=item;request++;say(item);hint.offer(item.ask||EXAMPLES);
     }else show(item);
     if(voice)speak(item,onward);
-    else stepTimer=setTimeout(onward,Math.max(4500,item.answer.length*62));
+    else stepTimer=setTimeout(onward,(duration(item)+1.4)*1000);
 }
 let asked='';
 // The project under discussion, so that "How is it built?" has an answer.
@@ -403,7 +433,7 @@ const DO={
         status('Listening language: '+TONGUES[next][1]+' · Orbit answers in English');
         if(talking)talkOn();
     },
-    repeat(){if(!current)everything();else if(el('panel').hidden)converse(current);else answer(current)},
+    repeat(){if(!current)everything();else if(el('panel').hidden&&!touring)converse(current);else answer(current)},
     next:()=>step(1),previous:()=>step(-1),
     open:()=>launch(subject),
     close:()=>closeAnswer(),
@@ -430,7 +460,7 @@ function answer(item){
     if(voice)speak(item);else talkOn();
 }
 function converse(item){
-    if(!el('panel').hidden||unfolded)closeAnswer();
+    if(!el('panel').hidden||unfolded||document.body.classList.contains('told'))closeAnswer();
     hush();current=item;request++;
     say(item);hint.offer(item.ask||EXAMPLES);
     if(voice)speak(item);else talkOn();
@@ -438,63 +468,45 @@ function converse(item){
 // Seconds into an answer: the voice's own clock while it speaks, and the time
 // since the answer opened otherwise. What belongs to a sentence comes with it.
 let opened=0;
-const split=text=>text.split(/(?<=[.!?])\s+(?=[A-Z0-9“])/);
-const slug=item=>(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const silent=()=>(performance.now()-opened)/1000;
 function timing(item){
     opened=performance.now();
-    const silent=()=>(performance.now()-opened)/1000,times=voice?cues[slug(item)]:null;
+    const times=voice?cues[slug(item)]:null;
     if(!times)return {at:null,clock:silent};
     // Nothing comes before the voice does. Once it has ended, everything is out.
     let speaking=null;
-    return {at:times.pieces,sentences:times.sentences,clock(){
+    return {at:times.pieces,clock(){
         speaking??=clip;
         if(!speaking)return silent()>4?Infinity:0;
         return clip!==speaking?Infinity:clip.mute?silent():clip.currentTime;
     }};
 }
-// Write a text word by word as it is spoken, or at a brisk pace in silence. The
-// whole text is in the page from the start, only veiled, so it reads and is
-// announced as one piece.
-function write(box,item,{sentences,clock}){
-    box.classList.remove('quiet');
-    const words=[],length=(levels[slug(item)]?.length||0)/20-.35;
-    box.replaceChildren(...split(item.answer).flatMap((part,i)=>{
-        const from=sentences?.[i]??words.length*.045,span=sentences?(sentences[i+1]??length)-.3-from:part.length*.0075;
-        let read=0;
-        return [...(i?[' ']:[]),...part.split(/(\s+)/).map(text=>{
-            if(!text.trim())return text;
-            const word=document.createElement('span');
-            word.textContent=text;word.className='veil';
-            words.push([from+span*read/part.length,word]);read+=text.length+1;
-            return word;
-        })];
-    }));
-    clearInterval(unveil);
-    const show=()=>{
-        const now=paused||still.matches?Infinity:clock();
-        while(words.length&&words[0][0]<=now){
-            const {classList}=words.shift()[1];
-            // Warm for a moment as it is said, then as cool as the rest.
-            classList.remove('veil');
-            if(now<Infinity&&sentences){classList.add('said');setTimeout(()=>classList.remove('said'),260)}
-        }
-        if(!words.length)clearInterval(unveil);
-    };
-    unveil=setInterval(show,50);show();
-}
-// A line Orbit is about to speak waits veiled under the core, and each word shows as the
-// voice reaches it, so nothing is read twice. In silence the line is simply there.
+// A line Orbit is about to speak has its place under the core, and each word shows as the
+// voice reaches it, so nothing is read twice. In silence the phrases follow each other as
+// they would be said, each written at a brisk pace and left there to be read. Returns when a
+// moment of the recording is written.
 function say(item){
-    if(!voice)return status(item.answer);
-    // Should the voice never come, the line is shown after four seconds.
-    const since=performance.now();
-    write(el('status'),item,{clock:()=>performance.now()-since>4000?Infinity:-1});
+    const since=performance.now(),spent=()=>(performance.now()-since)/1000;
+    if(!voice){setState('standby');return writer.line(item,{clock:spent,brisk:3})}
+    // Should the voice never come, the words do after four seconds.
     setState('thinking');
+    return writer.line(item,{clock:()=>spent()>4?spent()-4:-1});
 }
-// What Orbit says without an answer card stands under the core as a subtitle.
+// The voice has come: from here on it is the clock.
 function caption(item,times){
     setState('speaking');
-    write(el('status'),item,times);
+    writer.line(item,times);
+}
+// The way from an answer to a page, a file or a mail.
+function link([name,url]){
+    const a=document.createElement('a');
+    a.href=url;a.textContent=name;
+    if(url.endsWith('.pdf'))a.download='';
+    else{
+        a.target='_top';
+        if(url.startsWith('/#')&&parent!==window)a.onclick=exit;
+    }
+    return a;
 }
 // Call the five topics out of the core, or fold them back into it.
 let unfolded=false;
@@ -506,7 +518,7 @@ function unfold(value,times){
 }
 function everything(){
     if(unfolded){closeAnswer();return}
-    if(!el('panel').hidden)closeAnswer();
+    if(!el('panel').hidden||document.body.classList.contains('told'))closeAnswer();
     hush();
     unfold(true,timing(overview));
     say(overview);
@@ -521,7 +533,8 @@ function show(item){
     const topic=item.topic??(item.project>=0?0:topics.indexOf(item)),project=item.project??-1;
     if(project>=0)subject=project;
     // The panel opens before the scene turns, so everything makes room for it at once.
-    el('panel').hidden=false;
+    // The briefing needs none: the core stands in the middle and tells it.
+    el('panel').hidden=touring;
     // The topics fold away, and what belongs to the answer comes out of the core.
     unfold(false);highlight(topic);
     const times=timing(item);
@@ -530,37 +543,29 @@ function show(item){
     hint.offer(item.ask||EXAMPLES);
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;
-    el('content').replaceChildren(title,copy,...item.links.map(([name,url])=>{
-        const a=document.createElement('a');
-        a.href=url;a.textContent=name;
-        if(!url.endsWith('.pdf')){
-            a.target='_top';
-            if(url.startsWith('/#') && parent!==window)a.onclick=exit;
-        }
-        if(url.endsWith('.pdf'))a.download='';
-        return a;
-    }));
+    el('content').replaceChildren(title,copy,...item.links.map(link));
     if(!touring&&(project>=0||topic===0||item.list?.length)){
         const explore=document.createElement('button');
         explore.textContent=project>=0?'Visit planet':'Explore in Star Map';
         explore.onclick=()=>navigate(project>=0?'Visit '+projects[project].title:item.sign?'Show '+item.title+' projects':item.title==='AI projects'?'Show AI projects':'Take me on a journey');
         el('content').append(explore);
     }
+    if(touring){copy.textContent=item.answer;return say(item)}
     el('panel').scrollTop=0;
     el('close').focus({preventScroll:true});
-    write(copy,item,times);
+    writer.page(copy,item,{clock:times.clock,brisk:voice?1:9});
     // Until the voice starts, Orbit is thinking; in silence the card is the whole answer.
     status(voice?'Thinking…':'Ready for another question',voice?'thinking':undefined);
 }
 function closeAnswer(){
     hush();path=null;
-    tour(false);request++;silence();recognition?.stopInput();
+    tour(false);request++;silence();recognition?.stopInput();writer.stop();
     // The panel closes before the scene turns back, so the tags return at once.
     el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(EXAMPLES);
     status(REST);
 }
 el('close').onclick=()=>{endTalk();closeAnswer()};
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||recognition){endTalk();closeAnswer()}else exit()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!consent.open&&!flight?.active()){if(!el('panel').hidden||document.body.classList.contains('told')||recognition){endTalk();closeAnswer()}else exit()}});
 // The core starts to form what is being typed or said before it is sent: the
 // project, the logo or the topic that the words name so far.
 let foreseen='',foresight;

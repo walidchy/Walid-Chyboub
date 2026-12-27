@@ -235,19 +235,20 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         // Closing implodes the network: it falls toward the core, for both
         // renderers, by shrinking the scale the camera projects with.
         cam.implode=max(.025,closed01(.06,.7));
-        cam.scale=(m?min(W*.355,H*.17)*(1-focus*.29):min(H*.27,W*.168))*cam.implode;
+        cam.scale=(m?min(W*.355,H*.17)*(1-focus*(.29-reading*.14)):min(H*.27,W*.168))*cam.implode;
         const tall=W<640&&H>=550;
         cam.wide[0]=tall?.53:1;cam.wide[1]=tall?1.36:1;
-        // Desktop answers open on the right, phone answers rise from the bottom.
-        cam.cx=W/2-(m?0:focus*(1-reading*.75)*min(W*.14,250));
-        cam.cy=m?H*(.44-focus*.19):H*.47;
-        // The room right of the core until the answer's edge, for the windows beside it.
-        view.room=W*.974-min(400,W*.31)-16-cam.cx;view.size=stage?.mind.size||1;
+        // Desktop answers open on the right, phone answers rise from the bottom. The briefing
+        // has no card: the core stands in the middle, and its figures on the left.
+        cam.cx=W/2-(m?0:focus*(1-reading)*min(W*.14,250));
+        cam.cy=m?H*(.44-focus*(.19-reading*.1)):H*(.47-reading*.017);
+        // The room beside the core, right until the answer's edge and left until the figures, for the windows.
+        view.room=W*.974-min(400,W*.31)*(1-reading)-16-cam.cx;view.left=24+(m?0:reading*(min(250,W*.2)+max(18,W*.02)-8));view.size=stage?.mind.size||1;
         cam.prepare();
     }
     function paint(dt=0){
         if(!W)return;
-        const briefing=document.body.classList.contains('tour');
+        const briefing=document.body.classList.contains('told');
         reading+=((briefing?1:0)-reading)*(dt?1-exp(-dt*4):1);
         const state=director.state;
         // An error's first moment: a coral flare and one shock across the
@@ -527,8 +528,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         imagine(what){pictured=what;stage?.mind.imagine(what);if(paused)paint()},
         // A key pressed in the question bar crosses the core like a thought.
         stir(strength=.35){if(!paused&&!calm)fx.ripples.push([t,1,strength])},
-        // Where the core stands on the page, in CSS pixels.
-        heart:()=>[cam.coreX,cam.coreY],
+        // Where the core stands on the page, in CSS pixels: its centre, or a point this far down its radius.
+        heart:(down=0)=>[cam.coreX,cam.coreY+down*core.radius(cam,1)*(stage?.mind.size||1)],
         director,
         boot:entrance,
         level(){return readLevel?.()||0},

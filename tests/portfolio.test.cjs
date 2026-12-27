@@ -1569,6 +1569,103 @@ test('Orbit keeps the words on screen when its voice fails and no card shows the
     assert.equal(await p.locator('#status .veil').count(),0);
 });
 
+// A voice that the test moves: a clip starts at once, and window.second is how far it has come.
+function heldVoice(){
+    window.second=0;
+    Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{configurable:true,get:()=>window.second,set(){}});
+    HTMLMediaElement.prototype.play=function(){window.track=this;window.second=0;this.onplaying?.();return Promise.resolve()};
+    window.saying=slug=>window.track?.src.endsWith('/'+slug+'.mp3');
+}
+
+test('Every word Orbit says has its moment in the recording, and a long answer is cut into phrases that fit',async()=>{
+    const {index,overview,greetings,briefing}=await import('../demos/orbit/knowledge.mjs');
+    const {recording,lines}=await import('../demos/orbit/expedition.mjs');
+    const {slug,timed,phrases,duration}=await import('../demos/orbit/words.mjs');
+    const {default:levels}=await import('../demos/orbit/levels.mjs');
+    const text=words=>words.map(word=>word.text).join(' ');
+    for(const item of [...index,overview,...greetings,...briefing,...Object.keys(lines).map(recording)]){
+        const words=timed(item),end=duration(item),heard=levels[slug(item)];
+        assert.equal(text(words),item.answer.split(/\s+/).join(' '));
+        words.forEach(({at,to,text},i)=>{
+            assert.ok(to>=at&&at>=(words[i-1]?.at??0)&&to<=end+.06,slug(item)+': '+text+' '+at+' to '+to);
+            // No word starts while the voice is silent.
+            const k=Math.floor(at*20+.001);
+            assert.ok(Math.max(heard[k]||0,heard[k+1]||0)>6,slug(item)+': '+text+' starts in a pause');
+        });
+        for(const limit of [44,72,104]){
+            const parts=phrases(words,limit);
+            assert.deepEqual(parts.flat(),words);
+            for(const part of parts)assert.ok(text(part).length<=limit,text(part));
+        }
+    }
+});
+
+test('Orbit writes with a point of light that stays under the word it says, and rests with reduced motion',async t=>{
+    for(const reducedMotion of ['no-preference','reduce']){
+        const p=await visit(t,{reducedMotion});
+        await p.addInitScript(()=>sessionStorage.setItem('orbit:awake','1'));
+        await p.addInitScript(heldVoice);
+        await p.goto(origin+'/demos/orbit/?renderer=2d');
+        await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+        await p.locator('#ask').fill('How are you?');
+        await p.locator('#ask').press('Enter');
+        await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+        const {timed}=await import('../demos/orbit/words.mjs'),{index}=await import('../demos/orbit/knowledge.mjs');
+        const line=await p.textContent('#status'),words=timed(index.find(item=>item.answer.startsWith(line)));
+        for(const n of [1,3,5]){
+            await p.evaluate(s=>{window.second=s},(words[n].at+words[n].to)/2);
+            await p.waitForTimeout(700);
+            const seen=await p.evaluate(n=>{
+                const light=document.getElementById('light'),all=[...document.querySelectorAll('#status span')],box=all[n].getBoundingClientRect(),at=light.getBoundingClientRect();
+                return{bright:+getComputedStyle(light).opacity,x:at.left-(box.left+box.width/2),y:at.top-box.bottom,size:box.height,veiled:all.filter(w=>w.classList.contains('veil')).length,all:all.length};
+            },n);
+            if(reducedMotion==='reduce'){assert.deepEqual([seen.bright,seen.veiled],[0,0]);continue}
+            assert.equal(seen.veiled,seen.all-n-1,'what has not been said waits');
+            assert.ok(seen.bright>.9&&Math.abs(seen.x)<14&&Math.abs(seen.y)<seen.size*.5,JSON.stringify(seen));
+        }
+        // All is said: the words stay and the light is gone.
+        await p.evaluate(()=>window.track.onended());
+        await p.waitForFunction(()=>!document.querySelector('#status .veil')&&+getComputedStyle(document.getElementById('light')).opacity===0);
+        assert.equal(await p.textContent('#status'),line);
+        await p.close();
+    }
+});
+
+test('The briefing is told under the core without a card, and each figure counts up to its exact value as it is said',async t=>{
+    const {briefing}=await import('../demos/orbit/knowledge.mjs'),{default:cues}=await import('../demos/orbit/cues.mjs'),{slug}=await import('../demos/orbit/words.mjs');
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(()=>sessionStorage.setItem('orbit:awake','1'));
+    await p.addInitScript(heldVoice);
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await p.click('#view');
+    const rows=()=>p.evaluate(()=>[...document.querySelectorAll('#cards article:last-child div')].map(row=>[row.classList.contains('told'),row.querySelector('b').textContent]));
+    for(const item of briefing){
+        await p.waitForFunction(name=>window.saying(name),slug(item));
+        assert.ok(await p.locator('#panel').isHidden());
+        const {figures}=cues[slug(item)];
+        assert.ok((await rows()).every(([told])=>!told));
+        for(const [n,at] of figures.entries()){
+            const values=await p.evaluate(async([at,n])=>{
+                window.second=at+.05;
+                const seen=new Set(),row=document.querySelectorAll('#cards article:last-child div')[n];
+                for(const until=performance.now()+1300;performance.now()<until;await new Promise(requestAnimationFrame))if(row.classList.contains('told'))seen.add(row.querySelector('b').textContent);
+                return[...seen];
+            },[at,n]);
+            assert.equal(values.at(-1),item.metrics[n][0]);
+            assert.ok(values.length>2,'it counts: '+values);
+            assert.deepEqual((await rows()).map(([told])=>told),item.metrics.map((_,k)=>k<=n));
+        }
+        await p.evaluate(()=>window.track.onended());
+    }
+    // Its last words ask which project to explore. Escape puts the core back and stays in AI Mode.
+    assert.equal(await p.locator('#cards article').count(),0);
+    assert.deepEqual(await p.evaluate(()=>[...document.body.classList]),['told']);
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await p.evaluate(()=>[document.body.className,document.getElementById('status').textContent]),['','Ask me anything about Walid']);
+    assert.match(p.url(),/demos\/orbit/);
+});
+
 test('Orbit shows what it is doing on a ring of its own: brackets that open with the microphone, comets while it thinks',async t=>{
     const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     p.setDefaultTimeout(30000);
@@ -2345,7 +2442,8 @@ test('Orbit accepts recap requests and cancels the tour on a new question', asyn
     await p.locator('#ask').waitFor();
     await p.fill('#ask','Give me a recap');
     await p.press('#ask','Enter');
-    assert.equal(await p.innerText('#content h2'),'Portfolio briefing');
+    assert.match(await p.innerText('#cards article'),/Portfolio briefing/i);
+    assert.ok(await p.locator('#panel').isHidden());
     await askOrbit(p,'How can I contact him?');
     assert.equal(await p.innerText('#content h2'),'Contact');
     assert.equal(await p.locator('#cards article').count(),0);
@@ -2373,8 +2471,10 @@ test('Orbit remembers mute across visits, including questions and the briefing',
     await p.click('#open-orbit');
     await f.locator('#ask').waitFor();
     assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'false');
+    // In silence the briefing is written out, and nothing is played.
     await f.locator('#view').click();
-    await f.locator('#status').getByText(/Voice off/).waitFor();
+    await f.locator('#status').getByText(/thirteen projects and two internships/).waitFor();
+    assert.equal(await f.locator('#sound').textContent(),'Voice off');
     await f.locator('#ask').fill('Tell me about education');
     await f.locator('#ask').press('Enter');
     assert.match(await f.locator('#content').innerText(),/ENSIAS/);
@@ -2580,6 +2680,9 @@ for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]])for(co
         await compareOrbitScreen(p,name);
         await callTopics(f);
         assert.equal(await f.locator('nav button:visible').count(),5);
+        // Its words come a phrase at a time and the last one stays. The example in the bar goes on changing, so it is held for the picture.
+        await f.locator('#status').getByText(/Pick one, or just ask\.$/).waitFor({timeout:30000});
+        await f.locator('#ask').evaluate(bar=>{bar.placeholder='What has he built?';Object.defineProperty(bar,'placeholder',{set(){}})});
         await compareOrbitScreen(p,name+'-topics');
     });
 }
@@ -4298,7 +4401,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await f.locator('#atlas[open] .tour-switch[aria-pressed=true]').waitFor();
     const ask=async q=>{await f.locator('#ask').fill(q);await f.locator('#ask').press('Enter')};
     const matches=()=>f.locator('.world:not(.dim)').allTextContents();
-    assert.match(await f.locator('#status').textContent(),/Thirteen projects/);
+    await f.locator('#status').getByText(/Thirteen projects/).waitFor();
     await ask('Show me projects built with Laravel');
     assert.deepEqual(await matches(),['LifeOS','AutoSphere','Food Relay']);
     assert.equal(await f.locator('.tour-switch').textContent(),'Start tour');
@@ -4354,6 +4457,59 @@ test('Guided tour follows the actual end of each recording and stops on a new co
     for(const key of ['departure','return','connections','horizon','ai-route']){
         assert.ok(levels[key].length>20);
         assert.ok(fs.statSync(path.join(root,'demos/orbit/voice',key+'.mp3')).size>5000);
+    }
+});
+
+// The words once stood one under the other here, over the map, and pushed the question bar off the screen.
+test('What Orbit says on the Star Map stands in lines above its question bar, which keeps its place',async t=>{
+    const {default:cues}=await import('../demos/orbit/cues.mjs');
+    for(const [kind,width,height] of [['webgl',1366,768],['webgl',390,780],['2d',1366,768],['2d',390,844],['2d',844,390]]){
+        const where=kind+' '+width+'×'+height,p=await visit(t,{viewport:{width,height},deviceScaleFactor:kind==='webgl'?.3:1,reducedMotion:'no-preference'});
+        p.setDefaultTimeout(40000);
+        await p.addInitScript(()=>{sessionStorage.setItem('orbit:awake','1');localStorage.setItem('map:flown','1')});
+        await p.addInitScript(heldVoice);
+        await p.goto(origin+'/demos/orbit/?renderer=2d&mapRenderer='+kind);
+        await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+        await p.click('#journey');
+        await p.waitForFunction(()=>window.saying('departure')&&document.querySelector('#atlas')?.open);
+        let place;
+        const look=async(clip,second)=>{
+            await p.evaluate(s=>{window.second=s},second);
+            await p.waitForTimeout(kind==='webgl'?900:450);
+            const seen=await p.evaluate(()=>{
+                const box=r=>['left','top','right','bottom'].map(side=>Math.round(r[side])),line=document.getElementById('status'),spans=[...line.querySelectorAll('span')],words=spans.map(w=>w.getBoundingClientRect());
+                // A word on its way in stands a little lower than its line.
+                return{words:words.length,lines:new Set(spans.map(w=>w.offsetTop)).size,left:Math.min(...words.map(r=>r.left)),right:Math.max(...words.map(r=>r.right)),top:Math.min(...words.map(r=>r.top)),bottom:Math.max(...words.map(r=>r.bottom)),
+                    bar:box(document.querySelector('.flight-deck form').getBoundingClientRect()),view:[innerWidth,innerHeight],said:line.textContent};
+            }),why=where+' '+clip+' '+second+': '+JSON.stringify(seen);
+            place??=[seen.bar[1],seen.bar[3]];
+            assert.deepEqual([seen.bar[1],seen.bar[3]],place,'the bar moved: '+why);
+            assert.ok(seen.bar[3]<=seen.view[1]&&seen.bar[0]>=0&&seen.bar[2]<=seen.view[0],'the bar is on the screen: '+why);
+            assert.ok(seen.lines<=(width<460?3:2)&&seen.words>seen.lines*2,'words in lines: '+why);
+            assert.ok(seen.bottom<=seen.bar[1]+1&&seen.left>=0&&seen.right<=seen.view[0]&&seen.top>0,'above the bar: '+why);
+        };
+        for(const second of [.4,2.2,4.4,6])await look('departure',second);
+        await p.evaluate(()=>window.track.onended());
+        await p.waitForFunction(()=>window.saying('nexus'));
+        if(kind==='webgl')await p.waitForFunction(()=>document.querySelector('.deep').dataset.mode==='world');
+        const {pieces}=cues.nexus,facts=()=>p.evaluate(()=>[...document.querySelectorAll('.deep [data-ui=facts] span.on')].map(s=>s.textContent));
+        await look('nexus',1);
+        if(kind==='webgl')assert.deepEqual(await facts(),[]);
+        for(const at of pieces.slice(2))await look('nexus',at+.2);
+        // Beside a world on a wide screen its facts have come out by now, clear of each other and of everything else.
+        if(kind!=='webgl'||width<=820){assert.deepEqual(await facts(),[]);await p.close();continue}
+        assert.deepEqual(await facts(),['Whole tasks','Asks permission','Checks each step','Works offline']);
+        await p.waitForTimeout(900);
+        const boxes=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.deep [data-ui=facts] span'),document.querySelector('.deep .who'),document.querySelector('.deep [data-ui=panel]'),document.querySelector('#atlas .map-close,.deep [data-ui=close]'),document.getElementById('status')].filter(Boolean).map((e,i)=>{const r=e.getBoundingClientRect();return[i+' '+e.textContent.slice(0,16),[r.left,r.top,r.right,r.bottom].map(Math.round)]})));
+        const all=Object.entries(boxes);
+        all.forEach(([name,a],i)=>{
+            assert.ok(a[0]>=0&&a[1]>=0&&a[2]<=width&&a[3]<=height,name+' '+a);
+            for(const [other,b] of all.slice(i+1))assert.ok(a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1],name+' lies over '+other+' '+JSON.stringify(boxes));
+        });
+        // They belong to the world on show, and go with it.
+        await p.evaluate(()=>document.querySelector('.deep [data-ui=back]')?.click());
+        await p.waitForFunction(()=>!document.querySelector('.deep [data-ui=facts] span'));
+        await p.close();
     }
 });
 

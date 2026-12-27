@@ -121,7 +121,7 @@ export function makePanels({projects,tone,U,parent}){
             const {dt,cam}=view,still=view.paused||view.calm,k=r=>still?1:1-Math.exp(-dt*r),narrow=view.W<=920;
             // What is free round the core, in its own units: up to the answer, the header and the question bar.
             const unit=cam.scale*cam.zoom*K*1.04*Math.max(view.size,1),n=Math.max(list.length,1);
-            const across=Math.min(narrow?view.W-cam.cx-8:view.room,cam.cx-(narrow?8:24))/unit,down=Math.min(cam.cy-(narrow?100:78),(narrow?view.H*.42:view.H-136)-cam.cy)/unit;
+            const across=Math.min(narrow?view.W-cam.cx-8:view.room,cam.cx-(narrow?8:view.left))/unit,down=Math.min(cam.cy-(narrow?100:78),(narrow?view.H*.42:view.H-136)-cam.cy)/unit;
             let wide=1.3,A=3,B=1.8;
             for(let i=0;i<3;i++){
                 A=Math.max(2.2,Math.min(4.4,across-wide*.54));B=Math.max(1.45,Math.min(2.3,down-wide*.38));

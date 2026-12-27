@@ -141,5 +141,6 @@ export async function prepareFlight({input,sound,projects,paused,neurons,level,a
         }
     }
     play.onclick=()=>command(touring?'stop tour':'start tour');
-    return {command,pause,update:atlas.update,narrate,active:()=>map.open};
+    // tell: the facts of the world on show. heart: where on the page Orbit's light comes from.
+    return {command,pause,update:atlas.update,narrate,active:()=>map.open,tell:atlas.tell,heart:atlas.heart};
 }

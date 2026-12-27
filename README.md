@@ -71,7 +71,7 @@ The suite compares Star Map and both AI Mode renderers at 1366 × 768 and 390 ×
 
 ## AI-Guided Space Exploration
 
-Open AI Mode, then select the planet icon or type “Orbit, take me on a journey”. On supported browsers the microphone accepts the same phrases after consent. The guide follows the end of each recorded answer. When muted, it leaves time to read each stop. Stop tour, another command or leaving the map interrupts playback.
+Open AI Mode, then select the planet icon or type “Orbit, take me on a journey”. On supported browsers the microphone accepts the same phrases after consent. The guide follows the end of each recorded answer. When muted, it leaves time to read each stop. Beside each world its facts come out of its rim as Orbit names them. Stop tour, another command or leaving the map interrupts playback.
 
 | Command | Result |
 | --- | --- |
@@ -104,6 +104,6 @@ On WebGL 2 the core is a field of fine lines (`gl/threads.mjs`) that rise from i
 
 The Canvas 2D renderer projects a 3D volume through `camera.mjs`. The nucleus, flowing surface bands and three tilted rings in `core.mjs` sit between depth passes for the dust, fibers and five clusters of connected neurons. The renderer integrates velocity over time to avoid sudden phase changes when speech changes volume. Hover or select a topic, drag to rotate, scroll or pinch to zoom and double-click to reset.
 
-The status beacon shows standby, listening, thinking, speaking and errors. Web Audio provides live amplitude, frequency bands and a waveform for supported playback. Until the first gesture, the scene uses each clip’s measured amplitude samples in `levels.mjs`. The browser speech fallback signals speaking without supplying a waveform. Briefing presents three project summaries, and a new question interrupts it.
+The status beacon shows standby, listening, thinking, speaking and errors. Web Audio provides live amplitude, frequency bands and a waveform for supported playback. Until the first gesture, the scene uses each clip’s measured amplitude samples in `levels.mjs`. The browser speech fallback signals speaking without supplying a waveform. Briefing tells three parts under the core, with figures that count up as they are said, and a new question interrupts it. What Orbit says without a card is written a phrase at a time by a point of light that follows the voice (`writer.mjs`, timed by `words.mjs`).
 
 The homepage is silent. Star Map loads its rendering modules when opened. The spiral star field is generated once and the selected planet leaves a trail on its orbit. The production build replaces the generated `dist/` folder so removed routes and assets cannot survive a rebuild.

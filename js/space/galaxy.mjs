@@ -23,7 +23,7 @@ const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria
 <button data-ui="dive" class="btn" aria-keyshortcuts="J" title="Jump from the ship into the black hole and discover a project (J)">${ICON('<circle cx="9" cy="9" r="3.3"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/>')}Jump</button>
 <button data-ui="fly" class="btn" title="Pilot a ship (P)">${ICON('<path d="M16 2 2 8l5.5 2.5L10 16z"/>')}Fly</button><button data-ui="leave" class="btn">Stop flying</button></div>
 <div data-ui="frame"><button data-ui="full" class="btn" aria-pressed="false" title="Full screen (F)">${ICON('<path class="grow" d="M2.5 6.5v-4h4M11.5 2.5h4v4M15.5 11.5v4h-4M6.5 15.5h-4v-4"/><path class="shrink" d="M6.5 2.5v4h-4M11.5 2.5v4h4M11.5 15.5v-4h4M6.5 15.5v-4h-4"/>')}<span>Full screen</span></button><span data-ui="exit"></span></div></header>
-<div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><div class="dials"><p data-ui="time"><b></b><span>ship time</span></p><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p></div><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p><canvas data-ui="radar" aria-hidden="true"></canvas>
+<div data-ui="facts" aria-hidden="true"></div><div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><div class="dials"><p data-ui="time"><b></b><span>ship time</span></p><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p></div><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p><canvas data-ui="radar" aria-hidden="true"></canvas>
 <div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="slow" type="button">Brake</button><button data-ui="boost" type="button">Boost</button></div>
 <button data-ui="land" class="btn" hidden></button><button data-ui="auto" class="btn" type="button" aria-keyshortcuts="T" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button>
 <section data-ui="eva" aria-label="Astronaut controls" hidden>
@@ -105,7 +105,9 @@ const inFilter = p => !tech || filters.get(tech).includes(projects.indexOf(p));
 let mode = 'map', here = -1, hover = -1, tech = '', T = 0, orbitRate = 1, flight = null, shift = 0, raise = 0, idle = 0, spin = 0, top = 84, W, H; const anchor = V(), v = V(), q = V();
 const ctl = new OrbitControls(camera, el); Object.assign(ctl, { enableDamping: true, dampingFactor: .05, enablePan: false, rotateSpeed: .5, zoomSpeed: .6, minDistance: 9, maxDistance: 90, minPolarAngle: .12, maxPolarAngle: 1.52, autoRotate: !calm, autoRotateSpeed: .16 });
 const homeAt = () => { const a = W / H, d = clamp(72 / Math.min(1.45, a), 46, 74), e = a > 1 ? .52 : .78; return V(Math.sin(.5) * Math.cos(e), Math.sin(e), Math.cos(.5) * Math.cos(e)).multiplyScalar(d); };
-function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); optics.size(el.width, el.height); U.view.value.set(W, H); fit(); if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
+// On a wide screen, and on a low one, the panel of a project stands beside its world; on a narrow one, under it.
+let sided = true;
+function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; sided = W > 820 || W > 640 && H <= 470; if (dock) { depth = Math.max(0, Math.round(root.getBoundingClientRect().bottom - dock.getBoundingClientRect().top)); root.style.setProperty('--deck', depth + 'px'); } camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); optics.size(el.width, el.height); U.view.value.set(W, H); fit(); if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
 // As many points as the screen can keep up with, drawn in a part of the picture.
 function fit() { optics.share(ratio / sharp); U.px.value = ratio * H / 800; }
 // A screen that changes shape (a phone turned on its side) gets the whole galaxy back in view, from the side it was seen from.
@@ -113,8 +115,9 @@ let touched = false; ctl.addEventListener('start', () => { touched = true; });
 function rehome() { const h = homeAt(), d = h.length(), e = Math.asin(h.y / d), az = Math.atan2(camera.position.x, camera.position.z), to = V(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d); fly(() => q.copy(to), () => v.set(0, 0, 0), { time: .9, warp: 0, arch: 0, soft: true, done() { ctl.target.set(0, 0, 0); ctl.enabled = true; ctl.update(); } }); }
 
 const labels = list.map((w, i) => { const b = document.createElement('button'); b.textContent = w.p.name; b.dataset.note = w.p.topic; b.style.setProperty('--c', w.L.c[1]); b.onclick = e => { if (mode !== 'pilot') return visit(i, { tell: true }); autopilot(i); if (e.detail) root.focus({ preventScroll: true }); }; b.onpointerenter = b.onfocus = () => { hover = i; if (mode === 'pilot') stick.set(0, 0); wake(); }; b.onpointerleave = b.onblur = () => { hover = -1; wake(); }; $('labels').append(b); b.setAttribute('aria-label', w.p.name); return b; });
-// Orbit's question bar stands on the foot of a guided map (--deck in galaxy.css); the galaxy is centred in what is left.
-const deck = () => guided ? W > 820 ? 118 : 128 : 0;
+// Orbit's question bar stands on the foot of a guided map, and what it says above that (on a phone the bar keeps the room for it).
+// How far the bar reaches up is measured, and galaxy.css reads it as --deck; the galaxy is centred in what is left.
+const dock = guided && map.querySelector('.flight-deck'); let depth = 0; const deck = () => depth, spoken = () => guided && W > 820 ? 92 : 0;
 // What each label measures, the side of its world it stands on, and how long it waits out of sight after changing sides.
 const tags = labels.map(() => ({ w: 0, h: 0, slot: 0, wait: 0, on: false }));
 function measure() { labels.forEach((b, i) => { tags[i].w = b.offsetWidth; tags[i].h = b.offsetHeight; }); top = (root.querySelector('header')?.offsetHeight || 80) + 4; }
@@ -188,7 +191,7 @@ function bend(a, m, b) {
 function roomFrom(w, at) { let free = Math.min(9, v.copy(at).add(w.pos).length() - 8); for (const other of list) if (other !== w) for (const k of [1, .7, .45]) free = Math.min(free, v.copy(at).multiplyScalar(k).add(w.pos).distanceTo(other.pos) - other.r * (other.L.ring ? 1.3 : 1)); return free; }
 // Where the camera stands to look at a world: a little sunward, on the side it comes from, unless a neighbour is in the way there.
 function standFor(w) {
-  const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), far = w.r * (W < 820 ? 5.6 : 4.3); if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate();
+  const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), far = w.r * (sided ? 4.3 : 5.6); if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate();
   let best = null, room = -1e9; for (const [side, lift] of [[1, 1.25], [-1, 1.25], [.9, 2.6], [-.9, 2.6]]) {
     const at = s.clone().multiplyScalar(far * side).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * lift, 0)), free = roomFrom(w, at); if (free > room) room = free, best = at; if (room > .7) break;
   }
@@ -504,7 +507,7 @@ const PLACES = ['tools', 'frame', 'radar', 'time', 'speed', 'near', 'auto', 'lan
 function taken() {
   const now = [W, H, mode, root.className, ...PLACES.slice(5, 9).map(n => n.hidden || n.firstChild?.textContent + n.childNodes.length)].join('|'); if (now === measured) return places; measured = now;
   const o = root.getBoundingClientRect(), mute = root.classList.contains('settled') || root.matches('.thumbs.landable');
-  return places = PLACES.filter(n => !(mute && n === $('hint'))).map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]);
+  return places = [...PLACES.filter(n => !(mute && n === $('hint'))), ...dock ? [dock] : []].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]);
 }
 // Whether a label with its middle at cx, cy lies over something: a world, with its ring or without, or the shadow of the hole.
 const touches = (p, cx, cy, bw, bh, rx = p.rx, ry = p.ry) => (Math.max(Math.abs(p.x - cx) - bw, 0) / rx) ** 2 + (Math.max(Math.abs(p.y - cy) - bh, 0) / ry) ** 2 < 1.05;
@@ -521,8 +524,8 @@ function spot(i, pos, r, hoop) {
 const centre = V();
 function names(dt) {
   const out = mode === 'pilot', show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || out), roof = out ? 12 : top, floor = (out || guided ? 12 : 56) + deck(), far = camera.position.length();
-  // In flight the ship, the instruments and the arrow on the rim have their places first.
-  const placed = !out ? [] : [[W / 2, H * .62, W * .17, H * .13], ...taken().map(([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + 8, (y1 - y0) / 2 + 6]), ...flyer.state.mark ? [flyer.state.mark] : []];
+  // What Orbit says has its place first, and in flight the ship, the instruments and the arrow on the rim.
+  const placed = spoken() ? [[W / 2, H - deck() - spoken() / 2, Math.min(W * .46, 366), spoken() / 2]] : []; if (out) placed.push([W / 2, H * .62, W * .17, H * .13], ...taken().map(([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + 8, (y1 - y0) / 2 + 6]), ...flyer.state.mark ? [flyer.state.mark] : []);
   const spots = list.map((w, i) => spot(i, w.pos, w.r, w.hoop)), solid = [...spots, spot(-1, centre, 2.7)];
   for (const o of spots.slice().sort((a, b) => (b.i === hover) - (a.i === hover) || a.d - b.d)) {
     const w = list[o.i], b = labels[o.i], g = tags[o.i], sc = clamp(38 / o.d, .86, 1.12), bw = g.w * sc / 2 + 3, bh = g.h * sc / 2 + 2, gx = Math.max(o.rad * 1.12, o.rx) + 5, gy = Math.max(o.rad * 1.12, o.ry) + 5; let at = null;
@@ -536,6 +539,49 @@ function names(dt) {
     const op = at && g.wait <= 0 ? (w.dim > .3 ? .28 : 1) : 0; b.style.opacity = op; b.style.visibility = op ? 'visible' : 'hidden'; b.classList.toggle('on', o.i === hover || (!!tech && inFilter(w.p))); b.classList.toggle('aim', o.i === hover); b.classList.toggle('seen', seen.has(o.i));
   }
 }
+/* ---------- what Orbit says of a world ---------- */
+// The facts of the world on show come out beside it, each when Orbit names it: a line leaves the rim of the world, and the words open at
+// its end. They stand on the four corners, and one that finds no room stays away.
+const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], SVG = 'http://www.w3.org/2000/svg'; let told = null;
+function tell(words, times) {
+  $('facts').replaceChildren(); told = null; if (!words?.length || W <= 820 || here < 0) return;
+  const sheet = document.createElementNS(SVG, 'svg'); $('facts').style.setProperty('--c', list[here].L.c[1]); $('facts').append(sheet);
+  told = { i: here, times, last: -9, key: '', items: words.slice(0, 4).map((text, n) => {
+    const ray = document.createElementNS(SVG, 'g'), path = document.createElementNS(SVG, 'path'), dot = document.createElementNS(SVG, 'circle'), note = document.createElement('span');
+    path.setAttribute('pathLength', 1); dot.setAttribute('r', 2.5); ray.append(path, dot); sheet.append(ray); note.textContent = text; note.dataset.side = CORNERS[n][0]; $('facts').append(note); return { n, ray, path, dot, note, w: note.offsetWidth, on: false };
+  }) };
+}
+// Whether a place on the screen lies on the ring of a world.
+function onRing(w, x, y) {
+  q.set(x / W * 2 - 1, 1 - y / H * 2, .5).unproject(camera).sub(camera.position); const away = v.copy(w.pos).sub(camera.position).dot(w.hoop.n) / q.dot(w.hoop.n), d = q.multiplyScalar(away).add(camera.position).distanceTo(w.pos) / w.r;
+  return away > 0 && d > 1.3 && d < w.hoop.r + .05;
+}
+// The ways a line can lean, and how far it goes: near the rim, further, or out beyond a ring. The first that leaves the words clear of the
+// ring is taken, or else the last with room for them: between the edge of the screen and the panel, below the title, above what Orbit
+// says and beside the world. On a ring they get a shade of their own.
+const LEANS = [[.7, 1], [1, 1], [.45, 1], [1.25, 1], [1, 1.35], [.45, 1.35], [.7, 0]];
+function place(f, w, o) {
+  const [sx, sy] = CORNERS[f.n], base = root.getBoundingClientRect(), title = root.querySelector('.who').getBoundingClientRect(), edge = $('panel').offsetLeft - 12, floor = H - deck() - spoken() - 14; let at = null, clear = false;
+  for (const [lean, far] of f.lean ? [f.lean, ...LEANS] : LEANS) {
+    const c = sx * Math.cos(lean), s = sy * Math.sin(lean), reach = far || !w.hoop ? (o.rad * 1.17 + 12) * (far || 1) : 1 / Math.hypot(c / o.rx, s / o.ry) + 16, x1 = o.x + c * reach, x2 = x1 + sx * 33, lo = Math.min(x2, x2 + sx * f.w), hi = lo + f.w;
+    const y1 = clamp(o.y + s * reach, lo > title.right - base.left + 14 ? 36 : title.bottom - base.top + 26, floor);
+    if (lo < 10 || hi > edge || Math.hypot(clamp(o.x, lo, hi) - o.x, Math.max(0, Math.abs(y1 - o.y) - 11)) < o.rad + 8) continue; at = [o.x + c * o.rad * 1.01, o.y + s * o.rad * 1.01, x1, y1, x2]; f.lean = [lean, far];
+    clear = !w.hoop || ![0, .25, .5, .75, 1].some(k => onRing(w, lerp(lo, hi, k), y1 - 9) || onRing(w, lerp(lo, hi, k), y1 + 9)); if (clear) break;
+  }
+  f.note.classList.toggle('over', !clear); f.ray.style.visibility = f.note.style.visibility = at ? '' : 'hidden'; if (!at) return; const [x, y, x1, y1, x2] = at.map(n => +n.toFixed(1));
+  f.path.setAttribute('d', `M${x} ${y}L${x1} ${y1}H${x2 - sx * 9}`); f.dot.setAttribute('cx', x); f.dot.setAttribute('cy', y); f.note.style.transform = `translate(${x2}px,${y1}px) translate(${sx < 0 ? '-100%' : '0'},-50%)`;
+}
+function facts() {
+  if (!told) return; if (here !== told.i || mode !== 'world' && mode !== 'travel') return tell(); if (mode === 'travel') return;
+  const w = list[here], o = spot(here, w.pos, w.r, w.hoop), key = [o.x, o.y, o.rad, W, H].map(Math.round).join(), now = told.times.clock();
+  for (const f of told.items) {
+    const due = !f.on && (calm || now >= (told.times.at?.[f.n] ?? 1 + f.n * 1.4) && U.t.value - told.last > .3); if (due || f.on && key !== told.key) place(f, w, o); if (!due) continue;
+    f.on = true; told.last = U.t.value; f.ray.classList.add('on'); f.note.classList.add('on', 'fresh'); setTimeout(() => f.note.classList.remove('fresh'), 1500);
+  }
+  told.key = key;
+}
+// Where on the page Orbit's light comes from: the world on show, or the hole.
+function heart() { const r = root.getBoundingClientRect(), o = here >= 0 ? spot(here, list[here].pos, list[here].r) : spot(-1, centre, 2.7); return o.d > 0 && o.x > 0 && o.x < W && o.y > 0 && o.y < H ? [r.left + o.x, r.top + o.y + o.rad * .5] : [r.left + W / 2, r.top + H * .4]; }
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
   const k = r => calm ? 1 : 1 - Math.exp(-dt * r), live = calm ? 0 : dt; U.t.value += live; if (!intro) U.birth.value = calm ? 1 : Math.min(1, U.birth.value + dt / 3.6);
@@ -572,7 +618,7 @@ function frame(dt, draw = true) {
   sun.intensity = 900 * Math.min(1, camera.position.length() / 10) ** 1.7;
   flyer.tick(dt, calm);
   birthFlash = Math.max(0, birthFlash - dt * 1.3); flash = birthFlash ** 2; U.warp.value = lerp(U.warp.value, warp, k(9)); U.run.value += dt * (.15 + U.warp.value * 1.5); galaxy.warp.visible = U.warp.value > .01; lens.warp.value = U.warp.value; lens.flash.value = flash; lens.dark.value = dark;
-  if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lens.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); raise = lerp(raise, mode === 'pilot' || mode === 'fall' ? 0 : deck() * (W > 820 ? .5 : .15), k(3)); W > 820 ? camera.setViewOffset(W, H, W * .16 * shift, raise, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift + raise * (1 - shift), W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
+  if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lens.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); raise = lerp(raise, mode === 'pilot' || mode === 'fall' ? 0 : (deck() + spoken()) * (sided ? .5 : .15), k(3)); sided ? camera.setViewOffset(W, H, W * .16 * shift, raise, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift + raise * (1 - shift), W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
   galaxy.budget(ratio); galaxy.ink(calm ? 1 : dt);
   // The map, the ship and the suit show the same space: neither a flight nor a jump changes its light or its colours.
   const out = mode === 'pilot' || mode === 'fall'; U.fill.value = lerp(U.fill.value, mode === 'map' || out ? .16 : .022, k(3)); U.close.value = lerp(U.close.value, mode === 'map' ? 0 : 1, k(3));
@@ -582,6 +628,7 @@ function frame(dt, draw = true) {
   if (mode === 'pilot') flyer.hud({ W, H, seen, taken: taken() });
   chart(dt);
   names(dt);
+  facts();
   idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); optics.render(scene, camera); }
 } let birthFlash = 0;
 // One loop. Paused, it draws only what the visitor changes.
@@ -618,7 +665,7 @@ setMode('map'); hint(''); mark();
 if (!calm && !guided && !neurons?.length) openIntro(); else invite();
 run();
 return {
-  visit, home, step, gaze, plunge, pilot, land, setTech, launch, frame, camera, renderer, list, U, flyer, labels, skipIntro,
+  visit, home, step, gaze, plunge, pilot, land, setTech, launch, tell, heart, frame, camera, renderer, list, U, flyer, labels, skipIntro,
   painted, get ready() { return ready; }, get jumper() { return jumper?.state; }, get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; }, get quality() { return { ratio, bloom: bloom.enabled }; },
   view, wake: () => { last = 0; dirty = 3; run(); },
   dispose() {

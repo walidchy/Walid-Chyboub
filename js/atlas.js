@@ -367,5 +367,13 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
     viewer?.addEventListener('close',update);
     document.addEventListener('visibilitychange',()=>{last=0;update()});
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',update);
-    return {open,describe,update,reset,filters,select:choose,setFilter,step};
+    // Orbit presents a world: its facts at their seconds of a clock. Only the 3D map shows them beside it.
+    const tell=(facts,times)=>deep?.tell(facts,times);
+    // Where what Orbit is talking about stands on the page, or null.
+    function heart(){
+        if(deep)return deep.heart();
+        const box=(view==='planet'?stage:view==='hole'?horizon:buttons?.[state.selected])?.getBoundingClientRect();
+        return box?.width?[box.left+box.width/2,box.top+box.height/2]:null;
+    }
+    return {open,describe,update,reset,filters,select:choose,setFilter,step,tell,heart};
 }
