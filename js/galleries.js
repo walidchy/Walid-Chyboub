@@ -1,6 +1,6 @@
 const projectGalleries = {
     'nexus': [
-        ["center", "The command center after an order: five steps, each one verified"],
+        ["center", "The command center after NEXUS starts the Shop backend and verifies its port"],
         ["permission", "A plan that waits for permission before any step runs"],
         ["project", "A project read from its files: its commands and the services it needs"],
         ["history", "The history of plans, with what each one did"],
