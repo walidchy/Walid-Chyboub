@@ -8,10 +8,12 @@ const gallery = path.join(root,'images/galleries/aman');
 const build = process.argv[2] && path.resolve(process.argv[2],'dist-demo');
 
 async function refresh() {
-    if (!build || !['index.html','aman.svg','earth.svg','theme.js','ocr/eng.traineddata.gz','ocr/core.js','ocr/ara.traineddata.gz','ocr/fra.traineddata.gz','THIRD_PARTY.txt'].every(file=>fs.existsSync(path.join(build,file)))) {
+    if (!build || !['index.html','aman.svg','theme.js','ocr/eng.traineddata.gz','ocr/core.js','ocr/ara.traineddata.gz','ocr/fra.traineddata.gz','THIRD_PARTY.txt'].every(file=>fs.existsSync(path.join(build,file)))) {
         throw Error('Run npm run build:demo in AMAN, then node tools/aman.cjs <path-to-aman>');
     }
-    const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+    const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
+        // The tiled wall is drawn with WebGL2, in software where there is no GPU.
+        args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
     try {
         const page = await browser.newPage({viewport:{width:1440,height:960},reducedMotion:'reduce'});
         const prefix = 'https://portfolio.test/demos/aman/';
@@ -26,6 +28,7 @@ async function refresh() {
         const session = await page.context().newCDPSession(page);
         async function capture(key) {
             await page.evaluate(async () => { window.scrollTo(0,0); await document.fonts.ready; });
+            await page.waitForTimeout(400);
             await page.mouse.move(1,1);
             const {width,height}=page.viewportSize();
             async function write(file,scale,quality) {
@@ -40,7 +43,7 @@ async function refresh() {
         await page.goto(prefix,{waitUntil:'networkidle'});
         await page.locator('.field textarea').waitFor();
         await page.locator('html[lang=en]').waitFor({state:'attached'});
-        await page.locator('.earth').evaluate(image => image.decode());
+        await page.locator('canvas.wall').waitFor();
         await capture('home');
         await page.click('.samples button:first-of-type');
         await page.click('.scan .primary');
