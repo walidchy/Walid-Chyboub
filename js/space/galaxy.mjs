@@ -5,16 +5,13 @@
 // hardware GPU and keeps the 2D chart of planets.js for every other screen.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/controls/OrbitControls.js';
-import { EffectComposer } from '../vendor/three/postprocessing/EffectComposer.js';
-import { RenderPass } from '../vendor/three/postprocessing/RenderPass.js';
-import { ShaderPass } from '../vendor/three/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from '../vendor/three/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from '../vendor/three/postprocessing/OutputPass.js';
 import { makeHole, LENS } from './hole.mjs';
 import { makeGalaxy } from './stars.mjs';
 import { makeWorlds } from './worlds.mjs';
-import { makePilot } from './pilot.mjs';
+import { makePilot, SCALE } from './pilot.mjs';
 import { makeJump } from './jump.mjs';
+import { makePainter, makeSkins, noiseBlock } from './surface.mjs';
+import { makeOptics } from './optics.mjs';
 
 const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria-label="Project worlds"></nav>
 <header class="ui"><div class="who"><h2>Star Map</h2><p data-ui="seen" role="status"></p><div class="track"><div data-ui="bar"></div></div></div>
@@ -22,9 +19,9 @@ const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria
 <button data-ui="dive" class="btn" aria-keyshortcuts="J" title="Jump from the ship into the black hole and discover a project (J)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="3.4"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/></svg>Jump</button>
 <button data-ui="fly" class="btn" title="Pilot a ship (P)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 2 2 8l5.500 2.500L10 16z"/></svg>Fly</button><button data-ui="leave" class="btn">Stop flying</button>
 <button data-ui="full" class="btn ic" aria-pressed="false" title="Full screen (F)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg><span>Full screen</span></button><span data-ui="exit"></span></header>
-<div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p>
-<div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="boost" type="button">Boost</button></div>
-<button data-ui="land" class="btn" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button>
+<div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p><p data-ui="time"><b></b><span>ship time</span></p><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p>
+<div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="slow" type="button">Brake</button><button data-ui="boost" type="button">Boost</button></div>
+<button data-ui="land" class="btn" hidden></button><button data-ui="auto" class="btn" type="button" aria-keyshortcuts="T" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button>
 <section data-ui="eva" aria-label="Astronaut controls" hidden>
   <div class="meters" aria-hidden="true">
     <span data-ui="trajectory"></span><span><b data-ui="velocity"></b> u/s</span><span>Core <b data-ui="range"></b> u</span>
@@ -63,24 +60,24 @@ let kept = null; try { kept = JSON.parse(sessionStorage.getItem('map:quality'));
 const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify({ ratio, bloom: bloom.enabled })); } catch { } };
 let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6, kept?.ratio >= .5 ? kept.ratio : 9); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .05, 600);
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: touch ? 2 : 4 }));
-composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .5, 1.); composer.addPass(bloom); if (kept?.bloom === false) bloom.enabled = false;
-const lensPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, warp: { value: 0 }, flash: { value: 0 }, dark: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: 'uniform sampler2D tDiffuse;uniform float warp,flash,dark;varying vec2 q;void main(){vec2 d=q-.5;float r=dot(d,d);vec2 o=d*(r*.004+warp*.016);vec3 c=vec3(texture2D(tDiffuse,q-o).r,texture2D(tDiffuse,q).g,texture2D(tDiffuse,q+o).b);c*=1.-smoothstep(.12,.62,r)*.75;c=mix(c,vec3(1.6,1.35,1.05),flash);gl_FragColor=vec4(c*(1.-dark),1.);}' }); composer.addPass(lensPass); composer.addPass(new OutputPass());
-const U = { dive: { value: 0 }, t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 } };
-const galaxy = makeGalaxy(U, touch), hole = makeHole(U, touch), worlds = makeWorlds(projects, U), list = worlds.list, bySlug = Object.fromEntries(list.map((w, i) => [w.p.slug, i]));
+const painter = makePainter(renderer), optics = makeOptics(renderer, painter, touch || devicePixelRatio >= 1.2 ? 2 : 4), bloom = optics.glow, lens = optics.lens; if (kept?.bloom === false) bloom.enabled = false;
+const U = { dive: { value: 0 }, t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 }, trace: { value: 1 }, fill: { value: .1 }, close: { value: 0 }, noise: { value: noiseBlock() } };
+const galaxy = makeGalaxy(U, touch), hole = makeHole(U, touch), worlds = makeWorlds(projects, U, touch), list = worlds.list, bySlug = Object.fromEntries(list.map((w, i) => [w.p.slug, i]));
 scene.add(galaxy.sky, galaxy.root, galaxy.comets, hole, worlds); camera.add(galaxy.warp); scene.add(camera);
 
 /* ---------- constellations: worlds that share a technology ---------- */
 const common = (a, b) => a.p.stack.filter(s => b.p.stack.includes(s)), SEG = 44, pairs = []; list.forEach((a, i) => list.forEach((b, j) => { if (j > i) { const s = common(a, b); if (s.length || a.p.types.includes('ai') && b.p.types.includes('ai')) pairs.push({ i, j, s, on: 0 }); } }));
 const lp = new Float32Array(pairs.length * SEG * 6), la = new Float32Array(pairs.length * SEG * 4), lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('m', new THREE.BufferAttribute(la, 2));
 const links = new THREE.LineSegments(lg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec2 m;varying vec2 k;${LENS}void main(){k=m;gl_Position=projectionMatrix*lens(modelViewMatrix*vec4(position,1.));}`, fragmentShader: 'uniform float t;varying vec2 k;void main(){float h=fract(t*.32)*1.3,d=h-k.x;gl_FragColor=vec4((vec3(.35,.72,1.)*.55+vec3(1.)*(d>0.?exp(-d*14.):0.)*2.)*k.y*smoothstep(0.,.06,k.x)*smoothstep(1.,.94,k.x),1.);}' })); links.frustumCulled = false; links.renderOrder = 7; scene.add(links);
+let wired = false;
 function wireUp(dt) {
+  // With nothing to connect there is nothing to work out, upload or draw.
+  if (!tech && !(hover >= 0 && mode === 'map') && !wired) { links.visible = false; return; } wired = false;
   const a = V(), b = V(), c = V(), q = V(), r = V(); pairs.forEach((p, n) => {
-    const want = tech ? inFilter(list[p.i].p) && inFilter(list[p.j].p) : hover >= 0 && mode === 'map' ? p.s.length > 0 && (p.i === hover || p.j === hover) : false; p.on = lerp(p.on, want ? 1 : 0, calm ? 1 : 1 - Math.exp(-dt * 6)); const o = n * SEG * 2; if (p.on < .004) { la.fill(0, o * 2, (o + SEG * 2) * 2); return; }
+    const want = tech ? inFilter(list[p.i].p) && inFilter(list[p.j].p) : hover >= 0 && mode === 'map' ? p.s.length > 0 && (p.i === hover || p.j === hover) : false; p.on = lerp(p.on, want ? 1 : 0, calm ? 1 : 1 - Math.exp(-dt * 6)); const o = n * SEG * 2; if (p.on < .004) { la.fill(0, o * 2, (o + SEG * 2) * 2); return; } wired = true;
     a.copy(list[p.i].pos); b.copy(list[p.j].pos); c.addVectors(a, b).multiplyScalar(.5); c.y += a.distanceTo(b) * .24 + 1; const f = k => r.copy(a).multiplyScalar((1 - k) ** 2).addScaledVector(c, 2 * k * (1 - k)).addScaledVector(b, k * k);
     for (let s = 0; s < SEG; s++) for (let e = 0; e < 2; e++) { const k = (s + e) / SEG; q.copy(f(k)).toArray(lp, (o + s * 2 + e) * 3); la[(o + s * 2 + e) * 2] = k; la[(o + s * 2 + e) * 2 + 1] = p.on * (tech ? 1 : .35 + .25 * Math.min(3, p.s.length || 1)); }
-  }); lg.attributes.position.needsUpdate = lg.attributes.m.needsUpdate = true;
+  }); links.visible = !fall; lg.attributes.position.needsUpdate = lg.attributes.m.needsUpdate = true;
 }
 
 /* ---------- the ship, its flight and its instruments (pilot.mjs) ---------- */
@@ -88,7 +85,7 @@ const flyer = makePilot({ scene, camera, U, list, touch, $, hint: s => hint(s) }
 // Build the detailed cabin only when the visitor first jumps.
 let jumper;
 function clearFall() {
-  if (fall?.boarding) flyer.end();
+  if (fall?.boarding || fall?.captured) flyer.end();
   if (fall) { origin = down = null; stick.set(0,0); keys.clear(); }
   fall = null;
   jumper?.hide();
@@ -104,22 +101,24 @@ const sun = new THREE.PointLight('#ffd9a8', 900, 0, 1.7); scene.add(sun, new THR
 const inFilter = p => !tech || filters.get(tech).includes(projects.indexOf(p));
 let mode = 'map', here = -1, hover = -1, tech = '', T = 0, orbitRate = 1, flight = null, shift = 0, idle = 0, spin = 0, top = 84, W, H; const anchor = V(), v = V(), q = V();
 const ctl = new OrbitControls(camera, el); Object.assign(ctl, { enableDamping: true, dampingFactor: .05, enablePan: false, rotateSpeed: .5, zoomSpeed: .6, minDistance: 9, maxDistance: 90, minPolarAngle: .12, maxPolarAngle: 1.52, autoRotate: !calm, autoRotateSpeed: .16 });
-const homeAt = () => { const a = W / H, d = clamp(64 / Math.min(1.45, a), 40, 74), e = a > 1 ? .42 : .72; return V(Math.sin(.5) * Math.cos(e), Math.sin(e), Math.cos(.5) * Math.cos(e)).multiplyScalar(d); };
-function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); composer.setPixelRatio(ratio); composer.setSize(W, H); U.view.value.set(W, H); U.px.value = ratio * H / 800; if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
+const homeAt = () => { const a = W / H, d = clamp(72 / Math.min(1.45, a), 46, 74), e = a > 1 ? .52 : .78; return V(Math.sin(.5) * Math.cos(e), Math.sin(e), Math.cos(.5) * Math.cos(e)).multiplyScalar(d); };
+function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); optics.size(el.width, el.height); U.view.value.set(W, H); U.px.value = ratio * H / 800; if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
 // A screen that changes shape (a phone turned on its side) gets the whole galaxy back in view, from the side it was seen from.
 let touched = false; ctl.addEventListener('start', () => { touched = true; });
-function rehome() { const h = homeAt(), d = h.length(), e = Math.asin(h.y / d), az = Math.atan2(camera.position.x, camera.position.z), to = V(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d); fly(() => q.copy(to), () => v.set(0, 0, 0), { time: .9, warp: 0, arch: 0, done() { ctl.target.set(0, 0, 0); ctl.enabled = true; ctl.update(); } }); }
+function rehome() { const h = homeAt(), d = h.length(), e = Math.asin(h.y / d), az = Math.atan2(camera.position.x, camera.position.z), to = V(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d); fly(() => q.copy(to), () => v.set(0, 0, 0), { time: .9, warp: 0, arch: 0, soft: true, done() { ctl.target.set(0, 0, 0); ctl.enabled = true; ctl.update(); } }); }
 
-const labels = list.map((w, i) => { const b = document.createElement('button'); b.textContent = w.p.name; b.style.setProperty('--c', w.L.c[1]); b.onclick = () => visit(i, { tell: true }); b.onpointerenter = b.onfocus = () => { hover = i; wake(); }; b.onpointerleave = b.onblur = () => { hover = -1; wake(); }; $('labels').append(b); b.setAttribute('aria-label', w.p.name); return b; });
+const labels = list.map((w, i) => { const b = document.createElement('button'); b.textContent = w.p.name; b.style.setProperty('--c', w.L.c[1]); b.onclick = e => { if (mode !== 'pilot') return visit(i, { tell: true }); autopilot(i); if (e.detail) root.focus({ preventScroll: true }); }; b.onpointerenter = b.onfocus = () => { hover = i; if (mode === 'pilot') stick.set(0, 0); wake(); }; b.onpointerleave = b.onblur = () => { hover = -1; wake(); }; $('labels').append(b); b.setAttribute('aria-label', w.p.name); return b; });
 // What each label measures, the side of its world it stands on, and how long it waits out of sight after changing sides.
 const tags = labels.map(() => ({ w: 0, h: 0, slot: 0, wait: 0, on: false }));
 function measure() { labels.forEach((b, i) => { tags[i].w = b.offsetWidth; tags[i].h = b.offsetHeight; }); top = (root.querySelector('header')?.offsetHeight || 80) + 4; }
 document.fonts?.ready.then(() => { if (!gone) { measure(); dirty = 3; run(); } });
-for (const [key, items] of filters) { const o = document.createElement('option'); o.value = key; o.textContent = key ? `${key} · ${items.length} ${items.length === 1 ? 'world' : 'worlds'}` : 'Show connections'; $('tech').append(o); }
+for (const [key, items] of filters) { const o = document.createElement('option'); o.value = key; o.textContent = key ? `${key} · ${items.length} ${items.length === 1 ? 'world' : 'worlds'}` : 'Connections'; $('tech').append(o); }
 function setTech(key, tell = true) { wake(); skipIntro(); tech = filters.has(key) ? key : ''; $('tech').value = tech; if (tech) { selected = route()[0]; fresh = true; } if (tech && mode !== 'map') home(); hint(tech ? `${filters.get(tech).length} ${filters.get(tech).length === 1 ? 'world is' : 'worlds are'} built with ${tech === 'AI & ML' ? 'AI' : tech}` : ''); if (tell) notify('filter'); }
 listen($('tech'), 'change', () => { setTech($('tech').value); $('tech').blur(); });
-const HOW = touch ? 'Stick steers, hold Boost to go fast' : 'Mouse steers. W or hold click to thrust, Shift to boost, S to brake, J to jump';
-let hintId; function hint(s) { clearTimeout(hintId); $('hint').textContent = s || (mode === 'pilot' ? HOW : touch ? 'Drag to turn, pinch to zoom, tap a world' : 'Drag to turn, scroll to zoom, pick a world. P to fly, J to jump'); if (s) hintId = setTimeout(() => hint(''), 6000); }
+// The letter printed on the key where W sits on a QWERTY keyboard: Z on a French one. Either works.
+let go = 'W'; navigator.keyboard?.getLayoutMap?.().then(m => { const k = m.get('KeyW'); if (/^[a-z]$/i.test(k || '')) go = k.toUpperCase(); if (!gone && mode === 'pilot') hint(''); }).catch(() => { });
+const HOW = () => touch ? 'Stick steers, hold Boost to go fast' : `Mouse steers. ${go} or hold click to thrust, Shift to boost, S to brake, T for autopilot`;
+let hintId; function hint(s) { clearTimeout(hintId); $('hint').textContent = s || (mode === 'pilot' ? HOW() : touch ? 'Drag to turn, pinch to zoom, tap a world' : 'Drag to turn, scroll to zoom, pick a world. P to fly, J to jump'); if (s) hintId = setTimeout(() => hint(''), 6000); }
 const view = () => mode === 'hole' ? 'hole' : here >= 0 ? 'planet' : 'system';
 // Controls that a mode hides hand the keyboard focus on.
 const setMode = m => { const from = document.activeElement, was = mode; mode = m; root.dataset.mode = m; if (was !== m && (was === 'pilot' || m === 'pilot')) hint(''); map.dataset.view = view(); if (from === document.body || $('labels').contains(from) && m !== 'map' || $('panel').contains(from) && m !== 'world' && m !== 'travel') (m === 'world' ? $('go') : root).focus({ preventScroll: true }); };
@@ -155,20 +154,20 @@ $('skip').onclick = skipIntro;
 
 /* ---------- travel ---------- */
 // A path from the current view to a moving goal, arched away from the hole, with a warp in the middle.
-function fly(goal, look, { time = 2.3, warp = 1, arch = .22, done, landing = false } = {}) {
+function fly(goal, look, { time = 2.3, warp = 1, arch = .22, done, landing = false, soft = false } = {}) {
   wake(); endIntro();
   // What is left of a drag is spent before the flight, so it cannot nudge the view on arrival.
   if (!flight && ctl.enabled) { ctl.enableDamping = false; ctl.update(); ctl.enableDamping = !calm; }
-  const p0 = camera.position.clone(), q0 = camera.quaternion.clone(); flight = { k: 0, time: calm ? .01 : time, p0, q0, goal, look, warp: calm ? 0 : warp, arch, done, landing }; ctl.enabled = false;
+  const p0 = camera.position.clone(), q0 = camera.quaternion.clone(); flight = { k: 0, time: calm ? .01 : time, p0, q0, goal, look, warp: calm ? 0 : warp, arch, done, landing, soft }; ctl.enabled = false;
 }
 // The middle of a path is pushed out until the whole of it clears the hole.
 function bend(a, m, b) { for (let n = 0; n < 3; n++) { let low = 1e9; for (let i = 1; i < 8; i++) { const s = i / 8; low = Math.min(low, v.copy(a).multiplyScalar((1 - s) ** 2).addScaledVector(m, 2 * s * (1 - s)).addScaledVector(b, s * s).length()); } if (low >= 8.5) return; if (m.lengthSq() < .01) m.set(0, 1, 0); m.setLength(m.length() + (8.5 - low) * 2.4); } }
 function standFor(w) { const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), narrow = W < 820; if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate(); return s.multiplyScalar(w.r * (narrow ? 5.6 : 4.3)).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * 1.25, 0)); }
 function visit(i, how = {}) {
-  const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; clearFall(); hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
+  const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; worlds.focus(touch ? -1 : i); fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; clearFall(); hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
   fly(() => q.copy(w.pos).add(off), () => w.pos, { time: how.time || clamp(camera.position.distanceTo(w.pos) * .055 + 1, 1.5, 2.8), warp: how.warp ?? 1, arch: how.arch ?? .16, landing: !!how.landing, done() { setMode('world'); anchor.copy(w.pos); ctl.target.copy(w.pos); ctl.minDistance = w.r * 1.9; ctl.maxDistance = w.r * 11; ctl.enabled = true; ctl.update(); const first = !seen.has(i); seen.add(i); count(); if (first && seen.size === list.length) party(); if (how.landing) { flyer.touchdown(); launch(); } } });
 }
-function home() { skipIntro(); if (mode === 'map' && !flight && !fall) return; clearFall(); here = -1; flyer.clearPuff(); flyer.depart(); $('land').hidden = true; $('panel').classList.remove('on'); setMode('map'); const at = homeAt(); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2, warp: .55, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 9; ctl.maxDistance = 90; ctl.enabled = true; ctl.update(); touched = false; invite(); } }); }
+function home() { skipIntro(); if (mode === 'map' && !flight && !fall) return; clearFall(); here = -1; flyer.clearPuff(); flyer.depart(); $('land').hidden = true; $('panel').classList.remove('on'); setMode('map'); const at = homeAt(); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2.3, warp: .4, soft: true, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 9; ctl.maxDistance = 90; ctl.enabled = true; ctl.update(); touched = false; invite(); } }); }
 function present(w) {
   $('panel').style.setProperty('--c', w.L.c[1]); $('panel').style.setProperty('--l', w.L.c[2]); $('shot').src = w.p.preview; $('shot').alt = `${w.p.name} screenshot`; $('topic').textContent = w.p.topic; $('name').textContent = w.p.name; $('sum').textContent = w.p.summary;
   $('stack').replaceChildren(...w.p.stack.map(s => { const n = projects.filter(p => p.stack.includes(s)).length, b = document.createElement(n > 1 ? 'button' : 'span'); b.textContent = s; if (n > 1) { b.title = `Show the ${n} worlds built with ${s}`; b.onclick = () => setTech(s); } return b; }));
@@ -197,7 +196,7 @@ function plunge(captured = false) {
   // Fly brings the camera to the real hatch before the cut to its interior.
   const boarding = mode === 'pilot' && !flyer.state.launching && !calm && !captured;
   flyer.clearPuff(); flyer.release();
-  if (boarding) flyer.hud(null); else flyer.end();
+  if (boarding) flyer.hud(null); else if (captured && !calm) flyer.swallow(0); else flyer.end();
   here = -1; hover = -1;
   origin = down = null; holding = false; stick.set(0, 0); U.mouse.value.z = 0;
   if (calm) return visit(to, { tell: true });
@@ -305,7 +304,7 @@ function readSuit() {
   if (flying && $('jets').hidden) {
     if ($('launchControls').contains(document.activeElement)) root.focus({preventScroll:true});
     $('launchControls').hidden = true; $('jets').hidden = false;
-    $('jumpHelp').textContent = touch ? 'Drag to steer' : 'Arrows or drag to steer · W thrust · S brake · C camera · G to core';
+    $('jumpHelp').textContent = touch ? 'Drag to steer' : `Arrows or drag to steer · ${go} thrust · S brake · C camera · G to core`;
   }
   if (!flying) $('push').style.setProperty('--charge',charge.toFixed(3));
   if ($('assist').getAttribute('aria-pressed') !== String(assist))
@@ -320,7 +319,9 @@ function chase(f, dt) {
   const t = f.t;
   if (f.boarding) {
     if (t < 0) {
+      // The ship flies small beside the worlds; its airlock is built to the astronaut's size, so it grows as the camera closes in.
       const hull = flyer.ship, move = smoothstep(t, -.8, 0);
+      hull.scale.setScalar(lerp(SCALE, 1, move));
       camera.position.copy(f.p0).lerp(v.set(0,.006,.61).applyQuaternion(hull.quaternion).add(hull.position), move);
       camera.quaternion.slerpQuaternions(f.q0,hull.quaternion,move);
       return { fov: 44, warp: 0, dark: smoothstep(t,-.32,0) };
@@ -345,20 +346,34 @@ function chase(f, dt) {
 function party() { U.party.value = 1; U.glow.value = .001; hint(`You explored all ${list.length} worlds. The core is celebrating.`); }
 
 /* ---------- pilot ---------- */
-const keys = new Set(), stick = new THREE.Vector2(), bias = new THREE.Vector2(); let near = -1, holding = false, armed = false, lastAt = [0, 0];
+const keys = new Set(), stick = new THREE.Vector2(), bias = new THREE.Vector2(); let near = -1, holding = false, armed = false, lastAt = [0, 0], airtime = 0, nudge = 0;
 function pilot() {
-  if (mode === 'pilot') return home(); endIntro(); flown(); $('panel').classList.remove('on'); here = -1; tech = ''; $('tech').value = ''; clearFall(); flight = null; flyer.clearPuff(); setMode('pilot'); ctl.enabled = false; stick.set(0, 0); armed = false; holding = false; flyer.release();
+  if (mode === 'pilot') return home(); endIntro(); flown(); $('panel').classList.remove('on'); here = -1; tech = ''; $('tech').value = ''; clearFall(); flight = null; flyer.clearPuff(); worlds.focus(-1); setMode('pilot'); ctl.enabled = false; stick.set(0, 0); keys.clear(); armed = false; holding = false; flyer.release(); airtime = 0; root.classList.remove('settled');
   flyer.begin(calm); root.focus({ preventScroll: true }); hint(calm ? '' : 'Engines starting');
 }
 function flyShip(dt) {
-  const kx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0), ky = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0), f = flyer.pad;
-  const out = flyer.step(dt, { x: clamp(stick.x + kx * .7 + f.x, -1, 1), y: clamp(stick.y + ky * .6 + f.y, -1, 1), thrust: keys.has('w') || keys.has(' ') || holding, boost: keys.has('shift') || f.boost, brake: keys.has('s') }, calm);
-  near = flyer.state.near; const close = flyer.state.close; $('land').hidden = !close; if (close) $('land').textContent = `Land on ${list[near].p.name}`; hover = close ? near : -1;
+  const kx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0), ky = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0), f = flyer.pad, st = flyer.state;
+  const input = { x: clamp(stick.x + kx * .7 + f.x, -1, 1), y: clamp(stick.y + ky * .6 + f.y, -1, 1), thrust: keys.has('w') || keys.has(' ') || holding, boost: keys.has('shift') || f.boost, brake: keys.has('s') || f.brake };
+  // Any hand on the controls takes the ship back from the autopilot. A mouse that only rests off centre does not.
+  if (st.course >= 0 && (kx || ky || f.x || f.y || input.thrust || input.boost || input.brake || nudge > 90)) { flyer.plot(-1); if (stick.lengthSq()) rebase(); hint('You have the ship'); }
+  if (st.course >= 0) nudge = Math.max(0, nudge - dt * 60);
+  const out = flyer.step(dt, input, calm);
+  if (st.arrived >= 0) { hint(`${list[st.arrived].p.name} is ahead. ${touch ? 'Tap Land' : 'Press Enter to land'}`); st.arrived = -1; rebase(); }
+  near = st.near; const close = st.close, b = $('land'); b.hidden = !close; root.classList.toggle('landable', close); const say = close ? `Land on ${list[near].p.name}` : ''; if (close && b.textContent !== say) b.textContent = say; hover = st.course >= 0 ? st.course : close ? near : -1;
+  // One button offers the next world to fly to by itself, and gives the ship back while it does.
+  const a = $('auto'), next = st.course >= 0 ? st.course : nextWorld(), text = st.course >= 0 ? 'Autopilot on. Take over' : `Autopilot to ${list[next].p.name}`; a.hidden = st.launching; if (a.textContent !== text) a.textContent = text; a.classList.toggle('hot', st.course >= 0);
   $('reticle').style.setProperty('--x', (clamp(stick.x + f.x, -1, 1) * 26).toFixed(1) + 'px'); $('reticle').style.setProperty('--y', (-clamp(stick.y + f.y, -1, 1) * 26).toFixed(1) + 'px');
-  if (flyer.state.R < 2.1) plunge(true); return out;
-} const q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), roll = new THREE.Quaternion();
+  // The controls are explained for a while, then leave the view to the flight.
+  if (!st.launching && (airtime += dt) > 16) root.classList.add('settled');
+  if (st.R < 2.1) plunge(true); return out;
+}
+// The nearest world still to see that the ship is not already beside; once all are seen, simply the nearest.
+function nextWorld(skip = -1) { const at = flyer.nose.position, open = i => i !== skip && !(flyer.state.close && i === flyer.state.near), pool = list.map((_, i) => i).filter(open), rest = pool.filter(i => !seen.has(i)); return (rest.length ? rest : pool).reduce((a, i) => at.distanceTo(list[i].pos) < at.distanceTo(list[a].pos) ? i : a, (rest.length ? rest : pool)[0]); }
+function autopilot(i = nextWorld()) { if (mode !== 'pilot' || flyer.state.launching) return; nudge = 0; stick.set(0, 0); flyer.plot(i); hint(`Autopilot to ${list[i].p.name}`); }
+$('auto').onclick = e => { if (flyer.state.course >= 0) { flyer.plot(-1); rebase(); hint('You have the ship'); } else autopilot(); if (e.detail) root.focus({ preventScroll: true }); };
+const q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), roll = new THREE.Quaternion();
 // Down to the ground: the ship comes in on a curve, flares and touches down, and its project opens.
-const land = () => { if (mode !== 'pilot' || near < 0 || !flyer.state.close) return; $('land').hidden = true; const i = near; flyer.approach(list[i]); visit(i, { warp: 0, time: 2.8, arch: .08, tell: true, landing: true }); }; $('land').onclick = land;
+const land = () => { if (mode !== 'pilot' || near < 0 || !flyer.state.close) return; $('land').hidden = true; const i = near; flyer.approach(list[i], standFor(list[i]).normalize()); visit(i, { warp: 0, time: 2.8, arch: .08, tell: true, landing: true }); }; $('land').onclick = land;
 flyer.bind(listen);
 
 /* ---------- full screen, buttons, keys ---------- */
@@ -370,10 +385,13 @@ function mark() { root.classList.toggle('full', isFull()); $('full').setAttribut
 listen(document, 'fullscreenchange', mark); setTimeout(() => { if (!gone) mark(); }); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
 $('fly').onclick = pilot; $('dive').onclick = () => plunge(); $('back').onclick = home; $('leave').onclick = home; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
 const wake = () => { idle = 0; root.classList.remove('quiet'); dirty = 3; run(); }; for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) listen(document, e, wake, { passive: true });
+// Keys are read by where they sit as well as by what is printed on them, so W A S D fly on French and Arabic keyboards too.
+const WASD = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' };
+const keyOf = e => { const k = e.key.toLowerCase(), code = e.code || ''; return WASD[code] || (k.length === 1 && k > '~' && code.startsWith('Key') ? code[3].toLowerCase() : k); };
 listen(document, 'keydown', e => {
   if (viewer?.open || document.querySelector('#consent[open]') ||
       e.target.closest?.('select,input,textarea,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
+  const k = keyOf(e);
   if (k === 'j' && !fall) { if (!e.repeat) plunge(); return; }
   if (e.target.closest?.('button') && (k === 'enter' || k === ' ')) return;
   if (fall) {
@@ -388,6 +406,7 @@ listen(document, 'keydown', e => {
   keys.add(k);
   if (intro && !['tab','shift','p','f'].includes(k)) skipIntro();
   if (mode === 'pilot' && flyer.state.launching && k !== 'p') flyer.skip();
+  if (k === 't' && mode === 'pilot' && !e.repeat) { autopilot(flyer.state.course >= 0 ? nextWorld(flyer.state.course) : undefined); return; }
   if (k === 'f') full();
   else if (k === 'p') pilot();
   else if (k === 'enter' && mode === 'pilot') { e.preventDefault(); land(); }
@@ -396,7 +415,7 @@ listen(document, 'keydown', e => {
   } else if ((k === ' ' || k.startsWith('arrow')) && mode === 'pilot') e.preventDefault();
 });
 listen(document, 'keyup', e => {
-  const k = e.key.toLowerCase();
+  const k = keyOf(e);
   if (fall && (k === ' ' || k === 'j')) jumper?.release();
   keys.delete(k);
 });
@@ -414,8 +433,12 @@ listen(el, 'wheel', skipIntro, { passive: true });
 function steer(e) {
   const ax = clamp((e.clientX / W - .5) * 2.4, -1, 1), ay = clamp((.5 - e.clientY / H) * 2.4, -1, 1);
   if (flyer.state.launching || !armed) { bias.set(ax, ay); armed = !flyer.state.launching; stick.set(0, 0); } else { bias.multiplyScalar(Math.max(0, 1 - Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]) / 260)); stick.set(clamp(ax - bias.x, -1, 1), clamp(ay - bias.y, -1, 1)); if (stick.length() < .04) stick.set(0, 0); }
-  lastAt = [e.clientX, e.clientY];
+  nudge += Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]); lastAt = [e.clientX, e.clientY];
 }
+// Steering starts again from wherever the mouse is now.
+function rebase() { armed = false; nudge = 0; stick.set(0, 0); }
+// Over a button or out of the window the mouse no longer steers: the ship holds its course instead of turning on.
+listen(el, 'pointerleave', e => { if (mode === 'pilot' && e.pointerType === 'mouse' && !holding) { stick.set(0, 0); armed = false; } });
 listen(el, 'pointermove', e => {
   if (fall) {
     if (origin) stick.set(clamp((e.clientX - origin[0]) / 95, -1, 1), clamp((origin[1] - e.clientY) / 95, -1, 1));
@@ -427,19 +450,19 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 const touches = (p, cx, cy, bw, bh) => { const dx = Math.max(Math.abs(p.x - cx) - bw, 0), dy = Math.max(Math.abs(p.y - cy) - bh, 0); return dx * dx + dy * dy < (p.rad * 1.05) ** 2; };
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
   const k = r => calm ? 1 : 1 - Math.exp(-dt * r), live = calm ? 0 : dt; U.t.value += live; if (!intro) U.birth.value = calm ? 1 : Math.min(1, U.birth.value + dt / 3.6);
   // Orbit's voice, while it guides: the jets and the disk answer it.
   const loud = calm ? 0 : level?.() || 0; voice += (loud - voice) * k(loud > voice ? 18 : 6);
-  orbitRate = lerp(orbitRate, calm ? 0 : mode === 'map' && hover < 0 ? 1 : mode === 'pilot' ? .35 : .12, k(3)); T += live * orbitRate; worlds.step(T, live); galaxy.root.rotation.y = -T * .006; if (U.glow.value > 0) { U.glow.value += dt / 5; if (U.glow.value >= 1) U.glow.value = 0; }
+  orbitRate = lerp(orbitRate, calm ? 0 : mode === 'map' && hover < 0 ? 1 : mode === 'pilot' ? .35 / flyer.state.rate ** 2 : .12, k(3)); T += live * orbitRate; worlds.step(T, live); galaxy.root.rotation.y = -T * .006; if (U.glow.value > 0) { U.glow.value += dt / 5; if (U.glow.value >= 1) U.glow.value = 0; }
   if (sparks) { const x = sparks.material.uniforms.k; x.value += dt / 2.4; if (x.value >= 1) { scene.remove(sparks); sparks.geometry.dispose(); sparks.material.dispose(); sparks = null; } }
   let warp = 0, flash = 0, dark = 0, fov = 42;
   if (intro) dark = playIntro(dt);
   else if (flight) {
-    const f = flight; f.k = Math.min(1, f.k + dt / f.time); const x = f.k, s = x < .5 ? 16 * x ** 5 : 1 - (2 - 2 * x) ** 5 / 2, end = f.goal().clone(), mid = V().addVectors(f.p0, end).multiplyScalar(.5), L = f.p0.distanceTo(end); mid.y += L * f.arch; bend(f.p0, mid, end);
+    const f = flight; f.k = Math.min(1, f.k + dt / f.time); const x = f.k, s = f.soft ? (x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2) : x < .5 ? 16 * x ** 5 : 1 - (2 - 2 * x) ** 5 / 2, end = f.goal().clone(), mid = V().addVectors(f.p0, end).multiplyScalar(.5), L = f.p0.distanceTo(end); mid.y += L * f.arch; bend(f.p0, mid, end);
     camera.position.copy(f.p0).multiplyScalar((1 - s) ** 2).addScaledVector(mid, 2 * s * (1 - s)).addScaledVector(end, s * s); m4.lookAt(camera.position, f.look(), UP); camera.quaternion.slerpQuaternions(f.q0, q4.setFromRotationMatrix(m4), smoothstep(x, 0, .7)); warp = f.warp * Math.sin(clamp(x, 0, 1) * Math.PI) ** 3 * clamp(L / 22, .25, 1); fov += warp * 34;
     if (f.landing) flyer.descend(x, dt, calm);
     if (x === 1) { flight = null; spin = 0; f.done?.(); }
@@ -448,53 +471,69 @@ function frame(dt, draw = true) {
     ({ fov, warp, dark } = chase(fall, dt));
 
   } else if (fall) {
-    const f = fall; f.k = Math.min(1, f.k + dt / 4.2); const x = f.k, r = lerp(f.r, 1.22, 1 - (1 - x) ** 2.4), a = f.a + 5.2 * x ** 2.2, e = lerp(f.e, .1, x); camera.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); m4.lookAt(camera.position, v.set(0, 0, 0), UP); q4.setFromRotationMatrix(m4).multiply(roll.setFromAxisAngle(v.set(0, 0, 1), Math.sin(x * Math.PI) * .7 + x * x * 1.4)); camera.quaternion.slerpQuaternions(f.q0, q4, smoothstep(x, 0, .3)); fov += 46 * x ** 4; warp = smoothstep(x, .72, 1) * .9; dark = smoothstep(x, .9, .985);
+    // Over the edge. The ship goes ahead and is gone; the camera follows it in on a spiral, then turns to look back,
+    // and the whole galaxy closes into a circle of light above it before the dark.
+    const f = fall; f.k = Math.min(1, f.k + dt / 4.2); const x = f.k; flyer.swallow(x * 4.2 || .001);
+    const r = lerp(f.r, 1.14, 1 - (1 - x) ** 1.8), a = f.a + 3.2 * x ** 1.6, e = lerp(f.e, .2, x), back = smoothstep(x, .04, .44);
+    camera.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r);
+    q.copy(camera.position).normalize(); v.set(-q.z, .12, q.x).normalize().multiplyScalar(Math.sin(back * 2.5)).addScaledVector(q, -Math.cos(back * 2.5)).multiplyScalar(4).add(camera.position); m4.lookAt(camera.position, v, UP); q4.setFromRotationMatrix(m4).multiply(roll.setFromAxisAngle(v.set(0, 0, 1), Math.sin(x * Math.PI) * .5)); camera.quaternion.slerpQuaternions(f.q0, q4, smoothstep(x, 0, .2)); fov += 44 * smoothstep(x, .2, .8); warp = smoothstep(x, .84, 1) * .7; dark = smoothstep(x, .9, .985);
     if (x === 1 || calm) { emerge(calm); dark = warp = 0; }
   } else if (mode === 'pilot') { const o = flyShip(dt); warp = o.warp; fov += o.fov; }
   else { if (here >= 0) { v.subVectors(list[here].pos, anchor); camera.position.add(v); ctl.target.add(v); anchor.copy(list[here].pos); } spin = lerp(spin, mode === 'world' ? .5 : .16, k(1.4)); ctl.autoRotate = !calm && hover < 0; ctl.autoRotateSpeed = spin; ctl.minPolarAngle = .12; ctl.maxPolarAngle = mode === 'world' ? 2.7 : mode === 'hole' ? 2.6 : 1.52; ctl.update(); }
+  // The light comes from the disk, not from the point in its middle: nearer than the disk it grows no stronger.
+  sun.intensity = 900 * Math.min(1, camera.position.length() / 10) ** 1.7;
   flyer.tick(dt, calm);
-  birthFlash = Math.max(0, birthFlash - dt * 1.3); flash = birthFlash ** 2; U.warp.value = lerp(U.warp.value, warp, k(9)); U.run.value += dt * (.15 + U.warp.value * 1.5); galaxy.warp.visible = U.warp.value > .01; Object.assign(lensPass.uniforms.warp, { value: U.warp.value }); lensPass.uniforms.flash.value = flash; lensPass.uniforms.dark.value = dark;
-  if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lensPass.uniforms.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); W > 820 ? camera.setViewOffset(W, H, W * .16 * shift, 0, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
-  galaxy.budget(ratio, U.dive.value > 0);
+  birthFlash = Math.max(0, birthFlash - dt * 1.3); flash = birthFlash ** 2; U.warp.value = lerp(U.warp.value, warp, k(9)); U.run.value += dt * (.15 + U.warp.value * 1.5); galaxy.warp.visible = U.warp.value > .01; lens.warp.value = U.warp.value; lens.flash.value = flash; lens.dark.value = dark;
+  if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lens.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); W > 820 ? camera.setViewOffset(W, H, W * .16 * shift, 0, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
+  galaxy.budget(ratio, U.dive.value > 0); galaxy.ink(calm ? 1 : dt);
+  const near = mode === 'map' ? 0 : 1; U.fill.value = lerp(U.fill.value, mode === 'map' ? .16 : mode === 'pilot' ? .1 : .022, k(3)); U.close.value = lerp(U.close.value, near, k(3));
+  U.trace.value = lerp(U.trace.value, mode === 'map' ? 1 : mode === 'pilot' ? .5 : .18, k(3));
   galaxy.sky.position.copy(camera.position).multiplyScalar(.9);
-  list.forEach((w, i) => { const m = tech ? inFilter(w.p) : true, kin = hover < 0 || mode !== 'map' || i === hover || common(w, list[hover]).length; w.lit = lerp(w.lit, i === hover ? 1 : tech && m ? .6 : 0, k(7)); w.dim = lerp(w.dim, !m ? .8 : !kin ? .45 : 0, k(6)); }); wireUp(dt);
+  list.forEach((w, i) => { const m = tech ? inFilter(w.p) : true, kin = hover < 0 || mode !== 'map' || i === hover || common(w, list[hover]).length; w.lit = lerp(w.lit, i === hover ? (mode === 'pilot' ? .14 : 1) : tech && m ? .6 : 0, k(7)); w.dim = lerp(w.dim, !m ? .8 : !kin ? .45 : 0, k(6)); }); wireUp(dt);
   if (mode === 'pilot') flyer.hud({ W, H });
   // Labels keep clear of each other and of the worlds. The hovered and the nearest choose a side first; one with no free place waits out of sight.
-  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), placed = mode === 'pilot' ? [[W / 2, H * .62, W * .17, H * .13]] : [], floor = mode === 'pilot' ? 96 : 56, far = camera.position.length(), spots = list.map((w, i) => { q.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const d = -q.z; q.copy(w.pos).project(camera); return { i, d, x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, rad: w.r * H / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.max(d, .01) }; });
+  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), thumbs = mode === 'pilot' && root.classList.contains('thumbs'), roof = thumbs ? top + 82 : top,
+    // In flight the ship and the instruments in the corners keep their places clear.
+    placed = mode !== 'pilot' ? [] : [[W / 2, H * .62, W * .17, H * .13], ...thumbs ? [] : [[W - 120, H - 60, 130, 56], [70, H - 70, 80, 60]]], floor = mode === 'pilot' ? 96 : 56, far = camera.position.length(), spots = list.map((w, i) => { q.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const d = -q.z; q.copy(w.pos).project(camera); return { i, d, x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, rad: w.r * H / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.max(d, .01) }; });
   for (const o of spots.slice().sort((a, b) => (b.i === hover) - (a.i === hover) || a.d - b.d)) {
     const w = list[o.i], b = labels[o.i], g = tags[o.i], sc = clamp(38 / o.d, .82, 1.15), bw = g.w * sc / 2 + 3, bh = g.h * sc / 2 + 2, gap = o.rad * 1.15 + 6; let at = null;
-    const cover = far * far > 49 && v.copy(w.pos).sub(camera.position).normalize().cross(camera.position).length() < 2.9 && o.d > far;
+    // Out of sight behind the hole, or behind a nearer world.
+    const cover = spots.some(p => p.d > 0 && p.d < o.d && Math.hypot(p.x - o.x, p.y - o.y) < p.rad - o.rad * .4) || v.copy(w.pos).sub(camera.position).normalize().cross(camera.position).length() < 2.8 && o.d > far;
     if (show && w.rise > .8 && o.d > 1 && !cover) {
       const sides = [[o.x, o.y + gap + bh], [o.x, o.y - gap - bh], [o.x + gap + bw + 2, o.y], [o.x - gap - bw - 2, o.y]];
-      for (let pass = 0; pass < 2 && !at; pass++) for (let n = 0; n < 4 && !at; n++) { const side = (g.slot + n) % 4, [cx, cy] = sides[side]; if (cx - bw < 6 || cx + bw > W - 6 || cy - bh < top || cy + bh > H - floor || placed.some(r => Math.abs(r[0] - cx) < r[2] + bw && Math.abs(r[1] - cy) < r[3] + bh) || !pass && spots.some(p => p.i !== o.i && p.d > 1 && touches(p, cx, cy, bw, bh))) continue; at = [cx, cy, bw, bh, side]; }
+      for (let pass = 0; pass < 2 && !at; pass++) for (let n = 0; n < 4 && !at; n++) { const side = (g.slot + n) % 4, [cx, cy] = sides[side]; if (cx - bw < 6 || cx + bw > W - 6 || cy - bh < roof || cy + bh > H - floor || placed.some(r => Math.abs(r[0] - cx) < r[2] + bw && Math.abs(r[1] - cy) < r[3] + bh) || !pass && spots.some(p => p.i !== o.i && p.d > 1 && touches(p, cx, cy, bw, bh))) continue; at = [cx, cy, bw, bh, side]; }
     }
     if (at) { placed.push(at); if (at[4] !== g.slot && g.on && !calm) g.wait = .16; g.slot = at[4]; b.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`; } g.wait = Math.max(0, g.wait - dt); g.on = !!at;
     const op = at && g.wait <= 0 ? (w.dim > .3 ? .28 : 1) : 0; b.style.opacity = op; b.style.visibility = op ? 'visible' : 'hidden'; b.classList.toggle('on', o.i === hover || (!!tech && inFilter(w.p))); b.classList.toggle('seen', seen.has(o.i));
   }
-  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) composer.render();
+  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); optics.render(scene, camera); }
 } let birthFlash = 0;
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
-  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); if (fall) emerge(true); } frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
+  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); if (fall) emerge(true); } frame(Math.min(.12, gap / 1000)); drawn?.(); drawn = null;
   // The time a frame takes, smoothed, is judged every three quarters of a second. A screen that is behind gives
   // up pixels in proportion to how far behind it is, so an integrated GPU settles in about two seconds and not
   // in twenty. Fewer pixels come first; only a screen that still crawls, under 25 frames a second, gives up the
   // bloom. What it settled on is kept for the session, so the map opens the next time as it ended.
-  if (gap < 250 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
+  // The first moments are spent building programs and painting the worlds, and say nothing about this screen.
+  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 1000 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
     if (slow > 750) { slow = 0;
       if (pace > 27 && ratio > least) { ratio = Math.max(least, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
       else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; crawl = 0; dirty = 3; keep(); } }
       // Last of all, a screen that crawls even so (measured: an integrated GPU on a bad day) may go down to half the pixels.
       else if (pace > 40 && least > .5) { if (++crawl > 1) { least = .5; crawl = 0; } }
       else crawl = 0; } }
-  if (leaving >= 1) { leaving = 0; lensPass.uniforms.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
+  if (leaving >= 1) { leaving = 0; lens.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }
 function run() { if (!raf && !gone) raf = requestAnimationFrame(tick); }
 // Into the world, then to its project.
 function launch() { if (leaving) return; if (calm) return arrive?.(list[selected].p, selected); leaving = .001; run(); }
 const resizer = new ResizeObserver(() => { size(); run(); }); resizer.observe(root); size();
+// Sky, gas and the skins of the worlds are painted once, as sharp as this screen can show.
+const room = Math.min(W, H) * ratio, skins = makeSkins(renderer, painter, room > 560 ? 1024 : room > 280 ? 512 : 256); worlds.dress(skins);
+const painted = Promise.all([galaxy.paint(renderer, painter, skins.width, () => !gone), skins.warm([4, ...list.map(w => w.L.kind)])]).then(() => { ready = true; dirty = 3; if (!gone) run(); });
 listen(document, 'visibilitychange', () => { last = 0; dirty = 3; clearInput(); run(); }); if (viewer) listen(viewer, 'close', () => { last = 0; dirty = 3; run(); });
 listen(el, 'webglcontextlost', e => { e.preventDefault(); if (!gone) lost(); });
 // Orbit's neurons, handed over where they were on screen, scatter into the arms.
@@ -510,11 +549,11 @@ if (!calm && !guided && !neurons?.length) openIntro(); else invite();
 run();
 return {
   visit, home, step, gaze, plunge, pilot, land, setTech, launch, frame, camera, renderer, list, U, flyer, labels, skipIntro,
-  get jumper() { return jumper?.state; }, get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; }, get quality() { return { ratio, bloom: bloom.enabled }; },
+  painted, get ready() { return ready; }, get jumper() { return jumper?.state; }, get mode() { return mode; }, get selected() { return selected; }, get tech() { return tech; }, get seen() { return seen; }, get opening() { return !!intro; }, get flight() { return flight; }, get quality() { return { ratio, bloom: bloom.enabled }; },
   view, wake: () => { last = 0; dirty = 3; run(); },
   dispose() {
     gone = true; cancelAnimationFrame(raf); resizer.disconnect(); clearTimeout(hintId); clearTimeout(coachId); ctl.dispose(); if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
-    scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose?.(); }); for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); root.remove();
+    scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose?.(); }); skins.dispose(); galaxy.dispose(); painter.dispose(); U.noise.value.dispose(); optics.dispose(); renderer.dispose(); renderer.forceContextLoss(); root.remove();
   }
 };
 }

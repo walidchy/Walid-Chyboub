@@ -41,7 +41,7 @@
 #atlas .deep[data-mode=fall] [data-ui=hint] { opacity:0 }
 #atlas .deep[data-mode=world] .nav,
 #atlas .deep[data-mode=travel] .nav,
-#atlas .deep[data-mode=world] [data-ui=fly],
+#atlas .deep:is([data-mode=world],[data-mode=travel]) [data-ui=fly],
 #atlas .deep[data-mode=pilot] .nav,
 #atlas .deep[data-mode=fall] header>:not([data-ui=exit]) { opacity:0; visibility:hidden }
 #atlas .deep [data-ui=leave] { display:none }
@@ -129,6 +129,17 @@
 #atlas .deep [data-ui=near] { right:clamp(16px,2.4vw,36px); bottom:calc(30px + var(--deck)); padding-left:14px }
 #atlas .deep [data-ui=near]::before { content:''; position:absolute; left:0; top:50%; width:7px; height:7px; margin-top:-3px; border-radius:50%; background:var(--c,#9cc4ff); box-shadow:0 0 10px var(--c,#9cc4ff) }
 #atlas .deep [data-ui=near] b { font-size:16px; font-weight:600 }
+/* The ship's clock beside the galaxy's: shown only in the well, where the two part. */
+#atlas .deep [data-ui=time] { left:clamp(16px,2.4vw,36px); bottom:calc(84px + var(--deck)); opacity:0; transition:opacity .4s }
+#atlas .deep [data-ui=time].on { opacity:1 }
+#atlas .deep [data-ui=time] b { font-size:18px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; color:#ffd49a }
+/* The autopilot sits above the world it speaks of. */
+#atlas .deep [data-ui=auto] { position:absolute; right:clamp(16px,2.4vw,36px); bottom:calc(64px + var(--deck)); z-index:2; min-height:44px; font-size:14px; color:#dceaff }
+#atlas .deep [data-ui=auto].hot { color:#1a1005; background:#ffcf8f; border-color:transparent; font-weight:600 }
+#atlas .deep:not([data-mode=pilot]) [data-ui=auto] { display:none }
+/* The controls are explained at the start of a flight, then the view is left clear. */
+#atlas .deep[data-mode=pilot] [data-ui=hint] { max-width:calc(100% - 420px); transition:opacity 1.2s }
+#atlas .deep[data-mode=pilot].settled [data-ui=hint] { opacity:0 }
 #atlas .deep [data-ui=marks] i { position:absolute; left:0; top:0; width:0; height:0; margin:-7px 0 0 -6px; border:7px solid transparent; border-left:12px solid currentColor; border-right:0; filter:drop-shadow(0 0 5px currentColor); transition:opacity .3s }
 #atlas .deep [data-ui=alarm] { position:absolute; left:50%; top:calc(50% + 48px); transform:translateX(-50%); margin:0; padding:5px 14px; border-radius:14px; border:1px solid #ffb86b99; background:#1c1005cc; color:#ffd49a; font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; z-index:1 }
 #atlas .deep [data-ui=alarm]:empty,#atlas .deep:not([data-mode=pilot]) [data-ui=alarm] { display:none }
@@ -139,16 +150,22 @@
 #atlas .deep.thumbs[data-mode=pilot] [data-ui=pad] { display:block }
 #atlas .deep.thumbs[data-mode=pilot] [data-ui=speed] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 118px) }
 #atlas .deep.thumbs[data-mode=pilot] [data-ui=near] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 122px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:calc(178px + var(--deck)) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:calc(210px + var(--deck)) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=time] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 164px) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=auto] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 154px) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:calc(178px + var(--deck)); max-width:calc(100% - 32px) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:calc(182px + var(--deck)) }
+#atlas .deep.thumbs[data-mode=pilot].landable [data-ui=hint] { opacity:0 }
 @media(min-width:821px) {
     #atlas .deep.thumbs[data-mode=pilot] :is([data-ui=speed],[data-ui=near]) { top:96px }
+    #atlas .deep.thumbs[data-mode=pilot] :is([data-ui=time],[data-ui=auto]) { top:134px }
 }
 #atlas .deep [data-ui=stick] { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--deck)); width:128px; height:128px; border-radius:50%; border:1px solid #ffffff40; background:radial-gradient(circle,#0b1230b3 30%,#060a1c66); touch-action:none; z-index:3 }
 #atlas .deep [data-ui=stick] i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:#cfe0ffd9; box-shadow:0 0 18px #9cc4ff80 }
 #atlas .deep [data-ui=stick].held { border-color:#9cc4ff }
 #atlas .deep [data-ui=boost] { position:absolute; right:max(26px,env(safe-area-inset-right)); bottom:calc(max(40px,env(safe-area-inset-bottom)) + var(--deck)); width:96px; height:96px; border-radius:50%; border:1px solid #ffd49a99!important; background:#1b1530b3!important; color:#ffd49a!important; font-weight:600; font-size:15px; touch-action:none; user-select:none; -webkit-user-select:none; z-index:3 }
 #atlas .deep [data-ui=boost].held { background:#ffcf8f!important; color:#1a1005!important }
+#atlas .deep [data-ui=slow] { position:absolute; right:calc(max(26px,env(safe-area-inset-right)) + 108px); bottom:calc(max(40px,env(safe-area-inset-bottom)) + var(--deck)); width:68px; height:68px; border-radius:50%; border:1px solid #ffffff4d!important; background:#060a1cb3!important; color:#dceaff!important; font-size:13px; touch-action:none; user-select:none; -webkit-user-select:none; z-index:3 }
+#atlas .deep [data-ui=slow].held { background:#cfe0ff!important; color:#0a1026!important }
 @media(max-width:820px) {
     #atlas .deep [data-ui=coach] { font-size:13px }
     #atlas .deep [data-ui=speed] b { font-size:24px }
@@ -169,9 +186,9 @@
 #atlas .deep .eva-controls { position:absolute; bottom:max(24px,env(safe-area-inset-bottom)); display:grid; justify-items:center; width:100%; gap:10px }
 #atlas .deep [data-ui=jumpHelp] { margin:0; color:#e4f0ff; text-shadow:0 1px 4px #000,0 0 10px #000,0 0 4px #000 }
 #atlas .deep :is([data-ui=launchControls],[data-ui=jets]) { display:flex; gap:10px }
-#atlas .deep [data-ui=push],#atlas .deep [data-ui=burn] { background:#d9f4ff; border-color:#d9f4ff; color:#041429; font-weight:600 }
-#atlas .deep [data-ui=push] { min-width:152px; justify-content:center; background:linear-gradient(90deg,#58d5ff calc(100% * var(--charge,0)),#d9f4ff 0) }
-#atlas .deep [data-ui=jets] [aria-pressed=true],#atlas .deep [data-ui=jets] .held { color:#071123; background:#ffc877 }
+#atlas .deep [data-ui=eva] :is([data-ui=push],[data-ui=burn]) { background:#d9f4ff; border-color:#d9f4ff; color:#041429; font-weight:600 }
+#atlas .deep [data-ui=eva] [data-ui=push] { min-width:152px; justify-content:center; background:linear-gradient(90deg,#58d5ff calc(100% * var(--charge,0)),#d9f4ff 0) }
+#atlas .deep [data-ui=eva] [data-ui=jets] :is([aria-pressed=true],.held) { color:#071123; background:#ffc877 }
 #atlas .deep [data-ui=skipJump] { position:absolute; right:clamp(16px,2.4vw,36px); bottom:max(24px,env(safe-area-inset-bottom)); font-size:13px }
 @media(max-width:740px) {
     #atlas .deep [data-ui=skipJump] { top:max(12px,env(safe-area-inset-top)); right:74px; bottom:auto }
