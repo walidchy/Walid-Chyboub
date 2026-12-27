@@ -172,26 +172,33 @@ function fly(goal, look, { time = 2.3, warp = 1, arch = .22, done, landing = fal
   if (!flight && ctl.enabled) { ctl.enableDamping = false; ctl.update(); ctl.enableDamping = !calm; }
   const p0 = camera.position.clone(), q0 = camera.quaternion.clone(); flight = { k: 0, time: calm ? .01 : time, p0, q0, goal, look, warp: calm ? 0 : warp, arch, done, landing, soft }; ctl.enabled = false;
 }
-// The middle of a path is pushed out until the whole of it clears the hole, and then every world on the way.
+// Where a path comes too near the hole or a world, its middle is pushed away from there, until all of it is clear. A path that starts or
+// ends near the hole is asked for no more room than its ends have.
 const along = (a, m, b, k) => v.copy(a).multiplyScalar((1 - k) ** 2).addScaledVector(m, 2 * k * (1 - k)).addScaledVector(b, k * k);
 function bend(a, m, b) {
-  for (let n = 0; n < 18; n++) {
-    let low = 1e9; for (let i = 1; i < 16; i++) low = Math.min(low, along(a, m, b, i / 16).length());
-    if (low < 9) { if (m.lengthSq() < .01) m.set(0, 1, 0); m.setLength(m.length() + (9.2 - low) * 2.4); continue; }
-    let worst = 0, at = null, k = 0; for (const w of list) for (let i = 1; i < 24; i++) { const need = w.r * 1.3 + .5 - along(a, m, b, i / 24).distanceTo(w.pos); if (need > worst) worst = need, at = w, k = i / 24; }
-    if (!at) return; along(a, m, b, k).sub(at.pos); v.y += .2; m.addScaledVector(v.normalize(), (worst + .3) / Math.max(.3, 2 * k * (1 - k)));
+  const clear = Math.min(9, a.length() - .4, b.length() - .4);
+  for (let n = 0; n < 24; n++) {
+    let worst = 0, at = null, k = 0; const near = (need, from, i) => { if (need > worst) worst = need, at = from, k = i / 24; };
+    for (let i = 1; i < 24; i++) { near(clear - along(a, m, b, i / 24).length(), centre, i); for (const w of list) near(w.r * 1.3 + .5 - v.distanceTo(w.pos), w.pos, i); }
+    if (!at) return; along(a, m, b, k).sub(at); v.y += .2; m.addScaledVector(v.normalize(), (worst + .3) / Math.max(.3, 2 * k * (1 - k)));
   }
 }
+// How much room a view of a world has, from a place beside it: out of the glare of the hole's disk, and neither inside another world nor
+// behind one.
+function roomFrom(w, at) { let free = Math.min(9, v.copy(at).add(w.pos).length() - 8); for (const other of list) if (other !== w) for (const k of [1, .7, .45]) free = Math.min(free, v.copy(at).multiplyScalar(k).add(w.pos).distanceTo(other.pos) - other.r * (other.L.ring ? 1.3 : 1)); return free; }
 // Where the camera stands to look at a world: a little sunward, on the side it comes from, unless a neighbour is in the way there.
 function standFor(w) {
   const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), far = w.r * (W < 820 ? 5.6 : 4.3); if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate();
   let best = null, room = -1e9; for (const [side, lift] of [[1, 1.25], [-1, 1.25], [.9, 2.6], [-.9, 2.6]]) {
-    const at = s.clone().multiplyScalar(far * side).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * lift, 0)); let free = 9;
-    // Neither inside another world nor behind one.
-    for (const other of list) if (other !== w) for (const k of [1, .7, .45]) free = Math.min(free, v.copy(at).multiplyScalar(k).add(w.pos).distanceTo(other.pos) - other.r * (other.L.ring ? 1.3 : 1));
-    if (free > room) room = free, best = at; if (room > .7) break;
+    const at = s.clone().multiplyScalar(far * side).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * lift, 0)), free = roomFrom(w, at); if (free > room) room = free, best = at; if (room > .7) break;
   }
   return best;
+}
+// During a stay the camera turns slowly round the world, and swings back before a neighbour comes too near or in front.
+let swing = 1, glance = 0; const beside = V();
+function sway(dt) {
+  if ((glance -= dt) > 0) return; glance = .5; const w = list[here], ahead = way => roomFrom(w, beside.copy(camera.position).sub(w.pos).applyAxisAngle(UP, -.3 * way)), on = ahead(swing);
+  if (on < .7 && ahead(-swing) > on + .3) swing = -swing;
 }
 function visit(i, how = {}) {
   const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; worlds.focus(touch ? -1 : i); fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; clearFall(); hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
@@ -560,7 +567,7 @@ function frame(dt, draw = true) {
     q.copy(camera.position).normalize(); v.set(-q.z, .12, q.x).normalize().multiplyScalar(Math.sin(back * 2.5)).addScaledVector(q, -Math.cos(back * 2.5)).multiplyScalar(4).add(camera.position); m4.lookAt(camera.position, v, UP); q4.setFromRotationMatrix(m4).multiply(roll.setFromAxisAngle(v.set(0, 0, 1), Math.sin(x * Math.PI) * .5)); camera.quaternion.slerpQuaternions(f.q0, q4, smoothstep(x, 0, .2)); fov += 44 * smoothstep(x, .2, .8); warp = smoothstep(x, .84, 1) * .7; dark = smoothstep(x, .9, .985);
     if (x === 1 || calm) { emerge(calm); dark = warp = 0; }
   } else if (mode === 'pilot') { const o = flyShip(dt); warp = o.warp; fov += o.fov; }
-  else { if (here >= 0) { v.subVectors(list[here].pos, anchor); camera.position.add(v); ctl.target.add(v); anchor.copy(list[here].pos); } spin = lerp(spin, mode === 'world' ? .5 : .16, k(1.4)); ctl.autoRotate = !calm && hover < 0; ctl.autoRotateSpeed = spin; ctl.minPolarAngle = .12; ctl.maxPolarAngle = mode === 'world' ? 2.7 : mode === 'hole' ? 2.6 : 1.52; ctl.update(); }
+  else { if (here >= 0) { v.subVectors(list[here].pos, anchor); camera.position.add(v); ctl.target.add(v); anchor.copy(list[here].pos); sway(dt); } spin = lerp(spin, mode === 'world' ? .5 * swing : .16, k(1.4)); ctl.autoRotate = !calm && hover < 0; ctl.autoRotateSpeed = spin; ctl.minPolarAngle = .12; ctl.maxPolarAngle = mode === 'world' ? 2.7 : mode === 'hole' ? 2.6 : 1.52; ctl.update(dt); }
   // The light comes from the disk, not from the point in its middle: nearer than the disk it grows no stronger.
   sun.intensity = 900 * Math.min(1, camera.position.length() / 10) ** 1.7;
   flyer.tick(dt, calm);

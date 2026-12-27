@@ -4094,9 +4094,36 @@ test('No trip between any two worlds goes through a third one or snaps the view,
             return out;
         });
         assert.equal(worst.trips,156);
-        assert.ok(worst.turn<.5&&worst.ground>.2&&worst.low>7.5,JSON.stringify(worst));
+        assert.ok(worst.turn<.5&&worst.ground>.2&&worst.low>8,JSON.stringify(worst));
         await p.close();
     }
+});
+
+test('During a stay the camera turns at the same pace on any screen, and swings back before it drifts into a neighbour or the disk of the hole',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const {stays,turned,low}=await p.evaluate(()=>{
+        const s=__starMap,stays=[];let low=99;s.skipIntro();advance(1.2);
+        // Twenty seconds at every world, as Orbit talks about it, at eight moments of the galaxy.
+        for(let round=0;round<8;round++){
+            s.home();advance(2.4);advance(40,.1);
+            for(let i=0;i<s.list.length;i++){
+                s.visit(i);advance(3.2);let near=9,where='';
+                for(let n=0;n<40;n++){low=Math.min(low,advance(.5,1/60).low);for(const w of s.list)if(w!==s.list[i]){const d=s.camera.position.distanceTo(w.pos)/w.r;if(d<near)near=d,where=w.p.name}}
+                stays.push([s.list[i].p.name,+near.toFixed(2),where]);
+            }
+        }
+        // Five seconds round the hole at 20 frames a second, and at 120.
+        const turned=[1/20,1/120].map(dt=>{
+            s.home();advance(2.4);s.gaze();advance(8);advance(1,dt);const angle=()=>Math.atan2(s.camera.position.x,s.camera.position.z),from=angle();
+            advance(5,dt);return Math.abs(Math.atan2(Math.sin(angle()-from),Math.cos(angle()-from)));
+        });
+        return{stays,turned,low};
+    });
+    // The air of a world ends at 1.16 of its radius.
+    assert.equal(stays.length,104);
+    for(const [name,near,other] of stays)assert.ok(near>1.2,`beside ${name} the camera came to ${near} of ${other}`);
+    assert.ok(low>7.5,'the camera keeps out of the disk of the hole: '+low);
+    assert.ok(turned[0]>.05&&Math.abs(turned[0]-turned[1])<.01,'turned '+turned);
 });
 
 test('The 3D Star Map follows a change of screen shape and of the motion setting, and gives its GPU back every time',async t=>{
