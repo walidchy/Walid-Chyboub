@@ -62,7 +62,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 // The quality this screen settled on the last time the map was open in this session, if it had to give any up.
 let kept = null; try { kept = JSON.parse(sessionStorage.getItem('map:quality')); } catch { }
 const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify({ ratio, bloom: bloom.enabled })); } catch { } };
-const sharp = Math.min(devicePixelRatio, touch ? 1.4 : 1.6), pace = makePace({ top: sharp, ratio: kept?.ratio >= .5 ? Math.min(sharp, kept.ratio) : sharp, glow: kept?.bloom !== false }); let ratio = pace.ratio; renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
+const sharp = Math.min(devicePixelRatio, touch ? 1.4 : 1.6), pace = makePace({ top: sharp, ratio: kept?.ratio >= .5 ? Math.min(sharp, kept.ratio) : sharp, glow: kept?.bloom !== false }); let ratio = pace.ratio; renderer.setPixelRatio(sharp); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .05, 600);
 const painter = makePainter(renderer), optics = makeOptics(renderer, painter, touch || devicePixelRatio >= 1.2 ? 2 : 4), bloom = optics.glow, lens = optics.lens; if (kept?.bloom === false) bloom.enabled = false;
 const U = { t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 }, trace: { value: 1 }, fill: { value: .1 }, close: { value: 0 }, noise: { value: noiseBlock() } };
@@ -105,7 +105,9 @@ const inFilter = p => !tech || filters.get(tech).includes(projects.indexOf(p));
 let mode = 'map', here = -1, hover = -1, tech = '', T = 0, orbitRate = 1, flight = null, shift = 0, raise = 0, idle = 0, spin = 0, top = 84, W, H; const anchor = V(), v = V(), q = V();
 const ctl = new OrbitControls(camera, el); Object.assign(ctl, { enableDamping: true, dampingFactor: .05, enablePan: false, rotateSpeed: .5, zoomSpeed: .6, minDistance: 9, maxDistance: 90, minPolarAngle: .12, maxPolarAngle: 1.52, autoRotate: !calm, autoRotateSpeed: .16 });
 const homeAt = () => { const a = W / H, d = clamp(72 / Math.min(1.45, a), 46, 74), e = a > 1 ? .52 : .78; return V(Math.sin(.5) * Math.cos(e), Math.sin(e), Math.cos(.5) * Math.cos(e)).multiplyScalar(d); };
-function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); optics.size(el.width, el.height); U.view.value.set(W, H); U.px.value = ratio * H / 800; if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
+function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); optics.size(el.width, el.height); U.view.value.set(W, H); fit(); if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
+// As many points as the screen can keep up with, drawn in a part of the picture.
+function fit() { optics.share(ratio / sharp); U.px.value = ratio * H / 800; }
 // A screen that changes shape (a phone turned on its side) gets the whole galaxy back in view, from the side it was seen from.
 let touched = false; ctl.addEventListener('start', () => { touched = true; });
 function rehome() { const h = homeAt(), d = h.length(), e = Math.asin(h.y / d), az = Math.atan2(camera.position.x, camera.position.z), to = V(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d); fly(() => q.copy(to), () => v.set(0, 0, 0), { time: .9, warp: 0, arch: 0, soft: true, done() { ctl.target.set(0, 0, 0); ctl.enabled = true; ctl.update(); } }); }
@@ -582,7 +584,7 @@ function tick(now) {
   // What the frames say about this screen (pace.mjs) is kept for the session, so the map opens the next time as it ended.
   // The first moments are spent building programs and painting the worlds, and say nothing about this screen.
   // Nor does a frame a second, which is what a browser gives a window that is covered by another.
-  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm && pace.frame(gap)) { bloom.enabled = pace.glow; if (pace.ratio !== ratio) { ratio = pace.ratio; renderer.setPixelRatio(ratio); size(); } dirty = 3; keep(); }
+  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm && pace.frame(gap)) { bloom.enabled = pace.glow; ratio = pace.ratio; fit(); dirty = 3; keep(); }
   if (leaving >= 1) { leaving = 0; lens.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }
@@ -591,7 +593,7 @@ function run() { if (!raf && !gone && built) raf = requestAnimationFrame(tick); 
 function launch() { if (leaving) return; if (calm) return arrive?.(list[selected].p, selected); leaving = .001; run(); }
 const resizer = new ResizeObserver(() => { size(); run(); }); resizer.observe(root); size();
 // Sky, gas and the skins of the worlds are painted once, as sharp as this screen can show.
-const room = Math.min(W, H) * ratio, skins = makeSkins(renderer, painter, room > 560 ? 1024 : room > 280 ? 512 : 256); worlds.dress(skins);
+const room = Math.min(W, H) * sharp, skins = makeSkins(renderer, painter, room > 560 ? 1024 : room > 280 ? 512 : 256); worlds.dress(skins);
 // The first picture waits for its programs, behind a ring of light where the hole will be, instead of stopping the page.
 root.classList.add('waking'); optics.ready(scene, camera).then(() => { built = true; run(); });
 const painted = Promise.all([galaxy.paint(renderer, painter, skins.width, () => !gone), skins.warm([4, ...list.map(w => w.L.kind)])]).then(() => { ready = true; dirty = 3; if (!gone) run(); });

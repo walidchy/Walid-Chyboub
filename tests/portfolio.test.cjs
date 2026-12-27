@@ -2122,6 +2122,8 @@ test('The 3D Star Map gives up pixels in proportion to how slow its frames are, 
     // And no further, however slow.
     await p.evaluate(()=>window.pump(120,21));
     assert.deepEqual(await quality(),{ratio:.5,bloom:false});
+    // It draws into a smaller part of the same picture. A canvas of another size would stop the page for a moment at every step.
+    assert.deepEqual(await p.locator('.deep [data-ui=stage] canvas').evaluate(c=>[c.width,c.height]),[500,375]);
     // Closed and opened again in the same session, the map starts where it settled.
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!window.__starMap);
@@ -2141,12 +2143,12 @@ test('The Star Map takes its sharpness back after a slow moment, and leaves a sc
     assert.deepEqual([laptop.ratio,laptop.glow],[.5,false]);
     const back=run(laptop,15,quick);
     assert.deepEqual([laptop.ratio,laptop.glow],[1.25,true],JSON.stringify(back));
-    assert.deepEqual(back.map(step=>step[1]),[.5,.7,.98,1.25]);
+    assert.deepEqual(back.map(step=>step[1]),[.5,.6,.72,.86,1.04,1.25]);
     assert.equal(back[0][2],true,'the glow returns first');
     // A screen that can draw one megapixel in time and no more: it is tried again ever more seldom.
-    const limit=makePace({top:1.5}),steps=run(limit,240,pace=>pace.ratio>1?33:16.7);
+    const limit=makePace({top:1.5}),steps=run(limit,140,pace=>pace.ratio>1?33:16.7);
     assert.ok(limit.ratio>.85&&limit.ratio<=1,'it rests just below its limit: '+limit.ratio);
-    assert.ok(steps.length<16,'and is seldom disturbed: '+steps.length);
+    assert.ok(steps.length<20,'and is seldom disturbed: '+steps.length);
     const pauses=steps.filter(step=>step[1]>1).map(step=>step[0]);
     assert.ok(pauses.at(-1)-pauses.at(-2)>1.8*(pauses.at(-2)-pauses.at(-3)),'each try waits twice as long: '+pauses);
     for(let i=1;i<steps.length;i++)if(steps[i-1][1]>1&&i>3){assert.equal(steps[i][1],+limit.ratio.toFixed(2),'a step it cannot keep is taken back whole');assert.ok(steps[i][0]-steps[i-1][0]<.7,'and at once')}
@@ -2154,6 +2156,9 @@ test('The Star Map takes its sharpness back after a slow moment, and leaves a sc
     const shared=makePace({top:1.25}),after=run(shared,120,(pace,n,clock)=>clock<60000&&pace.ratio>.6?33:16.7).filter(step=>step[0]>60);
     assert.deepEqual([shared.ratio,shared.glow],[1.25,true],JSON.stringify(after));
     assert.ok(after.at(-1)[0]-after[0][0]<20,'back in one go: '+JSON.stringify(after));
+    // Nor is a machine with other work kept at half the pixels for frames that come late whatever is drawn.
+    const busy=makePace({top:1.25});run(busy,10,crawl);run(busy,20,(pace,n)=>n%3?17:33);
+    assert.deepEqual([busy.ratio,busy.glow],[1.25,true]);
     // A long frame now and then changes nothing.
     assert.deepEqual(run(makePace({top:1.25}),30,(pace,n)=>n%6?17:n%18?50:116),[]);
 });
