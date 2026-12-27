@@ -84,6 +84,8 @@ if(!entrance||entrance.hud)phase('hud');
 entrance?.on(phase);
 function status(text,state){
     el('status').textContent=text;
+    // With a card open these say what the core already shows, and the line stays out of sight.
+    el('status').classList.toggle('quiet',/^(Ready|Thinking…|Speaking…)/.test(text));
     setState(state||(text.startsWith('Speaking')?'speaking':text.startsWith('Listening')?'listening':text.startsWith('Checking')?'thinking':'standby'));
 }
 let leaving=false,greetingTimer,stepTimer,greetingDue=false;
@@ -318,7 +320,7 @@ async function navigate(text){
             flight=await preparing;
         }
         if(id!==request||leaving)return;
-        hint.REST;flight.command(text);sync();
+        hint.rest();flight.command(text);sync();
     }catch{
         preparing=null;
         if(!leaving)status('Map unavailable · You can still ask about projects','error');
@@ -454,6 +456,7 @@ function timing(item){
 // whole text is in the page from the start, only veiled, so it reads and is
 // announced as one piece.
 function write(box,item,{sentences,clock}){
+    box.classList.remove('quiet');
     const words=[],length=(levels[slug(item)]?.length||0)/20-.35;
     box.replaceChildren(...split(item.answer).flatMap((part,i)=>{
         const from=sentences?.[i]??words.length*.045,span=sentences?(sentences[i+1]??length)-.3-from:part.length*.0075;
@@ -469,7 +472,12 @@ function write(box,item,{sentences,clock}){
     clearInterval(unveil);
     const show=()=>{
         const now=paused||still.matches?Infinity:clock();
-        while(words.length&&words[0][0]<=now)words.shift()[1].classList.remove('veil');
+        while(words.length&&words[0][0]<=now){
+            const {classList}=words.shift()[1];
+            // Warm for a moment as it is said, then as cool as the rest.
+            classList.remove('veil');
+            if(now<Infinity&&sentences){classList.add('said');setTimeout(()=>classList.remove('said'),260)}
+        }
         if(!words.length)clearInterval(unveil);
     };
     unveil=setInterval(show,50);show();

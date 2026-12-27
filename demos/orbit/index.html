@@ -10,30 +10,29 @@
 <link rel="stylesheet" href="/css/atlas.css">
 <body data-booting>
 <header>
-<button id="exit" aria-label="Return to portfolio">← <span>Portfolio</span></button>
-<div class="brand">O.R.B.I.T. <small>WALID CHYBOUB · PORTFOLIO INTELLIGENCE</small></div>
+<button id="exit" aria-label="Return to portfolio"><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9H3.500M8 4 3 9l5 5"/></svg><span>Portfolio</span></button>
+<div class="brand">O.R.B.I.T.</div>
 <div class="beacon" aria-hidden="true"><i></i><span id="state">STANDBY</span></div>
 <div class="tools">
 <button id="journey" aria-label="Star Map: AI-guided space exploration" title="AI-Guided Space Exploration">
-<svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="14" cy="14" r="7.7"/><ellipse cx="14" cy="14" rx="14" ry="3.7" transform="rotate(-32 14 14)"/><path d="M6 2v6M3 5h6"/></svg><span>Star Map</span></button>
+<svg viewBox="0 0 28 28" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="14" cy="14" r="7.2"/><ellipse cx="14" cy="14" rx="13" ry="3.7" transform="rotate(-32 14 14)"/></svg><span>Star Map</span></button>
 <button id="view" aria-label="Play spoken briefing">▷ Briefing</button>
 <button id="sound" aria-pressed="true">Voice on</button>
-<button id="motion" aria-label="Pause animation">II</button><button id="full" aria-label="Full screen">⛶</button>
+<button id="motion" aria-label="Pause animation" title="Pause or play the animation">II</button><button id="full" aria-label="Full screen" title="Full screen">⛶</button>
 </div>
 </header>
 <main>
 <div id="sky"><canvas tabindex="0" role="application" aria-label="Map of the portfolio. Arrow keys turn and tilt it, plus and minus zoom, zero resets the view, and Enter shows all topics."></canvas><button id="everything" aria-expanded="false">Show all topics</button><nav aria-label="Topics"></nav></div>
 <aside>
-<div class="tag">IDENTITY</div>
 <h1>Walid Chyboub</h1>
 <p>Full-Stack Developer<br>Software &amp; AI Engineer</p>
-<div class="facts"><span>PROJECTS <b id="project-count"></b></span><span>INTERNSHIPS <b id="intern-count"></b></span></div>
-<button id="stats">GitHub activity →</button>
+<div class="facts"><span><b id="project-count"></b> projects</span><span><b id="intern-count"></b> internships</span></div>
+<button id="stats">GitHub activity <span aria-hidden="true">→</span></button>
 </aside>
 <div id="cards"></div>
 <section id="panel" hidden>
 <div class="tag" id="asked">Response</div>
-<button id="close" aria-label="Close answer">×</button>
+<button id="close" aria-label="Close answer"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"/></svg></button>
 <div aria-live="polite" id="content"></div>
 </section>
 <div class="console">
@@ -42,7 +41,7 @@
 <form><button id="mic" type="button" aria-label="Start voice input" aria-haspopup="dialog" title="Browser speech recognition may send audio to its provider"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg></button>
 <button id="tongue" type="button" aria-label="Spoken language: English. Change" title="The language you speak. Orbit answers in English.">EN</button>
 <input id="ask" aria-label="Ask about Walid" maxlength="240" placeholder="What has he built?" autocomplete="off">
-<button id="send" aria-label="Ask">↑</button></form>
+<button id="send" aria-label="Ask"><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15V3.500M4 8l5-5 5 5"/></svg></button></form>
 </div>
 </main>
 <dialog id="consent" aria-labelledby="mic-title" aria-describedby="mic-detail">
