@@ -106,9 +106,10 @@
 #atlas .flight-deck { grid-area:commands; width:min(810px,100%); margin:10px auto 0; display:flex; gap:9px; align-items:end; position:relative }
 #atlas .console { position:static; transform:none; flex:1; min-width:0; transition:none; opacity:1; width:auto }
 #atlas .console :is(.quick,#wave) { display:none }
-#atlas #status { font:14px/1.35 'Space Grotesk',sans-serif; color:#c6eeff; min-height:19px; margin:0 auto 7px }
-#atlas #sound,#atlas .tour-switch { height:48px; padding:0 13px; border-radius:26px; color:var(--ice) }
-#atlas .tour-switch[aria-pressed=true] { background:#183b56 }
+#atlas #status { font:14px/1.4 'Space Grotesk',sans-serif; color:#dbe8f7; max-width:none; min-height:19px; margin:0 auto 9px }
+/* The voice and the tour stand beside the question bar and match it. (The rule for all controls above names an id, hence the second one.) */
+#atlas#atlas :is(#sound,.tour-switch) { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:48px; padding:0 16px; border:1px solid #ffffff24; border-radius:24px; background:#070a12d6; font:14px 'Space Grotesk',sans-serif; color:#dfe9f8; white-space:nowrap }
+#atlas#atlas .tour-switch[aria-pressed=true] { background:#183b56 }
 #atlas .console form { margin:0; padding:4px }
 #atlas .flight-deck input { width:60px }
 @media(min-width:701px) and (min-height:661px) {
@@ -144,9 +145,10 @@
     #atlas .field-notes { align-self:end; width:100%; max-height:32%; text-align:center; padding:0 8px; border:none; background:none }
     #atlas .field-notes h3,#atlas .field-notes small { display:none }
     #atlas .field-notes p,#atlas .field-notes a { margin:0 5px; font-size:13px; line-height:1.4 }
+    #atlas#atlas #sound { width:48px; padding:0; font-size:0; gap:0 }
+    #atlas#atlas .tour-switch { padding:0 13px; font-size:13px }
     #atlas .flight-deck { gap:5px; padding-top:54px; margin-top:4px }
     #atlas .flight-deck #status { position:absolute; bottom:53px; left:0; width:100%; font-size:12px; margin:0; max-height:49px; overflow:auto }
-    #atlas #sound,#atlas .tour-switch { padding:0 8px; font-size:10px }
     #atlas .flight-deck input { font-size:13px }
 }
 @media(max-height:660px) {

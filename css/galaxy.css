@@ -1,215 +1,280 @@
 /* Star Map in 3D (js/space/galaxy.mjs). Loaded with the scene, over the chart's
-   own controls, which stay in place for screens without a hardware GPU. */
+   own controls, which stay in place for screens without a hardware GPU.
+   The galaxy is the picture. What stands on it is quiet: near black surfaces, one
+   hairline, one warm accent, and figures that are true. */
 #atlas.galaxy { background:#02030a }
 #atlas.galaxy :is(#system,.field-notes,.map-guide,.destination,.chart-tools) { display:none }
 #atlas.galaxy:has(.deep) .map-head { display:none }
 #atlas.galaxy .flight-deck { z-index:3 }
-#atlas .deep { --line:#ffffff2e; --deck:0px; position:absolute; inset:0; overflow:hidden; background:#02030a; font-size:16px; line-height:1.5; outline:none }
+#atlas .deep {
+    --ink:#eef3fb; --soft:#a9b8cf; --line:#ffffff24; --plate:#070a12d6; --warm:#ffcf8f; --edge:clamp(16px,2.4vw,36px); --foot:max(26px,env(safe-area-inset-bottom)); --glide:cubic-bezier(.2,.8,.2,1); --deck:0px;
+    /* Clipped, not only hidden: nothing inside may scroll the map aside. */
+    position:absolute; inset:0; overflow:hidden; overflow:clip; background:#02030a; color:var(--ink); font:400 16px/1.5 'Space Grotesk',Arial,sans-serif; outline:none;
+}
 #atlas.guided .deep { --deck:118px }
-#atlas .deep button,
-#atlas .deep select,
-#atlas .deep a { font:inherit; color:inherit }
+#atlas .deep :is(button,select,a) { font:inherit; color:inherit }
 #atlas .deep button { cursor:pointer; background:none; border:0 }
 #atlas .deep [hidden] { display:none!important }
-#atlas .deep :focus-visible { outline:2px solid #9cc4ff; outline-offset:3px }
+#atlas .deep :focus-visible { outline:2px solid #9cc4ff; outline-offset:2px }
 #atlas .deep [data-ui=stage] { position:absolute; inset:0 }
 #atlas .deep [data-ui=stage] canvas { display:block; cursor:grab; touch-action:none }
 #atlas .deep [data-ui=stage] canvas:active { cursor:grabbing }
 #atlas .deep .ui { transition:opacity .6s,transform .6s }
 #atlas .deep.quiet .ui { opacity:0 }
-#atlas .deep.quiet { cursor:none }
-#atlas .deep.quiet canvas { cursor:none!important }
-#atlas .deep header { position:absolute; inset:0 0 auto; display:flex; align-items:flex-start; gap:10px; padding:20px clamp(16px,2.4vw,36px); pointer-events:none;
-    height:auto; margin:0; border:0; background:none; font-family:'Space Grotesk',Arial,sans-serif; letter-spacing:normal; text-transform:none; color:#eef3ff }
-#atlas .deep header>* { pointer-events:auto }
-#atlas .deep h2 { margin:0; font-size:clamp(28px,3vw,44px); line-height:1; font-weight:600; letter-spacing:-.03em }
-#atlas .deep .who { margin-right:auto; pointer-events:none }
-#atlas .deep .who p { margin:8px 0 6px; font-size:15px; color:#b9c8e8 }
-#atlas .deep .track { width:150px; height:3px; border-radius:2px; background:#ffffff26 }
-#atlas .deep [data-ui=bar] { height:100%; width:0; border-radius:2px; background:#ffc67a; transition:width .8s }
-#atlas .deep .btn { min-height:44px; padding:0 18px; border:1px solid var(--line); border-radius:22px; background:#060a1cb8; display:inline-flex; align-items:center; gap:9px; white-space:nowrap; text-decoration:none; font-size:15px }
-#atlas .deep .btn:hover,#atlas .deep .btn.hot { border-color:#ffd49a; background:#1b1530d9 }
+#atlas .deep.quiet,#atlas .deep.quiet canvas { cursor:none!important }
+#atlas .deep kbd { display:inline-block; min-width:20px; margin:0 1px; padding:0 5px; border:1px solid #ffffff3d; border-radius:5px; background:#070a1299; font:500 11.5px/18px var(--mono); text-align:center; color:var(--ink); text-shadow:none }
+
+/* A control on its own is a pill. Two groups of them share the top right: what to do here, and the window. */
+#atlas .deep .btn { min-height:44px; padding:0 17px; border:1px solid var(--line); border-radius:22px; background:var(--plate); display:inline-flex; align-items:center; justify-content:center; gap:9px; white-space:nowrap; text-decoration:none; font-size:15px; transition:background-color .16s,border-color .16s,color .16s }
 #atlas .deep .btn svg { flex:none }
-#atlas .deep select.btn { appearance:none; padding-right:38px; background:#060a1cb8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23cfe0ff' stroke-width='1.8'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center }
-#atlas .deep select option { background:#0a1026 }
-#atlas .deep [data-ui=labels] button { position:absolute; left:0; top:0; padding:5px 11px; border-radius:14px; font-weight:600; font-size:15px; white-space:nowrap; text-shadow:0 1px 3px #000,0 0 14px #000; transition:opacity .3s }
-#atlas .deep [data-ui=labels] button:hover,#atlas .deep [data-ui=labels] .on { background:color-mix(in srgb,var(--c) 34%,#050818e6); box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 75%,transparent) }
-#atlas .deep [data-ui=labels] .seen::after { content:""; display:inline-block; width:6px; height:6px; border-radius:50%; background:#ffc67a; margin-left:8px; vertical-align:2px }
-#atlas .deep [data-ui=hint] { position:absolute; left:50%; bottom:calc(26px + var(--deck)); transform:translateX(-50%); margin:0; font-size:15px; color:#cbd8f3; text-align:center; text-shadow:0 1px 4px #000; pointer-events:none; width:max-content; max-width:calc(100% - 32px) }
-#atlas .deep[data-mode=world] [data-ui=hint],
-#atlas .deep[data-mode=travel] [data-ui=hint],
-#atlas .deep[data-mode=fall] [data-ui=hint] { opacity:0 }
-#atlas .deep[data-mode=world] .nav,
-#atlas .deep[data-mode=travel] .nav,
-#atlas .deep:is([data-mode=world],[data-mode=travel]) [data-ui=fly],
-#atlas .deep[data-mode=pilot] .nav,
-#atlas .deep[data-mode=fall] header>:not([data-ui=exit]) { opacity:0; visibility:hidden }
+#atlas .deep .btn:is(:hover,.hot) { color:var(--ink); border-color:#ffffff52; background:#151b2ae6 }
+#atlas .deep header { position:absolute; inset:0 0 auto; z-index:3; display:flex; align-items:flex-start; gap:10px; height:auto; margin:0; padding:max(18px,env(safe-area-inset-top)) var(--edge) 0; border:0; background:none; font:inherit; letter-spacing:normal; text-transform:none; color:var(--ink); pointer-events:none }
+#atlas .deep .who { position:relative; margin-right:auto; text-shadow:0 1px 5px #000 }
+/* A shade of its own keeps the title readable in front of a bright world. */
+#atlas .deep .who::before { content:''; position:absolute; inset:-90px -150px -70px -120px; z-index:-1; background:radial-gradient(closest-side,#02030abf 30%,#02030a00); pointer-events:none }
+#atlas .deep h2 { margin:0; font-size:25px; line-height:1; font-weight:600; letter-spacing:-.025em }
+#atlas .deep [data-ui=bar] { display:flex; gap:5px; margin:11px 0 7px }
+#atlas .deep [data-ui=bar] i { width:7px; height:7px; border-radius:50%; box-shadow:inset 0 0 0 1px #ffffff5c; transition:background-color .6s,box-shadow .6s }
+#atlas .deep [data-ui=bar] .on { background:var(--c); box-shadow:0 0 9px var(--c) }
+#atlas .deep [data-ui=seen] { margin:0; font:400 12.5px/1.4 var(--mono); color:var(--soft) }
+#atlas .deep :is([data-ui=tools],[data-ui=frame]) { display:flex; align-items:center; border:1px solid var(--line); border-radius:15px; background:var(--plate); pointer-events:auto }
+#atlas .deep :is([data-ui=tools],[data-ui=frame]) .btn { min-height:44px; border-color:transparent; border-radius:14px; background-color:transparent; border-width:0 }
+#atlas .deep :is([data-ui=tools],[data-ui=frame]) .btn:is(:hover,.hot) { background-color:#ffffff17 }
+#atlas .deep [data-ui=tools] .btn.hot,#atlas .deep [data-ui=tools] [data-ui=fly] { color:#ffe0b5 }
+#atlas .deep [data-ui=frame] .btn { width:44px; padding:0 }
+#atlas .deep [data-ui=frame] [data-ui=full] span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+#atlas .deep :is([aria-pressed=true]>svg>.grow,[aria-pressed=false]>svg>.shrink) { display:none }
+/* The chart's rule for this button names an id, hence the second one here. */
+#atlas#atlas .deep .map-close { width:44px; height:44px; min-width:44px; border:0; border-radius:14px; background:none; color:var(--ink) }
+#atlas#atlas .deep .map-close:hover { background:#ffffff17 }
+#atlas .deep .map-close :is(circle,.rim) { display:none }
+#atlas .deep .map-close svg { width:42px; height:42px; stroke-width:1.5 }
+#atlas .deep select.btn { appearance:none; field-sizing:content; max-width:210px; padding-right:36px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a9b8cf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") no-repeat right 14px center }
+#atlas .deep select option { background:#0a0f1c; color:var(--ink) }
 #atlas .deep [data-ui=leave] { display:none }
 #atlas .deep[data-mode=pilot] [data-ui=leave] { display:inline-flex }
-#atlas .deep[data-mode=pilot] [data-ui=fly] { display:none }
-#atlas .deep [data-ui=reticle] { display:none; position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px; border:1px solid #cfe0ff66; border-radius:50%; pointer-events:none }
-#atlas .deep[data-mode=pilot] [data-ui=reticle] { display:block }
-#atlas .deep [data-ui=land] { position:absolute; left:50%; bottom:calc(74px + var(--deck)); transform:translateX(-50%); background:#ffcf8f; color:#1a1005; font-weight:600; border:0 }
-#atlas .deep [data-ui=panel] { --c:#7b52ff; --l:#e3d5ff; position:absolute; right:clamp(16px,4vw,64px); top:calc(53% - var(--deck)/2); width:min(400px,33vw); transform:translate(50px,-50%); opacity:0; visibility:hidden; transition:opacity .5s .1s,transform .8s cubic-bezier(.2,.8,.2,1),visibility .5s }
+#atlas .deep[data-mode=pilot] :is(.who,[data-ui=fly],[data-ui=tech]) { display:none }
+#atlas .deep[data-mode=pilot] [data-ui=tools] { margin-left:auto }
+#atlas .deep:is([data-mode=world],[data-mode=travel],[data-mode=fall]) [data-ui=tools] { display:none }
+#atlas .deep[data-mode=fall] :is(.who,[data-ui=full]) { visibility:hidden }
+#atlas .deep[data-mode=fall] [data-ui=full] { display:none }
+
+/* The names of the worlds. The one pointed at also says what it is. */
+#atlas .deep [data-ui=labels] button { position:absolute; left:0; top:0; padding:4px 10px; border-radius:13px; font-weight:500; font-size:15px; line-height:1.4; white-space:nowrap; text-shadow:0 1px 3px #000,0 0 12px #000,0 0 3px #000; transition:opacity .3s,background-color .2s }
+#atlas .deep [data-ui=labels] :is(button:hover,.on) { background:color-mix(in srgb,var(--c) 26%,#060912ed); text-shadow:none }
+#atlas .deep [data-ui=labels] .seen::after { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--c); margin-left:8px; vertical-align:2px }
+#atlas .deep[data-mode=map] [data-ui=labels] .aim { z-index:2 }
+#atlas .deep[data-mode=map] [data-ui=labels] .aim::before { content:attr(data-note); position:absolute; left:50%; top:calc(100% + 5px); transform:translateX(-50%); padding:3px 9px; border-radius:9px; background:#060912ed; font:400 12px/1.5 var(--mono); color:var(--soft) }
+#atlas .deep[data-mode=map] [data-ui=labels] .aim[data-side='1']::before { top:auto; bottom:calc(100% + 5px) }
+#atlas .deep [data-ui=hint] { position:absolute; left:50%; bottom:calc(var(--foot) + var(--deck)); transform:translateX(-50%); margin:0; font-size:14.5px; line-height:1.6; color:#c9d6ea; text-align:center; text-shadow:0 1px 4px #000,0 0 10px #000; pointer-events:none; width:max-content; max-width:calc(100% - 32px) }
+#atlas .deep:is([data-mode=world],[data-mode=travel],[data-mode=fall]) [data-ui=hint] { opacity:0 }
+
+/* The world on show and its project. */
+#atlas .deep [data-ui=panel] { --c:#7b52ff; --l:#e3d5ff; position:absolute; z-index:2; right:clamp(16px,4vw,64px); top:calc(53% - var(--deck)/2); width:min(400px,33vw); max-height:calc(100% - var(--deck) - 76px); overflow:auto; scrollbar-width:none; transform:translate(36px,-50%); opacity:0; visibility:hidden; transition:opacity .4s .1s,transform .7s var(--glide),visibility .5s }
 #atlas .deep[data-mode=world] [data-ui=panel].on { opacity:1; visibility:visible; transform:translate(0,-50%) }
-#atlas .deep.quiet [data-ui=panel] { opacity:.0!important }
-#atlas .deep [data-ui=shot] { display:block; width:100%; aspect-ratio:16/9; max-height:32dvh; object-fit:cover; object-position:top; border-radius:10px; border:1px solid color-mix(in srgb,var(--c) 60%,transparent); box-shadow:0 0 60px color-mix(in srgb,var(--c) 35%,transparent) }
-#atlas .deep [data-ui=topic] { margin:18px 0 0; color:var(--l); font-size:15px }
-#atlas .deep [data-ui=name] { margin:0; font-size:clamp(32px,3.4vw,46px); line-height:1.05; font-weight:600; letter-spacing:-.03em }
-#atlas .deep [data-ui=sum] { margin:10px 0 0; color:#d3def4; text-shadow:0 1px 3px #000 }
-#atlas .deep [data-ui=stack] { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 18px }
-#atlas .deep [data-ui=stack]>* { padding:4px 11px; border-radius:14px; border:1px solid #ffffff2e; font-size:14px; background:#050818a6 }
-#atlas .deep [data-ui=stack]>button:hover { border-color:var(--l); background:color-mix(in srgb,var(--c) 40%,#050818) }
+#atlas .deep.quiet [data-ui=panel] { opacity:0!important }
+#atlas .deep [data-ui=shot] { display:block; width:100%; aspect-ratio:16/9; max-height:28dvh; object-fit:cover; object-position:top; border-radius:12px; border:1px solid color-mix(in srgb,var(--c) 45%,#ffffff1f) }
+#atlas .deep [data-ui=topic] { margin:18px 0 6px; font:400 12.5px/1.4 var(--mono); color:var(--l) }
+#atlas .deep [data-ui=name] { margin:0; font-size:clamp(30px,3vw,42px); line-height:1.05; font-weight:600; letter-spacing:-.03em }
+#atlas .deep [data-ui=sum] { margin:11px 0 0; color:#ccd8ea; text-shadow:0 1px 3px #000 }
+#atlas .deep [data-ui=stack] { display:flex; flex-wrap:wrap; gap:6px; margin:15px 0 20px }
+#atlas .deep [data-ui=stack]>* { display:inline-flex; align-items:center; padding:4px 10px; border-radius:9px; border:1px solid #ffffff1f; font:400 12.5px/1.5 var(--mono); color:#c4d1e4; background:#070a12b3; transition:border-color .16s,background-color .16s,color .16s }
+#atlas .deep [data-ui=stack]>button:hover { color:#fff; border-color:color-mix(in srgb,var(--c) 70%,transparent); background:color-mix(in srgb,var(--c) 30%,#070a12) }
 #atlas .deep .acts { display:flex; flex-wrap:wrap; gap:8px }
-#atlas .deep [data-ui=go] { background:var(--l); color:#0a0820; border-color:transparent; font-weight:600 }
-#atlas .deep .move { display:flex; gap:8px; margin-top:12px }
-#atlas .deep .move [data-ui=back] { margin-right:auto }
-@media(max-width:820px) {
-    #atlas .deep header { flex-wrap:wrap; padding:max(14px,env(safe-area-inset-top)) 16px 0; gap:8px }
-    #atlas .deep [data-ui=exit] { order:-1 }
-    #atlas .deep .who { order:-3 }
-    #atlas .deep .who { flex:1 1 calc(100% - 112px) }
-    #atlas .deep [data-ui=full] { order:-2; padding:0; width:44px; justify-content:center }
-    #atlas .deep select.btn { flex:1 1 90px; min-width:0 }
-    #atlas .deep .who p { margin:4px 0 }
-    #atlas .deep .btn { padding:0 14px; font-size:14px }
-    #atlas .deep .btn.ic span { display:none }
-    #atlas .deep select.btn { max-width:170px }
-    #atlas .deep [data-ui=panel] { top:auto; bottom:var(--deck); left:0; right:0; width:auto; padding:16px; transform:translateY(40px); background:linear-gradient(#02030a00,#02030ad9 14%,#02030af2) }
-    #atlas .deep[data-mode=world] [data-ui=panel].on { transform:none }
-    #atlas .deep [data-ui=shot] { display:none }
-    #atlas .deep [data-ui=topic] { margin-top:22px }
-    #atlas .deep:is([data-mode=world],[data-mode=travel]) header>:not([data-ui=exit]) { opacity:0; visibility:hidden }
-    #atlas .deep [data-ui=labels] button { font-size:13px; padding:4px 8px }
-}
-@media(prefers-reduced-motion:reduce) {
-    #atlas .deep * { animation:none!important; transition:none!important }
-}
-#atlas .deep [data-ui=go]:hover { color:#0a0820; background:#fff }
-#atlas .deep [data-ui=land]:hover { color:#1a1005; background:#ffe0b4 }
-#atlas .deep .map-close { height:44px; min-width:44px }
-@media(max-width:820px) {
-    #atlas.guided .deep { --deck:128px }
-}
-/* Under Orbit's guide the narration takes the place of the hints. */
-#atlas.guided .deep:not([data-mode=pilot]) [data-ui=hint] { display:none }
-#atlas.guided .deep [data-ui=shot] { max-height:23dvh }
-#atlas.guided .deep::after { content:''; position:absolute; inset:auto 0 0; height:calc(var(--deck) + 40px); background:linear-gradient(transparent,#02030ae6 40px); pointer-events:none }
-@media(max-height:620px) {
-    #atlas .deep [data-ui=shot] { display:none }
-}
+#atlas .deep [data-ui=go],#atlas .deep [data-ui=go]:hover { background:var(--l); color:#0a0d16; border-color:transparent; font-weight:600 }
+#atlas .deep [data-ui=go]:hover { background:#fff }
+#atlas .deep .move { display:flex; align-items:center; gap:2px; margin-top:18px; padding-top:10px; border-top:1px solid #ffffff17 }
+#atlas .deep .move .btn { border-color:transparent; background-color:transparent; padding:0 12px; color:#ccd8ea }
+#atlas .deep .move .btn:hover { color:#fff; background-color:#ffffff14 }
+#atlas .deep .move [data-ui=back] { margin:0 auto 0 -12px }
+#atlas .deep .move :is([data-ui=prev],[data-ui=next]) { width:44px; padding:0 }
 /* Stars pass behind the text of a world: a soft shade keeps it readable. */
 @media(min-width:821px) {
     #atlas .deep::before { content:''; position:absolute; inset:0 0 0 auto; width:48%; background:radial-gradient(ellipse at 62% 55%,#02030ad9 35%,transparent 72%); opacity:0; transition:opacity .6s; pointer-events:none; z-index:1 }
     #atlas .deep[data-mode=world]::before { opacity:1 }
 }
-#atlas .deep header { z-index:3 }
-#atlas .deep [data-ui=panel] { z-index:2; max-height:calc(100% - var(--deck) - 76px); overflow:auto; scrollbar-width:none }
+
+/* The instruments, the same in the ship and in the suit: a chart of the galaxy seen from
+   above, bottom left, with its readings beside it. They stand on a soft shade, so that
+   they can be read in front of the disk. */
+#atlas .deep [data-ui=radar] { --size:136px; position:absolute; z-index:2; left:var(--edge); bottom:calc(var(--foot) + var(--deck)); width:var(--size); height:var(--size); opacity:0; transition:opacity .5s; pointer-events:none }
+#atlas .deep [data-ui=radar].on { opacity:1 }
+#atlas .deep .dials { position:absolute; left:calc(var(--edge) + 136px + 18px); bottom:calc(var(--foot) + 8px); display:grid; gap:9px; text-shadow:0 1px 4px #000,0 0 12px #000 }
+#atlas .deep .dials p { position:relative; display:flex; align-items:baseline; gap:8px; margin:0 }
+#atlas .deep .dials b { font:500 17px/1 var(--mono); font-variant-numeric:tabular-nums }
+#atlas .deep .dials span { font-size:13px; line-height:1; color:var(--soft) }
+#atlas .deep [data-ui=hud] { position:absolute; inset:0 0 var(--deck); pointer-events:none; opacity:0; transition:opacity .5s; z-index:1 }
+#atlas .deep[data-mode=pilot] [data-ui=hud].on { opacity:1 }
+#atlas .deep [data-ui=hud]::before { content:''; position:absolute; inset:0 0 calc(-1*var(--deck)); background:radial-gradient(ellipse at center,transparent 45%,#ff9a3c 140%); opacity:calc(var(--pull,0)*.55) }
+#atlas .deep :is([data-ui=hud],[data-ui=eva])::after { content:''; position:absolute; inset:auto 0 calc(-1*var(--deck)); height:calc(210px + var(--deck)); background:linear-gradient(#02030a00,#02030ab3 80%); z-index:-1; pointer-events:none }
+#atlas .deep [data-ui=speed] { padding-bottom:11px }
+#atlas .deep [data-ui=speed] b { font-size:27px }
+#atlas .deep [data-ui=gauge] { position:absolute; left:0; bottom:0; width:112px; height:2px; border-radius:1px; background:#a9c8ff; transform-origin:left }
+#atlas .deep [data-ui=speed]::before { content:''; position:absolute; left:0; bottom:0; width:112px; height:2px; border-radius:1px; background:#ffffff26 }
+#atlas .deep [data-ui=speed].hot [data-ui=gauge] { background:var(--warm) }
+/* The ship's clock beside the galaxy's: shown only in the well, where the two part. */
+#atlas .deep [data-ui=time] { opacity:0; transition:opacity .4s }
+#atlas .deep [data-ui=time].on { opacity:1 }
+#atlas .deep [data-ui=time] b { color:var(--warm) }
+#atlas .deep [data-ui=near] { position:absolute; right:var(--edge); bottom:calc(var(--foot) + 4px); margin:0; display:flex; align-items:baseline; gap:9px; padding-left:16px; text-shadow:0 1px 4px #000,0 0 12px #000 }
+#atlas .deep [data-ui=near]::before { content:''; position:absolute; left:0; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--c,#9cc4ff) }
+#atlas .deep [data-ui=near] b { font-size:16px; font-weight:500 }
+#atlas .deep [data-ui=near] span { font:400 13px/1 var(--mono); color:var(--soft); font-variant-numeric:tabular-nums }
+/* The autopilot sits above the world it speaks of. */
+#atlas .deep [data-ui=auto] { position:absolute; right:var(--edge); bottom:calc(var(--foot) + 40px + var(--deck)); z-index:2 }
+#atlas .deep [data-ui=auto].hot,#atlas .deep [data-ui=land] { color:#1a1005; background:var(--warm); border-color:transparent; font-weight:600 }
+#atlas .deep :is([data-ui=auto].hot,[data-ui=land]):hover { color:#1a1005; background:#ffe0b4 }
+#atlas .deep:not([data-mode=pilot]) [data-ui=auto] { display:none }
+#atlas .deep [data-ui=land] { position:absolute; left:50%; bottom:calc(var(--foot) + 46px + var(--deck)); transform:translateX(-50%) }
+#atlas .deep[data-mode=pilot] :is([data-ui=land],[data-ui=hint]) { z-index:2 }
+/* The controls are explained at the start of a flight, then the view is left clear. */
+#atlas .deep[data-mode=pilot] [data-ui=hint] { max-width:calc(100% - 700px); transition:opacity 1.2s }
+#atlas .deep[data-mode=pilot].settled [data-ui=hint] { opacity:0 }
+#atlas .deep [data-ui=reticle] { display:none; position:absolute; left:50%; top:50%; width:30px; height:30px; margin:-15px; border:1px solid #dbe8ff5c; border-radius:50%; pointer-events:none }
+#atlas .deep[data-mode=pilot] [data-ui=reticle] { display:block }
+#atlas .deep [data-ui=reticle]::after { content:''; position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%; background:#eef5ff; transform:translate(var(--x,0),var(--y,0)) }
+/* One arrow on the rim names the world to turn to. */
+#atlas .deep [data-ui=marks] i { position:absolute; left:0; top:0; width:9px; height:9px; margin:-4.5px; border:solid currentColor; border-width:2px 2px 0 0; transition:opacity .3s }
+#atlas .deep [data-ui=marks] span { position:absolute; left:0; top:0; font-size:14px; font-weight:500; white-space:nowrap; text-shadow:0 1px 4px #000,0 0 12px #000; transition:opacity .3s }
+#atlas .deep [data-ui=alarm] { position:absolute; left:50%; top:calc(50% + 44px); transform:translateX(-50%); margin:0; padding:5px 14px; border-radius:14px; background:#120b04d9; color:#ffd49a; font-size:14.5px; font-weight:500; white-space:nowrap; pointer-events:none; z-index:1 }
+#atlas .deep [data-ui=alarm]:empty,#atlas .deep:not([data-mode=pilot]) [data-ui=alarm] { display:none }
+#atlas .deep [data-ui=hud].danger+[data-ui=alarm] { animation:alarm .5s steps(2,jump-none) infinite }
+@keyframes alarm { to { background:#5a2405e6; color:#fff } }
+
+/* Touch: a stick for the left thumb, boost for the right, and the instruments under the header. */
+#atlas .deep [data-ui=pad] { display:none }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=pad] { display:block }
+#atlas .deep.thumbs[data-mode=pilot] { --high:calc(max(18px,env(safe-area-inset-top)) + 58px) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=radar] { --size:104px; bottom:auto; top:var(--high) }
+#atlas .deep.thumbs[data-mode=pilot] :is(.dials,[data-ui=near],[data-ui=auto]) { left:calc(var(--edge) + 104px + 14px); right:auto; bottom:auto }
+#atlas .deep.thumbs[data-mode=pilot] .dials { top:calc(var(--high) + 2px); grid-auto-flow:column; align-items:end; gap:20px }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=time] { order:1; padding-bottom:11px }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=near] { top:calc(var(--high) + 47px) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=auto] { top:calc(var(--high) + 78px); font-size:14px }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:calc(178px + var(--deck)); max-width:calc(100% - 32px) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:calc(182px + var(--deck)) }
+#atlas .deep.thumbs[data-mode=pilot].landable [data-ui=hint] { opacity:0 }
+#atlas .deep.thumbs [data-ui=hud]::after { inset:0 0 auto; height:250px; background:linear-gradient(#02030ab3 40%,#02030a00) }
+#atlas .deep [data-ui=stick] { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:calc(var(--foot) + var(--deck)); width:128px; height:128px; border-radius:50%; border:1px solid #ffffff33; background:radial-gradient(circle,#0b1020a6 30%,#070a1266); touch-action:none; z-index:3 }
+#atlas .deep [data-ui=stick] i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:#dfe9f8e6 }
+#atlas .deep [data-ui=stick].held { border-color:#ffffff80 }
+#atlas .deep :is([data-ui=boost],[data-ui=slow]) { position:absolute; bottom:calc(max(40px,env(safe-area-inset-bottom)) + var(--deck)); border-radius:50%; background:var(--plate); touch-action:none; user-select:none; -webkit-user-select:none; z-index:3 }
+#atlas .deep [data-ui=boost] { right:max(26px,env(safe-area-inset-right)); width:96px; height:96px; border:1px solid #ffcf8f80; color:var(--warm); font-weight:600; font-size:15px }
+#atlas .deep [data-ui=slow] { right:calc(max(26px,env(safe-area-inset-right)) + 108px); width:68px; height:68px; border:1px solid #ffffff3d; font-size:13.5px }
+#atlas .deep [data-ui=boost].held { background:var(--warm); color:#1a1005 }
+#atlas .deep [data-ui=slow].held { background:#dfe9f8; color:#0a1026 }
+
+/* The jump, from the airlock to the horizon. */
+#atlas .deep[data-mode=fall] [data-ui=stage] canvas { cursor:move }
+#atlas .deep [data-ui=eva] { position:absolute; inset:0 0 var(--deck); z-index:2; pointer-events:none }
+#atlas .deep [data-ui=eva] button { pointer-events:auto; user-select:none; -webkit-user-select:none; touch-action:none }
+#atlas .deep [data-ui=trajectory] { font-size:16px; font-weight:500; line-height:1; color:#fff }
+#atlas .deep .eva-controls { position:absolute; bottom:var(--foot); left:0; display:grid; justify-items:center; width:100%; gap:12px }
+#atlas .deep [data-ui=jumpHelp] { margin:0; font-size:14.5px; color:#dbe6f6; text-shadow:0 1px 4px #000,0 0 10px #000,0 0 4px #000 }
+#atlas .deep :is([data-ui=launchControls],[data-ui=jets]) { display:flex; gap:8px }
+#atlas .deep [data-ui=eva] :is([data-ui=push],[data-ui=burn]) { background:#f1ece4; border-color:transparent; color:#14100a; font-weight:600 }
+#atlas .deep [data-ui=eva] [data-ui=push] { min-width:152px; background:linear-gradient(90deg,var(--warm) calc(100% * var(--charge,0)),#f1ece4 0) }
+#atlas .deep [data-ui=eva] [data-ui=jets] :is([aria-pressed=true],.held) { color:#1a1005; border-color:transparent; background:var(--warm) }
+#atlas .deep [data-ui=skipJump] { position:absolute; right:var(--edge); bottom:var(--foot) }
+
+/* The opening: the controls wait until the worlds have arrived. */
 /* Until the first picture is ready: a ring where the hole will be. */
 #atlas .deep.waking::before { content:''; position:absolute; inset:auto; left:50%; top:50%; width:74px; height:74px; margin:-37px; border-radius:50%; background:none; border:1px solid #ffcf8f; box-shadow:0 0 26px #ff9a3c73,inset 0 0 20px #ff9a3c59; opacity:.5; animation:waking 1.5s ease-in-out infinite alternate; z-index:0 }
 #atlas .deep.waking .ui { opacity:0 }
 @keyframes waking { from { opacity:.16; transform:scale(.9) } to { opacity:.75; transform:none } }
-/* The opening: the controls wait until the worlds have arrived. */
 #atlas .deep.opening .ui { opacity:0; pointer-events:none }
-#atlas .deep.opening header>:not([data-ui=exit]) { pointer-events:none }
-#atlas .deep [data-ui=skip] { position:absolute; left:50%; bottom:calc(26px + var(--deck)); transform:translateX(-50%); z-index:3; color:#cbd8f3; background:#060a1c99 }
+#atlas .deep.opening header.ui { opacity:1 }
+#atlas .deep.opening header :is(.who,[data-ui=tools]) { opacity:0; pointer-events:none }
+#atlas .deep header :is(.who,[data-ui=tools]) { transition:opacity .6s }
+/* What a mode brings back does not snap into place. */
+#atlas .deep header :is(.who,[data-ui=tools]) { animation:arrive .45s ease-out }
+@keyframes arrive { from { opacity:0 } }
+#atlas .deep [data-ui=skip] { position:absolute; left:50%; bottom:calc(var(--foot) + var(--deck)); transform:translateX(-50%); z-index:3 }
 /* Fly is pointed out until the visitor has flown once. */
-#atlas .deep.invite[data-mode=map] [data-ui=fly] { border-color:#ffd49a; box-shadow:0 0 0 0 #ffd49a80; animation:fly-call 2.4s ease-out infinite }
+#atlas .deep.invite[data-mode=map] [data-ui=fly] { animation:fly-call 2.4s ease-out infinite }
 @keyframes fly-call { 0% { box-shadow:0 0 0 0 #ffd49a8c } 70%,100% { box-shadow:0 0 0 14px #ffd49a00 } }
-#atlas .deep [data-ui=coach] { position:absolute; z-index:3; margin:0; transform:translateX(-50%); padding:8px 14px; border-radius:12px; background:#ffcf8f; color:#1a1005; font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; box-shadow:0 8px 30px #0009 }
-#atlas .deep [data-ui=coach]::before { content:''; position:absolute; left:50%; top:-5px; width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg) }
+#atlas .deep [data-ui=coach] { position:absolute; z-index:3; margin:0; transform:translateX(-50%); padding:8px 14px; border-radius:12px; background:var(--warm); color:#1a1005; font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none }
+#atlas .deep [data-ui=coach]::before { content:''; position:absolute; left:calc(50% + var(--tip,0px)); top:-5px; width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg) }
 #atlas .deep:not([data-mode=map]) [data-ui=coach],#atlas .deep.opening [data-ui=coach],#atlas .deep.quiet [data-ui=coach] { display:none }
-/* The pilot's instruments: speed, the nearest world, chevrons on the rim, and the hole's warning. */
-#atlas .deep [data-ui=reticle]::after { content:''; position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%; background:#e6efff; transform:translate(var(--x,0),var(--y,0)) }
-#atlas .deep [data-ui=hud] { position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .5s; font-family:'Space Grotesk',Arial,sans-serif; color:#e6efff; z-index:1 }
-#atlas .deep[data-mode=pilot] [data-ui=hud].on { opacity:1 }
-#atlas .deep [data-ui=hud]::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at center,transparent 45%,#ff9a3c 140%); opacity:calc(var(--pull,0)*.55) }
-/* A soft shade keeps the instruments readable in front of a bright world. */
-#atlas .deep [data-ui=hud]::after { content:''; position:absolute; inset:auto 0 0; height:calc(150px + var(--deck)); background:linear-gradient(transparent,#02030ab3); z-index:-1 }
-#atlas .deep[data-mode=pilot] :is([data-ui=land],[data-ui=hint]) { z-index:2 }
-#atlas .deep.thumbs [data-ui=hud]::after { inset:0 0 auto; height:240px; background:linear-gradient(#02030ab3 40%,transparent) }
-#atlas .deep [data-ui=hud] p { position:absolute; margin:0; display:flex; align-items:baseline; gap:8px; text-shadow:0 1px 4px #000 }
-#atlas .deep [data-ui=speed] { left:clamp(16px,2.4vw,36px); bottom:calc(30px + var(--deck)); padding-bottom:9px }
-#atlas .deep [data-ui=speed] b { font-size:30px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:.02em }
-#atlas .deep [data-ui=hud] span { font-size:13px; color:#b9c8e8 }
-#atlas .deep [data-ui=gauge] { position:absolute; left:0; bottom:0; width:120px; height:3px; border-radius:2px; background:#9cc4ff; transform-origin:left; box-shadow:0 0 0 1px #ffffff1f }
-#atlas .deep [data-ui=speed].hot [data-ui=gauge] { background:#ffcf8f }
-#atlas .deep [data-ui=near] { right:clamp(16px,2.4vw,36px); bottom:calc(30px + var(--deck)); padding-left:14px }
-#atlas .deep [data-ui=near]::before { content:''; position:absolute; left:0; top:50%; width:7px; height:7px; margin-top:-3px; border-radius:50%; background:var(--c,#9cc4ff); box-shadow:0 0 10px var(--c,#9cc4ff) }
-#atlas .deep [data-ui=near] b { font-size:16px; font-weight:600 }
-/* The ship's clock beside the galaxy's: shown only in the well, where the two part. */
-#atlas .deep [data-ui=time] { left:clamp(16px,2.4vw,36px); bottom:calc(84px + var(--deck)); opacity:0; transition:opacity .4s }
-#atlas .deep [data-ui=time].on { opacity:1 }
-#atlas .deep [data-ui=time] b { font-size:18px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; color:#ffd49a }
-/* The autopilot sits above the world it speaks of. */
-#atlas .deep [data-ui=auto] { position:absolute; right:clamp(16px,2.4vw,36px); bottom:calc(64px + var(--deck)); z-index:2; min-height:44px; font-size:14px; color:#dceaff }
-#atlas .deep [data-ui=auto].hot { color:#1a1005; background:#ffcf8f; border-color:transparent; font-weight:600 }
-#atlas .deep:not([data-mode=pilot]) [data-ui=auto] { display:none }
-/* The controls are explained at the start of a flight, then the view is left clear. */
-#atlas .deep[data-mode=pilot] [data-ui=hint] { max-width:calc(100% - 420px); transition:opacity 1.2s }
-#atlas .deep[data-mode=pilot].settled [data-ui=hint] { opacity:0 }
-#atlas .deep [data-ui=marks] i { position:absolute; left:0; top:0; width:0; height:0; margin:-7px 0 0 -6px; border:7px solid transparent; border-left:12px solid currentColor; border-right:0; filter:drop-shadow(0 0 5px currentColor); transition:opacity .3s }
-#atlas .deep [data-ui=alarm] { position:absolute; left:50%; top:calc(50% + 48px); transform:translateX(-50%); margin:0; padding:5px 14px; border-radius:14px; border:1px solid #ffb86b99; background:#1c1005cc; color:#ffd49a; font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; z-index:1 }
-#atlas .deep [data-ui=alarm]:empty,#atlas .deep:not([data-mode=pilot]) [data-ui=alarm] { display:none }
-#atlas .deep [data-ui=hud].danger+[data-ui=alarm] { animation:alarm .5s steps(2,jump-none) infinite }
-@keyframes alarm { to { background:#5a2405e6; color:#fff } }
-/* Touch: a stick for the left thumb, boost for the right. */
-#atlas .deep [data-ui=pad] { display:none }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=pad] { display:block }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=speed] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 118px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=near] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 122px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=time] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 164px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=auto] { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 154px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:calc(178px + var(--deck)); max-width:calc(100% - 32px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:calc(182px + var(--deck)) }
-#atlas .deep.thumbs[data-mode=pilot].landable [data-ui=hint] { opacity:0 }
-@media(min-width:821px) {
-    #atlas .deep.thumbs[data-mode=pilot] :is([data-ui=speed],[data-ui=near]) { top:96px }
-    #atlas .deep.thumbs[data-mode=pilot] :is([data-ui=time],[data-ui=auto]) { top:134px }
+
+/* Under Orbit's guide the narration takes the place of the hints. */
+#atlas.guided .deep:not([data-mode=pilot]) [data-ui=hint] { display:none }
+#atlas.guided .deep [data-ui=shot] { max-height:18dvh }
+#atlas.guided .deep [data-ui=stack] { margin:12px 0 14px }
+#atlas.guided .deep .move { margin-top:10px; padding-top:4px }
+#atlas.guided .deep::after { content:''; position:absolute; inset:auto 0 0; height:calc(var(--deck) + 40px); background:linear-gradient(transparent,#02030ae6 40px); pointer-events:none }
+
+/* ---------- smaller screens ---------- */
+@media(max-width:1180px) {
+    #atlas .deep[data-mode=pilot] [data-ui=hint] { bottom:calc(var(--foot) + 152px + var(--deck)); max-width:calc(100% - 32px) }
+    #atlas .deep[data-mode=pilot] [data-ui=land] { bottom:calc(var(--foot) + 92px + var(--deck)) }
 }
-#atlas .deep [data-ui=stick] { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--deck)); width:128px; height:128px; border-radius:50%; border:1px solid #ffffff40; background:radial-gradient(circle,#0b1230b3 30%,#060a1c66); touch-action:none; z-index:3 }
-#atlas .deep [data-ui=stick] i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:#cfe0ffd9; box-shadow:0 0 18px #9cc4ff80 }
-#atlas .deep [data-ui=stick].held { border-color:#9cc4ff }
-#atlas .deep [data-ui=boost] { position:absolute; right:max(26px,env(safe-area-inset-right)); bottom:calc(max(40px,env(safe-area-inset-bottom)) + var(--deck)); width:96px; height:96px; border-radius:50%; border:1px solid #ffd49a99!important; background:#1b1530b3!important; color:#ffd49a!important; font-weight:600; font-size:15px; touch-action:none; user-select:none; -webkit-user-select:none; z-index:3 }
-#atlas .deep [data-ui=boost].held { background:#ffcf8f!important; color:#1a1005!important }
-#atlas .deep [data-ui=slow] { position:absolute; right:calc(max(26px,env(safe-area-inset-right)) + 108px); bottom:calc(max(40px,env(safe-area-inset-bottom)) + var(--deck)); width:68px; height:68px; border-radius:50%; border:1px solid #ffffff4d!important; background:#060a1cb3!important; color:#dceaff!important; font-size:13px; touch-action:none; user-select:none; -webkit-user-select:none; z-index:3 }
-#atlas .deep [data-ui=slow].held { background:#cfe0ff!important; color:#0a1026!important }
+@media(max-width:900px) {
+    /* The controls of the suit take the foot of the screen; its instruments move to the top. */
+    #atlas .deep[data-mode=fall] [data-ui=radar] { --size:104px; bottom:auto; top:max(18px,env(safe-area-inset-top)) }
+    #atlas .deep [data-ui=eva] .dials { left:calc(var(--edge) + 104px + 14px); bottom:auto; top:calc(max(18px,env(safe-area-inset-top)) + 12px) }
+    #atlas .deep [data-ui=eva]::before { content:''; position:absolute; inset:0 0 auto; height:170px; background:linear-gradient(#02030ab3 40%,#02030a00); z-index:-1 }
+}
+@media(max-width:640px) {
+    #atlas .deep header { flex-wrap:wrap; gap:10px 8px; padding:max(14px,env(safe-area-inset-top)) 16px 0 }
+    #atlas .deep [data-ui=tools] { order:1 }
+    #atlas .deep:not([data-mode=pilot]) [data-ui=tools] { flex:1 1 100% }
+    #atlas .deep [data-ui=tools] .btn { flex:none; padding:0 14px }
+    #atlas .deep [data-ui=tools] select.btn { flex:1 1 90px; min-width:0; max-width:none; margin-right:auto; padding-right:32px }
+    #atlas .deep[data-mode=pilot] [data-ui=tools] { order:0 }
+}
 @media(max-width:820px) {
+    #atlas.guided .deep { --deck:128px }
+    #atlas .deep [data-ui=panel] { top:auto; bottom:var(--deck); left:0; right:0; width:auto; padding:16px 16px max(16px,env(safe-area-inset-bottom)); transform:translateY(40px); background:linear-gradient(#02030a00,#02030ad9 14%,#02030af2) }
+    #atlas .deep[data-mode=world] [data-ui=panel].on { transform:none }
+    #atlas .deep [data-ui=shot] { display:none }
+    #atlas .deep [data-ui=topic] { margin-top:22px }
+    #atlas .deep [data-ui=labels] button { font-size:13.5px; padding:4px 8px }
     #atlas .deep [data-ui=coach] { font-size:13px }
-    #atlas .deep [data-ui=speed] b { font-size:24px }
+    #atlas .deep .move { margin-top:12px; padding-top:6px }
 }
-@media(prefers-reduced-motion:reduce) {
-    #atlas .deep.invite[data-mode=map] [data-ui=fly] { box-shadow:0 0 0 3px #ffd49a66 }
-}
-/* The jump is available from orbit and the pilot's seat. */
-#atlas .deep:is([data-mode=world],[data-mode=travel]) [data-ui=dive] { display:none }
-#atlas .deep[data-mode=pilot] [data-ui=tech] { display:none }
-#atlas .deep[data-mode=fall] [data-ui=stage] canvas { cursor:move }
-#atlas .deep [data-ui=eva] { position:absolute; inset:0 0 var(--deck); z-index:2; color:#f4f8ff; pointer-events:none; font:14px/1.35 'Space Grotesk',Arial,sans-serif }
-#atlas .deep [data-ui=eva] button { pointer-events:auto; user-select:none; -webkit-user-select:none; touch-action:none; background:#060f1ee6; color:#dceaff }
-#atlas .deep [data-ui=eva] button:hover { border-color:#a9d7ff }
-#atlas .deep .meters { position:absolute; left:clamp(16px,2.4vw,36px); top:max(23px,env(safe-area-inset-top)); display:flex; gap:16px; font:12px/1.5 'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; color:#adbed5; text-shadow:0 1px 4px #000 }
-#atlas .deep .meters b { color:white; font-weight:500 }
-#atlas .deep [data-ui=trajectory] { text-transform:uppercase; letter-spacing:.1em; color:#a0ecff }
-#atlas .deep .eva-controls { position:absolute; bottom:max(24px,env(safe-area-inset-bottom)); display:grid; justify-items:center; width:100%; gap:10px }
-#atlas .deep [data-ui=jumpHelp] { margin:0; color:#e4f0ff; text-shadow:0 1px 4px #000,0 0 10px #000,0 0 4px #000 }
-#atlas .deep :is([data-ui=launchControls],[data-ui=jets]) { display:flex; gap:10px }
-#atlas .deep [data-ui=eva] :is([data-ui=push],[data-ui=burn]) { background:#d9f4ff; border-color:#d9f4ff; color:#041429; font-weight:600 }
-#atlas .deep [data-ui=eva] [data-ui=push] { min-width:152px; justify-content:center; background:linear-gradient(90deg,#58d5ff calc(100% * var(--charge,0)),#d9f4ff 0) }
-#atlas .deep [data-ui=eva] [data-ui=jets] :is([aria-pressed=true],.held) { color:#071123; background:#ffc877 }
-#atlas .deep [data-ui=skipJump] { position:absolute; right:clamp(16px,2.4vw,36px); bottom:max(24px,env(safe-area-inset-bottom)); font-size:13px }
 @media(max-width:740px) {
-    #atlas .deep [data-ui=skipJump] { top:max(12px,env(safe-area-inset-top)); right:74px; bottom:auto }
-    #atlas .deep .meters { top:calc(max(12px,env(safe-area-inset-top)) + 56px); left:0; width:100%; justify-content:center; gap:12px; font-size:11px }
+    #atlas .deep [data-ui=skipJump] { top:max(14px,env(safe-area-inset-top)); right:74px; bottom:auto }
+    #atlas .deep[data-mode=fall] [data-ui=radar] { top:calc(max(14px,env(safe-area-inset-top)) + 54px) }
+    #atlas .deep [data-ui=eva] .dials { top:calc(max(14px,env(safe-area-inset-top)) + 68px) }
+    #atlas .deep [data-ui=eva]::before { height:230px }
     #atlas .deep [data-ui=jets] { gap:6px }
-    #atlas .deep [data-ui=jets] .btn { padding:0 clamp(7px,2.5vw,13px); font-size:clamp(12px,3.4vw,14px) }
-    #atlas .deep [data-ui=jumpHelp] { max-width:92%; font-size:12px; text-align:center }
+    #atlas .deep [data-ui=jets] .btn { padding:0 clamp(7px,2.5vw,13px); font-size:clamp(12.5px,3.5vw,14px) }
+    #atlas .deep [data-ui=jumpHelp] { max-width:92%; font-size:13px; text-align:center }
+}
+@media(max-width:360px) {
+    #atlas .deep [data-ui=tools] .btn { padding:0 10px }
+    #atlas .deep [data-ui=tools] :is([data-ui=dive],[data-ui=fly]) svg { display:none }
+    #atlas .deep.thumbs[data-mode=pilot] [data-ui=radar] { --size:88px }
+    #atlas .deep.thumbs[data-mode=pilot] :is(.dials,[data-ui=near],[data-ui=auto]) { left:calc(var(--edge) + 88px + 12px) }
+    #atlas .deep.thumbs[data-mode=pilot] [data-ui=auto] { padding:0 12px; font-size:13px }
+    #atlas .deep [data-ui=stick] { left:14px; width:112px; height:112px }
+    #atlas .deep [data-ui=boost] { right:14px; width:88px; height:88px }
+    #atlas .deep [data-ui=slow] { right:110px; width:60px; height:60px }
+}
+@media(max-height:620px) {
+    #atlas .deep [data-ui=shot] { display:none }
 }
 @media(max-height:470px) {
     #atlas .deep .eva-controls { bottom:8px }
     #atlas .deep [data-ui=jumpHelp] { display:none }
-    #atlas .deep .meters { top:16px; left:16px; flex-direction:column; gap:2px; width:auto }
+    #atlas .deep[data-mode=pilot]:not(.thumbs) [data-ui=hint] { bottom:auto; top:72px; font-size:13px }
+    #atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:var(--foot) }
+    #atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:var(--foot) }
 }
-@media(max-width:360px) {
-    #atlas .deep [data-ui=dive] svg { display:none }
+/* Low and wide: the project keeps its buttons in view. */
+@media(max-height:470px) and (min-width:641px) {
+    #atlas .deep [data-ui=panel] { top:50%; bottom:auto; left:auto; right:16px; width:min(400px,42vw); max-height:none; padding:0; background:none }
+    #atlas .deep[data-mode=world] [data-ui=panel].on { transform:translate(0,-50%) }
+    #atlas .deep [data-ui=topic] { margin:44px 0 3px }
+    #atlas .deep [data-ui=name] { font-size:26px }
+    #atlas .deep [data-ui=sum] { margin-top:6px; font-size:14px; line-height:1.4 }
+    #atlas .deep [data-ui=stack] { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:10px 0 12px }
+    #atlas .deep [data-ui=stack]>* { flex:none }
+    #atlas .deep .move { margin-top:8px; padding-top:2px }
+    #atlas .deep::before { width:60% }
+}
+@media(prefers-reduced-motion:reduce) {
+    #atlas .deep * { animation:none!important; transition:none!important }
+    #atlas .deep.invite[data-mode=map] [data-ui=fly] { box-shadow:0 0 0 2px #ffd49a80 }
 }

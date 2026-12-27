@@ -8,23 +8,26 @@ import { OrbitControls } from '../vendor/three/controls/OrbitControls.js';
 import { makeHole, LENS } from './hole.mjs';
 import { makeGalaxy } from './stars.mjs';
 import { makeWorlds } from './worlds.mjs';
-import { makePilot, SCALE } from './pilot.mjs';
+import { makePilot, SCALE, WELL } from './pilot.mjs';
 import { makeJump } from './jump.mjs';
 import { makePainter, makeSkins, noiseBlock } from './surface.mjs';
 import { makeOptics } from './optics.mjs';
+import { makeRadar } from './radar.mjs';
 
+const ICON = (path, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const LEFT = ICON('<path d="m11 3.5-5.5 5.5 5.5 5.5"/>'), RIGHT = ICON('<path d="m7 3.5 5.5 5.5-5.5 5.5"/>');
 const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria-label="Project worlds"></nav>
-<header class="ui"><div class="who"><h2>Star Map</h2><p data-ui="seen" role="status"></p><div class="track"><div data-ui="bar"></div></div></div>
-<select data-ui="tech" class="btn nav" aria-label="Show worlds connected by a technology"></select>
-<button data-ui="dive" class="btn" aria-keyshortcuts="J" title="Jump from the ship into the black hole and discover a project (J)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="3.4"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/></svg>Jump</button>
-<button data-ui="fly" class="btn" title="Pilot a ship (P)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 2 2 8l5.500 2.500L10 16z"/></svg>Fly</button><button data-ui="leave" class="btn">Stop flying</button>
-<button data-ui="full" class="btn ic" aria-pressed="false" title="Full screen (F)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg><span>Full screen</span></button><span data-ui="exit"></span></header>
-<div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p><p data-ui="time"><b></b><span>ship time</span></p><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p>
+<header class="ui"><div class="who"><h2>Star Map</h2><div data-ui="bar" aria-hidden="true"></div><p data-ui="seen" role="status"></p></div>
+<div data-ui="tools"><select data-ui="tech" class="btn" aria-label="Show worlds connected by a technology"></select>
+<button data-ui="dive" class="btn" aria-keyshortcuts="J" title="Jump from the ship into the black hole and discover a project (J)">${ICON('<circle cx="9" cy="9" r="3.3"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/>')}Jump</button>
+<button data-ui="fly" class="btn" title="Pilot a ship (P)">${ICON('<path d="M16 2 2 8l5.5 2.5L10 16z"/>')}Fly</button><button data-ui="leave" class="btn">Stop flying</button></div>
+<div data-ui="frame"><button data-ui="full" class="btn" aria-pressed="false" title="Full screen (F)">${ICON('<path class="grow" d="M2.5 6.5v-4h4M11.5 2.5h4v4M15.5 11.5v4h-4M6.5 15.5h-4v-4"/><path class="shrink" d="M6.5 2.5v4h-4M11.5 2.5v4h4M11.5 15.5v-4h4M6.5 15.5v-4h-4"/>')}<span>Full screen</span></button><span data-ui="exit"></span></div></header>
+<div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><div class="dials"><p data-ui="time"><b></b><span>ship time</span></p><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p></div><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p><canvas data-ui="radar" aria-hidden="true"></canvas>
 <div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="slow" type="button">Brake</button><button data-ui="boost" type="button">Boost</button></div>
 <button data-ui="land" class="btn" hidden></button><button data-ui="auto" class="btn" type="button" aria-keyshortcuts="T" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button>
 <section data-ui="eva" aria-label="Astronaut controls" hidden>
-  <div class="meters" aria-hidden="true">
-    <span data-ui="trajectory"></span><span><b data-ui="velocity"></b> u/s</span><span>Core <b data-ui="range"></b> u</span>
+  <div class="dials" aria-hidden="true">
+    <p data-ui="trajectory"></p><p><b data-ui="range"></b><span>from the core</span></p><p><b data-ui="velocity"></b><span>speed</span></p>
   </div>
   <div class="eva-controls">
     <p data-ui="jumpHelp" role="status"></p>
@@ -43,7 +46,7 @@ const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria
 </section><p data-ui="coach" role="status" hidden></p><p data-ui="hint" class="ui"></p>
 <section data-ui="panel" aria-live="polite"><img data-ui="shot" alt=""><p data-ui="topic"></p><h3 data-ui="name"></h3><p data-ui="sum"></p><div data-ui="stack"></div>
 <div class="acts"><button type="button" data-ui="go" class="btn">Open project</button><a data-ui="study" class="btn" target="_blank" rel="noopener">Case study</a><a data-ui="live" class="btn" target="_blank" rel="noopener">Live demo</a><a data-ui="git" class="btn" target="_blank" rel="noopener">GitHub</a></div>
-<div class="move"><button data-ui="back" class="btn">Back to galaxy</button><button data-ui="prev" class="btn" aria-label="Previous world">←</button><button data-ui="next" class="btn" aria-label="Next world">→</button></div></section>`;
+<div class="move"><button data-ui="back" class="btn">Back to galaxy</button><button data-ui="prev" class="btn" aria-label="Previous world">${LEFT}</button><button data-ui="next" class="btn" aria-label="Next world">${RIGHT}</button></div></section>`;
 
 export function createGalaxy({ map, projects, filters, seen, guided, viewer, paused, level, arrive, notify, drawn, lost, signal, neurons, start = 0 }) {
 const root = document.createElement('div'); root.className = 'deep'; root.tabIndex = -1; root.innerHTML = MARKUP; map.querySelector('.map-shell').append(root);
@@ -61,7 +64,7 @@ const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify(
 let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6, kept?.ratio >= .5 ? kept.ratio : 9); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .05, 600);
 const painter = makePainter(renderer), optics = makeOptics(renderer, painter, touch || devicePixelRatio >= 1.2 ? 2 : 4), bloom = optics.glow, lens = optics.lens; if (kept?.bloom === false) bloom.enabled = false;
-const U = { dive: { value: 0 }, t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 }, trace: { value: 1 }, fill: { value: .1 }, close: { value: 0 }, noise: { value: noiseBlock() } };
+const U = { t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 }, trace: { value: 1 }, fill: { value: .1 }, close: { value: 0 }, noise: { value: noiseBlock() } };
 const galaxy = makeGalaxy(U, touch), hole = makeHole(U, touch), worlds = makeWorlds(projects, U, touch), list = worlds.list, bySlug = Object.fromEntries(list.map((w, i) => [w.p.slug, i]));
 scene.add(galaxy.sky, galaxy.root, galaxy.comets, hole, worlds); camera.add(galaxy.warp); scene.add(camera);
 
@@ -89,7 +92,6 @@ function clearFall() {
   if (fall) { origin = down = null; stick.set(0,0); keys.clear(); }
   fall = null;
   jumper?.hide();
-  U.dive.value = 0;
   worlds.visible = galaxy.comets.visible = true;
   $('eva').hidden = true;
   clearJets();
@@ -99,7 +101,7 @@ const sun = new THREE.PointLight('#ffd9a8', 900, 0, 1.7); scene.add(sun, new THR
 
 /* ---------- state ---------- */
 const inFilter = p => !tech || filters.get(tech).includes(projects.indexOf(p));
-let mode = 'map', here = -1, hover = -1, tech = '', T = 0, orbitRate = 1, flight = null, shift = 0, idle = 0, spin = 0, top = 84, W, H; const anchor = V(), v = V(), q = V();
+let mode = 'map', here = -1, hover = -1, tech = '', T = 0, orbitRate = 1, flight = null, shift = 0, raise = 0, idle = 0, spin = 0, top = 84, W, H; const anchor = V(), v = V(), q = V();
 const ctl = new OrbitControls(camera, el); Object.assign(ctl, { enableDamping: true, dampingFactor: .05, enablePan: false, rotateSpeed: .5, zoomSpeed: .6, minDistance: 9, maxDistance: 90, minPolarAngle: .12, maxPolarAngle: 1.52, autoRotate: !calm, autoRotateSpeed: .16 });
 const homeAt = () => { const a = W / H, d = clamp(72 / Math.min(1.45, a), 46, 74), e = a > 1 ? .52 : .78; return V(Math.sin(.5) * Math.cos(e), Math.sin(e), Math.cos(.5) * Math.cos(e)).multiplyScalar(d); };
 function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientHeight || 1; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); optics.size(el.width, el.height); U.view.value.set(W, H); U.px.value = ratio * H / 800; if (mode === 'map' && !flight && !intro && !size.done) camera.position.copy(homeAt()); const turned = size.done && Math.abs(W / H - was) > .05; size.done = true; dirty = 3; measure(); placeCoach(); if (turned && mode === 'map' && !flight && !fall && !intro && !touched) rehome(); }
@@ -107,22 +109,28 @@ function size() { const was = W / H; W = root.clientWidth || 1; H = root.clientH
 let touched = false; ctl.addEventListener('start', () => { touched = true; });
 function rehome() { const h = homeAt(), d = h.length(), e = Math.asin(h.y / d), az = Math.atan2(camera.position.x, camera.position.z), to = V(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d); fly(() => q.copy(to), () => v.set(0, 0, 0), { time: .9, warp: 0, arch: 0, soft: true, done() { ctl.target.set(0, 0, 0); ctl.enabled = true; ctl.update(); } }); }
 
-const labels = list.map((w, i) => { const b = document.createElement('button'); b.textContent = w.p.name; b.style.setProperty('--c', w.L.c[1]); b.onclick = e => { if (mode !== 'pilot') return visit(i, { tell: true }); autopilot(i); if (e.detail) root.focus({ preventScroll: true }); }; b.onpointerenter = b.onfocus = () => { hover = i; if (mode === 'pilot') stick.set(0, 0); wake(); }; b.onpointerleave = b.onblur = () => { hover = -1; wake(); }; $('labels').append(b); b.setAttribute('aria-label', w.p.name); return b; });
+const labels = list.map((w, i) => { const b = document.createElement('button'); b.textContent = w.p.name; b.dataset.note = w.p.topic; b.style.setProperty('--c', w.L.c[1]); b.onclick = e => { if (mode !== 'pilot') return visit(i, { tell: true }); autopilot(i); if (e.detail) root.focus({ preventScroll: true }); }; b.onpointerenter = b.onfocus = () => { hover = i; if (mode === 'pilot') stick.set(0, 0); wake(); }; b.onpointerleave = b.onblur = () => { hover = -1; wake(); }; $('labels').append(b); b.setAttribute('aria-label', w.p.name); return b; });
+// Orbit's question bar stands on the foot of a guided map (--deck in galaxy.css); the galaxy is centred in what is left.
+const deck = () => guided ? W > 820 ? 118 : 128 : 0;
 // What each label measures, the side of its world it stands on, and how long it waits out of sight after changing sides.
 const tags = labels.map(() => ({ w: 0, h: 0, slot: 0, wait: 0, on: false }));
 function measure() { labels.forEach((b, i) => { tags[i].w = b.offsetWidth; tags[i].h = b.offsetHeight; }); top = (root.querySelector('header')?.offsetHeight || 80) + 4; }
 document.fonts?.ready.then(() => { if (!gone) { measure(); dirty = 3; run(); } });
-for (const [key, items] of filters) { const o = document.createElement('option'); o.value = key; o.textContent = key ? `${key} · ${items.length} ${items.length === 1 ? 'world' : 'worlds'}` : 'Connections'; $('tech').append(o); }
+for (const [key, items] of filters) { const o = document.createElement('option'); o.value = key; o.textContent = key ? `${key} · ${items.length} ${items.length === 1 ? 'world' : 'worlds'}` : 'Built with'; $('tech').append(o); }
 function setTech(key, tell = true) { wake(); skipIntro(); tech = filters.has(key) ? key : ''; $('tech').value = tech; if (tech) { selected = route()[0]; fresh = true; } if (tech && mode !== 'map') home(); hint(tech ? `${filters.get(tech).length} ${filters.get(tech).length === 1 ? 'world is' : 'worlds are'} built with ${tech === 'AI & ML' ? 'AI' : tech}` : ''); if (tell) notify('filter'); }
 listen($('tech'), 'change', () => { setTech($('tech').value); $('tech').blur(); });
 // The letter printed on the key where W sits on a QWERTY keyboard: Z on a French one. Either works.
 let go = 'W'; navigator.keyboard?.getLayoutMap?.().then(m => { const k = m.get('KeyW'); if (/^[a-z]$/i.test(k || '')) go = k.toUpperCase(); if (!gone && mode === 'pilot') hint(''); }).catch(() => { });
-const HOW = () => touch ? 'Stick steers, hold Boost to go fast' : `Mouse steers. ${go} or hold click to thrust, Shift to boost, S to brake, T for autopilot`;
-let hintId; function hint(s) { clearTimeout(hintId); $('hint').textContent = s || (mode === 'pilot' ? HOW() : touch ? 'Drag to turn, pinch to zoom, tap a world' : 'Drag to turn, scroll to zoom, pick a world. P to fly, J to jump'); if (s) hintId = setTimeout(() => hint(''), 6000); }
+const HOW = () => touch ? 'Stick steers, hold Boost to go fast' : `Mouse steers. [${go}] or hold click to thrust, [Shift] to boost, [S] to brake, [T] for autopilot`;
+// Text with its keys drawn as keys: say(node, 'Hold [Space] to thrust').
+const say = (node, text) => node.replaceChildren(...text.split(/(\[[^\]]+\])/).filter(Boolean).map(part => { if (part[0] !== '[') return part; const k = document.createElement('kbd'); k.textContent = part.slice(1, -1); return k; }));
+let hintId; function hint(s) { clearTimeout(hintId); say($('hint'), s || (mode === 'pilot' ? HOW() : touch ? 'Drag to turn, pinch to zoom, tap a world' : 'Drag to turn, scroll to zoom, pick a world. [P] to fly, [J] to jump')); if (s) hintId = setTimeout(() => hint(''), 6000); }
 const view = () => mode === 'hole' ? 'hole' : here >= 0 ? 'planet' : 'system';
 // Controls that a mode hides hand the keyboard focus on.
-const setMode = m => { const from = document.activeElement, was = mode; mode = m; root.dataset.mode = m; if (was !== m && (was === 'pilot' || m === 'pilot')) hint(''); map.dataset.view = view(); if (from === document.body || $('labels').contains(from) && m !== 'map' || $('panel').contains(from) && m !== 'world' && m !== 'travel') (m === 'world' ? $('go') : root).focus({ preventScroll: true }); };
-function count() { $('seen').textContent = seen.size ? `${seen.size} of ${list.length} worlds explored` : `${list.length} worlds to explore`; $('bar').style.width = seen.size / list.length * 100 + '%'; }
+const setMode = m => { const from = document.activeElement, was = mode; mode = m; root.dataset.mode = m; measure(); if (was !== m && (was === 'pilot' || m === 'pilot')) hint(''); map.dataset.view = view(); if (from === document.body || $('labels').contains(from) && m !== 'map' || $('panel').contains(from) && m !== 'world' && m !== 'travel' || root.contains(from) && !from.getClientRects().length) (m === 'world' ? $('go') : root).focus({ preventScroll: true }); };
+// One small mark for each world, in the order of their orbits. It takes the colour of its world once that has been explored.
+const beads = list.map((w, i) => i).sort((a, b) => list[a].L.orbit - list[b].L.orbit).map(i => { const b = document.createElement('i'); b.style.setProperty('--c', list[i].L.c[1]); $('bar').append(b); return [i, b]; });
+function count() { $('seen').textContent = seen.size ? `${seen.size} of ${list.length} worlds explored` : `${list.length} worlds to explore`; for (const [i, b] of beads) b.classList.toggle('on', seen.has(i)); }
 count();
 
 /* ---------- opening: out of the dark, the hole lights, then the worlds one by one ---------- */
@@ -148,7 +156,8 @@ function playIntro(dt) {
 }
 // The first time, Fly is pointed out until the visitor has flown.
 function invite() { if (!novice || mode !== 'map' || intro) return; root.classList.add('invite'); const c = $('coach'); c.textContent = touch ? 'New: tap Fly to pilot a ship' : 'New: press P or Fly to pilot a ship'; c.hidden = false; placeCoach(); clearTimeout(coachId); coachId = setTimeout(() => { c.hidden = true; }, 12000); }
-function placeCoach() { const c = $('coach'); if (c.hidden) return; const r = $('fly').getBoundingClientRect(), o = root.getBoundingClientRect(); c.style.left = clamp(r.left + r.width / 2 - o.left, 120, Math.max(120, W - 120)) + 'px'; c.style.top = r.bottom - o.top + 12 + 'px'; }
+// The note stays on the screen, and its tip points at the button.
+function placeCoach() { const c = $('coach'); if (c.hidden) return; const r = $('fly').getBoundingClientRect(), o = root.getBoundingClientRect(), x = r.left + r.width / 2 - o.left, half = c.offsetWidth / 2 + 12, at = clamp(x, half, Math.max(half, W - half)); c.style.left = at + 'px'; c.style.top = r.bottom - o.top + 12 + 'px'; c.style.setProperty('--tip', x - at + 'px'); }
 function flown() { if (!novice) return; novice = false; root.classList.remove('invite'); $('coach').hidden = true; clearTimeout(coachId); try { localStorage.setItem('map:flown', '1'); } catch { } }
 $('skip').onclick = skipIntro;
 
@@ -232,7 +241,7 @@ function plunge(captured = false) {
     $('jets').hidden = true;
     $('camera').setAttribute('aria-pressed','false');
     $('camera').textContent = 'Side view';
-    $('jumpHelp').textContent = touch ? 'Hold and release to jump' : 'Hold Space or Push off, then release';
+    say($('jumpHelp'), touch ? 'Hold and release to jump' : 'Hold [Space] or Push off, then release');
     links.visible = false;
     readSuit();
     U.hush.value = U.birth.value = 1;
@@ -322,14 +331,15 @@ function readSuit() {
   if (flying && $('jets').hidden) {
     if ($('launchControls').contains(document.activeElement)) root.focus({preventScroll:true});
     $('launchControls').hidden = true; $('jets').hidden = false;
-    $('jumpHelp').textContent = touch ? 'Drag to steer' : `Arrows or drag to steer · ${go} thrust · S brake · C camera · G to core`;
+    say($('jumpHelp'), touch ? 'Drag to steer' : `Arrows or drag to steer, [${go}] thrust, [S] brake, [C] camera, [G] to core`);
   }
   if (!flying) $('push').style.setProperty('--charge',charge.toFixed(3));
   if ($('assist').getAttribute('aria-pressed') !== String(assist))
     $('assist').setAttribute('aria-pressed',String(assist));
   const status = flying ? (assist ? 'To core' : thrust > .02 ? 'Firing jets' : suit.path()) : 'Airlock';
   if ($('trajectory').textContent !== status) $('trajectory').textContent = status;
-  const speed = suit.velocity.length().toFixed(1), range = suit.position.length().toFixed(1);
+  // The same scale as in the ship.
+  const speed = String(Math.round(suit.velocity.length() * 10)).padStart(3,'0'), range = `${suit.position.length().toFixed(1)} u`;
   if ($('velocity').textContent !== speed) $('velocity').textContent = speed;
   if ($('range').textContent !== range) $('range').textContent = range;
 }
@@ -347,7 +357,6 @@ function chase(f, dt) {
     flyer.end();
     f.boarding = false;
   }
-  U.dive.value = 1;
   const key = name => Number(keys.has(name));
   const result = jumper.update(dt, {
     x: clamp(stick.x + key('arrowright') + key('d') - key('arrowleft') - key('a'), -1, 1),
@@ -360,6 +369,15 @@ function chase(f, dt) {
   else if (result.hit.type === 'escape') { home(); hint('You escaped the gravity well'); }
   else emerge();
   return {fov:42,warp:0,dark:0};
+}
+// The chart in the corner, from the pilot's seat and from the suit. The suit's way ahead is worked out anew eight times a second.
+const radar = makeRadar($('radar'), list, WELL - 1.5); let ahead = null, stale = 0;
+function chart(dt) {
+  const suit = fall && !fall.captured && jumper?.state, on = suit ? !fall.boarding : mode === 'pilot' && !flyer.state.launching; $('radar').classList.toggle('on', !!on);
+  if (!on) { ahead = null; return; }
+  if (!suit) return radar({ at: flyer.nose.position, heading: flyer.nose.rotation.y, seen, target: flyer.state.course });
+  if (suit.stage === 'space' && (!ahead || (stale += dt) > .125)) { ahead = suit.suit.foresee(); stale = 0; }
+  radar({ at: suit.suit.position, heading: suit.heading, seen, path: ahead?.points, end: ahead?.end });
 }
 function party() { U.party.value = 1; U.glow.value = .001; hint(`You explored all ${list.length} worlds. The core is celebrating.`); }
 
@@ -469,7 +487,35 @@ listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down
 
 /* ---------- loop ---------- */
 let built = false, ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
-const touches = (p, cx, cy, bw, bh) => { const dx = Math.max(Math.abs(p.x - cx) - bw, 0), dy = Math.max(Math.abs(p.y - cy) - bh, 0); return dx * dx + dy * dy < (p.rad * 1.05) ** 2; };
+// Whether a label with its middle at cx, cy lies over something: a world, with its ring or without, or the shadow of the hole.
+const touches = (p, cx, cy, bw, bh, rx = p.rx, ry = p.ry) => (Math.max(Math.abs(p.x - cx) - bw, 0) / rx) ** 2 + (Math.max(Math.abs(p.y - cy) - bh, 0) / ry) ** 2 < 1.05;
+// Where something stands on the screen and how far it reaches, sideways and up. A ring is a disk seen at an angle.
+const tilt = V();
+function spot(i, pos, r, hoop) {
+  q.copy(pos).applyMatrix4(camera.matrixWorldInverse); const d = -q.z, scale = H / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.max(d, .01), rad = r * scale; let rx = rad, ry = rad;
+  if (hoop) { tilt.copy(hoop.n).transformDirection(camera.matrixWorldInverse); const R = rad * hoop.r * 1.04; rx = Math.max(rx, R * Math.sqrt(1 - Math.min(1, tilt.x * tilt.x))); ry = Math.max(ry, R * Math.sqrt(1 - Math.min(1, tilt.y * tilt.y))); }
+  q.copy(pos).project(camera); return { i, d, x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, rad, rx, ry };
+}
+// The names keep clear of each other, of the worlds, of the hole and of the instruments. The one pointed at and the nearest choose a
+// side first. A name with no free place may stand on a ring or on a world further off, never on a nearer world; failing that it waits
+// out of sight.
+const centre = V();
+function names(dt) {
+  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), thumbs = mode === 'pilot' && root.classList.contains('thumbs'), roof = thumbs ? top + 116 : top, floor = (mode === 'pilot' ? 96 : guided ? 12 : 56) + deck(), far = camera.position.length();
+  const placed = mode !== 'pilot' ? [] : [[W / 2, H * .62, W * .17, H * .13], ...thumbs ? [[80, H - 88, 92, 88], [W - 112, H - 84, 118, 76]] : [[W - 130, H - 72, 140, 64], [160, H - 98, 160, 80]], ...flyer.state.mark ? [flyer.state.mark] : []];
+  const spots = list.map((w, i) => spot(i, w.pos, w.r, w.hoop)), solid = [...spots, spot(-1, centre, 2.7)];
+  for (const o of spots.slice().sort((a, b) => (b.i === hover) - (a.i === hover) || a.d - b.d)) {
+    const w = list[o.i], b = labels[o.i], g = tags[o.i], sc = clamp(38 / o.d, .86, 1.12), bw = g.w * sc / 2 + 3, bh = g.h * sc / 2 + 2, gx = Math.max(o.rad * 1.12, o.rx) + 5, gy = Math.max(o.rad * 1.12, o.ry) + 5; let at = null;
+    // Out of sight behind the hole, or behind a nearer world.
+    const cover = spots.some(p => p.d > 0 && p.d < o.d && Math.hypot(p.x - o.x, p.y - o.y) < p.rad - o.rad * .4) || v.copy(w.pos).sub(camera.position).normalize().cross(camera.position).length() < 2.8 && o.d > far;
+    if (show && w.rise > .8 && o.d > 1 && !cover) {
+      const mid = Math.abs(o.x - W / 2) < W / 2 ? clamp(o.x, 7 + bw, Math.max(7 + bw, W - 7 - bw)) : o.x, sides = [[mid, o.y + gy + bh], [mid, o.y - gy - bh], [o.x + gx + bw + 2, o.y], [o.x - gx - bw - 2, o.y]];
+      for (let pass = 0; pass < 2 && !at; pass++) for (let n = 0; n < 4 && !at; n++) { const side = (g.slot + n) % 4, [cx, cy] = sides[side]; if (cx - bw < 6 || cx + bw > W - 6 || cy - bh < roof || cy + bh > H - floor || placed.some(r => Math.abs(r[0] - cx) < r[2] + bw && Math.abs(r[1] - cy) < r[3] + bh) || solid.some(p => p.i !== o.i && p.d > 1 && (pass ? (p.i < 0 || p.d < o.d) && touches(p, cx, cy, bw, bh, p.rad, p.rad) : touches(p, cx, cy, bw, bh)))) continue; at = [cx, cy, bw, bh, side]; }
+    }
+    if (at) { placed.push(at); if (at[4] !== g.slot && g.on && !calm) g.wait = .16; g.slot = at[4]; b.dataset.side = at[4]; b.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`; } g.wait = Math.max(0, g.wait - dt); g.on = !!at;
+    const op = at && g.wait <= 0 ? (w.dim > .3 ? .28 : 1) : 0; b.style.opacity = op; b.style.visibility = op ? 'visible' : 'hidden'; b.classList.toggle('on', o.i === hover || (!!tech && inFilter(w.p))); b.classList.toggle('aim', o.i === hover); b.classList.toggle('seen', seen.has(o.i));
+  }
+}
 // One step of the scene. Without draw it moves everything and paints nothing, which is how the tests run it.
 function frame(dt, draw = true) {
   const k = r => calm ? 1 : 1 - Math.exp(-dt * r), live = calm ? 0 : dt; U.t.value += live; if (!intro) U.birth.value = calm ? 1 : Math.min(1, U.birth.value + dt / 3.6);
@@ -506,28 +552,16 @@ function frame(dt, draw = true) {
   sun.intensity = 900 * Math.min(1, camera.position.length() / 10) ** 1.7;
   flyer.tick(dt, calm);
   birthFlash = Math.max(0, birthFlash - dt * 1.3); flash = birthFlash ** 2; U.warp.value = lerp(U.warp.value, warp, k(9)); U.run.value += dt * (.15 + U.warp.value * 1.5); galaxy.warp.visible = U.warp.value > .01; lens.warp.value = U.warp.value; lens.flash.value = flash; lens.dark.value = dark;
-  if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lens.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); W > 820 ? camera.setViewOffset(W, H, W * .16 * shift, 0, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
-  galaxy.budget(ratio, U.dive.value > 0); galaxy.ink(calm ? 1 : dt);
-  const near = mode === 'map' ? 0 : 1; U.fill.value = lerp(U.fill.value, mode === 'map' ? .16 : mode === 'pilot' ? .1 : .022, k(3)); U.close.value = lerp(U.close.value, near, k(3));
-  U.trace.value = lerp(U.trace.value, mode === 'map' ? 1 : mode === 'pilot' ? .5 : .18, k(3));
+  if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lens.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); raise = lerp(raise, mode === 'pilot' || mode === 'fall' ? 0 : deck() * (W > 820 ? .5 : .15), k(3)); W > 820 ? camera.setViewOffset(W, H, W * .16 * shift, raise, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift + raise * (1 - shift), W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
+  galaxy.budget(ratio); galaxy.ink(calm ? 1 : dt);
+  // The map, the ship and the suit show the same space: neither a flight nor a jump changes its light or its colours.
+  const out = mode === 'pilot' || mode === 'fall'; U.fill.value = lerp(U.fill.value, mode === 'map' || out ? .16 : .022, k(3)); U.close.value = lerp(U.close.value, mode === 'map' ? 0 : 1, k(3));
+  U.trace.value = lerp(U.trace.value, mode === 'map' ? 1 : out ? .5 : .18, k(3));
   galaxy.sky.position.copy(camera.position).multiplyScalar(.9);
   list.forEach((w, i) => { const m = tech ? inFilter(w.p) : true, kin = hover < 0 || mode !== 'map' || i === hover || common(w, list[hover]).length; w.lit = lerp(w.lit, i === hover ? (mode === 'pilot' ? .14 : 1) : tech && m ? .6 : 0, k(7)); w.dim = lerp(w.dim, !m ? .8 : !kin ? .45 : 0, k(6)); }); wireUp(dt);
-  if (mode === 'pilot') flyer.hud({ W, H });
-  // Labels keep clear of each other and of the worlds. The hovered and the nearest choose a side first; one with no free place waits out of sight.
-  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), thumbs = mode === 'pilot' && root.classList.contains('thumbs'), roof = thumbs ? top + 82 : top,
-    // In flight the ship and the instruments in the corners keep their places clear.
-    placed = mode !== 'pilot' ? [] : [[W / 2, H * .62, W * .17, H * .13], ...thumbs ? [] : [[W - 120, H - 60, 130, 56], [70, H - 70, 80, 60]]], floor = mode === 'pilot' ? 96 : 56, far = camera.position.length(), spots = list.map((w, i) => { q.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const d = -q.z; q.copy(w.pos).project(camera); return { i, d, x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, rad: w.r * H / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.max(d, .01) }; });
-  for (const o of spots.slice().sort((a, b) => (b.i === hover) - (a.i === hover) || a.d - b.d)) {
-    const w = list[o.i], b = labels[o.i], g = tags[o.i], sc = clamp(38 / o.d, .82, 1.15), bw = g.w * sc / 2 + 3, bh = g.h * sc / 2 + 2, gap = o.rad * 1.15 + 6; let at = null;
-    // Out of sight behind the hole, or behind a nearer world.
-    const cover = spots.some(p => p.d > 0 && p.d < o.d && Math.hypot(p.x - o.x, p.y - o.y) < p.rad - o.rad * .4) || v.copy(w.pos).sub(camera.position).normalize().cross(camera.position).length() < 2.8 && o.d > far;
-    if (show && w.rise > .8 && o.d > 1 && !cover) {
-      const sides = [[o.x, o.y + gap + bh], [o.x, o.y - gap - bh], [o.x + gap + bw + 2, o.y], [o.x - gap - bw - 2, o.y]];
-      for (let pass = 0; pass < 2 && !at; pass++) for (let n = 0; n < 4 && !at; n++) { const side = (g.slot + n) % 4, [cx, cy] = sides[side]; if (cx - bw < 6 || cx + bw > W - 6 || cy - bh < roof || cy + bh > H - floor || placed.some(r => Math.abs(r[0] - cx) < r[2] + bw && Math.abs(r[1] - cy) < r[3] + bh) || !pass && spots.some(p => p.i !== o.i && p.d > 1 && touches(p, cx, cy, bw, bh))) continue; at = [cx, cy, bw, bh, side]; }
-    }
-    if (at) { placed.push(at); if (at[4] !== g.slot && g.on && !calm) g.wait = .16; g.slot = at[4]; b.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`; } g.wait = Math.max(0, g.wait - dt); g.on = !!at;
-    const op = at && g.wait <= 0 ? (w.dim > .3 ? .28 : 1) : 0; b.style.opacity = op; b.style.visibility = op ? 'visible' : 'hidden'; b.classList.toggle('on', o.i === hover || (!!tech && inFilter(w.p))); b.classList.toggle('seen', seen.has(o.i));
-  }
+  if (mode === 'pilot') flyer.hud({ W, H, seen, thumbs: root.classList.contains('thumbs') });
+  chart(dt);
+  names(dt);
   idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); optics.render(scene, camera); }
 } let birthFlash = 0;
 // One loop. Paused, it draws only what the visitor changes.

@@ -16,14 +16,14 @@ export const LOOK = {
   'sentinel-ai': { seed: 4.01, r: 1.45, orbit: 14.6, a: 3.13, tilt: -.06, kind: 1, c: ['#04302e', '#12b891', '#b9ffe9'], escort: 'satellites' },
   'lifeos': { seed: 7.71, r: 1.75, orbit: 18.8, a: 4.98, tilt: .07, kind: 0, c: ['#5c2c08', '#e39a3c', '#ffecc2'], ring: 2, escort: 'moons' },
   'autosphere': { seed: 22.51, r: 1.15, orbit: 9.9, a: 1.05, tilt: -.07, kind: 4, c: ['#3a0d08', '#d2502f', '#ffc7a3'], escort: 'cars' },
-  'food-relay': { seed: 33.61, r: 1.2, orbit: 15.4, a: 1.83, tilt: .09, kind: 1, c: ['#3a1450', '#e9a21c', '#ffedb0'], escort: 'relay' },
+  'food-relay': { seed: 33.61, r: 1.2, orbit: 15.4, a: 2.1, tilt: .09, kind: 1, c: ['#3a1450', '#e9a21c', '#ffedb0'], escort: 'relay' },
   'moviesports': { seed: 26.21, r: 1.25, orbit: 19.6, a: 4.11, tilt: -.08, kind: 0, c: ['#3d0b45', '#d254d6', '#ffd4f7'], ring: 1, escort: 'moons' },
-  'security-lab': { seed: 41.01, r: 1.05, orbit: 10.4, a: 4.93, tilt: .1, kind: 2, c: ['#120504', '#ff5a1c', '#ffd27a'], escort: 'aurora' },
+  'security-lab': { seed: 41.01, r: 1.05, orbit: 10.4, a: 4.76, tilt: .1, kind: 2, c: ['#120504', '#ff5a1c', '#ffd27a'], escort: 'aurora' },
   'notebookcw': { seed: 37.31, r: 1.4, orbit: 15.2, a: 0.76, tilt: -.05, kind: 3, c: ['#071c4d', '#3f8dff', '#e2f0ff'], ring: 1, escort: 'pages' },
   'books-library': { seed: 44.71, r: 1.15, orbit: 20.2, a: 4.43, tilt: .06, kind: 4, c: ['#3c2a08', '#d9b34a', '#fff2c4'], escort: 'books' },
   'daleel': { seed: 29.91, r: 1.25, orbit: 14.4, a: 1.38, tilt: -.09, kind: 1, c: ['#062f3a', '#1cc2b4', '#fff0c9'], escort: 'satellites' },
   'nexus': { seed: 11.41, r: 1.55, orbit: 12.4, a: 6.12, tilt: -.04, kind: 3, c: ['#062a3a', '#35c6e6', '#dffaff'], escort: 'satellites' },
-  'genesis': { seed: 15.11, r: 1.5, orbit: 16.4, a: 0.48, tilt: .08, kind: 1, c: ['#12330f', '#8ee25c', '#f0ffd2'], escort: 'moons' },
+  'genesis': { seed: 15.11, r: 1.5, orbit: 16.4, a: 0.36, tilt: .08, kind: 1, c: ['#12330f', '#8ee25c', '#f0ffd2'], escort: 'moons' },
 };
 // A project added later gets a world of its own before anyone designs one.
 const spare = i => ({ seed: 60 + i * 3.7, r: 1.2, orbit: 22 + i % 3 * 1.6, a: i * 2.4, tilt: .04, kind: i % 5, c: ['#0b2140', '#5b8cf0', '#e2ecff'], escort: 'moons' });
@@ -99,8 +99,8 @@ export function makeWorlds(projects, U, phone) {
     if (L.escort === 'pages') belt(block, matt, 90 * few, (k, a, at) => { at(L.r * (1.42 + rnd() * .6)); o.position.y = jitter(.05); o.rotation.set(jitter(2.4), rnd() * TAU, jitter(2.4)); o.scale.set(.045, .002, .062).multiplyScalar(.7 + rnd() * .7); });
     // Shelves of bound books, in the colours of old bindings.
     if (L.escort === 'books') paint(belt(block, matt, 270 * few, (k, a, at) => { at(L.r * (1.52 + (k % 3) * .11)); o.position.y = jitter(.03); o.rotation.y += Math.PI / 2; o.scale.set(.012 + rnd() * .016, .062 + rnd() * .03, .046 + rnd() * .012); }), k => tint.setHSL([.09, .02, .58, .36, .07][k % 5], .26 + rnd() * .16, .13 + rnd() * .15)).rotation.x = .38;
-    // Lines of code: dashes of light that run along the inner edge of the ring.
-    if (L.escort === 'code') belt(block, new THREE.MeshBasicMaterial({ color: C[2].clone().multiplyScalar(1.15) }), 130 * few, (k, a, at) => { at(L.r * (1.27 + (k % 4) * .022)); o.scale.set(.007, .004, .018 + rnd() ** 2 * .1); });
+    // Lines of code: fine strokes of violet light, short words and long ones, on four tracks along the inner edge of the ring.
+    if (L.escort === 'code') paint(belt(block, new THREE.MeshBasicMaterial({ color: '#ffffff' }), 168 * few, (k, a, at) => { at(L.r * (1.255 + (k % 4) * .026)); o.scale.set(.0055, .003, .02 + rnd() ** 2 * .13); }), k => tint.copy(C[1]).lerp(C[2], k % 7 ? .12 : .6).multiplyScalar(k % 7 ? 1.05 : .8));
     if (L.escort === 'moons') for (let m = 0; m < 3; m++) { const s = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: { ...own, skin: moonSkin, relief: moonRelief, size: { value: .085 + m * .045 }, air: { value: 0 }, ring: { value: 0 }, heat: { value: 0 }, town: { value: 0 }, veil: { value: 0 }, grain: { value: 1 } }, ...GLOBE })); s.scale.setScalar(.085 + m * .045); s.rotation.set(m, m * 2, 0); s.position.x = L.r * ((end || 1.6) + .35 + m * .42); const h = new THREE.Group(); h.rotation.set(m * .3 - .3, m * 2, 0); h.add(s); esc.add(h); spin.push(h); }
     // Night traffic: headlights on great circles, bright only on the dark side.
     if (L.escort === 'cars' || L.escort === 'relay') { const low = L.escort === 'cars'; for (let k = 0; k < (low ? 8 : 6); k++) { const path = new THREE.Mesh(new THREE.TorusGeometry(L.r * (low ? 1.006 : 1.09 + rnd() * .14), low ? .0045 : .0035, 4, 110, low ? TAU : 2.4), new THREE.ShaderMaterial({ uniforms: { ...own, k: { value: rnd() }, v: { value: .05 + rnd() * .07 }, day: { value: low ? .1 : .55 } }, ...add, vertexShader: 'varying float u,s;void main(){u=uv.x;vec4 m=modelMatrix*vec4(position,1.);s=dot(normalize(m.xyz-modelMatrix[3].xyz),normalize(-modelMatrix[3].xyz));gl_Position=projectionMatrix*viewMatrix*m;}', fragmentShader: `uniform float t,k,v,dim,day;uniform vec3 b,c;varying float u,s;void main(){float q=fract(u*${low ? '5.' : '1.'}-t*v*${low ? '3.' : '1.'}+k);gl_FragColor=vec4((b*.05+mix(b,vec3(1.,.86,.66),.75)*(pow(max(q,1e-4),24.)*2.6+${low ? 'pow(max(fract(u*37.-t*v*9.),1e-4),30.)*.7' : '0.'}))*mix(1.,day,smoothstep(-.15,.2,s))*(1.-dim),1.);}` })); path.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); path.renderOrder = 3; esc.add(path); } }
@@ -113,7 +113,9 @@ export function makeWorlds(projects, U, phone) {
     }
     // Its orbit.
     const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 220 }, (_, k) => { const a = k / 220 * TAU; return V(Math.cos(a) * L.orbit, Math.sin(a) * Math.sin(L.tilt) * L.orbit, Math.sin(a) * L.orbit); })), new THREE.ShaderMaterial({ uniforms: own, ...add, vertexShader: `uniform vec3 at;varying float d,e;${LENS}void main(){vec4 m=modelMatrix*vec4(position,1.);d=distance(m.xyz,at);e=min(distance(m.xyz,cameraPosition),length(cameraPosition)*2.-10.);gl_Position=projectionMatrix*lens(viewMatrix*m);}`, fragmentShader: 'uniform vec3 b;uniform float lit,dim,birth,rise,trace;varying float d,e;void main(){gl_FragColor=vec4(mix(b,vec3(.6,.72,1.),.35)*(.055+.34*exp(-d*.3)+lit*.4)*(1.-dim*.7)*birth*rise*trace*smoothstep(2.,14.,e),1.);}' })); orbit.renderOrder = 5; root.add(orbit);
-    return { p, L, g, lean, body, spin, own, r: L.r, pos: V(), vel: V(), lit: 0, dim: 0, rise: 1, speed: 1.15 / L.orbit ** 1.5 };
+    // The ring or the shelves round it, as a disk with a direction: the names on the map keep clear of it.
+    const hoop = L.ring ? { r: end, n: V(0, 1, 0).applyEuler(lean.rotation) } : L.escort === 'books' ? { r: 1.78, n: V(0, Math.cos(.38), Math.sin(.38)) } : null;
+    return { p, L, g, lean, body, spin, own, hoop, r: L.r, pos: V(), vel: V(), lit: 0, dim: 0, rise: 1, speed: 1.15 / L.orbit ** 1.5 };
   });
   root.list = list;
   const was = V();

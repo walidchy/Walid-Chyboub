@@ -110,10 +110,10 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   const glow = new THREE.PointLight('#ffffff', 0, 0, 2); scene.add(ship, dust, glow, ...trails);
   const nose = new THREE.Object3D(); nose.rotation.order = 'YXZ';
   const vel = V(), v = V(), u = V(), ahead = V(), slip = V(), carry = V(), way = V(), berth = V(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), tint = new THREE.Color();
-  let yaw = 0, pitch = 0, bank = 0, throttle = 0, quiet = 0, launch = null, away = 0, drop = null, puff = null, clock = 0, hurry = 1, surge = 0, jolt = 0, sink = null;
+  let yaw = 0, pitch = 0, bank = 0, throttle = 0, quiet = 0, launch = null, away = 0, drop = null, puff = null, clock = 0, hurry = 1, surge = 0, jolt = 0, sink = null, rim = RIM;
   // near, dist: the closest world and the way to its ground. rate: how fast the ship's clock runs. course: the world the autopilot flies to.
   // parked: the autopilot has brought the ship beside a world, where it waits, facing it, until someone flies on.
-  const state = { near: -1, dist: 99, close: false, R: 99, speed: 0, rate: 1, launching: false, flying: false, course: -1, arrived: -1, host: 0, parked: false, facing: false, impact: 9 };
+  const state = { near: -1, dist: 99, close: false, R: 99, speed: 0, rate: 1, launching: false, flying: false, course: -1, arrived: -1, host: 0, parked: false, facing: false, impact: 9, mark: null };
   const pad = { x: 0, y: 0, boost: false, brake: false };
 
   // Where the camera rides: behind and above, further back under thrust, leaning a little into the turn.
@@ -126,6 +126,8 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   function begin(calm) {
     end(); const p = camera.position, d = camera.getWorldDirection(v).clone(), heading = Math.atan2(-d.x, -d.z);
     clear(nose.position.copy(p).addScaledVector(d, 2.3).addScaledVector(UP, -.26), .5);
+    // A tall screen looks on from further off, and the flight starts there: the edge of the map lies beyond it.
+    rim = Math.max(RIM, nose.position.length() + 6);
     // Broadside to the camera, nose toward the arms on one side of the hole, so the galaxy fills the view once the camera is behind.
     const a = Math.atan2(nose.position.z, nose.position.x), aim = [1, -1].map(s => V(Math.cos(a + s * 1.05) * 19, 0, Math.sin(a + s * 1.05) * 19).sub(nose.position)).sort((x, y) => Math.abs(x.dot(d)) - Math.abs(y.dot(d)))[0].normalize();
     if (calm) nose.rotation.set(Math.asin(clamp(d.y, -1, 1)), heading, 0); else nose.rotation.set(Math.asin(clamp(aim.y, -.9, .9)), Math.atan2(-aim.x, -aim.z), 0);
@@ -238,7 +240,7 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     // The brake and the autopilot hold the ship against the pull, for as long as the engines are stronger than it.
     const R = nose.position.length(), pull = MU / Math.max(R, 1.4) ** 2, held = stay ? Math.min(pull, RETRO) : 0; vel.addScaledVector(nose.position, (held - pull) / Math.max(R, 1.4) * h);
     // Past the last worlds there is nothing to see, and the ship is brought round softly.
-    if (R > RIM) { u.copy(nose.position).divideScalar(R); vel.addScaledVector(u, -(R - RIM) * (.8 + Math.max(0, vel.dot(u)) * .3) * h); }
+    if (R > rim) { u.copy(nose.position).divideScalar(R); vel.addScaledVector(u, -(R - rim) * (.8 + Math.max(0, vel.dot(u)) * .3) * h); }
     nose.position.addScaledVector(vel, h);
     // Worlds are solid: the hull touches, gives a little back and slides round.
     for (const o of list) { u.subVectors(nose.position, o.pos); const d = u.length(), lim = o.r + HULL; if (d >= lim) continue; u.divideScalar(d || 1); nose.position.copy(o.pos).addScaledVector(u, lim); const into = v.subVectors(vel, o.vel).dot(u); if (into < 0) { vel.addScaledVector(u, -into * 1.25); if (into < -2.5) jolt = Math.min(1, -into / 9); } }
@@ -272,7 +274,7 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   }
   function touchdown() {
     if (!drop) return; const { w, n } = drop; drop = null; clearPuff(); dust.visible = false; trails.forEach(t => { t.visible = false; }); lamp.intensity = glow.intensity = push.value = throttle = 0;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(w.L.c[2]).multiplyScalar(1.6), ...add, side: THREE.DoubleSide })), beacon = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(w.L.c[2]).multiplyScalar(2.6) }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: new THREE.Color(w.L.c[2]).multiplyScalar(.9), ...add, side: THREE.DoubleSide })), beacon = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(w.L.c[2]).multiplyScalar(2.6) }));
     const g = new THREE.Group(); g.position.copy(n).multiplyScalar(w.r * 1.015); g.quaternion.setFromUnitVectors(V(0, 0, 1), n); g.add(ring, beacon); ring.renderOrder = 9; w.g.add(g); puff = { g, ring, beacon, k: 0, w, n };
   }
   // Down, the ship stands on the ground beside its beacon until the visitor leaves.
@@ -284,20 +286,25 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   }
 
   /* ---------- instruments ---------- */
-  const marks = Array.from({ length: 4 }, () => { const i = document.createElement('i'); $('marks').append(i); return i; }); let shown = '';
+  const mark = document.createElement('i'), sign = document.createElement('span'); $('marks').append(mark, sign); let shown = '';
   const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   function hud(view) {
     const on = !!view && !launch; $('hud').classList.toggle('on', on); if (!on) { if (shown) { $('alarm').textContent = shown = ''; } return; }
-    const { W, H } = view, to = state.course >= 0 ? state.course : state.near, w = list[to], sp = state.speed / (CRUISE * BOOST), R = state.R;
+    const { W, H, seen, thumbs } = view, to = state.course >= 0 ? state.course : state.near, w = list[to], sp = state.speed / (CRUISE * BOOST), R = state.R;
     write($('speed').firstChild, String(Math.round(state.speed * 10)).padStart(3, '0')); $('gauge').style.transform = `scaleX(${clamp(sp, 0, 1).toFixed(3)})`; $('speed').classList.toggle('hot', throttle > 1.15);
     write($('near').firstChild, w.p.name); write($('near').lastChild, `${Math.max(0, to === state.near ? state.dist : nose.position.distanceTo(w.pos) - w.r).toFixed(1)} u`); $('near').style.setProperty('--c', w.L.c[1]);
     // Deep in the well the ship's clock falls behind the galaxy's, which seems to speed up around it.
     $('time').classList.toggle('on', R < WELL - 1.5); write($('time').firstChild, state.rate.toFixed(2) + '×');
     // The hole warns before it takes the ship; the ground and the end of the map warn too.
-    const pull = 1 - smoothstep(R, 3, WELL), say = R < 3.1 ? 'Full boost, or you are in' : R < 5.5 ? 'Event horizon. Pull away' : state.impact < 1 && state.course < 0 ? 'Pull up' : R < WELL - 1.5 ? 'Gravity well' : R > RIM ? 'Edge of the map. Turning back' : ''; if (say !== shown) $('alarm').textContent = shown = say; $('hud').style.setProperty('--pull', pull.toFixed(3)); $('hud').classList.toggle('danger', R < 5.5 || say === 'Pull up');
-    // Chevrons on the rim point to the nearest worlds that are out of sight.
-    const off = list.map((w, i) => { v.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const z = v.z, x0 = v.x, y0 = v.y; v.copy(w.pos).project(camera); const inside = z < 0 && Math.abs(v.x) < .94 && Math.abs(v.y) < .9; return inside ? null : { i, d: ship.position.distanceTo(w.pos), x: z < 0 ? v.x * W : x0, y: z < 0 ? v.y * H : y0 }; }).filter(Boolean).sort((a, b) => a.d - b.d);
-    marks.forEach((el, n) => { const o = off[n]; if (!o) { el.style.opacity = 0; return; } const len = Math.hypot(o.x, o.y) || 1, dx = o.x / len, dy = o.y / len, hw = W / 2 - 30, hh = H / 2 - 30, top = H / 2 - 96, s = Math.min(hw / Math.abs(dx || 1e-6), (dy > 0 ? top : hh - 70) / Math.abs(dy || 1e-6)); el.style.transform = `translate(${(W / 2 + dx * s).toFixed(1)}px,${(H / 2 - dy * s).toFixed(1)}px) rotate(${(Math.atan2(-dy, dx)).toFixed(3)}rad)`; el.style.opacity = n ? .55 : 1; el.style.color = list[o.i].L.c[1]; });
+    const pull = 1 - smoothstep(R, 3, WELL), say = R < 3.1 ? 'Full boost, or you are in' : R < 5.5 ? 'Event horizon. Pull away' : state.impact < 1 && state.course < 0 ? 'Pull up' : R < WELL - 1.5 && !state.parked ? 'Gravity well' : R > rim ? 'Edge of the map. Turning back' : ''; if (say !== shown) $('alarm').textContent = shown = say; $('hud').style.setProperty('--pull', pull.toFixed(3)); $('hud').classList.toggle('danger', R < 5.5 || say === 'Pull up');
+    // One arrow on the rim, with a name: the world on course, or else the nearest one still to explore, while it is out of sight.
+    const off = list.map((w, i) => { v.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const z = v.z, x0 = v.x, y0 = v.y; v.copy(w.pos).project(camera); const inside = z < 0 && Math.abs(v.x) < .94 && Math.abs(v.y) < .9; return inside ? null : { i, d: ship.position.distanceTo(w.pos) + (i === state.course ? -200 : seen?.has(i) ? 100 : 0), x: z < 0 ? v.x * W : x0, y: z < 0 ? v.y * H : y0 }; }).filter(Boolean).sort((a, b) => a.d - b.d)[0];
+    mark.style.opacity = sign.style.opacity = off ? 1 : 0; state.mark = null; if (!off) return;
+    // It stands on the rim of the view. Where the header, an instrument or a control has its place, it waits just beside it.
+    const len = Math.hypot(off.x, off.y) || 1, dx = off.x / len, dy = off.y / len, s = Math.min((W / 2 - 24) / Math.abs(dx || 1e-6), (H / 2 - 28) / Math.abs(dy || 1e-6)), x = W / 2 + dx * s, side = x > W / 2; let y = H / 2 - dy * s;
+    for (const [x0, y0, x1, y1] of thumbs ? [[W - 340, 0, W, 72], [0, 0, 370, 196], [0, H - 172, 172, H], [W - 230, H - 156, W, H]] : [[W - 340, 0, W, 72], [0, H - 184, 340, H], [W - 320, H - 134, W, H], [W / 2 - 320, H - (state.close ? 124 : 56), W / 2 + 320, H]]) if (x > x0 && x < x1 && y > y0 - 16 && y < y1 + 16) y = y0 ? y0 - 16 : y1 + 16;
+    mark.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(Math.atan2(-dy, dx) + Math.PI / 4).toFixed(3)}rad)`; mark.style.color = list[off.i].L.c[1]; write(sign, list[off.i].p.name);
+    sign.style.transform = `translate(${(x + (side ? -16 : 16)).toFixed(1)}px,${y.toFixed(1)}px) translate(${side ? '-100%' : '0'},-50%)`; state.mark = [x + (side ? -60 : 60), y, 74, 14];
   }
 
   /* ---------- touch: a stick for the left thumb, boost for the right ---------- */

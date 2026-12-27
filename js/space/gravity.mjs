@@ -12,23 +12,23 @@ export function makeBody(worlds = []) {
   const relative = V(), acceleration = V(), angular = V();
   let remainder = 0, elapsed = 0, contact = null;
 
-  function field() {
-    const r = Math.max(position.length(), HORIZON);
-    gravity.copy(position).multiplyScalar(-MU / (r*r*r));
+  function field(at = position) {
+    const r = Math.max(at.length(), HORIZON);
+    gravity.copy(at).multiplyScalar(-MU / (r*r*r));
     for (const w of worlds) {
-      relative.subVectors(w.pos, position);
+      relative.subVectors(w.pos, at);
       const d = Math.max(relative.length(), w.r);
       gravity.addScaledVector(relative, .48 * w.r ** 3 / (d*d*d));
     }
   }
 
-  function boundary() {
-    const r = position.length();
+  function boundary(at = position, going = velocity) {
+    const r = at.length();
     if (r <= HORIZON) return { type:'horizon' };
-    if (r >= EDGE && position.dot(velocity) > 0) return { type:'escape' };
+    if (r >= EDGE && at.dot(going) > 0) return { type:'escape' };
     for (let i = 0; i < worlds.length; i++) {
       const w = worlds[i];
-      if (position.distanceToSquared(w.pos) <= (w.r + .045) ** 2) return { type:'world', index:i };
+      if (at.distanceToSquared(w.pos) <= (w.r + .045) ** 2) return { type:'world', index:i };
     }
     return null;
   }
@@ -72,5 +72,24 @@ export function makeBody(worlds = []) {
     if (energy >= 0) return incoming ? 'Flyby' : 'Escape';
     return 'Orbit';
   }
-  return { position, velocity, gravity, reset, step, path, get contact(){return contact}, get elapsed(){return elapsed} };
+
+  // The way from here with every thruster off, for the chart: pairs of x and z, and
+  // what it ends in. The worlds are taken where they stand now, and the steps
+  // shorten near the hole, where the path turns fast.
+  const p = V(), v = V();
+  function foresee(seconds = 20, gap = .45) {
+    p.copy(position); v.copy(velocity);
+    const points = [p.x, p.z], last = V().copy(p);
+    let end = null;
+    field(p);
+    for (let t = 0; t < seconds && points.length < 400 && !end;) {
+      const h = Math.min(1/12, Math.max(1/240, p.length() / (v.length() * 16 + 1)));
+      v.addScaledVector(gravity, h / 2); p.addScaledVector(v, h); field(p); v.addScaledVector(gravity, h / 2);
+      t += h; end = boundary(p, v);
+      if (end || p.distanceTo(last) > gap) { points.push(p.x, p.z); last.copy(p); }
+    }
+    field();
+    return { points, end:end?.type ?? null };
+  }
+  return { position, velocity, gravity, reset, step, path, foresee, get contact(){return contact}, get elapsed(){return elapsed} };
 }
