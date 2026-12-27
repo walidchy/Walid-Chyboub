@@ -14,16 +14,17 @@ import { makeHole, LENS } from './hole.mjs';
 import { makeGalaxy } from './stars.mjs';
 import { makeWorlds } from './worlds.mjs';
 import { makePilot } from './pilot.mjs';
+import { makeJump } from './jump.mjs';
 
 const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria-label="Project worlds"></nav>
 <header class="ui"><div class="who"><h2>Star Map</h2><p data-ui="seen" role="status"></p><div class="track"><div data-ui="bar"></div></div></div>
 <select data-ui="tech" class="btn nav" aria-label="Show worlds connected by a technology"></select>
-<button data-ui="dive" class="btn nav" title="Fall in and come out near a surprise project"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="3.4"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/></svg>Fall in</button>
+<button data-ui="dive" class="btn" aria-keyshortcuts="J" title="Jump from the ship into the black hole and discover a project (J)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="3.4"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/></svg>Jump</button>
 <button data-ui="fly" class="btn" title="Pilot a ship (P)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 2 2 8l5.500 2.500L10 16z"/></svg>Fly</button><button data-ui="leave" class="btn">Stop flying</button>
 <button data-ui="full" class="btn ic" aria-pressed="false" title="Full screen (F)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg><span>Full screen</span></button><span data-ui="exit"></span></header>
 <div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p>
 <div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="boost" type="button">Boost</button></div>
-<button data-ui="land" class="btn" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button><p data-ui="coach" role="status" hidden></p><p data-ui="hint" class="ui"></p>
+<button data-ui="land" class="btn" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button><p data-ui="jumpHelp" role="status" hidden></p><button data-ui="skipJump" class="btn" type="button" hidden>Skip jump</button><p data-ui="coach" role="status" hidden></p><p data-ui="hint" class="ui"></p>
 <section data-ui="panel" aria-live="polite"><img data-ui="shot" alt=""><p data-ui="topic"></p><h3 data-ui="name"></h3><p data-ui="sum"></p><div data-ui="stack"></div>
 <div class="acts"><button type="button" data-ui="go" class="btn">Open project</button><a data-ui="study" class="btn" target="_blank" rel="noopener">Case study</a><a data-ui="live" class="btn" target="_blank" rel="noopener">Live demo</a><a data-ui="git" class="btn" target="_blank" rel="noopener">GitHub</a></div>
 <div class="move"><button data-ui="back" class="btn">Back to galaxy</button><button data-ui="prev" class="btn" aria-label="Previous world">←</button><button data-ui="next" class="btn" aria-label="Next world">→</button></div></section>`;
@@ -47,7 +48,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, 
 composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .5, 1.); composer.addPass(bloom); if (kept?.bloom === false) bloom.enabled = false;
 const lensPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, warp: { value: 0 }, flash: { value: 0 }, dark: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: 'uniform sampler2D tDiffuse;uniform float warp,flash,dark;varying vec2 q;void main(){vec2 d=q-.5;float r=dot(d,d);vec2 o=d*(r*.004+warp*.016);vec3 c=vec3(texture2D(tDiffuse,q-o).r,texture2D(tDiffuse,q).g,texture2D(tDiffuse,q+o).b);c*=1.-smoothstep(.12,.62,r)*.75;c=mix(c,vec3(1.6,1.35,1.05),flash);gl_FragColor=vec4(c*(1.-dark),1.);}' }); composer.addPass(lensPass); composer.addPass(new OutputPass());
-const U = { t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 } };
+const U = { dive: { value: 0 }, t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 } };
 const galaxy = makeGalaxy(U, touch), hole = makeHole(U, touch), worlds = makeWorlds(projects, U), list = worlds.list, bySlug = Object.fromEntries(list.map((w, i) => [w.p.slug, i]));
 scene.add(galaxy.sky, galaxy.root, galaxy.comets, hole, worlds); camera.add(galaxy.warp); scene.add(camera);
 
@@ -65,6 +66,17 @@ function wireUp(dt) {
 
 /* ---------- the ship, its flight and its instruments (pilot.mjs) ---------- */
 const flyer = makePilot({ scene, camera, U, list, touch, $, hint: s => hint(s) });
+// Build the detailed cabin only when the visitor first jumps.
+let jumper;
+function clearFall() {
+  if (fall?.boarding) flyer.end();
+  if (fall) { origin = down = null; stick.set(0,0); }
+  fall = null;
+  jumper?.hide();
+  U.dive.value = 0;
+  worlds.visible = galaxy.comets.visible = true;
+  $('skipJump').hidden = $('jumpHelp').hidden = true;
+}
 const sun = new THREE.PointLight('#ffd9a8', 900, 0, 1.7); scene.add(sun, new THREE.HemisphereLight('#7f9be0', '#1b1230', .7));
 
 /* ---------- state ---------- */
@@ -85,8 +97,8 @@ document.fonts?.ready.then(() => { if (!gone) { measure(); dirty = 3; run(); } }
 for (const [key, items] of filters) { const o = document.createElement('option'); o.value = key; o.textContent = key ? `${key} · ${items.length} ${items.length === 1 ? 'world' : 'worlds'}` : 'Show connections'; $('tech').append(o); }
 function setTech(key, tell = true) { wake(); skipIntro(); tech = filters.has(key) ? key : ''; $('tech').value = tech; if (tech) { selected = route()[0]; fresh = true; } if (tech && mode !== 'map') home(); hint(tech ? `${filters.get(tech).length} ${filters.get(tech).length === 1 ? 'world is' : 'worlds are'} built with ${tech === 'AI & ML' ? 'AI' : tech}` : ''); if (tell) notify('filter'); }
 listen($('tech'), 'change', () => { setTech($('tech').value); $('tech').blur(); });
-const HOW = touch ? 'Stick steers, hold Boost to go fast' : 'Mouse steers. W or hold click to thrust, Shift to boost, S to brake';
-let hintId; function hint(s) { clearTimeout(hintId); $('hint').textContent = s || (mode === 'pilot' ? HOW : touch ? 'Drag to turn, pinch to zoom, tap a world' : 'Drag to turn, scroll to zoom, pick a world. Press P to fly'); if (s) hintId = setTimeout(() => hint(''), 6000); }
+const HOW = touch ? 'Stick steers, hold Boost to go fast' : 'Mouse steers. W or hold click to thrust, Shift to boost, S to brake, J to jump';
+let hintId; function hint(s) { clearTimeout(hintId); $('hint').textContent = s || (mode === 'pilot' ? HOW : touch ? 'Drag to turn, pinch to zoom, tap a world' : 'Drag to turn, scroll to zoom, pick a world. P to fly, J to jump'); if (s) hintId = setTimeout(() => hint(''), 6000); }
 const view = () => mode === 'hole' ? 'hole' : here >= 0 ? 'planet' : 'system';
 // Controls that a mode hides hand the keyboard focus on.
 const setMode = m => { const from = document.activeElement, was = mode; mode = m; root.dataset.mode = m; if (was !== m && (was === 'pilot' || m === 'pilot')) hint(''); map.dataset.view = view(); if (from === document.body || $('labels').contains(from) && m !== 'map' || $('panel').contains(from) && m !== 'world' && m !== 'travel') (m === 'world' ? $('go') : root).focus({ preventScroll: true }); };
@@ -132,10 +144,10 @@ function fly(goal, look, { time = 2.3, warp = 1, arch = .22, done, landing = fal
 function bend(a, m, b) { for (let n = 0; n < 3; n++) { let low = 1e9; for (let i = 1; i < 8; i++) { const s = i / 8; low = Math.min(low, v.copy(a).multiplyScalar((1 - s) ** 2).addScaledVector(m, 2 * s * (1 - s)).addScaledVector(b, s * s).length()); } if (low >= 8.5) return; if (m.lengthSq() < .01) m.set(0, 1, 0); m.setLength(m.length() + (8.5 - low) * 2.4); } }
 function standFor(w) { const o = w.pos.clone().normalize(), s = V(-o.z, 0, o.x), narrow = W < 820; if (s.dot(camera.position.clone().sub(w.pos)) < 0) s.negate(); return s.multiplyScalar(w.r * (narrow ? 5.6 : 4.3)).addScaledVector(o, -w.r * 1.9).add(V(0, w.r * 1.25, 0)); }
 function visit(i, how = {}) {
-  const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; fall = null; hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
+  const w = list[i]; endIntro(); const off = standFor(w); here = selected = i; fresh = false; flyer.clearPuff(); if (!how.landing) flyer.depart(); $('land').hidden = true; clearFall(); hover = -1; if (tech && !inFilter(w.p)) { tech = ''; $('tech').value = ''; } setMode('travel'); present(w); if (how.tell) notify('select');
   fly(() => q.copy(w.pos).add(off), () => w.pos, { time: how.time || clamp(camera.position.distanceTo(w.pos) * .055 + 1, 1.5, 2.8), warp: how.warp ?? 1, arch: how.arch ?? .16, landing: !!how.landing, done() { setMode('world'); anchor.copy(w.pos); ctl.target.copy(w.pos); ctl.minDistance = w.r * 1.9; ctl.maxDistance = w.r * 11; ctl.enabled = true; ctl.update(); const first = !seen.has(i); seen.add(i); count(); if (first && seen.size === list.length) party(); if (how.landing) { flyer.touchdown(); launch(); } } });
 }
-function home() { skipIntro(); if (mode === 'map' && !flight && !fall) return; fall = null; here = -1; flyer.clearPuff(); flyer.depart(); $('land').hidden = true; $('panel').classList.remove('on'); setMode('map'); const at = homeAt(); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2, warp: .55, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 9; ctl.maxDistance = 90; ctl.enabled = true; ctl.update(); touched = false; invite(); } }); }
+function home() { skipIntro(); if (mode === 'map' && !flight && !fall) return; clearFall(); here = -1; flyer.clearPuff(); flyer.depart(); $('land').hidden = true; $('panel').classList.remove('on'); setMode('map'); const at = homeAt(); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2, warp: .55, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 9; ctl.maxDistance = 90; ctl.enabled = true; ctl.update(); touched = false; invite(); } }); }
 function present(w) {
   $('panel').style.setProperty('--c', w.L.c[1]); $('panel').style.setProperty('--l', w.L.c[2]); $('shot').src = w.p.preview; $('shot').alt = `${w.p.name} screenshot`; $('topic').textContent = w.p.topic; $('name').textContent = w.p.name; $('sum').textContent = w.p.summary;
   $('stack').replaceChildren(...w.p.stack.map(s => { const n = projects.filter(p => p.stack.includes(s)).length, b = document.createElement(n > 1 ? 'button' : 'span'); b.textContent = s; if (n > 1) { b.title = `Show the ${n} worlds built with ${s}`; b.onclick = () => setTech(s); } return b; }));
@@ -150,18 +162,83 @@ function clearView(d) {
   return at;
 }
 // A close look at the hole, turning with a drag.
-function gaze(tell = true) { endIntro(); here = -1; flyer.clearPuff(); flyer.depart(); $('panel').classList.remove('on'); $('land').hidden = true; setMode('hole'); const at = clearView(W / H < 1 ? 26 : 17); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2.2, warp: .5, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 8; ctl.maxDistance = 40; ctl.enabled = true; ctl.update(); } }); hint('Drag to change the angle, or fall in'); if (tell) notify('select'); }
-// Falling in: down the funnel, through the dark, out beside a world not seen yet.
-function plunge() {
-  if (mode === 'fall') return; endIntro(); const rest = list.map((_, i) => i).filter(i => !seen.has(i) && i !== here), pool = rest.length ? rest : list.map((_, i) => i).filter(i => i !== here), to = pool[Math.random() * pool.length | 0];
-  $('panel').classList.remove('on'); $('land').hidden = true; flyer.clearPuff(); flyer.end(); here = -1; if (calm) return visit(to, { tell: true }); setMode('fall'); ctl.enabled = false; flight = null; const p = camera.position; fall = { k: 0, r: p.length(), a: Math.atan2(p.z, p.x), e: Math.asin(clamp(p.y / p.length(), -1, 1)), q0: camera.quaternion.clone(), to };
-} let fall = null;
+function gaze(tell = true) { clearFall(); endIntro(); here = -1; flyer.clearPuff(); flyer.depart(); $('panel').classList.remove('on'); $('land').hidden = true; setMode('hole'); const at = clearView(W / H < 1 ? 26 : 17); fly(() => q.copy(at), () => v.set(0, 0, 0), { time: 2.2, warp: .5, done() { ctl.target.set(0, 0, 0); ctl.minDistance = 8; ctl.maxDistance = 40; ctl.enabled = true; ctl.update(); } }); hint('Drag to change the angle, or press Jump'); if (tell) notify('select'); }
+// A deliberate jump takes the visitor through the ship's airlock. Crossing
+// the horizon while piloting keeps the continuous view from the moving ship.
+let fall = null;
+function plunge(captured = false) {
+  if (fall || leaving) return;
+  endIntro();
+  const rest = list.map((_, i) => i).filter(i => !seen.has(i) && i !== here);
+  const pool = rest.length ? rest : list.map((_, i) => i).filter(i => i !== here);
+  const to = pool[Math.floor(Math.random() * pool.length)];
+  $('panel').classList.remove('on'); $('land').hidden = true;
+  // Fly brings the camera to the real hatch before the cut to its interior.
+  const boarding = mode === 'pilot' && !flyer.state.launching && !calm && !captured;
+  flyer.clearPuff(); flyer.release();
+  if (boarding) flyer.hud(null); else flyer.end();
+  here = -1; hover = -1;
+  origin = down = null; holding = false; stick.set(0, 0); U.mouse.value.z = 0;
+  if (calm) return visit(to, { tell: true });
+  flight = null; ctl.enabled = false;
+  setMode('fall'); root.focus({ preventScroll: true }); wake();
+  const p = camera.position;
+  fall = { t: boarding ? -.8 : 0, boarding, p0: p.clone(), k: 0, r: p.length(), a: Math.atan2(p.z, p.x), e: Math.asin(clamp(p.y / p.length(), -1, 1)), q0: camera.quaternion.clone(), to, captured };
+  if (!captured) {
+    jumper ??= makeJump(camera);
+    $('skipJump').hidden = $('jumpHelp').hidden = false;
+    $('jumpHelp').textContent = touch ? 'Drag to steer' : 'Drag or use arrows to steer';
+    U.hush.value = U.birth.value = 1;
+    $('dive').classList.remove('hot');
+    U.warp.value = shift = 0;
+    el.style.cursor = '';
+  }
+}
+function emerge(skip = false) {
+  if (!fall) return;
+  const i = fall.to, w = list[i], refocus = document.activeElement === $('skipJump');
+  clearFall();
+  if (refocus) root.focus({ preventScroll: true });
+  camera.position.copy(w.pos).add(V(8, 5, -9).applyAxisAngle(UP, i));
+  camera.lookAt(w.pos); birthFlash = skip || calm ? 0 : .72;
+  hint(`The hole let you out near ${w.p.name}`);
+  visit(i, { time: skip ? .01 : 2, arch: 0, warp: skip ? 0 : .8, tell: true });
+}
+$('skipJump').onclick = () => emerge(true);
+function chase(f, dt) {
+  const t = f.t, narrow = 1 - smoothstep(W / H, .42, 1);
+  if (f.boarding) {
+    if (t < 0) {
+      const hull = flyer.ship, move = smoothstep(t, -.8, 0);
+      camera.position.copy(f.p0).lerp(v.set(0,.006,.61).applyQuaternion(hull.quaternion).add(hull.position), move);
+      camera.quaternion.slerpQuaternions(f.q0,hull.quaternion,move);
+      return { fov: 44, warp: 0, dark: smoothstep(t,-.32,0) };
+    }
+    flyer.end();
+    f.boarding = false;
+  }
+  worlds.visible = galaxy.comets.visible = false;
+  U.dive.value = 1;
+  const travel = smoothstep(t, 1.65, 7.65), spin = smoothstep(t, 4.7, 7.65);
+  // Keep the disk above the shoulders until the suit flies ahead of us.
+  const radius = lerp(24 + narrow * 9, 1.23, travel ** 1.34);
+  const a = f.a + travel * .65 + spin * 1.26, elevation = .235 - .139 * travel;
+  camera.position.set(Math.cos(a) * Math.cos(elevation), Math.sin(elevation), Math.sin(a) * Math.cos(elevation)).multiplyScalar(radius);
+  camera.lookAt(0, 0, 0);
+  camera.rotateZ(-.095 + travel * .36 + spin * .49);
+  camera.rotateX(-(.146 + .044 * narrow) * (1 - spin));
+  const steer = axis => keys.has(axis) ? 1 : 0;
+  if (t > 3.65 && !$('jumpHelp').hidden) $('jumpHelp').hidden = true;
+  jumper.update(t, dt, clamp(stick.x + steer('arrowright') + steer('d') - steer('arrowleft') - steer('a'), -1, 1),
+    clamp(stick.y + steer('arrowup') + steer('w') - steer('arrowdown') - steer('s'), -1, 1));
+  return { fov: 49 + narrow * 6 + travel * 9 + spin * 26, warp: spin ** 3 * .62, dark: 1 - smoothstep(t, 0, .29) + smoothstep(t, 6.97, 7.58) };
+}
 function party() { U.party.value = 1; U.glow.value = .001; hint(`You explored all ${list.length} worlds. The core is celebrating.`); }
 
 /* ---------- pilot ---------- */
 const keys = new Set(), stick = new THREE.Vector2(), bias = new THREE.Vector2(); let near = -1, holding = false, armed = false, lastAt = [0, 0];
 function pilot() {
-  if (mode === 'pilot') return home(); endIntro(); flown(); $('panel').classList.remove('on'); here = -1; tech = ''; $('tech').value = ''; fall = null; flight = null; flyer.clearPuff(); setMode('pilot'); ctl.enabled = false; stick.set(0, 0); armed = false; holding = false; flyer.release();
+  if (mode === 'pilot') return home(); endIntro(); flown(); $('panel').classList.remove('on'); here = -1; tech = ''; $('tech').value = ''; clearFall(); flight = null; flyer.clearPuff(); setMode('pilot'); ctl.enabled = false; stick.set(0, 0); armed = false; holding = false; flyer.release();
   flyer.begin(calm); root.focus({ preventScroll: true }); hint(calm ? '' : 'Engines starting');
 }
 function flyShip(dt) {
@@ -169,7 +246,7 @@ function flyShip(dt) {
   const out = flyer.step(dt, { x: clamp(stick.x + kx * .7 + f.x, -1, 1), y: clamp(stick.y + ky * .6 + f.y, -1, 1), thrust: keys.has('w') || keys.has(' ') || holding, boost: keys.has('shift') || f.boost, brake: keys.has('s') }, calm);
   near = flyer.state.near; const close = flyer.state.close; $('land').hidden = !close; if (close) $('land').textContent = `Land on ${list[near].p.name}`; hover = close ? near : -1;
   $('reticle').style.setProperty('--x', (clamp(stick.x + f.x, -1, 1) * 26).toFixed(1) + 'px'); $('reticle').style.setProperty('--y', (-clamp(stick.y + f.y, -1, 1) * 26).toFixed(1) + 'px');
-  if (flyer.state.R < 2.1) plunge(); return out;
+  if (flyer.state.R < 2.1) plunge(true); return out;
 } const q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), roll = new THREE.Quaternion();
 // Down to the ground: the ship comes in on a curve, flares and touches down, and its project opens.
 const land = () => { if (mode !== 'pilot' || near < 0 || !flyer.state.close) return; $('land').hidden = true; const i = near; flyer.approach(list[i]); visit(i, { warp: 0, time: 2.8, arch: .08, tell: true, landing: true }); }; $('land').onclick = land;
@@ -182,15 +259,36 @@ const isFull = () => !!document.fullscreenElement, immersed = () => document.ful
 async function full() { if (guided) return; try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); } catch { hint('Full screen is not available in this browser'); } mark(); }
 function mark() { root.classList.toggle('full', isFull()); $('full').setAttribute('aria-pressed', isFull()); $('full').querySelector('span').textContent = isFull() ? 'Exit full screen' : 'Full screen'; idle = 0; dirty = 3; }
 listen(document, 'fullscreenchange', mark); setTimeout(() => { if (!gone) mark(); }); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
-$('fly').onclick = pilot; $('dive').onclick = plunge; $('back').onclick = home; $('leave').onclick = home; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
+$('fly').onclick = pilot; $('dive').onclick = () => plunge(); $('back').onclick = home; $('leave').onclick = home; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
 const wake = () => { idle = 0; root.classList.remove('quiet'); dirty = 3; run(); }; for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) listen(document, e, wake, { passive: true });
-listen(document, 'keydown', e => { if (viewer?.open || document.querySelector('#consent[open]') || e.target.closest?.('select,input,textarea') || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); keys.add(k); if (intro && k !== 'tab' && k !== 'shift' && k !== 'p' && k !== 'f') skipIntro(); if (mode === 'pilot' && flyer.state.launching && k !== 'p') flyer.skip(); if (k === 'f') full(); else if (k === 'p') pilot(); else if (k === 'enter' && mode === 'pilot') { e.preventDefault(); land(); } else if (mode !== 'pilot' && (k === 'arrowright' || k === 'arrowleft')) { e.preventDefault(); step(k === 'arrowright' ? 1 : -1); } else if ((k === ' ' || k.startsWith('arrow')) && mode === 'pilot') e.preventDefault(); });
-listen(document, 'keyup', e => keys.delete(e.key.toLowerCase())); listen(window, 'blur', () => { keys.clear(); holding = false; flyer.release(); });
+listen(document, 'keydown', e => {
+  if (viewer?.open || document.querySelector('#consent[open]') ||
+      e.target.closest?.('select,input,textarea,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'j') { if (!e.repeat) plunge(); return; }
+  if (e.target.closest?.('button') && (k === 'enter' || k === ' ')) return;
+  if (fall) {
+    if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+    if (k === ' ' && !e.repeat) emerge(true);
+    else keys.add(k);
+    return;
+  }
+  keys.add(k);
+  if (intro && !['tab','shift','p','f'].includes(k)) skipIntro();
+  if (mode === 'pilot' && flyer.state.launching && k !== 'p') flyer.skip();
+  if (k === 'f') full();
+  else if (k === 'p') pilot();
+  else if (k === 'enter' && mode === 'pilot') { e.preventDefault(); land(); }
+  else if (mode !== 'pilot' && (k === 'arrowright' || k === 'arrowleft')) {
+    e.preventDefault(); step(k === 'arrowright' ? 1 : -1);
+  } else if ((k === ' ' || k.startsWith('arrow')) && mode === 'pilot') e.preventDefault();
+});
+listen(document, 'keyup', e => keys.delete(e.key.toLowerCase())); listen(window, 'blur', () => { keys.clear(); holding = false; origin = down = null; stick.set(0,0); flyer.release(); });
 const ray = new THREE.Raycaster(), mp = new THREE.Vector2(); let down = null, origin = null;
 const hit = e => { mp.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(mp, camera); const h = ray.intersectObjects(list.map(w => w.body), false)[0]; if (h) return h.object.userData.i; const d = ray.ray.distanceToPoint(v.set(0, 0, 0)); return d < 2.7 ? 'hole' : -1; };
 // The stick and Boost appear for a thumb: on a touch screen, or from the first touch on any other.
 if (touch) root.classList.add('thumbs'); listen(root, 'pointerdown', e => { if (e.pointerType === 'touch') root.classList.add('thumbs'); }, { capture: true, passive: true });
-listen(el, 'pointerdown', e => { down = [e.clientX, e.clientY]; skipIntro(); if (mode === 'pilot') { if (flyer.state.launching) return flyer.skip(); origin = [e.clientX, e.clientY]; holding = true; try { el.setPointerCapture(e.pointerId); } catch { } } });
+listen(el, 'pointerdown', e => { down = [e.clientX, e.clientY]; skipIntro(); if (fall) { origin = down; try { el.setPointerCapture(e.pointerId); } catch { } return; } if (mode === 'pilot') { if (flyer.state.launching) return flyer.skip(); origin = [e.clientX, e.clientY]; holding = true; try { el.setPointerCapture(e.pointerId); } catch { } } });
 listen(el, 'wheel', skipIntro, { passive: true });
 // The mouse steers from where it was when the ship was handed over, and settles on the centre of the screen as it moves.
 function steer(e) {
@@ -198,8 +296,13 @@ function steer(e) {
   if (flyer.state.launching || !armed) { bias.set(ax, ay); armed = !flyer.state.launching; stick.set(0, 0); } else { bias.multiplyScalar(Math.max(0, 1 - Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]) / 260)); stick.set(clamp(ax - bias.x, -1, 1), clamp(ay - bias.y, -1, 1)); if (stick.length() < .04) stick.set(0, 0); }
   lastAt = [e.clientX, e.clientY];
 }
-listen(el, 'pointermove', e => { U.mouse.value.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2, e.pointerType === 'mouse' ? W / H : 0); if (mode === 'pilot') { if (e.pointerType === 'mouse') steer(e); else if (origin) stick.set(clamp((e.clientX - origin[0]) / 90, -1, 1), clamp((origin[1] - e.clientY) / 90, -1, 1)); return; } if (e.buttons || e.pointerType !== 'mouse' || (mode !== 'map' && mode !== 'hole')) return; const h = hit(e); hover = h === 'hole' ? -1 : h; $('dive').classList.toggle('hot', h === 'hole'); el.style.cursor = h !== -1 ? 'pointer' : ''; });
-const lift = e => { holding = false; if (e.pointerType !== 'mouse') stick.set(0, 0); origin = null; };
+listen(el, 'pointermove', e => {
+  if (fall) {
+    if (origin) stick.set(clamp((e.clientX - origin[0]) / 95, -1, 1), clamp((origin[1] - e.clientY) / 95, -1, 1));
+    return;
+  }
+  U.mouse.value.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2, e.pointerType === 'mouse' ? W / H : 0); if (mode === 'pilot') { if (e.pointerType === 'mouse') steer(e); else if (origin) stick.set(clamp((e.clientX - origin[0]) / 90, -1, 1), clamp((origin[1] - e.clientY) / 90, -1, 1)); return; } if (e.buttons || e.pointerType !== 'mouse' || (mode !== 'map' && mode !== 'hole')) return; const h = hit(e); hover = h === 'hole' ? -1 : h; $('dive').classList.toggle('hot', h === 'hole'); el.style.cursor = h !== -1 ? 'pointer' : ''; });
+const lift = e => { holding = false; if (fall || e.pointerType !== 'mouse') stick.set(0, 0); origin = null; };
 listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
@@ -220,14 +323,19 @@ function frame(dt, draw = true) {
     camera.position.copy(f.p0).multiplyScalar((1 - s) ** 2).addScaledVector(mid, 2 * s * (1 - s)).addScaledVector(end, s * s); m4.lookAt(camera.position, f.look(), UP); camera.quaternion.slerpQuaternions(f.q0, q4.setFromRotationMatrix(m4), smoothstep(x, 0, .7)); warp = f.warp * Math.sin(clamp(x, 0, 1) * Math.PI) ** 3 * clamp(L / 22, .25, 1); fov += warp * 34;
     if (f.landing) flyer.descend(x, dt, calm);
     if (x === 1) { flight = null; spin = 0; f.done?.(); }
+  } else if (fall && !fall.captured) {
+    fall.t += dt;
+    ({ fov, warp, dark } = chase(fall, dt));
+    if (fall.t >= 7.65 || calm) { emerge(calm); dark = warp = 0; fov = 42; }
   } else if (fall) {
     const f = fall; f.k = Math.min(1, f.k + dt / 4.2); const x = f.k, r = lerp(f.r, 1.22, 1 - (1 - x) ** 2.4), a = f.a + 5.2 * x ** 2.2, e = lerp(f.e, .1, x); camera.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); m4.lookAt(camera.position, v.set(0, 0, 0), UP); q4.setFromRotationMatrix(m4).multiply(roll.setFromAxisAngle(v.set(0, 0, 1), Math.sin(x * Math.PI) * .7 + x * x * 1.4)); camera.quaternion.slerpQuaternions(f.q0, q4, smoothstep(x, 0, .3)); fov += 46 * x ** 4; warp = smoothstep(x, .72, 1) * .9; dark = smoothstep(x, .9, .985);
-    if (x === 1) { const i = f.to, w = list[i]; fall = null; camera.position.copy(w.pos).add(V(8, 5, -9).applyAxisAngle(UP, i)); camera.lookAt(w.pos); birthFlash = 1; hint(`The hole let you out near ${w.p.name}`); visit(i, { time: 2, arch: 0, warp: .8, tell: true }); }
+    if (x === 1 || calm) { emerge(calm); dark = warp = 0; }
   } else if (mode === 'pilot') { const o = flyShip(dt); warp = o.warp; fov += o.fov; }
   else { if (here >= 0) { v.subVectors(list[here].pos, anchor); camera.position.add(v); ctl.target.add(v); anchor.copy(list[here].pos); } spin = lerp(spin, mode === 'world' ? .5 : .16, k(1.4)); ctl.autoRotate = !calm && hover < 0; ctl.autoRotateSpeed = spin; ctl.minPolarAngle = .12; ctl.maxPolarAngle = mode === 'world' ? 2.7 : mode === 'hole' ? 2.6 : 1.52; ctl.update(); }
   flyer.tick(dt, calm);
   birthFlash = Math.max(0, birthFlash - dt * 1.3); flash = birthFlash ** 2; U.warp.value = lerp(U.warp.value, warp, k(9)); U.run.value += dt * (.15 + U.warp.value * 1.5); galaxy.warp.visible = U.warp.value > .01; Object.assign(lensPass.uniforms.warp, { value: U.warp.value }); lensPass.uniforms.flash.value = flash; lensPass.uniforms.dark.value = dark;
   if (!flight && !fall && mode === 'map' && W / H < 1) fov += 6; if (leaving) { leaving = Math.min(1, leaving + dt / .55); fov -= 30 * leaving ** 2; lensPass.uniforms.dark.value = leaving ** 3; } camera.fov = calm ? fov : lerp(camera.fov, fov, k(8)); shift = calm ? Number(here >= 0) : lerp(shift, mode === 'world' || (mode === 'travel' && here >= 0) ? 1 : 0, k(3)); W > 820 ? camera.setViewOffset(W, H, W * .16 * shift, 0, W, H) : camera.setViewOffset(W, H, 0, H * .2 * shift, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hole.look(camera.position.length()); U.party.value = lerp(U.party.value, (seen.size === list.length ? .5 : 0) + voice * .9, k(seen.size === list.length && voice < .02 ? .5 : 9));
+  galaxy.budget(ratio, U.dive.value > 0);
   galaxy.sky.position.copy(camera.position).multiplyScalar(.9);
   list.forEach((w, i) => { const m = tech ? inFilter(w.p) : true, kin = hover < 0 || mode !== 'map' || i === hover || common(w, list[hover]).length; w.lit = lerp(w.lit, i === hover ? 1 : tech && m ? .6 : 0, k(7)); w.dim = lerp(w.dim, !m ? .8 : !kin ? .45 : 0, k(6)); }); wireUp(dt);
   if (mode === 'pilot') flyer.hud({ W, H });
@@ -248,7 +356,7 @@ function frame(dt, draw = true) {
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
-  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); } frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
+  const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); if (fall) emerge(true); } frame(Math.min(.05, gap / 1000)); drawn?.(); drawn = null;
   // The time a frame takes, smoothed, is judged every three quarters of a second. A screen that is behind gives
   // up pixels in proportion to how far behind it is, so an integrated GPU settles in about two seconds and not
   // in twenty. Fewer pixels come first; only a screen that still crawls, under 25 frames a second, gives up the

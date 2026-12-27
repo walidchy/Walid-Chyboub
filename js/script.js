@@ -175,7 +175,7 @@ function drawProbe() {
     if (depth<0 && Math.hypot(u,v)<1.13) return;
     ctx.save();
     ctx.globalAlpha=state.activation*(1-journey/.21)*Math.min(1,.81+.38*depth);
-    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(36,radius*(compact ? .10 : .14))*scale,t*2,true);
+    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(52,radius*(compact ? .145 : .23))*scale,t*2);
     ctx.restore();
 }
 

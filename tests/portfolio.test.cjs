@@ -3404,6 +3404,64 @@ test('The 3D Star Map opens out of the dark, lights the hole, raises the worlds 
     await p.evaluate(()=>paint());
 });
 
+test('Star Map jump opens the airlock, steers the suit and comes out at an unseen project',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const result=await p.evaluate(()=>{
+        const s=__starMap;
+        s.skipIntro();advance(1.2);
+        s.seen.add(0);
+        key('j');advance(.4);
+        const rig=s.camera.children.find(child=>child.isGroup);
+        const [actor,bay]=rig.children,door=bay.children[0];
+        const start=door.position.x;
+        advance(1.1);paint();
+        const open=door.position.x,standing=actor.rotation.x;
+        advance(2.2);paint();
+        const base=actor.position.x;
+        key('ArrowRight');advance(.45);key('ArrowRight','keyup');
+        const mid={mode:s.mode,lit:s.U.dive.value,bay:bay.visible,rig:rig.visible,
+            moved:actor.position.x>base,tilted:actor.rotation.x<standing-.5};
+        advance(5.9);
+        return {start,open,mid,mode:s.mode,seen:[...s.seen],selected:s.selected,
+            hidden:!rig.visible,lit:s.U.dive.value,skip:document.querySelector('[data-ui=skipJump]').hidden};
+    });
+    assert.ok(result.open<result.start-.8,'the doors slide apart before launch');
+    assert.deepEqual(result.mid,{mode:'fall',lit:1,bay:false,rig:true,moved:true,tilted:true});
+    assert.equal(result.mode,'world');
+    assert.deepEqual(result.seen,[0,result.selected]);
+    assert.ok(result.hidden&&result.skip&&result.lit===0);
+});
+
+test('Jump also works at the controls of the ship, with interruption, skip and replay on a phone',async t=>{
+    const p=await starMap(t,{viewport:{width:390,height:844},hasTouch:true,reducedMotion:'no-preference'});
+    const result=await p.evaluate(()=>{
+        const s=__starMap,jump=document.querySelector('.deep [data-ui=dive]');
+        s.pilot();advance(3.1);
+        const box=jump.getBoundingClientRect();
+        jump.click();advance(1.3);
+        const rig=s.camera.children.find(child=>child.isGroup);
+        const flight=s.mode==='fall'&&rig.visible&&!s.flyer.ship.visible;
+        s.home();advance(2.2);
+        const cancelled=s.mode==='map'&&!rig.visible;
+        jump.click();advance(3.8);
+        const usedAgain=rig.visible&&s.camera.children.filter(child=>child.isGroup).length===1;
+        document.querySelector('[data-ui=skipJump]').click();advance(.2);
+        return {flight,cancelled,usedAgain,mode:s.mode,width:box.width,right:box.right,hidden:!rig.visible};
+    });
+    assert.ok(result.width>44&&result.right<=390);
+    assert.ok(result.flight&&result.cancelled&&result.usedAgain&&result.hidden);
+    assert.equal(result.mode,'world');
+});
+
+test('Jump with reduced motion visits a project without playing the dive',async t=>{
+    const p=await starMap(t);
+    assert.deepEqual(await p.evaluate(()=>{
+        key('j');advance(.1);
+        const s=__starMap;
+        return [s.mode,s.seen.size,s.U.dive.value,s.camera.children.some(o=>o.isGroup)];
+    }),['world',1,0,false]);
+});
+
 test('Fly mode launches from behind the ship, flies with weight, shows its instruments and lands on a project',async t=>{
     const p=await starMap(t,{reducedMotion:'no-preference'});
     const ui=name=>p.locator(`.deep [data-ui=${name}]`);

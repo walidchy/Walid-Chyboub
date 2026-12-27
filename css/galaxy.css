@@ -156,3 +156,15 @@
 @media(prefers-reduced-motion:reduce) {
     #atlas .deep.invite[data-mode=map] [data-ui=fly] { box-shadow:0 0 0 3px #ffd49a66 }
 }
+/* The jump is available from orbit and the pilot's seat. */
+#atlas .deep:is([data-mode=world],[data-mode=travel]) [data-ui=dive] { display:none }
+#atlas .deep[data-mode=pilot] [data-ui=tech] { display:none }
+#atlas .deep[data-mode=fall] [data-ui=stage] canvas { cursor:move }
+#atlas .deep [data-ui=skipJump] { position:absolute; right:clamp(16px,2.4vw,36px); bottom:calc(22px + var(--deck)); z-index:3; color:#dce9ff; background:#070c1a99 }
+@media(max-width:360px) {
+    #atlas .deep [data-ui=dive] svg { display:none }
+}
+#atlas .deep [data-ui=jumpHelp] { position:absolute; left:clamp(16px,2.4vw,36px); bottom:calc(34px + var(--deck)); margin:0; z-index:2; color:#deecff; text-shadow:0 1px 5px #000; font-size:14px; pointer-events:none }
+@media(max-width:380px) {
+    #atlas .deep [data-ui=jumpHelp] { max-width:calc(100% - 178px); font-size:12px }
+}
