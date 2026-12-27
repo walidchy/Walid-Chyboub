@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 97);
+    assert.equal(total, 98);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -711,7 +711,7 @@ test('collection navigation and return to the originating card', async t => {
 test('a cover can frame one part of its screen', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
     // Left, top, width and height of the part, then the full width of the frame.
-    for (const [slug,left,top,width,height,full] of [['genesis',302,111,500,312,1440],['nexus',320,22,1105,628,1440]]) {
+    for (const [slug,left,top,width,height,full] of [['genesis',300,90,560,350,1440],['nexus',320,22,1105,628,1440]]) {
         const shown = await p.locator('#card-'+slug+' .crop').evaluate(crop => {
             const img = crop.firstElementChild;
             return [-img.offsetLeft/img.offsetWidth, (crop.offsetTop-img.offsetTop)/img.offsetWidth, crop.offsetWidth/img.offsetWidth, crop.offsetWidth/crop.offsetHeight];
@@ -723,7 +723,7 @@ test('a cover can frame one part of its screen', async t => {
     const phone = await visit(t, {viewport:{width:390,height:844},isMobile:true,hasTouch:true}, '/#archive');
     const preview = phone.locator('#card-genesis .crop img');
     assert.match(await preview.getAttribute('src'),/\/preview\.webp$/);
-    assert.ok(Math.abs(await preview.evaluate(img => img.parentElement.offsetWidth/img.offsetWidth) - 500/1440) < .012);
+    assert.ok(Math.abs(await preview.evaluate(img => img.parentElement.offsetWidth/img.offsetWidth) - 560/1440) < .012);
 });
 
 test('Security Lab opens on its review', async t => {

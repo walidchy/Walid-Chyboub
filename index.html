@@ -395,20 +395,20 @@
                     <details id="genesis" data-versioned data-summary="Autonomous digital organisms evolve neural brains and forage in a live, rule-based ecosystem." data-tone="#5fe6b8" data-year="2026" data-type="full-stack">
                         <summary><span class="micro">05</span><strong>GENESIS</strong><span>Artificial life</span></summary>
                         <div class="report" data-gallery="genesis">
-                            <img loading="lazy" src="images/previews/genesis.webp" data-full="images/galleries/genesis/world.webp" data-phone="phone" data-crop="302 111 500 312 1440" alt="GENESIS — A founding population foraging across a biome world, coloured by energy">
+                            <img loading="lazy" src="images/previews/genesis.webp" data-full="images/galleries/genesis/world.webp" data-phone="phone" data-crop="300 90 560 350 1440" alt="GENESIS — The live laboratory: a world of organisms in a sea, with its vital figures and its population over time">
                             <div class="report-text">
                                 <h3>GENESIS</h3>
-                                <p>An artificial life and evolutionary intelligence research laboratory. Digital organisms with heritable genomes and small neural brains live in a 2D world. They sense, forage, reproduce with mutation, age and die; populations adapt or go extinct. A deterministic engine streams every tick to the browser, where ten preset worlds play out in real time. Nothing is scripted — every pattern emerges from the rules.</p>
+                                <p>An artificial life and evolutionary intelligence research laboratory. Digital organisms with heritable genomes live in a simulated world. They sense, forage, hunt, reproduce with mutation, age and die; populations adapt or go extinct. A deterministic engine streams every tick to the browser, where eighteen preset worlds play out in 3D, and experiments over independent seeds measure what happens, including the predictions that failed. Nothing is scripted — every pattern emerges from the rules.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/GENESIS">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>Python, NumPy, FastAPI, WebSockets, React, TypeScript</p>
                                 <h4>Main features</h4>
-                                <ul><li>Watch a population forage, reproduce and evolve in real time.</li><li>Switch between ten preset worlds, each posing a research question.</li><li>Play, pause, step and change speed over a live WebSocket stream.</li></ul>
+                                <ul><li>Watch eighteen preset worlds live in 3D, and open any organism to read its senses, its genome and the network that decides for it.</li><li>Go back to a past tick and branch a second timeline from it.</li><li>Run an experiment over many seeds and read its statistics, with every run reproducible by its hash.</li></ul>
                                 <h4>Architecture</h4>
-                                <p>A deterministic Python and NumPy engine (structure of arrays, named random streams) runs headless and never imports the web layer. FastAPI and a WebSocket stream the authoritative state to a React client that renders it on a canvas.</p>
+                                <p>A deterministic Python and NumPy engine (structure of arrays, named random streams) runs headless and never imports the web layer. FastAPI and a WebSocket stream the authoritative state to a React client, which draws it with Three.js and gives a flat map to a browser without graphics acceleration.</p>
                                 <h4>Technical challenge</h4>
-                                <p>Staying deterministic and real-time at a thousand organisms. The engine steps in vectorized phases and broadcasts only the latest frame, so a slow viewer never backs it up, and the same seed always reproduces the same run.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/GENESIS#what-works-today">See what works today</a> <a class="setup-link" href="https://github.com/walidchy/GENESIS#installation-windows">Run GENESIS locally</a></p>
+                                <p>Staying deterministic and real-time at a thousand organisms. The engine steps in vectorized phases, and the page asks for each frame once it has drawn the last one, so a slow browser shows the present with fewer pictures and never the past. The same seed always reproduces the same run.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/GENESIS#what-has-been-measured">See what has been measured</a> <a class="setup-link" href="https://github.com/walidchy/GENESIS#getting-started-windows">Run GENESIS locally</a></p>
                             </div>
                         </div>
                     </details>
