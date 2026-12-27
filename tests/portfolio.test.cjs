@@ -2096,6 +2096,9 @@ test('The 3D Star Map gives up pixels in proportion to how slow its frames are, 
     // A screen that keeps up gives nothing away.
     await p.evaluate(()=>window.pump(16,56));
     assert.deepEqual(await quality(),{ratio:1.25,bloom:true});
+    // Nor does a window behind another one, which the browser calls once a second.
+    await p.evaluate(()=>window.pump(1000,12));
+    assert.deepEqual(await quality(),{ratio:1.25,bloom:true});
     // Eight frames a second: one judgement, under a second, takes the pixels down as far as they go.
     await p.evaluate(()=>window.pump(120,8));
     assert.deepEqual(await quality(),{ratio:.7,bloom:true});

@@ -517,7 +517,8 @@ function tick(now) {
   // in twenty. Fewer pixels come first; only a screen that still crawls, under 25 frames a second, gives up the
   // bloom. What it settled on is kept for the session, so the map opens the next time as it ended.
   // The first moments are spent building programs and painting the worlds, and say nothing about this screen.
-  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 1000 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
+  // Nor does a frame a second, which is what a browser gives a window that is covered by another.
+  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
     if (slow > 750) { slow = 0;
       if (pace > 27 && ratio > least) { ratio = Math.max(least, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
       else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; crawl = 0; dirty = 3; keep(); } }
