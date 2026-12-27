@@ -62,7 +62,7 @@ export function makeGalaxy(U, phone) {
   for (let i = 0; i < halo; i++, at++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(11 + 36 * rnd() ** 1.4).toArray(p, at * 3); heat(col, .1 + rnd() * .5).multiplyScalar(bright() * .7).toArray(c, at * 3); s.set([.8 + rnd() * .4, rnd()], at * 2); }
   // Globular clusters: tight balls of old stars, above and below the plane.
   for (let g = 0; g < globs; g++) { const centre = new THREE.Vector3(gauss(), gauss() * 1.3, gauss()).normalize().multiplyScalar(13 + 27 * rnd()), size = .16 + rnd() * .2; if (Math.abs(centre.y) < 2.5) centre.y = (centre.y < 0 ? -1 : 1) * (2.5 + rnd() * 4); for (let i = 0; i < PER; i++, at++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(size * rnd() ** 1.6 * 2).add(centre).toArray(p, at * 3); heat(col, .1 + rnd() * .35).multiplyScalar(.14 + rnd() * .3).toArray(c, at * 3); s.set([.8 + rnd() * .3, rnd()], at * 2); } }
-  const stars = new THREE.Points(geo({ position: [p, 3], c: [c, 3], s: [s, 2] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float t,px,birth,glow,dive,close;uniform vec3 mouse;uniform sampler2D paint;attribute vec3 c;attribute vec2 s;varying vec3 k;${LENS}${POINT}
+  const stars = new THREE.Points(geo({ position: [p, 3], c: [c, 3], s: [s, 2] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float t,px,birth,glow,close;uniform vec3 mouse;uniform sampler2D paint;attribute vec3 c;attribute vec2 s;varying vec3 k;${LENS}${POINT}
     void main(){vec3 q=position;float r=length(q.xz),b=smoothstep(0.,1.,birth*1.6-r*.018),a=(1.-b)*(5.+r*.12);q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz*mix(.15,1.,b);vec4 v=lens(viewMatrix*modelMatrix*vec4(q,1.));gl_Position=projectionMatrix*v;
     float m=0.;if(mouse.z>.01){vec2 d=(gl_Position.xy/gl_Position.w-mouse.xy)*vec2(mouse.z,1.);m=exp(-dot(d,d)*42.);}float wave=exp(-(r-glow*46.)*(r-glow*46.)*.0484)*step(.001,glow)*(1.-glow);
     float d=-v.z,lum=point(s.x*px*(58./max(d,8.))*(1.+m*.5+wave),4.6*px);// Thin the foreground bulge across the black shadow.
@@ -70,15 +70,15 @@ export function makeGalaxy(U, phone) {
     float bscreen=length(cross(normalize(v.xyz),center));
     float keep=dot(v.xyz,center)>0.?smoothstep(2.77,4.55,bscreen):1.;
     // A star is a sun: none hangs like a snowflake in front of the camera.
-    k=mix(c,vec3(.48,.74,1.)*max(c.r,c.b),dive)*lum*keep*(1.-.35*dive)*(.86+.14*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*smoothstep(2.2,.4,abs(position.y)));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
+    k=c*lum*keep*(.86+.14*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*smoothstep(2.2,.4,abs(position.y)));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
   // Draw every fourth star first, then the rest in the same stride. A lower
   // budget now samples every population, including the halo and the clusters.
   const order = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
   for (let batch=0, j=0; batch<4; batch++)
     for (let i=batch; i<n; i+=4) order[j++]=i;
   stars.geometry.setIndex(new THREE.BufferAttribute(order,1));
-  function budget(ratio, diving) {
-    const share = diving ? .25 : ratio < .7 ? .5 : ratio < .88 ? .75 : 1;
+  function budget(ratio) {
+    const share = ratio < .7 ? .5 : ratio < .88 ? .75 : 1;
     stars.geometry.setDrawRange(0, Math.ceil(share*n));
   }
   // The gas is drawn first of all, before the worlds, so that its thin sheet never cuts across one of them.
@@ -86,11 +86,11 @@ export function makeGalaxy(U, phone) {
   const paint = { value: null }, sky = { value: null }, inked = { value: 0 };
   const gas = new THREE.Mesh(new THREE.RingGeometry(5.4, REACH, 120, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...U, paint, inked }, side: THREE.DoubleSide, transparent: false, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 q,w;${LENS}void main(){q=position;vec4 m=modelMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*lens(viewMatrix*m);}`,
-    fragmentShader: `uniform sampler2D paint;uniform float birth,dive,close,inked;varying vec3 q,w;void main(){vec3 c=texture2D(paint,q.xz/${(REACH * 2).toFixed(1)}+.5).rgb;c*=c;float up=abs(normalize(cameraPosition-w).y),away=distance(cameraPosition,w);
-      c=mix(c,vec3(.16,.36,.62)*max(c.r,max(c.g,c.b)),dive);gl_FragColor=vec4(c*.96*mix(.42,1.,smoothstep(.02,.4,up))*smoothstep(1.5+close*3.,10.+close*12.,away)*birth*inked,1.);}` }));
+    fragmentShader: `uniform sampler2D paint;uniform float birth,close,inked;varying vec3 q,w;void main(){vec3 c=texture2D(paint,q.xz/${(REACH * 2).toFixed(1)}+.5).rgb;c*=c;float up=abs(normalize(cameraPosition-w).y),away=distance(cameraPosition,w);
+      gl_FragColor=vec4(c*.96*mix(.42,1.,smoothstep(.02,.4,up))*smoothstep(1.5+close*3.,10.+close*12.,away)*birth*inked,1.);}` }));
   // The nucleus: the light of the bulge, seen from any side. It leaves the hole and its disk clear.
   const core = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: 'varying vec3 q;void main(){vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),T=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);q=R*position.x+T*position.y;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
-    fragmentShader: 'uniform float birth,dive;varying vec3 q;void main(){float r=length(vec3(q.x,q.y*1.9,q.z)),g=exp(-max(r-6.,0.)*.27)*smoothstep(5.6,8.6,r)*smoothstep(22.,12.,r);gl_FragColor=vec4(mix(vec3(1.,.74,.47),vec3(.18,.41,.89),dive)*g*.1*birth,1.);}' }));
+    fragmentShader: 'uniform float birth;varying vec3 q;void main(){float r=length(vec3(q.x,q.y*1.9,q.z)),g=exp(-max(r-6.,0.)*.27)*smoothstep(5.6,8.6,r)*smoothstep(22.,12.,r);gl_FragColor=vec4(vec3(1.,.74,.47)*g*.1*birth,1.);}' }));
   gas.renderOrder = -3; core.renderOrder = 5; stars.renderOrder = 6; core.frustumCulled = false; stars.material.uniforms = { ...U, paint }; root.add(gas, core, stars); root.stars = stars;
 
   // Far sky: a few near stars, sharp, and behind them the other galaxies, each with its own tilt and shape.
@@ -101,7 +101,7 @@ export function makeGalaxy(U, phone) {
   for (let i = 0; i < G; i++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(214).toArray(gp, i * 3); const m = rnd() ** 7, round = rnd() < .38; heat(col, round ? .1 + rnd() * .3 : .3 + rnd() * .6).multiplyScalar(.1 + rnd() * .16 + m * .26).toArray(gc, i * 3); gs.set([3.4 + rnd() * 3 + m * 30, rnd() * TAU, round ? .55 + rnd() * .45 : .16 + rnd() * .75, round ? 0 : 1], i * 4); }
   const others = new THREE.Points(geo({ position: [gp, 3], c: [gc, 3], s: [gs, 4] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float px;attribute vec3 c;attribute vec4 s;varying vec3 k;varying vec3 f;${LENS}void main(){gl_Position=projectionMatrix*lens(modelViewMatrix*vec4(position,1.));gl_PointSize=s.x*px*1.5;k=c;f=s.yzw;}`,
     fragmentShader: 'varying vec3 k,f;void main(){vec2 p=(gl_PointCoord-.5)*2.;p=mat2(cos(f.x),sin(f.x),-sin(f.x),cos(f.x))*p;p.y/=f.y;float r=length(p),a=atan(p.y,p.x),arms=1.+f.z*.55*cos(a*2.+log(r+.06)*5.);float l=(exp(-r*r*46.)*1.2+exp(-r*4.4)*.62*arms)*smoothstep(1.,.55,r);gl_FragColor=vec4(mix(k,vec3(max(k.r,k.b))*vec3(1.,.84,.64),exp(-r*7.)*.7)*l,1.);}' }));
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24), new THREE.ShaderMaterial({ uniforms: { ...U, sky }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D sky;uniform float dive;varying vec2 u;void main(){vec3 c=texture2D(sky,u).rgb;gl_FragColor=vec4(mix(c,vec3(.42,.8,1.35)*(c.r+c.b),dive),1.);}' }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24), new THREE.ShaderMaterial({ uniforms: { ...U, sky }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D sky;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(sky,u).rgb,1.);}' }));
   dome.renderOrder = -5; others.renderOrder = far.renderOrder = -4; others.frustumCulled = far.frustumCulled = stars.frustumCulled = false; const heaven = new THREE.Group(); heaven.add(dome, others, far);
 
   // Comets on long tilted orbits. A tail is blown outward by the light at the centre, whichever way the comet goes; the heavier dust lags behind in a curve.

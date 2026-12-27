@@ -26,8 +26,8 @@ function fabric(profile, crease=.003) {
     g.setIndex(index);g.computeVertexNormals();return g;
 }
 
-// The hatch is warm inside. Outside it the disk lights the silhouette,
-// with a little reflected light from the suit itself in the shadows.
+// The hatch has its own cool lamps. Outside it the only light is the fire of the
+// disk, as warm on the suit as on the worlds, with a little starlight in the shadows.
 export function suitLight(open) {
     return new THREE.ShaderMaterial({
         vertexColors:true, uniforms:{open,core:{value:new THREE.Vector3()},inSpace:{value:0}},
@@ -42,16 +42,18 @@ export function suitLight(open) {
             vec3 N=normalize(n), V=normalize(v);
             float f=pow(clamp(1.-dot(N,V),0.,1.),3.);
             vec3 fromCore=mat3(viewMatrix)*core;
-            vec3 L=normalize(mix(normalize(vec3(-.48,.67,-.85)),fromCore,.79*inSpace));
-            float key=max(0.,dot(L,N));
+            vec3 L=normalize(mix(normalize(vec3(-.48,.67,-.85)),fromCore,.79*inSpace)), K=normalize(fromCore);
+            // The disk is wide: its light wraps a little way round, and burns along the outline of what stands before it.
+            float key=max(0.,dot(L,N)), sun=max(0.,(dot(K,N)+.25)/1.25), out_=max(inSpace,open*.7), behind=max(0.,-dot(V,K));
             float warm=max(0.,dot(N,normalize(vec3(.9,.45,.35))));
             float bounce=max(0.,dot(N,normalize(vec3(-.5,.48,.7))));
             vec3 light=vec3(.028,.04,.073)+vec3(.17,.24,.34)*bounce
                +vec3(1.,.48,.22)*warm*mix(.94,.075,open)
-               +vec3(1.45,2.38,3.46)*key*(.23+open);
-            float edge=f*(.035+.89*key);
+               +vec3(1.45,2.38,3.46)*key*(.23+.5*open)*(1.-inSpace)
+               +vec3(1.95,1.5,1.02)*sun*open*mix(.7,1.,inSpace);
+            float edge=f*(.035+.89*mix(key,sun+behind*1.1,out_));
             float spec=pow(max(0.,dot(N,normalize(L+V))),34.);
-            vec3 c=paint*light+vec3(.42,.74,1.1)*(edge+spec*.48)*(.6+open);
+            vec3 c=paint*light+mix(vec3(.42,.74,1.1),vec3(1.2,.8,.45),out_)*(edge+spec*.48)*(.6+open)*(.3+paint.g);
             float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
             gl_FragColor=vec4(c*(.91+.18*grain),1.);
         }`
@@ -133,7 +135,7 @@ export function astronaut(mat,lit) {
             float d=length(reflected-core), rim=pow(1.-clamp(dot(eye,n),0.,1.),3.);
             float disk=exp(-abs(d-.29)*27.)+.55*exp(-abs(reflected.y-core.y)*38.-d*2.3);
             vec3 glass=mix(vec3(.024,.012,.011),vec3(.93,.39,.068),smoothstep(-.53,1.,reflected.y));
-            glass+=vec3(1.95,2.35,3.)*disk+vec3(.32,.6,.88)*rim;
+            glass+=vec3(3.1,2.2,1.25)*disk+vec3(.5,.56,.66)*rim;
             gl_FragColor=vec4(glass,1.);
         }`
     }));

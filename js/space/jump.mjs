@@ -109,7 +109,7 @@ function particles() {
             glow=(1.-smoothstep(.65,1.5,r))*smoothstep(.21,.42,r)*(1.-.86*tail);
             gl_Position=projectionMatrix*viewMatrix*vec4(eye+delta+travel*tail,1.);
           }`,
-        fragmentShader:`varying float glow;void main(){gl_FragColor=vec4(.53,.75,1.,.67*glow);}`
+        fragmentShader:`varying float glow;void main(){gl_FragColor=vec4(.86,.84,.85,.6*glow);}`
     });
     const streaks=new THREE.LineSegments(g,m);
     streaks.frustumCulled=false;streaks.renderOrder=9;
@@ -143,24 +143,25 @@ export function makeJump({scene,camera,flyer,list}) {
     let age=0, charge=0, held=false, queued=false, releaseTime=0, stage='off';
     let assist=false, bank=0, pitch=0, rollRate=0, pitchRate=0, side=false, view=0, distance=0, burn=0;
     const state={suit,ship,hero,deck,rig,get stage(){return stage},get charge(){return charge},
-        get thrust(){return burn},get side(){return side},get assist(){return assist},get held(){return held}};
+        get thrust(){return burn},
+        // Which way the suit is going, as a turn about the vertical.
+        get heading(){forward.set(0,0,-1).applyQuaternion(travel);return Math.atan2(-forward.x,-forward.z)},
+        get side(){return side},get assist(){return assist},get held(){return held}};
 
     // Snapshot the pilot's state at the airlock. While choosing the jump,
     // ship and suit share the same rest frame. Release resumes both bodies.
     function start(piloting) {
         age=charge=releaseTime=bank=pitch=rollRate=pitchRate=view=burn=0;
         queued=held=side=assist=false;stage='deck';rig.visible=false;deck.visible=true;
-        if(piloting) {
-            ship.reset(hull.position,flyer.vel);
-            deck.quaternion.copy(hull.quaternion).multiply(target.setFromAxisAngle(UP,PI));
-        } else {
-            const az=Math.atan2(camera.position.x,camera.position.z);
-            // Stand clear of the planetary plane, facing the accretion disk.
-            const p=tmp.set(sin(az),.42,cos(az)).setLength(24);
+        if(piloting)ship.reset(hull.position,flyer.vel);
+        else {
+            // Stand clear of the planetary plane.
+            const az=Math.atan2(camera.position.x,camera.position.z), p=tmp.set(sin(az),.42,cos(az)).setLength(24);
             ship.reset(p,right.crossVectors(UP,p).setLength(.32));
-            deck.quaternion.setFromRotationMatrix(basis.lookAt(p,aim.set(0,0,0),UP));
-            hull.quaternion.copy(deck.quaternion).multiply(target.setFromAxisAngle(UP,PI));
         }
+        // The hatch opens on the hole, whichever way the ship was flying: it
+        // swings its stern round while the airlock is still shut (update).
+        deck.quaternion.setFromRotationMatrix(basis.lookAt(ship.position,aim.set(0,0,0),UP));
         launchDirection.set(0,0,-1).applyQuaternion(deck.quaternion);
         deck.position.copy(ship.position).addScaledVector(launchDirection,HATCH);
         travel.copy(deck.quaternion);
@@ -256,6 +257,7 @@ export function makeJump({scene,camera,flyer,list}) {
         age+=dt;rig.visible=true;camera.near=.007;
         const door=ramp(age,.04,1.12), narrow=1-ramp(camera.aspect,.4,1.06);
         if(stage==='deck'){
+            hull.quaternion.copy(deck.quaternion).multiply(target.setFromAxisAngle(UP,PI));
             if(held)charge=Math.min(1,charge+dt/1.15);
             if(queued && door===1) {
                 releaseTime+=dt;
