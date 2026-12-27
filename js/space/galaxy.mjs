@@ -228,7 +228,7 @@ function gaze(tell = true) { clearFall(); endIntro(); here = -1; flyer.clearPuff
 let fall = null;
 function plunge(captured = false) {
   if (fall || leaving) return;
-  endIntro();
+  endIntro(); notify('jump');
   const rest = list.map((_, i) => i).filter(i => !seen.has(i) && i !== here);
   const pool = rest.length ? rest : list.map((_, i) => i).filter(i => i !== here);
   const to = pool[Math.floor(Math.random() * pool.length)];
@@ -397,7 +397,7 @@ function party() { U.party.value = 1; U.glow.value = .001; hint(`You explored al
 /* ---------- pilot ---------- */
 const keys = new Set(), stick = new THREE.Vector2(), bias = new THREE.Vector2(); let near = -1, holding = false, armed = false, lastAt = [0, 0], airtime = 0, nudge = 0;
 function pilot() {
-  if (mode === 'pilot') return home(); endIntro(); flown(); $('panel').classList.remove('on'); here = -1; tech = ''; $('tech').value = ''; clearFall(); flight = null; flyer.clearPuff(); worlds.focus(-1); setMode('pilot'); ctl.enabled = false; stick.set(0, 0); keys.clear(); armed = false; holding = false; flyer.release(); airtime = 0; root.classList.remove('settled');
+  if (mode === 'pilot') { home(); return notify('home'); } endIntro(); flown(); $('panel').classList.remove('on'); here = -1; tech = ''; $('tech').value = ''; clearFall(); flight = null; flyer.clearPuff(); worlds.focus(-1); setMode('pilot'); notify('fly'); ctl.enabled = false; stick.set(0, 0); keys.clear(); armed = false; holding = false; flyer.release(); airtime = 0; root.classList.remove('settled');
   flyer.begin(calm); root.focus({ preventScroll: true }); hint(calm ? '' : 'Engines starting');
 }
 function flyShip(dt) {
@@ -433,7 +433,7 @@ const isFull = () => !!document.fullscreenElement, immersed = () => document.ful
 async function full() { if (guided) return; try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); } catch { hint('Full screen is not available in this browser'); } mark(); }
 function mark() { root.classList.toggle('full', isFull()); $('full').setAttribute('aria-pressed', isFull()); $('full').querySelector('span').textContent = isFull() ? 'Exit full screen' : 'Full screen'; idle = 0; dirty = 3; }
 listen(document, 'fullscreenchange', mark); setTimeout(() => { if (!gone) mark(); }); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
-$('fly').onclick = pilot; $('dive').onclick = () => plunge(); $('back').onclick = home; $('leave').onclick = home; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
+$('fly').onclick = pilot; $('dive').onclick = () => plunge(); $('back').onclick = $('leave').onclick = () => { home(); notify('home'); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
 const wake = () => { idle = 0; root.classList.remove('quiet'); dirty = 3; run(); }; for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) listen(document, e, wake, { passive: true });
 // Keys are read by where they sit as well as by what is printed on them, so W A S D fly on French and Arabic keyboards too.
 const WASD = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' };

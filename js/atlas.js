@@ -255,7 +255,7 @@ export function mountAtlas(map, projects, {viewer, paused, level, arrive, onActi
     });
     map.addEventListener('cancel',e=>{
         if(deep){
-            if(deep.mode!=='map'){e.preventDefault();deep.home()}
+            if(deep.mode!=='map'){e.preventDefault();deep.home();onAction?.(describe(),'home')}
         }else if(view!=='system'){e.preventDefault();choose(state.selected)}
     });
     function open(index=state.selected,neurons=null){

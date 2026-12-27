@@ -304,7 +304,8 @@
     #atlas .deep .move { margin-top:8px; padding-top:2px }
     #atlas .deep::before { width:60% }
     #atlas.guided .deep [data-ui=panel] { box-shadow:none }
-    /* The words and the bar take what the panel leaves. */
+    /* The instruments of the ship need the room of a note. The words and the bar take what the panel leaves. */
+    #atlas.galaxy:has(.deep[data-mode=pilot]) #status:not(.line) { opacity:0 }
     #atlas.galaxy[data-view=planet] .flight-deck { translate:calc(-21vw - 6px); width:calc(58vw - 44px) }
 }
 @media(prefers-reduced-motion:reduce) {

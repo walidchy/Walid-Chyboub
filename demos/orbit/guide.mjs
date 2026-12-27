@@ -320,7 +320,7 @@ function stopFlightAudio(){
 }
 function announce(item,done,note){
     stopFlightAudio();
-    if(!item){status(note||'Tour stopped · Select a planet or ask Orbit');return}
+    if(!item){status(note??'Tour stopped · Select a planet or ask Orbit');return}
     const when=say(item);
     // The facts of a world come out beside it at the moment they are named.
     if(item.project>=0)flight?.tell(item.labels.map(({label})=>label),{at:cues[slug(item)]?.pieces.slice(2).map(when),clock:timing(item).clock});

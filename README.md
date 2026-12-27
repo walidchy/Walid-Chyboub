@@ -71,7 +71,7 @@ The suite compares Star Map and both AI Mode renderers at 1366 × 768 and 390 ×
 
 ## AI-Guided Space Exploration
 
-Open AI Mode, then select the planet icon or type “Orbit, take me on a journey”. On supported browsers the microphone accepts the same phrases after consent. The guide follows the end of each recorded answer. When muted, it leaves time to read each stop. Beside each world its facts come out of its rim as Orbit names them. Stop tour, another command or leaving the map interrupts playback.
+Open AI Mode, then select the planet icon or type “Orbit, take me on a journey”. On supported browsers the microphone accepts the same phrases after consent. The guide follows the end of each recorded answer. When muted, it leaves time to read each stop. Beside each world its facts come out of its rim as Orbit names them. Stop tour, another command, taking the ship, a jump, going back to the galaxy or leaving the map ends the tour.
 
 | Command | Result |
 | --- | --- |

@@ -73,7 +73,13 @@ export async function prepareFlight({input,sound,projects,paused,neurons,level,a
     }
     const atlas=mountAtlas(map,destinations,{
         paused,level,arrive:p=>{setTour(false);stop();depart(p.href)},
-        onAction(_,reason){setTour(false);narrate(reason==='filter')},
+        // What the visitor does by hand ends the tour. A world or a route they choose is told; with the
+        // ship, the suit or the whole galaxy in their hands, Orbit leaves them to it.
+        onAction(_,reason){
+            const note={fly:'The ship is yours · Name a world and Orbit takes you there',jump:'',home:'Select a planet or ask Orbit'}[reason];
+            setTour(false);
+            if(note===undefined)narrate(reason==='filter');else announce(null,null,note);
+        },
         onClose(){
             setTour(false);stop();
             dock.append(input);controls.insertBefore(sound,document.getElementById('motion'));

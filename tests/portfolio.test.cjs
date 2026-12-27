@@ -4513,6 +4513,44 @@ test('What Orbit says on the Star Map stands in lines above its question bar, wh
     }
 });
 
+test('What the visitor does by hand in the guided map ends the tour, and Orbit falls silent',async t=>{
+    const p=await visit(t,{viewport:{width:1000,height:600},deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    p.setDefaultTimeout(40000);
+    await p.addInitScript(()=>{sessionStorage.setItem('orbit:awake','1');localStorage.setItem('map:flown','1')});
+    await p.addInitScript(heldVoice);
+    await p.goto(origin+'/demos/orbit/?renderer=2d&mapRenderer=webgl');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await p.click('#journey');
+    const state=()=>p.evaluate(()=>[document.querySelector('.deep').dataset.mode,document.querySelector('.tour-switch').textContent,document.getElementById('status').textContent]);
+    const mode=name=>p.waitForFunction(name=>document.querySelector('.deep')?.dataset.mode===name,name);
+    const begin=async()=>{await p.waitForFunction(()=>window.saying('departure')&&document.querySelector('.deep canvas'));return p.evaluateHandle(()=>window.track.onended)};
+    // Before, the tour went on by itself and took the visitor out of the ship.
+    let ended=await begin();
+    await p.locator('.deep [data-ui=fly]').click();
+    assert.deepEqual(await state(),['pilot','Start tour','The ship is yours · Name a world and Orbit takes you there']);
+    await p.evaluate(ended=>ended(),ended);
+    await p.waitForTimeout(700);
+    assert.equal((await state())[0],'pilot');
+    await p.locator('.deep [data-ui=leave]').click();
+    await mode('map');
+    assert.equal((await state())[2],'Select a planet or ask Orbit');
+    // The same beside a world: back to the galaxy, and no next stop.
+    await p.click('.tour-switch');
+    await p.evaluate(ended=>ended(),await (ended=await begin(),ended));
+    await p.waitForFunction(()=>window.saying('nexus'));
+    await mode('world');
+    ended=await p.evaluateHandle(()=>window.track.onended);
+    await p.locator('.deep [data-ui=back]').click();
+    assert.deepEqual(await state(),['map','Start tour','Select a planet or ask Orbit']);
+    await p.evaluate(ended=>ended(),ended);
+    await p.waitForTimeout(700);
+    assert.equal((await state())[0],'map');
+    // A jump brings the visitor to another world, which Orbit then presents.
+    await p.locator('.deep [data-ui=dive]').click();
+    assert.deepEqual((await state()).slice(0,2),['fall','Start tour']);
+    assert.equal((await state())[2],'');
+});
+
 for(const [size,width,height] of [['desktop',1366,768],['phone',390,844]]){
     test('Star Map screenshot on '+size,async t=>{
         const p=await visit(t,{viewport:{width,height},hasTouch:size==='phone'});
