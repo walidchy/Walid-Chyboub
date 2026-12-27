@@ -546,7 +546,7 @@ const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], SVG = 'http://www.w3.org/2
 function tell(words, times) {
   $('facts').replaceChildren(); told = null; if (!words?.length || W <= 820 || here < 0) return;
   const sheet = document.createElementNS(SVG, 'svg'); $('facts').style.setProperty('--c', list[here].L.c[1]); $('facts').append(sheet);
-  told = { i: here, times, last: -9, key: '', items: words.slice(0, 4).map((text, n) => {
+  told = { i: here, times, last: -9, at: [], items: words.slice(0, 4).map((text, n) => {
     const ray = document.createElementNS(SVG, 'g'), path = document.createElementNS(SVG, 'path'), dot = document.createElementNS(SVG, 'circle'), note = document.createElement('span');
     path.setAttribute('pathLength', 1); dot.setAttribute('r', 2.5); ray.append(path, dot); sheet.append(ray); note.textContent = text; note.dataset.side = CORNERS[n][0]; $('facts').append(note); return { n, ray, path, dot, note, w: note.offsetWidth, on: false };
   }) };
@@ -560,11 +560,11 @@ function onRing(w, x, y) {
 // ring is taken, or else the last with room for them: between the edge of the screen and the panel, below the title, above what Orbit
 // says and beside the world. On a ring they get a shade of their own.
 const LEANS = [[.7, 1], [1, 1], [.45, 1], [1.25, 1], [1, 1.35], [.45, 1.35], [.7, 0]];
-function place(f, w, o) {
-  const [sx, sy] = CORNERS[f.n], base = root.getBoundingClientRect(), title = root.querySelector('.who').getBoundingClientRect(), edge = $('panel').offsetLeft - 12, floor = H - deck() - spoken() - 14; let at = null, clear = false;
+function place(f, w, o, { side, foot, edge, floor }) {
+  const [sx, sy] = CORNERS[f.n]; let at = null, clear = false;
   for (const [lean, far] of f.lean ? [f.lean, ...LEANS] : LEANS) {
     const c = sx * Math.cos(lean), s = sy * Math.sin(lean), reach = far || !w.hoop ? (o.rad * 1.17 + 12) * (far || 1) : 1 / Math.hypot(c / o.rx, s / o.ry) + 16, x1 = o.x + c * reach, x2 = x1 + sx * 33, lo = Math.min(x2, x2 + sx * f.w), hi = lo + f.w;
-    const y1 = clamp(o.y + s * reach, lo > title.right - base.left + 14 ? 36 : title.bottom - base.top + 26, floor);
+    const y1 = clamp(o.y + s * reach, lo > side ? 36 : foot, floor);
     if (lo < 10 || hi > edge || Math.hypot(clamp(o.x, lo, hi) - o.x, Math.max(0, Math.abs(y1 - o.y) - 11)) < o.rad + 8) continue; at = [o.x + c * o.rad * 1.01, o.y + s * o.rad * 1.01, x1, y1, x2]; f.lean = [lean, far];
     clear = !w.hoop || ![0, .25, .5, .75, 1].some(k => onRing(w, lerp(lo, hi, k), y1 - 9) || onRing(w, lerp(lo, hi, k), y1 + 9)); if (clear) break;
   }
@@ -573,12 +573,15 @@ function place(f, w, o) {
 }
 function facts() {
   if (!told) return; if (here !== told.i || mode !== 'world' && mode !== 'travel') return tell(); if (mode === 'travel') return;
-  const w = list[here], o = spot(here, w.pos, w.r, w.hoop), key = [o.x, o.y, o.rad, W, H].map(Math.round).join(), now = told.times.clock();
-  for (const f of told.items) {
-    const due = !f.on && (calm || now >= (told.times.at?.[f.n] ?? 1 + f.n * 1.4) && U.t.value - told.last > .3); if (due || f.on && key !== told.key) place(f, w, o); if (!due) continue;
+  const w = list[here], o = spot(here, w.pos, w.r, w.hoop), at = [o.x, o.y, o.rad, W, H], moved = !told.at.length || at.some((n, i) => Math.abs(n - told.at[i]) > 1.5), now = told.times.clock();
+  // What stands on the page is measured before anything is written, and only when a fact comes out or the world has moved.
+  const due = told.items.filter(f => !f.on && (calm || now >= (told.times.at?.[f.n] ?? 1 + f.n * 1.4) && U.t.value - told.last > .3)).slice(0, calm ? 4 : 1); if (!due.length && !moved) return;
+  const base = root.getBoundingClientRect(), title = root.querySelector('.who').getBoundingClientRect(), room = { side: title.right - base.left + 14, foot: title.bottom - base.top + 26, edge: $('panel').offsetLeft - 12, floor: H - deck() - spoken() - 14 };
+  if (moved) { told.at = at; for (const f of told.items) if (f.on) place(f, w, o, room); }
+  for (const f of due) {
+    place(f, w, o, room);
     f.on = true; told.last = U.t.value; f.ray.classList.add('on'); f.note.classList.add('on', 'fresh'); setTimeout(() => f.note.classList.remove('fresh'), 1500);
   }
-  told.key = key;
 }
 // Where on the page Orbit's light comes from: the world on show, or the hole.
 function heart() { const r = root.getBoundingClientRect(), o = here >= 0 ? spot(here, list[here].pos, list[here].r) : spot(-1, centre, 2.7); return o.d > 0 && o.x > 0 && o.x < W && o.y > 0 && o.y < H ? [r.left + o.x, r.top + o.y + o.rad * .5] : [r.left + W / 2, r.top + H * .4]; }
