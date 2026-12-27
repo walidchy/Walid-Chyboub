@@ -365,8 +365,8 @@ if (!paused && !location.hash && !scrollY) {
     state.activation = 0;
 }
 if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-        state.heroVisible = entry.isIntersecting;
+    new IntersectionObserver(seen => {
+        state.heroVisible = seen.at(-1).isIntersecting;
         schedule();
     }).observe(scenes[0]);
 }

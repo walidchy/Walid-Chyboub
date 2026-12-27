@@ -203,6 +203,24 @@ test('the live workshop opens on the same pose, turns with a drag and picks proj
     assert.equal(await p.locator('#skills [aria-pressed=true]').textContent(),'DevBrain AI');
 });
 
+test('the live workshop starts on a page that opens at About, where it is reported out of sight and in sight at once', async t => {
+    const p = await visit(t, {}, '/?workshopRenderer=webgl#about');
+    // Now and then a browser delivers both reports together. Here it always does.
+    await p.addInitScript(() => {
+        const Real = window.IntersectionObserver;
+        window.IntersectionObserver = class extends Real {
+            constructor(run,options) {
+                super((seen,self) => {
+                    const now = seen.at(-1), desk = now.target.matches('.workshop') && now.isIntersecting;
+                    run(desk ? [{target:now.target,isIntersecting:false},...seen] : seen,self);
+                },options);
+            }
+        };
+    });
+    await p.reload();
+    await p.locator('.workshop.live canvas').waitFor({timeout:30000});
+});
+
 test('phone navigation, project links, reduced motion and contact payload', async t => {
     const p = await visit(t, {hasTouch:true, viewport:{width:360,height:740}});
     assert.ok(await p.locator('html.paused').count());

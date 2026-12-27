@@ -165,12 +165,13 @@ figure.addEventListener('click',e => {
 });
 
 // The first good look at him gets a greeting. The scene loads a little earlier.
+// A page that opens at About reports the desk twice at once, out of sight and then in sight: the last report counts.
 let started = false;
-new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; run(); },{rootMargin:'80px'}).observe(figure);
-const met = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { met.disconnect(); setTimeout(greet,500); } },{threshold:.7});
+new IntersectionObserver(seen => { visible = seen.at(-1).isIntersecting; run(); },{rootMargin:'80px'}).observe(figure);
+const met = new IntersectionObserver(seen => { if (seen.at(-1).isIntersecting) { met.disconnect(); setTimeout(greet,500); } },{threshold:.7});
 met.observe(figure);
-const soon = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting || started) return;
+const soon = new IntersectionObserver(seen => {
+    if (!seen.at(-1).isIntersecting || started) return;
     started = true;
     soon.disconnect();
     if (forced === 'still' || !forced && navigator.connection?.saveData || !hardware({software:forced === 'webgl'})) return;
