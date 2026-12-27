@@ -2,6 +2,7 @@
 // past; how it launches, flies and lands; and the pilot's instruments.
 // galaxy.mjs owns the mode and the keys, and calls in here once a frame.
 import * as THREE from '../vendor/three/three.module.min.js';
+import { kit, box } from '../workshop/kit.mjs';
 const { lerp, clamp, smoothstep } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, UP = V(0, 1, 0);
 export const LAUNCH = 2.7, CRUISE = 10, BOOST = 2.1, WELL = 13;
@@ -30,6 +31,25 @@ function buildShip(U) {
     tips.push(put(new THREE.SphereGeometry(.015, 8, 6), lit(s < 0 ? '#ff5a4a' : '#5dffa8'), s * .66, -.034, .35));
   }
   tips.push(put(new THREE.SphereGeometry(.012, 8, 6), lit('#ffffff'), 0, .03, .4));
+  // Aft pressure door, thermally insulated engine collars and wing flaps.
+  // One vertex-coloured mesh regardless of the number of fittings.
+  const fittings = kit(), carbon = '#172134', aluminium = '#889ab6', brass = '#e89440';
+  fittings.add(box(.134,.087,.06,.014),carbon,[0,-.004,.378])
+    .add(box(.113,.072,.012,.005),aluminium,[0,-.004,.406])
+    .add(box(.092,.055,.008,.003),carbon,[0,-.004,.412]);
+  for (const s of [-1,1]) {
+    fittings.add(box(.032,.046,.005,.002),aluminium,[s*.021,-.004,.417])
+      .add(box(.004,.048,.003,.001),brass,[s*.006,-.004,.42])
+      .add(box(.29,.014,.065,.004),carbon,[s*.444,-.018,.339],[0,-s*.1,-s*.07])
+      .add(box(.065,.013,.069,.004),brass,[s*.556,-.024,.35],[0,-s*.1,-s*.07]);
+    for(let i=0;i<5;i++) {
+      const z=.144+i*.063;
+      fittings.add(new THREE.TorusGeometry(.056+.002*i,.006,6,20),i===3?brass:aluminium,[s*.2,-.012,z]);
+      fittings.add(box(.041,.014,.037,.003),aluminium,[s*(.322+i*.047),-.005-i*.003,.324+i*.005],[0,-s*.1,-s*.07]);
+    }
+    for(let i=0;i<4;i++) fittings.add(box(.044,.013,.019,.003),carbon,[s*.047,.067,.092+i*.043]);
+  }
+  body.add(fittings.mesh(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.4})));
   // Two flames that lengthen with the throttle.
   const flame = new THREE.ShaderMaterial({ uniforms: { t: U.t, push: { value: 0 } }, ...add, side: THREE.DoubleSide,
     vertexShader: 'uniform float push;varying float k;varying vec2 q;void main(){vec3 p=position;k=clamp(p.z,0.,1.);q=uv;p.xy*=1.+push*.12;p.z=k*(.1+push*1.2);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
@@ -99,6 +119,12 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     if (!launch) { seat(camera.position); gaze(camera.quaternion); }
   }
   function end() { ship.visible = dust.visible = false; trails.forEach(t => { t.visible = false; }); lamp.intensity = glow.intensity = 0; launch = drop = null; away = 0; state.flying = state.launching = false; state.near = -1; state.close = false; hud(null); }
+  // After push-off the vacant hull coasts independently of the suit.
+  function coast() {
+    end();
+    ship.scale.setScalar(1);
+    push.value = 0;
+  }
   // Leaving the cockpit: the ship runs on ahead and is gone.
   function depart() { if (!ship.visible || drop) return end(); launch = null; state.flying = state.launching = false; away = .001; dust.visible = false; hud(null); }
   const skip = () => { if (launch) hurry = 7; };
@@ -193,5 +219,5 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     listen(boost, 'contextmenu', ev => ev.preventDefault());
   }
   const release = () => { pad.x = pad.y = 0; pad.boost = false; $('stick').firstElementChild.style.transform = ''; $('stick').classList.remove('held'); $('boost').classList.remove('held'); };
-  return { ship, nose, vel, state, pad, begin, end, depart, skip, step, tick, hud, bind, release, approach, descend, touchdown, clearPuff, get landing() { return !!drop; }, get throttle() { return throttle; }, get bank() { return bank; } };
+  return { ship, nose, vel, state, pad, begin, end, coast, depart, skip, step, tick, hud, bind, release, approach, descend, touchdown, clearPuff, get landing() { return !!drop; }, get throttle() { return throttle; }, get bank() { return bank; } };
 }

@@ -3404,6 +3404,99 @@ test('The 3D Star Map opens out of the dark, lights the hole, raises the worlds 
     await p.evaluate(()=>paint());
 });
 
+test('Star Map jump waits for a push, leaves the hatch and reaches a new project on capture',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const result=await p.evaluate(()=>{
+        const s=__starMap;
+        s.skipIntro();advance(1.2);s.seen.add(0);
+        key('j');key('j','keyup');advance(.4);
+        const {rig,hero,deck,suit}=s.jumper,door=deck.children[0];
+        const start=door.position.x;
+        advance(1.1);paint();
+        const open=door.position.x;
+        advance(8);
+        const waiting=s.jumper.stage==='deck'&&suit.elapsed===0;
+        key(' ');advance(.8);
+        const charge=s.jumper.charge;
+        key(' ','keyup');advance(1.55);paint();
+        const mid={mode:s.mode,lit:s.U.dive.value,deck:deck.visible,stage:s.jumper.stage,
+            separate:rig.visible&&rig.parent.isScene,moved:hero.position.distanceTo(deck.position)>.5,
+            followingPhysics:hero.position.distanceTo(suit.position)<.001};
+        advance(11);
+        return {start,open,waiting,charge,mid,mode:s.mode,seen:[...s.seen],selected:s.selected,
+            hit:suit.contact?.type,hidden:!rig.visible,lit:s.U.dive.value,skip:document.querySelector('[data-ui=eva]').hidden};
+    });
+    assert.ok(result.open<result.start-.8,'the doors slide apart before launch');
+    assert.ok(result.waiting&&result.charge>.6);
+    assert.deepEqual(result.mid,{mode:'fall',lit:1,deck:false,stage:'space',separate:true,moved:true,followingPhysics:true});
+    assert.equal(result.hit,'horizon');
+    assert.equal(result.mode,'world');
+    assert.deepEqual(result.seen,[0,result.selected]);
+    assert.ok(result.hidden&&result.skip&&result.lit===0);
+});
+
+test('Star Map jump can fly past the core, coast and engage a return burn',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference'});
+    const r=await p.evaluate(()=>{
+        const s=__starMap;
+        s.skipIntro();advance(1.2);
+        key('j');key('j','keyup');advance(1.3);
+        key(' ');key(' ','keyup');advance(1.35);
+        key('ArrowRight');advance(.45);key('ArrowRight','keyup');
+        key('c');key('c','keyup');advance(1.5);
+        const a=s.jumper,side=a.side&&a.thrust===0;
+        advance(8);
+        const coasting=a.stage==='space'&&a.suit.elapsed>10&&!a.suit.contact;
+        key('g');key('g','keyup');advance(.3);
+        const returning=a.assist&&a.thrust>0;
+        advance(16);
+        return {side,coasting,returning,hit:a.suit.contact?.type,mode:s.mode};
+    });
+    assert.deepEqual(r,{side:true,coasting:true,returning:true,hit:'horizon',mode:'world'});
+});
+
+test('Jump also works at the controls of the ship, with interruption, skip and replay on a phone',async t=>{
+    const p=await starMap(t,{viewport:{width:390,height:844},hasTouch:true,reducedMotion:'no-preference'});
+    const result=await p.evaluate(()=>{
+        const s=__starMap,jump=document.querySelector('.deep [data-ui=dive]');
+        s.pilot();advance(3.1);
+        const before=s.flyer.ship.position.clone(),drift=s.flyer.vel.clone();
+        const box=jump.getBoundingClientRect();
+        jump.click();advance(1.35);
+        const {rig,suit}=s.jumper;
+        const flight=s.mode==='fall'&&rig.visible&&!s.flyer.ship.visible&&
+            suit.position.distanceTo(before)<.47&&suit.velocity.equals(drift);
+        document.querySelector('[data-ui=exterior]').click();advance(.3);
+        const outside=s.jumper.side&&s.flyer.ship.visible&&s.jumper.deck.visible;
+        const button=document.querySelector('[data-ui=push]');
+        const finger=type=>button.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:7,bubbles:true}));
+        finger('pointerdown');advance(.35);finger('pointercancel');advance(.5);
+        const stayed=s.jumper.stage==='deck'&&!s.jumper.held&&s.jumper.charge===0;
+        finger('pointerdown');advance(.55);finger('pointerup');advance(.85);
+        const airborne=s.jumper.stage==='space'&&suit.velocity.distanceTo(drift)>1&&s.flyer.ship.visible;
+        const buttons=document.querySelector('[data-ui=jets]').getBoundingClientRect();
+        s.home();advance(2.2);
+        const cancelled=s.mode==='map'&&!rig.visible;
+        jump.click();advance(3.8);
+        const usedAgain=rig.visible&&s.jumper.rig===rig&&s.jumper.stage==='deck'&&s.jumper.deck.visible;
+        document.querySelector('[data-ui=skipJump]').click();advance(.2);
+        return {flight,outside,stayed,airborne,cancelled,usedAgain,mode:s.mode,width:box.width,right:box.right,
+            fits:buttons.left>=0&&buttons.right<=390&&buttons.width>0,hidden:!rig.visible};
+    });
+    assert.ok(result.width>44&&result.right<=390&&result.fits,JSON.stringify(result));
+    for(const k of ['flight','outside','stayed','airborne','cancelled','usedAgain','hidden'])assert.ok(result[k],k);
+    assert.equal(result.mode,'world');
+});
+
+test('Jump with reduced motion visits a project without playing the dive',async t=>{
+    const p=await starMap(t);
+    assert.deepEqual(await p.evaluate(()=>{
+        key('j');advance(.1);
+        const s=__starMap;
+        return [s.mode,s.seen.size,s.U.dive.value,!!s.jumper];
+    }),['world',1,0,false]);
+});
+
 test('Fly mode launches from behind the ship, flies with weight, shows its instruments and lands on a project',async t=>{
     const p=await starMap(t,{reducedMotion:'no-preference'});
     const ui=name=>p.locator(`.deep [data-ui=${name}]`);
