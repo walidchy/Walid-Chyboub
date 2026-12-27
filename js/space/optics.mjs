@@ -23,8 +23,17 @@ c*=1.-smoothstep(.12,.62,r)*.7;c=mix(c,vec3(1.6,1.35,1.05),flash);gl_FragColor=v
 // A grain finer than one step of the screen keeps dark gradients free of bands.
 gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;}`;
 
+// Light in three small floats, four bytes to a pixel instead of eight. Moving pictures about is what integrated graphics spend their
+// time on: together with leaving the depths unresolved it halved the time of a frame on an Intel UHD. A phone that cannot draw into
+// this format keeps the wider one.
+function light(renderer, samples) {
+  const gl = renderer.getContext(), kind = gl.R11F_G11F_B10F, wide = { type: THREE.HalfFloatType };
+  if (!renderer.extensions.has('EXT_color_buffer_float') || samples && !Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, kind, gl.SAMPLES) || []).some(n => n >= samples)) return wide;
+  return { ...wide, format: THREE.RGBFormat, internalFormat: 'R11F_G11F_B10F' };
+}
+
 export function makeOptics(renderer, painter, samples) {
-  const stage = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }), steps = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
+  const kind = light(renderer, samples), stage = new THREE.WebGLRenderTarget(1, 1, { ...kind, samples, resolveDepthBuffer: false }), steps = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(1, 1, { ...kind, depthBuffer: false }));
   const make = (fragmentShader, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: SHEET, fragmentShader, uniforms: { map: { value: null }, ...uniforms }, depthTest: false, depthWrite: false, toneMapped: false, ...o });
   const down = make(DOWN, { texel: { value: new THREE.Vector2() }, first: { value: 0 } }), up = make(UP, { texel: { value: new THREE.Vector2() }, gain: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true }), film = make(FILM, { glow: { value: steps[0].texture }, warp: { value: 0 }, flash: { value: 0 }, dark: { value: 0 }, shine: { value: 0 } }, { toneMapped: true });
   const optics = {
@@ -34,7 +43,7 @@ export function makeOptics(renderer, painter, samples) {
     // Builds every program of the scene before its first picture, off the main thread where the browser can.
     ready(scene, camera) { if (!renderer.extensions.has('KHR_parallel_shader_compile')) return Promise.resolve(); renderer.setRenderTarget(stage); const built = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); return built; },
     render(scene, camera) {
-      renderer.setRenderTarget(stage); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+      renderer.setRenderTarget(stage); renderer.render(scene, camera); renderer.setRenderTarget(null);
       if (optics.glow.enabled) {
         steps.forEach((t, i) => { const from = i ? steps[i - 1] : stage; down.uniforms.map.value = from.texture; down.uniforms.texel.value.set(1 / from.width, 1 / from.height); down.uniforms.first.value = i ? 0 : 1; painter.paint(down, t); });
         for (let i = LEVELS - 1; i > 0; i--) { const from = steps[i]; up.uniforms.map.value = from.texture; up.uniforms.texel.value.set(1 / from.width, 1 / from.height); up.uniforms.gain.value = .92; painter.paint(up, steps[i - 1]); }
