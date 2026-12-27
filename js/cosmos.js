@@ -318,7 +318,8 @@ function startSky() {
         gl.uniform2f(uniforms.center, cx / width, 1 - cy / height);
         gl.uniform1f(uniforms.radius, radius * ratio);
         gl.uniform1f(uniforms.t, time);
-        gl.uniform1f(uniforms.journey, journey);
+        // The sky was painted for three featured projects. The first two of the four share one stretch of it.
+        gl.uniform1f(uniforms.journey, journey < 1 ? journey : Math.max(1, journey-1));
         gl.uniform1f(uniforms.pull, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (journey < .89 && state.heroVisible) core.draw(state,ratio);

@@ -1,12 +1,14 @@
 const projectGalleries = {
     'nexus': [
-        ["center", "The command center after NEXUS starts the Shop backend and verifies its port"],
-        ["permission", "A plan that waits for permission before any step runs"],
-        ["project", "A project read from its files: its commands and the services it needs"],
-        ["history", "The history of plans, with what each one did"],
+        ["center", "One sentence, carried out in four steps by a model on the computer, each one checked"],
+        ["permission", "A plan that waits for a yes before it runs a command"],
+        ["project", "A project read from its files, with what it runs"],
+        ["history", "The history of plans, with what each step did and a way back"],
         ["machine", "The computer at a glance: processor, memory, programs and open ports"],
         ["automations", "Automations that run only after every step has been seen and allowed"],
-        ["voice", "Voice settings: hearing and speech models that stay on the computer"],
+        ["settings", "Settings on one screen: how much NEXUS may do without asking"],
+        ["conversation", "A question in English and an order in Darija, in one conversation"],
+        ["welcome", "The first run asks three things, and the first is a name"],
     ],
     'aman': [
         ["home", "Private message scanner with on-device checks"],

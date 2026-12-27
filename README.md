@@ -36,7 +36,7 @@ Run `node tools/build.cjs` with Node.js 20 or later. Serve the resulting directo
 
 ## Event Horizon rendering
 
-The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The rotating station in `js/habitat.js` draws its twelve modules and docking collar into a small offscreen canvas. The three featured previews link to the same project details used by the gallery. Star Map opens a separate scene on demand.
+The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single animation loop. The rotating station in `js/habitat.js` draws its twelve modules and docking collar into a small offscreen canvas. The four featured previews link to the same project details used by the gallery. Star Map opens a separate scene on demand.
 
 - `js/script.js` measures the hero against its text, tracks native scroll progress and pointer proximity, and pauses work when the document is hidden or a dialog is open.
 - `js/cosmos.js` owns the WebGL context, lighting, scene transitions and context recovery. The static reactor stays behind the WC mark until the first WebGL draw. The two shader programs link in parallel where supported. See the [startup measurements](tests/startup.md) for the local profiling procedure.

@@ -124,7 +124,7 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
     const frozen = await p.evaluate(() => state.probeTime);
     await p.focus('.portal');
     await p.keyboard.press('Enter');
-    await p.waitForFunction(() => document.body.dataset.scene === 'devbrain-ai');
+    await p.waitForFunction(() => document.body.dataset.scene === 'nexus');
     assert.equal(await p.evaluate(() => state.probeTime), frozen);
 });
 
@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 98);
+    assert.equal(total, 100);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -247,10 +247,10 @@ test('keyboard map flight, screenshot inspection and return to the same planet',
     await p.keyboard.press('m');
     await p.locator('#atlas[open]').waitFor();
     await p.keyboard.press('ArrowRight');
-    assert.equal(await p.locator('.coordinates h3').innerText(), 'Sentinel AI');
+    assert.equal(await p.locator('.coordinates h3').innerText(), 'DevBrain AI');
     await p.click('.launch');
     await p.locator('#viewer[open]').waitFor();
-    assert.equal(await p.locator('#viewer-title').innerText(), 'Sentinel AI');
+    assert.equal(await p.locator('#viewer-title').innerText(), 'DevBrain AI');
     await p.click('[data-screen="2"]');
     assert.equal(await p.locator('.counter').innerText(), '3 / 8');
     await p.click('.thumbnails-toggle');
@@ -260,7 +260,7 @@ test('keyboard map flight, screenshot inspection and return to the same planet',
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('#viewer.inspecting').count(), 0);
     await p.keyboard.press('Escape');
-    assert.equal(await p.locator('.world[aria-pressed=true]').getAttribute('aria-label'), 'Sentinel AI');
+    assert.equal(await p.locator('.world[aria-pressed=true]').getAttribute('aria-label'), 'DevBrain AI');
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(), 0);
 });
@@ -364,7 +364,7 @@ test('touch case studies work with WebGL disabled and reduced motion', async t =
     }));
     await p.locator('.hero .enter').tap();
     assert.equal(await p.evaluate(() => typeof window.drawCosmos),'undefined');
-    for (const [index,name] of ['DevBrain AI','Sentinel AI','LifeOS'].entries()) {
+    for (const [index,name] of ['NEXUS','DevBrain AI','Sentinel AI','LifeOS'].entries()) {
         await p.locator('.modules a').nth(index).tap();
         await p.locator('#viewer[open]').waitFor();
         assert.equal(await p.locator('#viewer-title').innerText(),name);
@@ -432,7 +432,7 @@ test('featured cards show the whole picture behind their name at every width', a
     for (const width of [900,1366,1671]) {
         const p = await visit(t,{viewport:{width,height:900}});
         const cards = p.locator('.modules a');
-        assert.equal(await cards.count(),3);
+        assert.equal(await cards.count(),4);
         for (const card of await cards.all()) {
             const [box,picture] = [await card.boundingBox(),await card.locator('img').boundingBox()];
             assert.ok(Math.abs(picture.width-box.width) < 4 && Math.abs(picture.height-box.height) < 4,`${width}: ${JSON.stringify({box,picture})}`);
@@ -475,7 +475,7 @@ test('project search handles technologies, empty matches and keyboard selection'
     assert.equal(await p.locator('.result:visible').count(),5);
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('Enter');
-    assert.equal(await p.locator('#viewer-title').innerText(),'Sentinel AI');
+    assert.equal(await p.locator('#viewer-title').innerText(),'DevBrain AI');
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
@@ -952,7 +952,7 @@ test('WC stays visible across mobile and project navigation', async t => {
 
 test('featured studies link directly to the reported evidence', async t => {
     const p = await visit(t,{viewport:{width:375,height:812}});
-    for (const [slug,label] of [['devbrain-ai','Citation check'],['sentinel-ai','91.35% F1'],['lifeos','Browser and API checks']]) {
+    for (const [slug,label] of [['nexus','47 checked tasks'],['devbrain-ai','Citation check'],['sentinel-ai','91.35% F1'],['lifeos','Browser and API checks']]) {
         await p.goto(origin+'/projects/'+slug+'/');
         await p.locator('.case-facts button').filter({hasText:label}).click();
         assert.equal(await p.evaluate(() => document.activeElement.textContent),'Results');
@@ -1191,15 +1191,15 @@ test('the first project actions are fully reachable on arrival at 320px', async 
         await p.setViewportSize({width,height});
         await p.locator('.brand').tap();
         await p.locator('.hero .enter').tap();
-        await p.waitForFunction(() => document.body.dataset.scene === 'devbrain-ai');
-        assert.ok(await p.locator('#devbrain-ai .actions a').evaluateAll(links => links.every(el => {
+        await p.waitForFunction(() => document.body.dataset.scene === 'nexus');
+        assert.ok(await p.locator('#nexus .actions a').evaluateAll(links => links.every(el => {
             const box = el.getBoundingClientRect();
             return box.height >= 44 && box.bottom <= innerHeight-6 &&
                 document.elementFromPoint(box.x+box.width/2, box.y+box.height/2).closest('a') === el;
         })),width+' by '+height);
     }
-    await p.tap('#devbrain-ai .actions .pill');
-    assert.equal(await p.innerText('#viewer-title'),'DevBrain AI');
+    await p.tap('#nexus .actions .pill');
+    assert.equal(await p.innerText('#viewer-title'),'NEXUS');
 });
 
 test('narrow navigation and badge labels fit their targets at 320px', async t => {
@@ -3271,18 +3271,18 @@ test('Star Map filters real projects, inspects a planet and returns from the hor
     await p.click('.hero [data-map]');
     await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
     await p.selectOption('#atlas .technology','Python');
-    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['DevBrain AI','Sentinel AI','NEXUS','GENESIS','Security Lab']);
+    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['NEXUS','DevBrain AI','Sentinel AI','GENESIS','Security Lab']);
     await p.click('#atlas .inspect');
     assert.equal(await p.getAttribute('#atlas','data-view'),'planet');
     await p.click('#atlas .forward');
-    assert.equal(await p.innerText('.field-notes h3'),'Sentinel AI');
-    assert.equal(await p.locator('.field-notes a').first().getAttribute('href'),'/projects/sentinel-ai/');
+    assert.equal(await p.innerText('.field-notes h3'),'DevBrain AI');
+    assert.equal(await p.locator('.field-notes a').first().getAttribute('href'),'/projects/devbrain-ai/');
     await p.keyboard.press('Escape');
     await p.click('.horizon');
     assert.equal(await p.getAttribute('#atlas','data-view'),'hole');
     assert.ok(await p.isHidden('.launch'));
     await p.click('#atlas .inspect');
-    assert.equal(await p.innerText('.coordinates h3'),'Sentinel AI');
+    assert.equal(await p.innerText('.coordinates h3'),'DevBrain AI');
     assert.equal(await p.inputValue('#atlas .technology'),'Python');
     await p.click('.map-reset');
     assert.equal(await p.locator('.world.dim').count(),0);
@@ -3294,7 +3294,7 @@ test('Star Map still opens project galleries when the drawing module cannot load
     await p.click('.hero [data-map]');
     await p.getByText('Browse projects with the arrows').waitFor();
     await p.click('#atlas .forward');
-    assert.equal(await p.innerText('.coordinates h3'),'Sentinel AI');
+    assert.equal(await p.innerText('.coordinates h3'),'DevBrain AI');
     await p.click('#atlas .launch');
     await p.locator('#viewer[open]').waitFor();
 });
@@ -3739,7 +3739,7 @@ test('The 3D Star Map falls back to the chart when its scene cannot load',async 
     await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
     assert.equal(await p.locator('#atlas.galaxy').count(),0);
     await p.click('#atlas .forward');
-    assert.equal(await p.innerText('.coordinates h3'),'Sentinel AI');
+    assert.equal(await p.innerText('.coordinates h3'),'DevBrain AI');
 });
 
 test('Orbit guides the 3D Star Map with the same commands',async t=>{
@@ -3834,7 +3834,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await f.locator('.inspect').click();
     assert.equal(await f.locator('.coordinates h3').textContent(),'AutoSphere');
     await ask("Show me Walid’s AI projects");
-    assert.deepEqual(await matches(),['DevBrain AI','Sentinel AI','NEXUS','NotebookCW']);
+    assert.deepEqual(await matches(),['NEXUS','DevBrain AI','Sentinel AI','NotebookCW']);
     await ask('Take me to Sentinel AI');
     assert.equal(await f.locator('.field-notes h3').textContent(),'Sentinel AI');
     assert.equal(await f.locator('#atlas').evaluate(m=>m.scrollWidth-m.clientWidth),0);
@@ -3866,7 +3866,7 @@ test('Guided tour follows the actual end of each recording and stops on a new co
     await p.click('#journey');
     await p.waitForFunction(()=>window.played.at(-1)==='departure.mp3');
     await p.evaluate(()=>window.track.onended());
-    await p.waitForFunction(()=>window.played.at(-1)==='devbrain-ai.mp3');
+    await p.waitForFunction(()=>window.played.at(-1)==='nexus.mp3');
     const stopped=await p.evaluateHandle(()=>window.track.onended);
     await p.fill('#ask','Explore the black hole');
     await p.press('#ask','Enter');

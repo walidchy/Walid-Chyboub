@@ -225,24 +225,44 @@
 
         <script>window.dispatchEvent(new Event('orbit:hero'))</script>
         <div id="projects" role="region" aria-label="Selected projects">
-            <section class="scene feature" id="devbrain-ai" data-name="DevBrain AI">
+            <section class="scene feature" id="nexus" data-name="NEXUS">
                 <div class="stage">
                     <nav class="modules" aria-label="Featured case studies">
+                        <a href="projects/nexus/" data-entry="info-nexus" style="--tone:#57d6e8;--view:inset(31% 50% 36% 7%)">
+                            <img loading="lazy" decoding="async" src="images/galleries/nexus/center.webp" width="1440" height="900" alt="">
+                            <span><small>01</small>NEXUS <i>Carries out a task and checks it</i></span>
+                        </a>
                         <a href="projects/devbrain-ai/" data-entry="info-devbrain-ai" style="--tone:#7ea6ff;--view:inset(46% 29% 9% 1%)">
                             <img loading="lazy" decoding="async" src="images/galleries/devbrain-ai/overview.webp" width="1440" height="900" alt="">
-                            <span><small>01</small>DevBrain AI <i>Reads a repository and cites the line</i></span>
+                            <span><small>02</small>DevBrain AI <i>Reads a repository and cites the line</i></span>
                         </a>
                         <a href="projects/sentinel-ai/" data-entry="info-sentinel-ai" style="--tone:#4fe3b5;--view:inset(14% 1% 23% 26%)">
                             <img loading="lazy" decoding="async" src="images/galleries/sentinel-ai/dashboard.webp" width="1440" height="900" alt="">
-                            <span><small>02</small>Sentinel AI <i>Watches an application, hour by hour</i></span>
+                            <span><small>03</small>Sentinel AI <i>Watches an application, hour by hour</i></span>
                         </a>
                         <a href="projects/lifeos/" data-entry="info-lifeos" style="--tone:#ffb68b;--view:inset(14% 30% 48% 10%)">
                             <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" width="1440" height="900" alt="">
-                            <span><small>03</small>LifeOS <i>A student’s day on the path of the sun</i></span>
+                            <span><small>04</small>LifeOS <i>A student’s day on the path of the sun</i></span>
                         </a>
                     </nav>
                     <div class="intro">
-                        <p class="eyebrow">01 <span>/</span> Developer tools</p>
+                        <p class="eyebrow">01 <span>/</span> Local AI assistant</p>
+                        <h2>NEXUS</h2>
+                        <p>Tell your computer what you need, in one sentence. A model that runs on it does the work, and code checks every step.</p>
+                        <div class="actions">
+                            <a class="pill" data-entry="info-nexus" href="projects/nexus/">Case study</a>
+                            <a class="micro" href="https://github.com/walidchy/NEXUS">GitHub</a>
+                        </div>
+                    </div>
+                    <a class="display" data-entry="info-nexus" href="projects/nexus/" aria-label="Explore NEXUS">
+                        <img loading="lazy" decoding="async" src="images/previews/nexus.webp" alt="NEXUS has made a folder and moved two photos into it, with each of the four steps checked beside its glowing core">
+                    </a>
+                </div>
+            </section>
+            <section class="scene feature" id="devbrain-ai" data-name="DevBrain AI">
+                <div class="stage">
+                    <div class="intro">
+                        <p class="eyebrow">02 <span>/</span> Developer tools</p>
                         <h2>DevBrain AI</h2>
                         <p>See a Git repository as a map and ask a local AI about it. Every citation opens its source line.</p>
                         <div class="actions">
@@ -258,7 +278,7 @@
             <section class="scene feature" id="sentinel-ai" data-name="Sentinel AI">
                 <div class="stage">
                     <div class="intro">
-                        <p class="eyebrow">02 <span>/</span> Cybersecurity</p>
+                        <p class="eyebrow">03 <span>/</span> Cybersecurity</p>
                         <h2>Sentinel AI</h2>
                         <p>On 82,332 offline test flows, the model reached <strong>91.35% F1</strong>. It flagged about 18 in 100 benign flows. Explore the trade-off.</p>
                         <div class="actions">
@@ -274,7 +294,7 @@
             <section class="scene feature" id="lifeos" data-name="LifeOS">
                 <div class="stage">
                     <div class="intro">
-                        <p class="eyebrow">03 <span>/</span> Productivity</p>
+                        <p class="eyebrow">04 <span>/</span> Productivity</p>
                         <h2>LifeOS</h2>
                         <p>Plan a semester, schedule study time and track a budget in one private workspace. Offline, you see a fallback page. Private API responses stay out of the cache.</p>
                         <div class="actions">
@@ -304,8 +324,30 @@
                     </div>
                 </div>
                 <div class="directory">
+                    <details id="info-nexus" data-versioned data-summary="A desktop assistant that carries out a whole task by itself, checks each step and can run without the internet." data-tone="#57d6e8" data-year="2026" data-type="ai full-stack">
+                        <summary><span class="micro">01</span><strong>NEXUS</strong><span>Local AI assistant</span></summary>
+                        <div class="report" data-gallery="nexus">
+                            <img loading="lazy" src="images/previews/nexus.webp" data-full="images/galleries/nexus/center.webp" data-crop="320 22 1105 628 1440" alt="NEXUS — One sentence, carried out in four steps by a model on the computer, each one checked">
+                            <div class="report-text">
+                                <h3>NEXUS</h3>
+                                <p>A personal AI assistant for a Windows computer. Say what you need in English, French or Moroccan Darija, and it works through the task: files, applications, commands, projects and the web. It checks each step afterwards and keeps a sealed record. Its language model can run on the computer itself. This is version 0.6: the installer is not signed yet, and spoken Darija is not understood.</p>
+                                <div class="actions"><a class="pill" href="https://github.com/walidchy/NEXUS">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Python, FastAPI, React, TypeScript, Tauri, Rust, Three.js, SQLAlchemy, SQLite, llama.cpp</p>
+                                <h4>Main features</h4>
+                                <ul><li>Give a whole task in one sentence and watch each step being done and checked.</li><li>Choose once how much it may do without asking. What cannot be undone is always asked first.</li><li>Look back at every plan, and take a file action back with “undo that”.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>Two programs. A Python service on the same machine makes every decision. A Tauri window with React and Three.js shows what it says. Plain orders are read by a grammar and start at once. Anything else goes to a language model that asks for one tool at a time, and each request is validated, allowed, run and verified by code.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Letting a model act on a real computer. A web page or a downloaded file can hold text that gives orders, so after reading one, NEXUS shows every change and waits for a yes. When a change did not happen, the answer is written from the steps, and the model’s own words are set aside.</p>
+                                <h4 data-jump="47 checked tasks">Results</h4>
+                                <p>The repository holds 47 tasks in English, French and Darija, each with a check that looks at the machine afterwards. With Qwen 3.5 4B on two processor cores, <strong>47 of 47</strong> passed. The smaller 2B model passed 34. The same tasks were used to find the faults, so this shows what was tried and is no promise for a new request. <a class="evidence" href="https://github.com/walidchy/NEXUS/blob/main/PROGRESS.md">Read the measurements</a></p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/NEXUS/tree/main/backend/evals">See the 47 tasks</a> <a class="setup-link" href="https://github.com/walidchy/NEXUS#install">Install NEXUS on Windows</a></p>
+                            </div>
+                        </div>
+                    </details>
                     <details id="info-devbrain-ai" data-summary="Search a Git repository locally and check AI answers against the source." data-tone="#7ea6ff" data-type="ai full-stack">
-                        <summary><span class="micro">01</span><strong>DevBrain AI</strong><span>Developer tools</span></summary>
+                        <summary><span class="micro">02</span><strong>DevBrain AI</strong><span>Developer tools</span></summary>
                         <div class="report" data-gallery="devbrain-ai">
                             <img loading="lazy" src="images/previews/devbrain-ai.webp" data-full="images/galleries/devbrain-ai/overview.webp" data-phone="phone" alt="DevBrain AI — Repository map of the Orbit Ledger sample with its languages">
                             <div class="report-text">
@@ -328,7 +370,7 @@
                         </div>
                     </details>
                     <details id="info-sentinel-ai" data-summary="Investigate simulated alerts and compare models on a separate network dataset." data-tone="#4fe3b5" data-type="ai security full-stack">
-                        <summary><span class="micro">02</span><strong>Sentinel AI</strong><span>Cybersecurity</span></summary>
+                        <summary><span class="micro">03</span><strong>Sentinel AI</strong><span>Cybersecurity</span></summary>
                         <div class="report" data-gallery="sentinel-ai">
                             <img loading="lazy" src="images/previews/sentinel-ai.webp" data-full="images/galleries/sentinel-ai/dashboard.webp" data-phone="mobile-console" alt="Sentinel AI — A 24-hour watch with the events, failures and alerts of a synthetic week">
                             <div class="report-text">
@@ -350,7 +392,7 @@
                         </div>
                     </details>
                     <details id="info-lifeos" data-summary="Plan study sessions, manage tasks and track a monthly budget." data-tone="#ffb68b" data-type="full-stack">
-                        <summary><span class="micro">03</span><strong>LifeOS</strong><span>Productivity</span></summary>
+                        <summary><span class="micro">04</span><strong>LifeOS</strong><span>Productivity</span></summary>
                         <div class="report" data-gallery="lifeos">
                             <img loading="lazy" src="images/previews/lifeos.webp" data-full="images/galleries/lifeos/dashboard.webp" data-phone="phone" alt="LifeOS — The day as the path of the sun, with classes and events where they fall">
                             <div class="report-text">
@@ -369,26 +411,6 @@
                                 <p>The test suite includes <strong>27 Playwright scenarios</strong> and 65 HTTP checks. One test takes the app offline to check that the service worker shows the fallback page and keeps private API responses out of the cache. Mobile coverage uses Chromium emulation. <a class="evidence" href="https://github.com/walidchy/lifeos/blob/main/docs/status.md">See what is tested</a></p>
                                 <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/lifeos#what-it-holds">What it holds</a> <a class="setup-link" href="https://github.com/walidchy/lifeos#three-ways-to-start">Three ways to start</a></p>
 
-                            </div>
-                        </div>
-                    </details>
-                    <details id="nexus" data-versioned data-summary="A desktop assistant that shows its plan, asks permission, acts and checks each step, with no account and no internet." data-tone="#57d6e8" data-year="2026" data-type="ai full-stack">
-                        <summary><span class="micro">04</span><strong>NEXUS</strong><span>Local AI assistant</span></summary>
-                        <div class="report" data-gallery="nexus">
-                            <img loading="lazy" src="images/previews/nexus.webp" data-full="images/galleries/nexus/center.webp" data-crop="320 22 1105 628 1440" alt="NEXUS — The command center after NEXUS starts the Shop backend and verifies its port">
-                            <div class="report-text">
-                                <h3>NEXUS</h3>
-                                <p>A local-first personal AI assistant and a secure operating layer for a Windows computer. You say what you want in English, French or Moroccan Darija. It shows its plan, asks before it acts, checks each step afterwards and keeps a sealed record of what it did. It needs no account and no internet. This is version 0.1: the installer is not signed yet, and spoken Darija is not understood.</p>
-                                <div class="actions"><a class="pill" href="https://github.com/walidchy/NEXUS">GitHub</a></div>
-                                <h4>Built with</h4>
-                                <p>Python, FastAPI, SQLAlchemy, SQLite, Tauri, Rust, React, TypeScript, Three.js</p>
-                                <h4>Main features</h4>
-                                <ul><li>Give an order in plain words and read the plan before anything happens.</li><li>Allow a step once, for an hour or always. What cannot be undone asks every time.</li><li>See the processor, memory, programs and open ports, and take a file action back with “undo that”.</li></ul>
-                                <h4>Architecture</h4>
-                                <p>Two programs. A Python service on the same machine understands, plans, asks, acts and checks, and makes every decision. A Tauri window with React and Three.js shows what the service says and sends back what the user decides.</p>
-                                <h4>Technical challenge</h4>
-                                <p>Being trusted with a real computer. A grammar reads the order, not a model, so the same sentence always gives the same plan and every sentence can be tested. Each action carries its scope, its risk and its own check, and is written to a sealed log.</p>
-                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/NEXUS/blob/main/PROGRESS.md">See what is done and what is not</a> <a class="setup-link" href="https://github.com/walidchy/NEXUS#install">Install NEXUS on Windows</a></p>
                             </div>
                         </div>
                     </details>

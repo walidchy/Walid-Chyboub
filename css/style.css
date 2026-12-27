@@ -265,13 +265,13 @@ input[type=hidden] { display: none }
 html:has(dialog[open]) { overflow: hidden }
 @keyframes lift { from { opacity: 0; transform: translateY(16px) } }
 /* Featured work */
-#devbrain-ai .stage { row-gap: clamp(26px,6svh,72px) }
+#nexus .stage { row-gap: clamp(26px,6svh,72px) }
 .modules {
-    grid-column: 1/-1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
-    gap: clamp(8px,1.8vw,28px);
+    grid-column: 1/-1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: clamp(6px,1.3vw,22px);
 }
 .modules a {
-    position: relative; display: flex; align-items: flex-end; aspect-ratio: 2.5; overflow: hidden; isolation: isolate;
+    position: relative; display: flex; align-items: flex-end; aspect-ratio: 2.1; overflow: hidden; isolation: isolate;
     border: 1px solid color-mix(in srgb, var(--tone) 34%, transparent); border-radius: 16px; background: #050b1b;
     font-weight: 600; font-size: clamp(18px,1.75vw,29px); letter-spacing: -.01em;
     box-shadow: 0 24px 50px -30px var(--tone);
@@ -292,6 +292,8 @@ html:has(dialog[open]) { overflow: hidden }
 .modules span { padding: clamp(12px,1.25vw,22px); line-height: 1.25; text-shadow: 0 1px 12px #050b1b }
 .modules small { display: block; color: var(--tone); font: 13px/1.6 var(--mono); letter-spacing: 0 }
 .modules i { display: block; max-width: 25ch; text-wrap: balance; margin-top: 4px; color: #cdd9f0; font-style: normal; font-weight: 400; font-size: clamp(13px,.92vw,16px); line-height: 1.42; letter-spacing: 0 }
+/* Four cards leave no room for the sentence on a narrow window. */
+@media (max-width:1200px) { .modules i { display: none } }
 .modules :is(a:hover,a:focus-visible) {
     translate: 0 -4px; border-color: var(--tone); box-shadow: 0 26px 60px -24px var(--tone);
 }
@@ -303,22 +305,22 @@ html:has(dialog[open]) { overflow: hidden }
 }
 @media (max-width:850px) {
     .feature { background: linear-gradient(transparent 22%,#030717ad 58%,#030717b8 86%,transparent) }
-    #devbrain-ai .display { grid-row: 2 }
+    #nexus .display { grid-row: 2 }
     .modules a { display: grid; place-items: center; aspect-ratio: auto; min-height: 48px; border-radius: 12px; font-size: clamp(12px,3vw,15px) }
     .modules img { opacity: .4 }
     .modules span { display: block; padding: 9px 2px; text-align: center }
     .modules :is(small,i) { display: none }
     .feature .actions a { min-height: 44px; display: inline-flex; align-items: center }
-    #devbrain-ai .stage { row-gap: 26px }
+    #nexus .stage { row-gap: 26px }
 }
 @media (max-width:500px) and (max-height:740px) and (orientation:portrait) {
-    #devbrain-ai .stage { row-gap: clamp(10px,2svh,15px) }
-    #devbrain-ai .intro h2 { margin-block: .16em }
-    #devbrain-ai .intro > p:not(.eyebrow) { line-height: 1.36; margin-bottom: 10px }
-    #devbrain-ai .stack { margin-block: 0 10px }
-    #devbrain-ai .display img { width: min(100%, 40svh) }
-    #devbrain-ai { padding-top: min(var(--clearance), 10.6svh) }
-    #devbrain-ai .actions :is(.pill,.micro) { font-size: 12px; letter-spacing: .06em }
+    #nexus .stage { row-gap: clamp(10px,2svh,15px) }
+    #nexus .intro h2 { margin-block: .16em }
+    #nexus .intro > p:not(.eyebrow) { line-height: 1.36; margin-bottom: 10px }
+    #nexus .stack { margin-block: 0 10px }
+    #nexus .display img { width: min(100%, 40svh) }
+    #nexus { padding-top: min(var(--clearance), 10.6svh) }
+    #nexus .actions :is(.pill,.micro) { font-size: 12px; letter-spacing: .06em }
 }
 .stack { display: flex; flex-wrap: wrap; gap: 6px; margin: -.5em 0 2em }
 .stack span {
@@ -667,7 +669,7 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
 
 @media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:980px) {
     .feature .stage { max-width: none; grid-template-columns: 44% 52%; gap: 4% }
-    .feature .display, #devbrain-ai .display { grid-area: 1/2 }
+    .feature .display, #nexus .display { grid-area: 1/2 }
     .feature .display img { width: 100%; max-height: 65svh }
     .feature .intro { grid-area: 1/1 }
     .feature .intro h2 { font-size: 5.5vw }

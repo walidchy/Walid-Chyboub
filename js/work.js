@@ -129,7 +129,7 @@
         const slides = projectGalleries[group] || [];
         const original = link.querySelector('img');
         const full = project.querySelector('img').dataset.full;
-        const detail = group === 'devbrain-ai' && !navigator.connection?.saveData;
+        const detail = ['nexus','devbrain-ai'].includes(group) && !navigator.connection?.saveData;
         const poster = { src: detail ? full : original.src, alt: original.alt };
         const counts = document.createElement('span');
         counts.className = 'segments';
