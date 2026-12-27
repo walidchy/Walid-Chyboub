@@ -396,7 +396,8 @@ function flyShip(dt) {
   if (st.course >= 0) nudge = Math.max(0, nudge - dt * 60);
   const out = flyer.step(dt, input, calm);
   if (st.arrived >= 0) { hint(`Beside ${list[st.arrived].p.name}. ${touch ? 'Tap Land' : 'Press Enter to land'}`); st.arrived = -1; rebase(); }
-  near = st.near; const close = st.close, b = $('land'); b.hidden = !close; root.classList.toggle('landable', close); const say = close ? `Land on ${list[near].p.name}` : ''; if (close && b.textContent !== say) b.textContent = say; hover = st.course >= 0 ? st.course : close ? near : -1;
+  // The way down is offered once the ship is the visitor's to land.
+  near = st.near; const close = st.close && st.course < 0, b = $('land'); b.hidden = !close; root.classList.toggle('landable', close); const say = close ? `Land on ${list[near].p.name}` : ''; if (close && b.textContent !== say) b.textContent = say; hover = st.course >= 0 ? st.course : close ? near : -1;
   // One button offers the next world to fly to by itself, and gives the ship back while it does.
   const a = $('auto'), next = st.course >= 0 ? st.course : nextWorld(), text = st.course >= 0 ? 'Autopilot on. Take over' : `Autopilot to ${list[next].p.name}`; a.hidden = st.launching; if (a.textContent !== text) a.textContent = text; a.classList.toggle('hot', st.course >= 0);
   $('reticle').style.setProperty('--x', (clamp(stick.x + f.x, -1, 1) * 26).toFixed(1) + 'px'); $('reticle').style.setProperty('--y', (-clamp(stick.y + f.y, -1, 1) * 26).toFixed(1) + 'px');
@@ -488,6 +489,14 @@ listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down
 
 /* ---------- loop ---------- */
 let built = false, ready = false, warm = 0, last = 0, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+// Where the instruments and controls of a flight stand on this screen, as left, top, right and bottom. Measured again when
+// one of them changes, so that the names and the arrow keep clear of what is really there.
+const PLACES = ['tools', 'frame', 'radar', 'time', 'speed', 'near', 'auto', 'land', 'hint', 'stick', 'slow', 'boost'].map($); let places = [], measured = '';
+function taken() {
+  const now = [W, H, mode, root.className, ...PLACES.slice(5, 9).map(n => n.hidden || n.firstChild?.textContent + n.childNodes.length)].join('|'); if (now === measured) return places; measured = now;
+  const o = root.getBoundingClientRect(), mute = root.classList.contains('settled') || root.matches('.thumbs.landable');
+  return places = PLACES.filter(n => !(mute && n === $('hint'))).map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]);
+}
 // Whether a label with its middle at cx, cy lies over something: a world, with its ring or without, or the shadow of the hole.
 const touches = (p, cx, cy, bw, bh, rx = p.rx, ry = p.ry) => (Math.max(Math.abs(p.x - cx) - bw, 0) / rx) ** 2 + (Math.max(Math.abs(p.y - cy) - bh, 0) / ry) ** 2 < 1.05;
 // Where something stands on the screen and how far it reaches, sideways and up. A ring is a disk seen at an angle.
@@ -502,8 +511,9 @@ function spot(i, pos, r, hoop) {
 // out of sight.
 const centre = V();
 function names(dt) {
-  const show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || mode === 'pilot'), thumbs = mode === 'pilot' && root.classList.contains('thumbs'), roof = thumbs ? top + 116 : top, floor = (mode === 'pilot' ? 96 : guided ? 12 : 56) + deck(), far = camera.position.length();
-  const placed = mode !== 'pilot' ? [] : [[W / 2, H * .62, W * .17, H * .13], ...thumbs ? [[80, H - 88, 92, 88], [W - 112, H - 84, 118, 76]] : [[W - 130, H - 72, 140, 64], [160, H - 98, 160, 80]], ...flyer.state.mark ? [flyer.state.mark] : []];
+  const out = mode === 'pilot', show = U.birth.value > .7 && !flight && !fall && (mode === 'map' || out), roof = out ? 12 : top, floor = (out || guided ? 12 : 56) + deck(), far = camera.position.length();
+  // In flight the ship, the instruments and the arrow on the rim have their places first.
+  const placed = !out ? [] : [[W / 2, H * .62, W * .17, H * .13], ...taken().map(([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + 8, (y1 - y0) / 2 + 6]), ...flyer.state.mark ? [flyer.state.mark] : []];
   const spots = list.map((w, i) => spot(i, w.pos, w.r, w.hoop)), solid = [...spots, spot(-1, centre, 2.7)];
   for (const o of spots.slice().sort((a, b) => (b.i === hover) - (a.i === hover) || a.d - b.d)) {
     const w = list[o.i], b = labels[o.i], g = tags[o.i], sc = clamp(38 / o.d, .86, 1.12), bw = g.w * sc / 2 + 3, bh = g.h * sc / 2 + 2, gx = Math.max(o.rad * 1.12, o.rx) + 5, gy = Math.max(o.rad * 1.12, o.ry) + 5; let at = null;
@@ -560,7 +570,7 @@ function frame(dt, draw = true) {
   U.trace.value = lerp(U.trace.value, mode === 'map' ? 1 : out ? .5 : .18, k(3));
   galaxy.sky.position.copy(camera.position).multiplyScalar(.9);
   list.forEach((w, i) => { const m = tech ? inFilter(w.p) : true, kin = hover < 0 || mode !== 'map' || i === hover || common(w, list[hover]).length; w.lit = lerp(w.lit, i === hover ? (mode === 'pilot' ? .14 : 1) : tech && m ? .6 : 0, k(7)); w.dim = lerp(w.dim, !m ? .8 : !kin ? .45 : 0, k(6)); }); wireUp(dt);
-  if (mode === 'pilot') flyer.hud({ W, H, seen, thumbs: root.classList.contains('thumbs') });
+  if (mode === 'pilot') flyer.hud({ W, H, seen, taken: taken() });
   chart(dt);
   names(dt);
   idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); optics.render(scene, camera); }

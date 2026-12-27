@@ -3910,14 +3910,19 @@ test('The autopilot flies to a world round the hole, waits beside it and gives t
         window.course=(i,from)=>{
             const f=s.flyer;if(from){f.nose.position.set(...from);f.vel.set(0,0,0)}
             document.querySelectorAll('.deep [data-ui=labels] button')[i].click();
-            let time=0,low=99,ground=9;while(f.state.course>=0&&time<20&&s.mode==='pilot'){s.frame(.05,false);time+=.05;low=Math.min(low,f.state.R);ground=Math.min(ground,f.state.dist)}
-            return{time,low,ground,mode:s.mode,near:f.state.near,close:f.state.close,speed:f.state.speed};
+            let time=0,low=99,ground=9,early=false;while(f.state.course>=0&&time<20&&s.mode==='pilot'){s.frame(.05,false);time+=.05;low=Math.min(low,f.state.R);ground=Math.min(ground,f.state.dist);if(f.state.course>=0&&!document.querySelector('.deep [data-ui=land]').hidden)early=true}
+            // How far off the middle of the view the world is when the ship gets there, in degrees.
+            const d=s.list[i].pos.clone().applyMatrix4(s.camera.matrixWorldInverse),off=Math.acos(-d.z/d.length())*180/Math.PI;
+            return{time,low,ground,off,early,mode:s.mode,near:f.state.near,close:f.state.close,speed:f.state.speed};
         };
     });
     assert.match(await ui('auto').innerText(),/^Autopilot to /);
     // From the far side of the hole to worlds all round it.
     const trips=await p.evaluate(()=>__starMap.list.map((w,i)=>course(i,[-w.pos.x*1.1,2,-w.pos.z*1.1])));
     trips.forEach((trip,i)=>assert.ok(trip.mode==='pilot'&&trip.near===i&&trip.close&&trip.time<15&&trip.low>5.5&&trip.ground>.15&&trip.speed<1.5,'to world '+i+': '+JSON.stringify(trip)));
+    // The nose comes round to the world on the way in, so it is in sight on arrival; the way down is offered then, and not before.
+    assert.ok(trips.every(trip=>trip.off<20),'in sight on arrival: '+trips.map(trip=>Math.round(trip.off)));
+    assert.ok(trips.every(trip=>!trip.early),'Land waits for the arrival');
     // It stays beside the world and turned to it, and the way down is one key.
     const wait=await p.evaluate(()=>{advance(6);const f=__starMap.flyer,w=__starMap.list[f.state.near],to=w.pos.clone().sub(f.nose.position).normalize();return{close:f.state.close,facing:-f.nose.getWorldDirection(w.pos.clone()).dot(to)}});
     assert.ok(wait.close&&wait.facing>.97,JSON.stringify(wait));
@@ -3930,6 +3935,33 @@ test('The autopilot flies to a world round the hole, waits beside it and gives t
     });
     assert.deepEqual(hands,[true,'Autopilot on. Take over',-1,true,-1]);
     await p.evaluate(()=>paint());
+});
+
+for(const [screen,options] of [['a laptop',{viewport:{width:1536,height:695}}],['a phone',{viewport:{width:390,height:780},isMobile:true,hasTouch:true}],['a phone on its side',{viewport:{width:844,height:390},isMobile:true,hasTouch:true}]])
+test('In flight on '+screen+' nothing stands on anything else: controls, instruments, names, the arrow and the ship',async t=>{
+    const p=await starMap(t,{reducedMotion:'no-preference',...options});
+    const r=await p.evaluate(()=>{
+        const s=__starMap,f=s.flyer,root=document.querySelector('.deep'),ui=name=>root.querySelector(`[data-ui=${name}]`),V=s.camera.position.constructor,hits=[],views=[];let arrows=0,names=0,landed=0;
+        s.skipIntro();advance(1.2);s.pilot();advance(3.2);
+        const look=label=>{
+            const all=[];
+            for(const name of ['tools','frame','radar','time','speed','near','auto','land','hint','stick','slow','boost']){const n=ui(name),b=n.getBoundingClientRect();if(b.width&&!(name==='hint'&&root.matches('.settled,.thumbs.landable'))&&!(name==='time'&&!n.classList.contains('on')))all.push([name,b])}
+            const sign=ui('marks').querySelector('span');if(+sign.style.opacity){arrows++;all.push(['arrow to '+sign.textContent,sign.getBoundingClientRect()],['arrow',ui('marks').querySelector('i').getBoundingClientRect()])}
+            for(const b of ui('labels').children)if(+b.style.opacity){names++;all.push(['name '+b.textContent,b.getBoundingClientRect()])}
+            // The hull, as a box round its body on the screen.
+            const mid=f.ship.getWorldPosition(new V()).project(s.camera),x=(mid.x+1)*innerWidth/2,y=(1-mid.y)*innerHeight/2,hull=innerHeight*.05;all.push(['ship',{left:x-hull,right:x+hull,top:y-hull*.6,bottom:y+hull*.6}]);
+            if(!ui('land').hidden)landed++;
+            for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const [a,m]=all[i],[b,n]=all[j];if(a.startsWith('arrow')&&b.startsWith('arrow')||b==='ship'&&/^name|^arrow/.test(a))continue;if(m.left<n.right-1&&n.left<m.right-1&&m.top<n.bottom-1&&n.top<m.bottom-1)hits.push(label+': '+a+' / '+b)}
+            for(const [name,b] of all)if(b.left<-1||b.right>innerWidth+1||b.top<-1||b.bottom>innerHeight+1)hits.push(label+': '+name+' leaves the screen');
+        };
+        // All round from two places among the worlds, at three heights of the nose.
+        for(const [px,py,pz] of [[16,2,-9],[-11,1,13]])for(const tilt of [-.35,0,.35])for(let n=0;n<8;n++){f.nose.position.set(px,py,pz);f.vel.set(0,0,0);f.nose.rotation.set(tilt,n*Math.PI/4,0);advance(1.4);look([px,tilt,n].join(' '))}
+        // Beside a world, where the way down is offered.
+        for(const i of [3,0]){f.plot(i);advance(9);look('beside '+i)}
+        return{hits,arrows,names,landed};
+    });
+    assert.deepEqual(r.hits,[]);
+    assert.ok(r.arrows>20&&r.names>10&&r.landed>=2,JSON.stringify(r));
 });
 
 test('Flying works on French and Arabic keyboards, and a mouse that leaves the sky stops steering',async t=>{

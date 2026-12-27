@@ -125,16 +125,18 @@
 #atlas .deep [data-ui=auto].hot,#atlas .deep [data-ui=land] { color:#1a1005; background:var(--warm); border-color:transparent; font-weight:600 }
 #atlas .deep :is([data-ui=auto].hot,[data-ui=land]):hover { color:#1a1005; background:#ffe0b4 }
 #atlas .deep:not([data-mode=pilot]) [data-ui=auto] { display:none }
-#atlas .deep [data-ui=land] { position:absolute; left:50%; bottom:calc(var(--foot) + 46px + var(--deck)); transform:translateX(-50%) }
+/* The way down stands above both, clear of the ship. */
+#atlas .deep [data-ui=land] { position:absolute; right:var(--edge); bottom:calc(var(--foot) + 92px + var(--deck)) }
 #atlas .deep[data-mode=pilot] :is([data-ui=land],[data-ui=hint]) { z-index:2 }
 /* The controls are explained at the start of a flight, then the view is left clear. */
 #atlas .deep[data-mode=pilot] [data-ui=hint] { max-width:calc(100% - 700px); transition:opacity 1.2s }
+#atlas .deep[data-mode=pilot] [data-ui=hint]:not(:empty)::before { content:''; position:absolute; inset:-14px -46px; z-index:-1; background:radial-gradient(closest-side,#02030aa6,#02030a00) }
 #atlas .deep[data-mode=pilot].settled [data-ui=hint] { opacity:0 }
 #atlas .deep [data-ui=reticle] { display:none; position:absolute; left:50%; top:50%; width:30px; height:30px; margin:-15px; border:1px solid #dbe8ff5c; border-radius:50%; pointer-events:none }
 #atlas .deep[data-mode=pilot] [data-ui=reticle] { display:block }
 #atlas .deep [data-ui=reticle]::after { content:''; position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%; background:#eef5ff; transform:translate(var(--x,0),var(--y,0)) }
 /* One arrow on the rim names the world to turn to. */
-#atlas .deep [data-ui=marks] i { position:absolute; left:0; top:0; width:9px; height:9px; margin:-4.5px; border:solid currentColor; border-width:2px 2px 0 0; transition:opacity .3s }
+#atlas .deep [data-ui=marks] i { position:absolute; left:0; top:0; width:13px; height:13px; margin:-6.5px; background:currentColor; clip-path:polygon(100% 0,58% 100%,45% 55%,0 42%); transition:opacity .3s }
 #atlas .deep [data-ui=marks] span { position:absolute; left:0; top:0; font-size:14px; font-weight:500; white-space:nowrap; text-shadow:0 1px 4px #000,0 0 12px #000; transition:opacity .3s }
 #atlas .deep [data-ui=alarm] { position:absolute; left:50%; top:calc(50% + 44px); transform:translateX(-50%); margin:0; padding:5px 14px; border-radius:14px; background:#120b04d9; color:#ffd49a; font-size:14.5px; font-weight:500; white-space:nowrap; pointer-events:none; z-index:1 }
 #atlas .deep [data-ui=alarm]:empty,#atlas .deep:not([data-mode=pilot]) [data-ui=alarm] { display:none }
@@ -152,7 +154,7 @@
 #atlas .deep.thumbs[data-mode=pilot] [data-ui=near] { top:calc(var(--high) + 47px) }
 #atlas .deep.thumbs[data-mode=pilot] [data-ui=auto] { top:calc(var(--high) + 78px); font-size:14px }
 #atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:calc(178px + var(--deck)); max-width:calc(100% - 32px) }
-#atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:calc(182px + var(--deck)) }
+#atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { left:50%; right:auto; bottom:calc(182px + var(--deck)); transform:translateX(-50%) }
 #atlas .deep.thumbs[data-mode=pilot].landable [data-ui=hint] { opacity:0 }
 #atlas .deep.thumbs [data-ui=hud]::after { inset:0 0 auto; height:250px; background:linear-gradient(#02030ab3 40%,#02030a00) }
 #atlas .deep [data-ui=stick] { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:calc(var(--foot) + var(--deck)); width:128px; height:128px; border-radius:50%; border:1px solid #ffffff33; background:radial-gradient(circle,#0b1020a6 30%,#070a1266); touch-action:none; z-index:3 }
@@ -206,8 +208,8 @@
 
 /* ---------- smaller screens ---------- */
 @media(max-width:1180px) {
-    #atlas .deep[data-mode=pilot] [data-ui=hint] { bottom:calc(var(--foot) + 152px + var(--deck)); max-width:calc(100% - 32px) }
-    #atlas .deep[data-mode=pilot] [data-ui=land] { bottom:calc(var(--foot) + 92px + var(--deck)) }
+    /* No room between the instruments: the controls are explained in the sky above the ship. */
+    #atlas .deep[data-mode=pilot]:not(.thumbs) [data-ui=hint] { bottom:auto; top:76px; max-width:calc(100% - 32px) }
 }
 @media(max-width:900px) {
     /* The controls of the suit take the foot of the screen; its instruments move to the top. */
@@ -258,9 +260,9 @@
 @media(max-height:470px) {
     #atlas .deep .eva-controls { bottom:8px }
     #atlas .deep [data-ui=jumpHelp] { display:none }
-    #atlas .deep[data-mode=pilot]:not(.thumbs) [data-ui=hint] { bottom:auto; top:72px; font-size:13px }
+    #atlas .deep[data-mode=pilot]:not(.thumbs) [data-ui=hint] { bottom:auto; top:72px; max-width:calc(100% - 32px); font-size:13px }
     #atlas .deep.thumbs[data-mode=pilot] [data-ui=hint] { bottom:var(--foot) }
-    #atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { bottom:var(--foot) }
+    #atlas .deep.thumbs[data-mode=pilot] [data-ui=land] { left:auto; right:max(26px,env(safe-area-inset-right)); bottom:calc(max(40px,env(safe-area-inset-bottom)) + 112px + var(--deck)); transform:none }
 }
 /* Low and wide: the project keeps its buttons in view. */
 @media(max-height:470px) and (min-width:641px) {

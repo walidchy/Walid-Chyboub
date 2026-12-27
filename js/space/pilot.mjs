@@ -109,8 +109,8 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   const { ship, body, push, lamp, tips } = buildShip(U), trails = [makeTrail(), makeTrail()], dust = makeDust(touch ? 150 : 300);
   const glow = new THREE.PointLight('#ffffff', 0, 0, 2); scene.add(ship, dust, glow, ...trails);
   const nose = new THREE.Object3D(); nose.rotation.order = 'YXZ';
-  const vel = V(), v = V(), u = V(), ahead = V(), slip = V(), carry = V(), way = V(), berth = V(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), tint = new THREE.Color();
-  let yaw = 0, pitch = 0, bank = 0, throttle = 0, quiet = 0, launch = null, away = 0, drop = null, puff = null, clock = 0, hurry = 1, surge = 0, jolt = 0, sink = null, rim = RIM;
+  const vel = V(), v = V(), u = V(), ahead = V(), slip = V(), carry = V(), way = V(), look = V(), berth = V(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), tint = new THREE.Color();
+  let yaw = 0, pitch = 0, bank = 0, throttle = 0, quiet = 0, launch = null, away = 0, drop = null, puff = null, clock = 0, hurry = 1, surge = 0, jolt = 0, sink = null, rim = RIM, dock = 0;
   // near, dist: the closest world and the way to its ground. rate: how fast the ship's clock runs. course: the world the autopilot flies to.
   // parked: the autopilot has brought the ship beside a world, where it waits, facing it, until someone flies on.
   const state = { near: -1, dist: 99, close: false, R: 99, speed: 0, rate: 1, launching: false, flying: false, course: -1, arrived: -1, host: 0, parked: false, facing: false, impact: 9, mark: null };
@@ -154,7 +154,7 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   function depart() { if (!ship.visible || drop) return end(); launch = null; state.flying = state.launching = false; state.course = -1; away = .001; dust.visible = false; hud(null); }
   const skip = () => { if (launch) hurry = 7; };
 
-  /* ---------- autopilot: turns to a world, flies round what is in the way and stops beside it ---------- */
+  /* ---------- autopilot: turns to a world, flies round what is in the way and stops beside it, facing it ---------- */
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), root = x => Math.sign(x) * Math.sqrt(Math.abs(x));
   // It stops where the world shows both its day and its night, on the side the ship comes from.
   const plot = i => {
@@ -162,7 +162,7 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     const w = list[i], sunward = V().copy(w.pos).normalize().negate(), from = V().subVectors(nose.position, w.pos).normalize(), side = V().crossVectors(sunward, UP).normalize(); if (side.dot(from) < 0) side.negate();
     // The other side, or above, when a neighbour stands in that place.
     const free = () => { v.copy(w.pos).addScaledVector(berth, stand(w)); return Math.min(...list.map(o => o === w ? 9 : v.distanceTo(o.pos) - o.r)); };
-    let room = -1; const best = V(); for (const [x, y] of [[.8, .2], [-.8, .2], [.4, .9], [-.4, .9], [.4, -.9]]) { berth.copy(from).multiplyScalar(.3).addScaledVector(sunward, .5).addScaledVector(side, x).addScaledVector(UP, y).normalize(); const f = free(); if (f > room) room = f, best.copy(berth); if (room > 1.6) break; }
+    let room = -1; const best = V(); for (const [x, y] of [[.8, .2], [-.8, .2], [.4, .9], [-.4, .9], [.4, -.9]]) { berth.copy(from).multiplyScalar(.5).addScaledVector(sunward, .5).addScaledVector(side, x).addScaledVector(UP, y).normalize(); const f = free(); if (f > room) room = f, best.copy(berth); if (room > 1.6) break; }
     berth.copy(best);
   };
   const stand = w => w.r * 1.5 + .85;
@@ -181,9 +181,11 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     for (const o of list) round(o.pos, o === w ? o.r * 1.32 + .5 : o.r * 1.4 + .7, D);
     // Low over the ground of any world, away from it first.
     if (state.dist < 1.1) way.addScaledVector(u.subVectors(nose.position, list[state.near].pos).normalize(), (1.1 - state.dist) * 1.7).normalize();
-    const on = way.dot(ahead);
+    // On the last stretch the nose comes round to the world, so that it is in sight on arrival, and the thrusters carry the ship into its place.
+    dock = 1 - smoothstep(gap, 1.4, 4.2); look.subVectors(w.pos, nose.position).normalize().lerp(way, 1 - dock).normalize();
+    const on = dock > .4 ? 1 : way.dot(ahead);
     if (gap < .3 && vel.distanceTo(carry) < .8) { state.arrived = state.host = state.course; state.course = -1; state.parked = state.facing = true; return { x: 0, y: 0, speed: 0 }; }
-    return { ...turnTo(way), speed: gap < .1 ? 0 : clamp(gap * 1.25, 0, Math.min(on > .93 ? CRUISE * 1.75 : on > .6 ? 5 : state.dist < 2.2 && u.subVectors(list[state.near].pos, nose.position).dot(ahead) > 0 ? 0 : 1.2, lerp(3.4, CRUISE * 1.75, smoothstep(state.dist, .4, 3.4)))) };
+    return { ...turnTo(look), speed: gap < .1 ? 0 : clamp(gap * 1.25, 0, Math.min(on > .93 ? CRUISE * 1.75 : on > .6 ? 5 : state.dist < 2.2 && u.subVectors(list[state.near].pos, nose.position).dot(ahead) > 0 ? 0 : 1.2, lerp(3.4, CRUISE * 1.75, smoothstep(state.dist, .4, 3.4)))) };
   }
 
   function step(dt, input, calm) {
@@ -221,6 +223,7 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
 
   // One even step of the flight.
   function fly(h, input, calm) {
+    dock = 0;
     const k = r => calm ? 1 : 1 - Math.exp(-h * r), auto = state.course >= 0, inp = auto ? navigate() : state.parked && state.facing ? { ...input, ...turnTo(way.subVectors(list[state.near].pos, nose.position).normalize()) } : input, stay = auto || inp.brake || state.parked;
     // Steering has weight: the rates ease toward the stick, the hull banks into the turn and levels again.
     const sx = inp.x * Math.abs(inp.x), sy = inp.y * Math.abs(inp.y); quiet = Math.abs(inp.x) + Math.abs(inp.y) < .06 ? quiet + h : 0;
@@ -234,8 +237,8 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     const ease = lerp(1, lerp(.3, 1, smoothstep(dist, .4, 6)), smoothstep(u.dot(ahead) / far, .4, .85)), forward = slip.subVectors(vel, carry).dot(ahead);
     const want = auto ? inp.speed / CRUISE : inp.brake || state.parked ? 0 : inp.boost ? BOOST : inp.thrust ? 1 : touch ? .7 : null;
     // Hands off the throttle the ship glides, and loses its way only slowly.
-    const aim = want === null ? Math.max(0, forward) * Math.exp(-h * .3) : want * CRUISE * (auto ? 1 : ease); throttle = lerp(throttle, want ?? .1, k(!want ? 4 : want > throttle ? 2.2 : 1.5));
-    slip.copy(ahead).multiplyScalar(aim).add(carry).sub(vel); const along = slip.dot(ahead); slip.addScaledVector(ahead, -along).multiplyScalar(2.6).clampLength(0, inp.boost ? SIDE * 1.4 : SIDE);
+    const aim = want === null ? Math.max(0, forward) * Math.exp(-h * .3) : want * CRUISE * (auto ? 1 : ease); const burn = (want ?? .1) * lerp(1, Math.max(0, way.dot(ahead)), dock); throttle = lerp(throttle, burn, k(!want ? 4 : burn > throttle ? 2.2 : 1.5));
+    slip.copy(ahead).lerp(way, dock).multiplyScalar(aim).add(carry).sub(vel); const along = slip.dot(ahead); slip.addScaledVector(ahead, -along).multiplyScalar(2.6).clampLength(0, inp.boost ? SIDE * 1.4 : SIDE);
     vel.addScaledVector(slip, h).addScaledVector(ahead, clamp(along * 3.2, -RETRO, inp.boost || auto ? BURN : POWER) * h);
     // The brake and the autopilot hold the ship against the pull, for as long as the engines are stronger than it.
     const R = nose.position.length(), pull = MU / Math.max(R, 1.4) ** 2, held = stay ? Math.min(pull, RETRO) : 0; vel.addScaledVector(nose.position, (held - pull) / Math.max(R, 1.4) * h);
@@ -286,11 +289,11 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
   }
 
   /* ---------- instruments ---------- */
-  const mark = document.createElement('i'), sign = document.createElement('span'); $('marks').append(mark, sign); let shown = '';
+  const mark = document.createElement('i'), sign = document.createElement('span'); $('marks').append(mark, sign); let shown = '', long = 0;
   const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   function hud(view) {
-    const on = !!view && !launch; $('hud').classList.toggle('on', on); if (!on) { if (shown) { $('alarm').textContent = shown = ''; } return; }
-    const { W, H, seen, thumbs } = view, to = state.course >= 0 ? state.course : state.near, w = list[to], sp = state.speed / (CRUISE * BOOST), R = state.R;
+    const on = !!view && !launch; $('hud').classList.toggle('on', on); if (!on) { state.mark = null; if (shown) { $('alarm').textContent = shown = ''; } return; }
+    const { W, H, seen, taken } = view, to = state.course >= 0 ? state.course : state.near, w = list[to], sp = state.speed / (CRUISE * BOOST), R = state.R;
     write($('speed').firstChild, String(Math.round(state.speed * 10)).padStart(3, '0')); $('gauge').style.transform = `scaleX(${clamp(sp, 0, 1).toFixed(3)})`; $('speed').classList.toggle('hot', throttle > 1.15);
     write($('near').firstChild, w.p.name); write($('near').lastChild, `${Math.max(0, to === state.near ? state.dist : nose.position.distanceTo(w.pos) - w.r).toFixed(1)} u`); $('near').style.setProperty('--c', w.L.c[1]);
     // Deep in the well the ship's clock falls behind the galaxy's, which seems to speed up around it.
@@ -298,13 +301,30 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     // The hole warns before it takes the ship; the ground and the end of the map warn too.
     const pull = 1 - smoothstep(R, 3, WELL), say = R < 3.1 ? 'Full boost, or you are in' : R < 5.5 ? 'Event horizon. Pull away' : state.impact < 1 && state.course < 0 ? 'Pull up' : R < WELL - 1.5 && !state.parked ? 'Gravity well' : R > rim ? 'Edge of the map. Turning back' : ''; if (say !== shown) $('alarm').textContent = shown = say; $('hud').style.setProperty('--pull', pull.toFixed(3)); $('hud').classList.toggle('danger', R < 5.5 || say === 'Pull up');
     // One arrow on the rim, with a name: the world on course, or else the nearest one still to explore, while it is out of sight.
-    const off = list.map((w, i) => { v.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const z = v.z, x0 = v.x, y0 = v.y; v.copy(w.pos).project(camera); const inside = z < 0 && Math.abs(v.x) < .94 && Math.abs(v.y) < .9; return inside ? null : { i, d: ship.position.distanceTo(w.pos) + (i === state.course ? -200 : seen?.has(i) ? 100 : 0), x: z < 0 ? v.x * W : x0, y: z < 0 ? v.y * H : y0 }; }).filter(Boolean).sort((a, b) => a.d - b.d)[0];
-    mark.style.opacity = sign.style.opacity = off ? 1 : 0; state.mark = null; if (!off) return;
-    // It stands on the rim of the view. Where the header, an instrument or a control has its place, it waits just beside it.
-    const len = Math.hypot(off.x, off.y) || 1, dx = off.x / len, dy = off.y / len, s = Math.min((W / 2 - 24) / Math.abs(dx || 1e-6), (H / 2 - 28) / Math.abs(dy || 1e-6)), x = W / 2 + dx * s, side = x > W / 2; let y = H / 2 - dy * s;
-    for (const [x0, y0, x1, y1] of thumbs ? [[W - 340, 0, W, 72], [0, 0, 370, 196], [0, H - 172, 172, H], [W - 230, H - 156, W, H]] : [[W - 340, 0, W, 72], [0, H - 184, 340, H], [W - 320, H - 134, W, H], [W / 2 - 320, H - (state.close ? 124 : 56), W / 2 + 320, H]]) if (x > x0 && x < x1 && y > y0 - 16 && y < y1 + 16) y = y0 ? y0 - 16 : y1 + 16;
-    mark.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(Math.atan2(-dy, dx) + Math.PI / 4).toFixed(3)}rad)`; mark.style.color = list[off.i].L.c[1]; write(sign, list[off.i].p.name);
-    sign.style.transform = `translate(${(x + (side ? -16 : 16)).toFixed(1)}px,${y.toFixed(1)}px) translate(${side ? '-100%' : '0'},-50%)`; state.mark = [x + (side ? -60 : 60), y, 74, 14];
+    const discs = [], reach = H / 2 / Math.tan(camera.fov * Math.PI / 360); let off = null;
+    list.forEach((w, i) => {
+      v.copy(w.pos).applyMatrix4(camera.matrixWorldInverse); const z = v.z, x0 = v.x, y0 = v.y; v.copy(w.pos).project(camera);
+      if (z < 0 && Math.abs(v.x) < .94 && Math.abs(v.y) < .9) return void (state.close && i === state.near || discs.push([(v.x + 1) * W / 2, (1 - v.y) * H / 2, w.r * 1.1 * reach / -z]));
+      if (state.course >= 0 && i !== state.course) return;
+      const d = ship.position.distanceTo(w.pos) + (seen?.has(i) ? 100 : 0); if (!off || d < off.d) off = { i, d, x: z < 0 ? v.x * W : x0, y: z < 0 ? v.y * H : y0 };
+    });
+    state.mark = off && place(off, W, H, taken, discs); mark.style.opacity = sign.style.opacity = state.mark ? 1 : 0;
+  }
+  // It stands on the rim of the view. Where a control, an instrument or another world is already, it waits just beside it.
+  function place(off, W, H, taken, discs) {
+    const w = list[off.i]; if (sign.textContent !== w.p.name) { sign.textContent = w.p.name; long = sign.offsetWidth; }
+    const len = Math.hypot(off.x, off.y) || 1, dx = off.x / len, dy = off.y / len, sx = (W / 2 - 18) / Math.abs(dx || 1e-6), sy = (H / 2 - 26) / Math.abs(dy || 1e-6), flat = sy < sx, side = dx > 0 ? -1 : 1, half = (long + 22) / 2, tall = 12;
+    let x = clamp(W / 2 + dx * Math.min(sx, sy) + side * half, 18 + half, W - 18 - half), y = H / 2 - dy * Math.min(sx, sy);
+    const meets = ([x0, y0, x1, y1]) => x + half > x0 - 6 && x - half < x1 + 6 && y + tall > y0 - 6 && y - tall < y1 + 6;
+    const aside = () => { for (let n = 0; n < 4; n++) for (const r of taken) if (meets(r)) y = r[1] + r[3] > H ? r[1] - tall - 7 : r[3] + tall + 7; };
+    aside();
+    for (const [cx, cy, r] of discs) {
+      const across = flat ? Math.max(0, Math.abs(y - cy) - tall) : Math.max(0, Math.abs(x - cx) - half); if (across >= r) continue; const room = Math.sqrt(r * r - across * across) + 8;
+      if (flat) { if (Math.abs(x - cx) < room + half) x = cx + (x < cx ? -1 : 1) * (room + half); } else if (Math.abs(y - cy) < room + tall) y = cy + (y < cy ? -1 : 1) * (room + tall);
+    }
+    if (x - half < 10 || x + half > W - 10 || y < 20 || y > H - 20 || taken.some(meets)) return null;
+    mark.style.transform = `translate(${(x - side * (half - 6.5)).toFixed(1)}px,${y.toFixed(1)}px) rotate(${(Math.atan2(-dy, dx) + Math.PI / 4).toFixed(3)}rad)`; mark.style.color = w.L.c[1];
+    sign.style.transform = `translate(${(x - side * (half - 22)).toFixed(1)}px,${y.toFixed(1)}px) translate(${side < 0 ? '-100%' : '0'},-50%)`; return [x, y, half, tall];
   }
 
   /* ---------- touch: a stick for the left thumb, boost for the right ---------- */
