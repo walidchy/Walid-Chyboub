@@ -2097,8 +2097,10 @@ test('The 3D Star Map gives up pixels in proportion to how slow its frames are, 
     });
     const quality=()=>p.evaluate(()=>window.__starMap.quality);
     assert.deepEqual(await quality(),{ratio:1.25,bloom:true});
-    // A screen that keeps up gives nothing away.
+    // A screen that keeps up gives nothing away, nor one that keeps up but for a long frame now and then.
     await p.evaluate(()=>window.pump(16,56));
+    assert.deepEqual(await quality(),{ratio:1.25,bloom:true});
+    await p.evaluate(()=>{for(let n=0;n<40;n++){window.pump(17,5);window.pump(n%3?50:116,1)}window.pump(16,48)});
     assert.deepEqual(await quality(),{ratio:1.25,bloom:true});
     // Nor does a window behind another one, which the browser calls once a second.
     await p.evaluate(()=>window.pump(1000,12));
@@ -2945,6 +2947,21 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
         const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
         return [stage.mind.form,u.morph.value,u.solid.value];
     }),[3,1,0]);
+});
+
+test('AI Mode keeps its quality through single long frames, gives it up on a slow screen and takes it back with room to spare',async()=>{
+    const {makeGovernor}=await import('../demos/orbit/quality.mjs');
+    const run=(governor,seconds,frame)=>{const changes=[];let n=0;for(let clock=0;clock<seconds*1000;n++){const ms=frame(n);clock+=ms;const next=governor.frame(ms);if(next)changes.push([next,Math.round(clock/100)/10])}return changes};
+    // Sixty frames a second with a long one every sixth, as measured on an integrated GPU with other programs open.
+    assert.deepEqual(run(makeGovernor('medium'),19,n=>n%6?16.7:n%18?50:116).map(([tier])=>tier),['high'],'it even finds the room for the next tier');
+    assert.deepEqual(run(makeGovernor('high'),19,n=>n%6?16.7:n%18?50:116),[]);
+    // Forty frames a second: one step down after about three seconds, then the next.
+    const down=run(makeGovernor('high'),8,()=>25);
+    assert.deepEqual(down.map(([tier])=>tier),['medium','low']);
+    assert.ok(down[0][1]>2&&down[0][1]<4,'the first step comes after '+down[0][1]+' s');
+    // A screen that is too slow at every tier is paced evenly at thirty.
+    const last=makeGovernor('low');run(last,5,()=>30);
+    assert.equal(last.cap30,true);
 });
 
 test('Orbit\'s voice leaves the heart of the core in shells and its outer threads trail a turn, and both rest with reduced motion',async t=>{

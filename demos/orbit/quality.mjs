@@ -34,6 +34,7 @@ export function startTier({gpu,mobile,memory,software}){
 
 export function makeGovernor(start,{mobile=false,fixed=false}={}){
     let tier=start,average=1000/60,slow=0,easy=0,lastUp=-Infinity,clock=0;
+    const recent=Array(5).fill(1000/60);
     let cap30=false,cappedAt=0,probe=20000;
     const failures={low:0,medium:0,high:0};
     const budget=mobile?24:19.5,comfort=mobile?18:17.4;
@@ -51,7 +52,10 @@ export function makeGovernor(start,{mobile=false,fixed=false}={}){
                 if(clock-cappedAt>probe){cap30=false;average=1000/60;slow=0;probe=Math.min(probe*2,160000)}
                 return null;
             }
-            average+=(ms-average)*.06;
+            // The middle one of the last five frames counts. A single long frame is another
+            // program or a picture being decoded, and says nothing about this screen.
+            recent.push(ms);recent.shift();
+            average+=([...recent].sort((a,b)=>a-b)[2]-average)*.06;
             if(average>budget){slow+=ms;easy=0}
             else{slow=Math.max(0,slow-ms*.5);easy=average<comfort?easy+ms:0}
             if(slow>2500){

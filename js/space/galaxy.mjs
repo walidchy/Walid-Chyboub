@@ -486,7 +486,7 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let built = false, ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let built = false, ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, recent = [16, 16, 16, 16, 16], least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 // Whether a label with its middle at cx, cy lies over something: a world, with its ring or without, or the shadow of the hole.
 const touches = (p, cx, cy, bw, bh, rx = p.rx, ry = p.ry) => (Math.max(Math.abs(p.x - cx) - bw, 0) / rx) ** 2 + (Math.max(Math.abs(p.y - cy) - bh, 0) / ry) ** 2 < 1.05;
 // Where something stands on the screen and how far it reaches, sideways and up. A ring is a disk seen at an angle.
@@ -574,9 +574,13 @@ function tick(now) {
   // bloom. What it settled on is kept for the session, so the map opens the next time as it ended.
   // The first moments are spent building programs and painting the worlds, and say nothing about this screen.
   // Nor does a frame a second, which is what a browser gives a window that is covered by another.
-  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm) { pace += (gap - pace) * Math.min(1, gap / 400); slow += gap;
+  // Of the last five frames the middle one counts. A single long frame is a painting sent to the GPU or another program at work, and
+  // took the sharpness from a laptop that drew sixty frames a second at full size.
+  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm) { recent.push(gap); recent.shift(); const mid = [...recent].sort((a, b) => a - b)[2]; pace += (mid - pace) * Math.min(1, mid / 400); slow += gap;
+    // Three frames that crawl are enough to take the first pixels.
+    if (mid > 60 && ratio > .7 && ratio > least) { pace = mid; slow = 751; }
     if (slow > 750) { slow = 0;
-      if (pace > 27 && ratio > least) { ratio = Math.max(least, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
+      if (pace > 27 && ratio > least) { recent.fill(16); ratio = Math.max(least, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
       else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; crawl = 0; dirty = 3; keep(); } }
       // Last of all, a screen that crawls even so (measured: an integrated GPU on a bad day) may go down to half the pixels.
       else if (pace > 40 && least > .5) { if (++crawl > 1) { least = .5; crawl = 0; } }
