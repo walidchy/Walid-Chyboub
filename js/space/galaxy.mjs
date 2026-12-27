@@ -13,6 +13,7 @@ import { makeJump } from './jump.mjs';
 import { makePainter, makeSkins, noiseBlock } from './surface.mjs';
 import { makeOptics } from './optics.mjs';
 import { makeRadar } from './radar.mjs';
+import { makePace } from './pace.mjs';
 
 const ICON = (path, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const LEFT = ICON('<path d="m11 3.5-5.5 5.5 5.5 5.5"/>'), RIGHT = ICON('<path d="m7 3.5 5.5 5.5-5.5 5.5"/>');
@@ -61,7 +62,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 // The quality this screen settled on the last time the map was open in this session, if it had to give any up.
 let kept = null; try { kept = JSON.parse(sessionStorage.getItem('map:quality')); } catch { }
 const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify({ ratio, bloom: bloom.enabled })); } catch { } };
-let ratio = Math.min(devicePixelRatio, touch ? 1.4 : 1.6, kept?.ratio >= .5 ? kept.ratio : 9); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
+const sharp = Math.min(devicePixelRatio, touch ? 1.4 : 1.6), pace = makePace({ top: sharp, ratio: kept?.ratio >= .5 ? Math.min(sharp, kept.ratio) : sharp, glow: kept?.bloom !== false }); let ratio = pace.ratio; renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; $('stage').append(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true'); const el = renderer.domElement;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .05, 600);
 const painter = makePainter(renderer), optics = makeOptics(renderer, painter, touch || devicePixelRatio >= 1.2 ? 2 : 4), bloom = optics.glow, lens = optics.lens; if (kept?.bloom === false) bloom.enabled = false;
 const U = { t: { value: 0 }, px: { value: ratio }, birth: { value: calm ? 1 : 0 }, glow: { value: 0 }, mouse: { value: V() }, view: { value: new THREE.Vector2(1, 1) }, warp: { value: 0 }, run: { value: 0 }, party: { value: 0 }, hush: { value: 1 }, trace: { value: 1 }, fill: { value: .1 }, close: { value: 0 }, noise: { value: noiseBlock() } };
@@ -486,7 +487,7 @@ listen(el, 'pointercancel', lift);
 listen(el, 'pointerup', e => { lift(e); if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode === 'pilot' || flight || fall || intro) return; const h = hit(e); if (h === 'hole') plunge(); else if (h >= 0 && h !== here) visit(h, { tell: true }); });
 
 /* ---------- loop ---------- */
-let built = false, ready = false, warm = 0, last = 0, slow = 0, crawl = 0, pace = 16, recent = [16, 16, 16, 16, 16], least = kept?.ratio < .7 ? .5 : .7, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
+let built = false, ready = false, warm = 0, last = 0, dirty = 3, raf = 0, voice = 0, leaving = 0, gone = false;
 // Whether a label with its middle at cx, cy lies over something: a world, with its ring or without, or the shadow of the hole.
 const touches = (p, cx, cy, bw, bh, rx = p.rx, ry = p.ry) => (Math.max(Math.abs(p.x - cx) - bw, 0) / rx) ** 2 + (Math.max(Math.abs(p.y - cy) - bh, 0) / ry) ** 2 < 1.05;
 // Where something stands on the screen and how far it reaches, sideways and up. A ring is a disk seen at an angle.
@@ -568,23 +569,10 @@ function frame(dt, draw = true) {
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }
   const gap = last ? now - last : 16; last = now; calm = still(); ctl.enableDamping = !calm; if (calm) { endIntro(); flyer.skip(); if (fall) emerge(true); } frame(Math.min(.12, gap / 1000)); drawn?.(); drawn = null; root.classList.remove('waking');
-  // The time a frame takes, smoothed, is judged every three quarters of a second. A screen that is behind gives
-  // up pixels in proportion to how far behind it is, so an integrated GPU settles in about two seconds and not
-  // in twenty. Fewer pixels come first; only a screen that still crawls, under 25 frames a second, gives up the
-  // bloom. What it settled on is kept for the session, so the map opens the next time as it ended.
+  // What the frames say about this screen (pace.mjs) is kept for the session, so the map opens the next time as it ended.
   // The first moments are spent building programs and painting the worlds, and say nothing about this screen.
   // Nor does a frame a second, which is what a browser gives a window that is covered by another.
-  // Of the last five frames the middle one counts. A single long frame is a painting sent to the GPU or another program at work, and
-  // took the sharpness from a laptop that drew sixty frames a second at full size.
-  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm) { recent.push(gap); recent.shift(); const mid = [...recent].sort((a, b) => a - b)[2]; pace += (mid - pace) * Math.min(1, mid / 400); slow += gap;
-    // Three frames that crawl are enough to take the first pixels.
-    if (mid > 60 && ratio > .7 && ratio > least) { pace = mid; slow = 751; }
-    if (slow > 750) { slow = 0;
-      if (pace > 27 && ratio > least) { recent.fill(16); ratio = Math.max(least, ratio * Math.min(.9, Math.max(.55, Math.sqrt(22 / pace)))); renderer.setPixelRatio(ratio); size(); pace = 20; crawl = 0; keep(); }
-      else if (pace > 40 && bloom.enabled) { if (++crawl > 1) { bloom.enabled = false; crawl = 0; dirty = 3; keep(); } }
-      // Last of all, a screen that crawls even so (measured: an integrated GPU on a bad day) may go down to half the pixels.
-      else if (pace > 40 && least > .5) { if (++crawl > 1) { least = .5; crawl = 0; } }
-      else crawl = 0; } }
+  if (warm < 24) { if (worlds.ready()) warm++; } else if (gap < 500 && !calm && pace.frame(gap)) { bloom.enabled = pace.glow; if (pace.ratio !== ratio) { ratio = pace.ratio; renderer.setPixelRatio(ratio); size(); } dirty = 3; keep(); }
   if (leaving >= 1) { leaving = 0; lens.dark.value = 0; camera.fov = 42; last = 0; arrive?.(list[selected].p, selected); }
   dirty = Math.max(0, dirty - 1); if (!calm || dirty > 0) run();
 }

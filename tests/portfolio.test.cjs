@@ -2130,6 +2130,34 @@ test('The 3D Star Map gives up pixels in proportion to how slow its frames are, 
     assert.deepEqual(await quality(),{ratio:.5,bloom:false});
 });
 
+test('The Star Map takes its sharpness back after a slow moment, and leaves a screen at its limit alone',async()=>{
+    const {makePace}=await import('../js/space/pace.mjs');
+    // Runs for some seconds at the frame time that the screen needs for the picture it is asked for.
+    const run=(pace,seconds,cost)=>{const steps=[];for(let clock=0,n=0;clock<seconds*1000;n++){const ms=cost(pace,n,clock);clock+=ms;if(pace.frame(ms))steps.push([+(clock/1000).toFixed(1),+pace.ratio.toFixed(2),pace.glow])}return steps};
+    const quick=()=>16.7,crawl=()=>120;
+    // Another program holds the GPU for ten seconds: everything goes, and all of it returns within a quarter of a minute.
+    const laptop=makePace({top:1.25});
+    run(laptop,10,crawl);
+    assert.deepEqual([laptop.ratio,laptop.glow],[.5,false]);
+    const back=run(laptop,15,quick);
+    assert.deepEqual([laptop.ratio,laptop.glow],[1.25,true],JSON.stringify(back));
+    assert.deepEqual(back.map(step=>step[1]),[.5,.7,.98,1.25]);
+    assert.equal(back[0][2],true,'the glow returns first');
+    // A screen that can draw one megapixel in time and no more: it is tried again ever more seldom.
+    const limit=makePace({top:1.5}),steps=run(limit,240,pace=>pace.ratio>1?33:16.7);
+    assert.ok(limit.ratio>.85&&limit.ratio<=1,'it rests just below its limit: '+limit.ratio);
+    assert.ok(steps.length<16,'and is seldom disturbed: '+steps.length);
+    const pauses=steps.filter(step=>step[1]>1).map(step=>step[0]);
+    assert.ok(pauses.at(-1)-pauses.at(-2)>1.8*(pauses.at(-2)-pauses.at(-3)),'each try waits twice as long: '+pauses);
+    for(let i=1;i<steps.length;i++)if(steps[i-1][1]>1&&i>3){assert.equal(steps[i][1],+limit.ratio.toFixed(2),'a step it cannot keep is taken back whole');assert.ok(steps[i][0]-steps[i-1][0]<.7,'and at once')}
+    // A minute shared with another program: the first step that holds afterwards ends the long waits.
+    const shared=makePace({top:1.25}),after=run(shared,120,(pace,n,clock)=>clock<60000&&pace.ratio>.6?33:16.7).filter(step=>step[0]>60);
+    assert.deepEqual([shared.ratio,shared.glow],[1.25,true],JSON.stringify(after));
+    assert.ok(after.at(-1)[0]-after[0][0]<20,'back in one go: '+JSON.stringify(after));
+    // A long frame now and then changes nothing.
+    assert.deepEqual(run(makePace({top:1.25}),30,(pace,n)=>n%6?17:n%18?50:116),[]);
+});
+
 test('Orbit says so when the microphone is blocked, missing or unsupported, and typing still works',async t=>{
     // The browser refuses the microphone.
     const p=await visit(t,{reducedMotion:'no-preference'});
