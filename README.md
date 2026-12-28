@@ -49,6 +49,8 @@ The homepage uses the existing WebGL 2 sky, Canvas 2D star field and a single an
 - `js/galaxy.js` draws the distant sky and spiral arms into two reusable layers. Where supported, a one-shot worker renders them off the main thread and hands back two image bitmaps. In close-up, `js/survey.js` projects the surface grid, light paths and satellites. Hardware WebGL2 devices load `js/terrain.js` on demand for the surface shader. The Canvas renderer stays available if the GPU is unavailable or the context is lost. Use `?mapRenderer=webgl` or `?mapRenderer=2d` to check either path.
 - Reduced motion skips the entrance and freezes the sky. All essential content, project links and navigation remain in HTML.
 
+Why Orbit and the Star Map are built the way they are, and what to keep when they change: [engineering notes](docs/engineering-notes.md).
+
 ## Browser tests
 
 Install the test-only package with `npm install --no-save --package-lock=false playwright-core`. Install Chromium with `npx playwright-core install chromium` or set `CHROMIUM_PATH` to an existing executable. Run `node --test tests/portfolio.test.cjs`. Tests build the site and serve browser requests from local files. They intercept contact form submission.
