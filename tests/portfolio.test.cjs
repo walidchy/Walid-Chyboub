@@ -974,7 +974,7 @@ test('WC stays visible across mobile and project navigation', async t => {
 
 test('featured studies link directly to the reported evidence', async t => {
     const p = await visit(t,{viewport:{width:375,height:812}});
-    for (const [slug,label] of [['nexus','47 checked tasks'],['devbrain-ai','Citation check'],['sentinel-ai','91.35% F1'],['lifeos','Browser and API checks']]) {
+    for (const [slug,label] of [['nexus','55 checked tasks'],['devbrain-ai','Citation check'],['sentinel-ai','91.35% F1'],['lifeos','Browser and API checks']]) {
         await p.goto(origin+'/projects/'+slug+'/');
         await p.locator('.case-facts button').filter({hasText:label}).click();
         assert.equal(await p.evaluate(() => document.activeElement.textContent),'Results');

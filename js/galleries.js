@@ -1,10 +1,10 @@
 const projectGalleries = {
     'nexus': [
-        ["center", "One sentence, carried out in four steps by a model on the computer, each one checked"],
+        ["center", "One sentence, carried out in three steps by a model on the computer, each change checked"],
         ["permission", "A plan that waits for a yes before it runs a command"],
         ["project", "A project read from its files, with what it runs"],
         ["history", "The history of plans, with what each step did and a way back"],
-        ["automations", "Automations that run only after every step has been seen and allowed"],
+        ["automations", "An automation is made by saying it, and turned on with a yes"],
         ["settings", "Settings on one screen: how much NEXUS may do without asking"],
         ["conversation", "A question in English and an order in Darija, in one conversation"],
         ["welcome", "The first run asks three things, and the first is a name"],
