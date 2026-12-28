@@ -1,4 +1,4 @@
-// Thirteen project worlds, lit by the disk at the centre. Their skins are grown once
+// Fourteen project worlds, lit by the disk at the centre. Their skins are grown once
 // in surface.mjs; here they turn, wear their weather, air and rings, and carry
 // something from the product each one stands for.
 import * as THREE from '../vendor/three/three.module.min.js';
@@ -11,6 +11,7 @@ const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlen
 // seed: where its ground is cut from the noise; another number is another world, so it does not follow the order of the projects.
 // a is where a world stands when the map opens: spread so that none hides another from the first view.
 export const LOOK = {
+  'athar': { seed: 52.37, r: 1.45, orbit: 20.4, a: 1.5, tilt: .06, kind: 4, c: ['#3b1a0b', '#e0962f', '#f7ead2'], escort: 'zellige' },
   'aman': { seed: 18.81, r: 1.32, orbit: 19.4, a: 3.69, tilt: -.09, kind: 3, c: ['#103294', '#36a6eb', '#e9fffc'], escort: 'aurora' },
   'devbrain-ai': { seed: 0.31, r: 1.65, orbit: 10.2, a: 1.83, tilt: .05, kind: 0, c: ['#24124f', '#7b52ff', '#e3d5ff'], ring: 1, escort: 'code' },
   'sentinel-ai': { seed: 4.01, r: 1.45, orbit: 14.6, a: 3.13, tilt: -.06, kind: 1, c: ['#04302e', '#12b891', '#b9ffe9'], escort: 'satellites' },
@@ -27,6 +28,12 @@ export const LOOK = {
 };
 // A project added later gets a world of its own before anyone designs one.
 const spare = i => ({ seed: 60 + i * 3.7, r: 1.2, orbit: 22 + i % 3 * 1.6, a: i * 2.4, tilt: .04, kind: i % 5, c: ['#0b2140', '#5b8cf0', '#e2ecff'], escort: 'moons' });
+// A star of zellige: the outline of two squares, one turned by an eighth of a turn, cut a little narrower underneath.
+const khatam = () => { const star = new THREE.CylinderGeometry(1, .94, .24, 16).toNonIndexed(), at = star.attributes.position; for (let i = 0; i < at.count; i++) if (Math.round(Math.atan2(at.getX(i), at.getZ(i)) / TAU * 16) % 2) at.setXYZ(i, at.getX(i) * .765, at.getY(i), at.getZ(i) * .765); star.computeVertexNormals(); return star; };
+// Glaze keeps a little of its colour in the shade, as the worlds do.
+const glaze = () => { const m = new THREE.MeshStandardMaterial({ roughness: .24, metalness: 0 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.3;'); }; return m; };
+// Emerald and saffron along the edges, cobalt and clay in the middle, ivory between them.
+const GLAZES = [['#0f5f47', '#b0700f'], ['#a99d86'], ['#1a4597', '#82401f']];
 // How much air each kind holds, how much of it is cloud, and how grainy its ground is from close by.
 const AIR = [.8, 1, .34, .42, .1], VEIL = [0, 1, 0, .3, 0], GRAIN = [.12, .7, 1, .6, 1], RIM = [0, 2.05, 2.45];
 
@@ -99,6 +106,8 @@ export function makeWorlds(projects, U, phone) {
     if (L.escort === 'pages') belt(block, matt, 90 * few, (k, a, at) => { at(L.r * (1.42 + rnd() * .6)); o.position.y = jitter(.05); o.rotation.set(jitter(2.4), rnd() * TAU, jitter(2.4)); o.scale.set(.045, .002, .062).multiplyScalar(.7 + rnd() * .7); });
     // Shelves of bound books, in the colours of old bindings.
     if (L.escort === 'books') paint(belt(block, matt, 270 * few, (k, a, at) => { at(L.r * (1.52 + (k % 3) * .11)); o.position.y = jitter(.03); o.rotation.y += Math.PI / 2; o.scale.set(.012 + rnd() * .016, .062 + rnd() * .03, .046 + rnd() * .012); }), k => tint.setHSL([.09, .02, .58, .36, .07][k % 5], .26 + rnd() * .16, .13 + rnd() * .15)).rotation.x = .38;
+    // A wall of zellige that goes round: five rows of glazed stars, each half a step on from the row before, so that their points meet.
+    if (L.escort === 'zellige') { const n = 72, step = TAU / n; paint(belt(khatam(), glaze(), n * 5, k => { const row = k % 5, a = ((k - row) / 5 + row % 2 / 2) * step, R = L.r * 1.46 * (1 + step / 2) ** row; o.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); o.rotation.set(jitter(.07), -a, jitter(.07)); o.scale.setScalar(R * step * .345); }), k => { const row = GLAZES[Math.min(k % 5, 4 - k % 5)]; return tint.set(row[Math.floor(k / 5) % row.length]); }).rotation.x = -.3; }
     // Lines of code: fine strokes of violet light, short words and long ones, on four tracks along the inner edge of the ring.
     if (L.escort === 'code') paint(belt(block, new THREE.MeshBasicMaterial({ color: '#ffffff' }), 168 * few, (k, a, at) => { at(L.r * (1.255 + (k % 4) * .026)); o.scale.set(.0055, .003, .02 + rnd() ** 2 * .13); }), k => tint.copy(C[1]).lerp(C[2], k % 7 ? .12 : .6).multiplyScalar(k % 7 ? 1.05 : .8));
     if (L.escort === 'moons') for (let m = 0; m < 3; m++) { const s = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: { ...own, skin: moonSkin, relief: moonRelief, size: { value: .085 + m * .045 }, air: { value: 0 }, ring: { value: 0 }, heat: { value: 0 }, town: { value: 0 }, veil: { value: 0 }, grain: { value: 1 } }, ...GLOBE })); s.scale.setScalar(.085 + m * .045); s.rotation.set(m, m * 2, 0); s.position.x = L.r * ((end || 1.6) + .35 + m * .42); const h = new THREE.Group(); h.rotation.set(m * .3 - .3, m * 2, 0); h.add(s); esc.add(h); spin.push(h); }
@@ -114,7 +123,7 @@ export function makeWorlds(projects, U, phone) {
     // Its orbit.
     const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 220 }, (_, k) => { const a = k / 220 * TAU; return V(Math.cos(a) * L.orbit, Math.sin(a) * Math.sin(L.tilt) * L.orbit, Math.sin(a) * L.orbit); })), new THREE.ShaderMaterial({ uniforms: own, ...add, vertexShader: `uniform vec3 at;varying float d,e;${LENS}void main(){vec4 m=modelMatrix*vec4(position,1.);d=distance(m.xyz,at);e=min(distance(m.xyz,cameraPosition),length(cameraPosition)*2.-10.);gl_Position=projectionMatrix*lens(viewMatrix*m);}`, fragmentShader: 'uniform vec3 b;uniform float lit,dim,birth,rise,trace;varying float d,e;void main(){gl_FragColor=vec4(mix(b,vec3(.6,.72,1.),.35)*(.055+.34*exp(-d*.3)+lit*.4)*(1.-dim*.7)*birth*rise*trace*smoothstep(2.,14.,e),1.);}' })); orbit.renderOrder = 5; root.add(orbit);
     // The ring or the shelves round it, as a disk with a direction: the names on the map keep clear of it.
-    const hoop = L.ring ? { r: end, n: V(0, 1, 0).applyEuler(lean.rotation) } : L.escort === 'books' ? { r: 1.78, n: V(0, Math.cos(.38), Math.sin(.38)) } : null;
+    const hoop = L.ring ? { r: end, n: V(0, 1, 0).applyEuler(lean.rotation) } : L.escort === 'books' ? { r: 1.78, n: V(0, Math.cos(.38), Math.sin(.38)) } : L.escort === 'zellige' ? { r: 1.78, n: V(0, Math.cos(.3), -Math.sin(.3)) } : null;
     return { p, L, g, lean, body, spin, own, hoop, r: L.r, pos: V(), vel: V(), lit: 0, dim: 0, rise: 1, speed: 1.15 / L.orbit ** 1.5 };
   });
   root.list = list;
