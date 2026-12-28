@@ -32,7 +32,7 @@ FINISH = ('highpass=f=70,bass=g=2.4:f=125,equalizer=f=380:t=q:w=1:g=-2,equalizer
           'alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7')
 # Names the voice would otherwise read the English way.
 SOUNDS = [('wˈalɪd', 'wˈaliːd'), ('pˈəʊstɡəɹ ˌɛskjˌuːˈɛl', 'pˈəʊstɡɹɛs kjˌuːˈɛl'), ('sˈɪkɪtlˈɜːn', 'sˈaɪkɪt lˈɜːn'), ('ˈəʊdʒək', 'ˈəʊdʒɛk'), ('dˈaliːl', 'dalˈiːl'),
-          ('dˈɑːɹɪdʒə', 'dˈaɹiʒə'), ('pˌiːdˌiːˈɛf', 'pˌiːdˌiːˈɛfs'), ('ˈɛnsiəz', 'ˈɛnsias')]
+          ('dˈɑːɹɪdʒə', 'dˈaɹiʒə'), ('pˌiːdˌiːˈɛf', 'pˌiːdˌiːˈɛfs'), ('ˈɛnsiəz', 'ˈɛnsias'), ('zˈɛlaɪdʒ', 'zɛlˈiːʒ')]
 
 # What to say, and the words at which each piece comes out: the windows of a
 # project or of a list, then the labels, then the figures of the briefing.

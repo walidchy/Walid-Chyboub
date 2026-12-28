@@ -19,6 +19,7 @@ const split=text=>plain(text).replace(/'s\b/g,'').replace(/'/g,'').match(/[\p{L}
 /* ---------- names ---------- */
 const HEARD={
     AMAN:['aman','امان'],
+    ATHAR:['athar','atar','اثر','اثار'],
     'DevBrain AI':['devbrain','devbrainai','davebrain','defbrain','debbrain','devbrand','devbrains'],
     'Sentinel AI':['sentinel','sentinelai','sentinelle','sentinels','centinel'],
     NotebookCW:['notebookcw','notebook','notebooks','notebookcdouble','notebookllm'],

@@ -137,7 +137,16 @@ const PROJECTS=[
         'A missing warning can sound like permission to pay. Aman explains the limits of every check and asks you to confirm the request through a channel you already trust.',
         ['No guarantee','Independent checks'],
         ['previews/aman','result','Read the warning signs'],
-        'aman أمان امان arnaque escroquerie fraude scam fraud phishing qr sms messages suspicious scam detection anti scam']
+        'aman أمان امان arnaque escroquerie fraude scam fraud phishing qr sms messages suspicious scam detection anti scam'],
+    ['ATHAR',
+        'Athar keeps Moroccan crafts from being forgotten. It lists forty-six of them, and says how much is really known about each. Three are taught, zellige, weaving and joinery, each with a bench to practise on.',
+        ['46 crafts','Zellige','Weaving','Joinery'],
+        'The pages are in Next.js and TypeScript. Behind them, a FastAPI service in Python holds the rules, searches the lessons, and turns a recording into a draft lesson. Its speech model runs on the server itself.',
+        ['Next.js','TypeScript','FastAPI','Python'],
+        'A bench must answer while the piece is still in your hand, and its verdict must come from the server. So each bench has two engines, one in TypeScript and one in Python, and sixty-five recorded cases check that they agree.',
+        ['Two engines','65 shared cases'],
+        ['previews/athar','zellige','Finish the wheel'],
+        'athar أثر اثر moroccan craft crafts handicraft artisan artisans artisanat metiers heritage patrimoine zellige zellij tiles mosaic loom weaving weave tissage joinery woodwork menuiserie carpentry stool apprentice']
 ];
 const about=(title,i)=>[[title,'/projects/'+slugOf(title)+'/']];
 export const projects=PROJECTS.map(([title,answer,facts,,,,,,samples],i)=>({title,answer,samples:title.toLowerCase()+' '+samples,links:about(title),project:i,labels:facts.map(label),
@@ -158,8 +167,8 @@ const links=list=>list.flatMap(i=>projects[i].links);
 
 /* ---------- groups of projects ---------- */
 const group=(title,samples,list,answer,ask)=>({title,samples,answer,list,topic:0,links:links(list),ask});
-export const ai=group('AI projects','ai artificial intelligence ml machine learning ia intelligence artificielle model models',at('DevBrain','Sentinel','NotebookCW','NEXUS'),
-    'Four projects use AI. DevBrain answers questions about code and shows its sources. Sentinel looks for intrusions in network traffic. NotebookCW answers from your PDFs, page by page. NEXUS takes orders on a computer, with speech and language models that stay on the machine.',['DevBrain AI','Sentinel AI','NotebookCW']);
+export const ai=group('AI projects','ai artificial intelligence ml machine learning ia intelligence artificielle model models',at('DevBrain','Sentinel','NotebookCW','NEXUS','ATHAR'),
+    'Five projects use AI. DevBrain answers questions about code and shows its sources. Sentinel looks for intrusions in network traffic. NotebookCW answers from your PDFs, page by page. NEXUS takes orders on a computer, with speech and language models that stay on the machine. Athar writes down a recording with a speech model, and its mentor quotes only what a person has approved.',['DevBrain AI','Sentinel AI','NotebookCW']);
 export const security=group('Security projects','security secure cybersecurity securite hacking attacks',at('Sentinel','Security Lab','AMAN'),
     'Three projects are about security. Aman helps people spot scams. Sentinel looks for signs of an attack in the events of an application. Security Lab explains twelve mistakes in a money app, each with its fix.',['Sentinel AI','Security Lab','AMAN']);
 export const live=group('Live demos','live demo demos online try test play use',at('NotebookCW','MovieSports','Books','Daleel','AMAN'),
@@ -181,7 +190,7 @@ export const counts={
 const stack=['React','Next.js','TypeScript','Flutter','Laravel','Spring Boot','Python','PostgreSQL','Docker','Ollama','scikit-learn'];
 export const topics=[
     {title:'Projects',samples:'projects project portfolio demos work works projets projet machari3 built software engineering apps مشاريع المشاريع',list:projects.map((_,i)=>i),links:[work,...links(at('DevBrain','LifeOS'))],ask:['AI projects','Live demos','Where should I start?'],
-     answer:'Walid has built thirteen projects. They run from a local code assistant and network security to car rental, food rescue, public services, artificial life and a desktop assistant. Pick a window to look inside.'},
+     answer:'Walid has built fourteen projects. They run from a local code assistant and network security to car rental, food rescue, Moroccan crafts, public services, artificial life and a desktop assistant. Pick a window to look inside.'},
     {title:'Skills',samples:'skills skill stack technologies technology programming languages competence competences tools knows frameworks full frontend backend مهارات',links:[cv,work],labels:stack.map(label),ask:['Laravel','Python','How does he test?'],
      answer:'On screen, Walid works with React, Next.js, TypeScript and Flutter. Behind it, Laravel, Spring Boot and Python, with PostgreSQL and Docker. For AI, Ollama and scikit-learn.'},
     {title:'Experience',samples:'experience intern internship internships stage stages emploi jobs job previous positions history worked career company companies خبرة تجربة',links:[cv],labels:internships.map((item,i)=>({label:item.company,about:item})),ask:['Canzi Tech','OGEC','Education'],
@@ -205,24 +214,24 @@ export const captions=[
 // Where he used each one. Its logo stands in the core, and the projects around it.
 const technology=(title,samples,list,answer,labels=[])=>({title,samples,answer,list,labels,topic:1,sign:label(title),links:links(list).slice(0,3),ask:['Skills',...list.slice(0,2).map(i=>projects[i].title)]});
 export const technologies=[
-    technology('React','react reactjs',at('Sentinel','NotebookCW','LifeOS','AutoSphere','Food','MovieSports','Security','Books','GENESIS','NEXUS','AMAN'),'Walid built eleven of these projects with React, from the Sentinel console to the PDF reader in NotebookCW.'),
-    technology('Next.js','nextjs next',at('DevBrain'),'DevBrain AI runs on Next.js. It draws a repository as a map, and opens the exact lines behind an answer.'),
-    technology('TypeScript','typescript ts',at('DevBrain','Sentinel','NotebookCW','LifeOS','AutoSphere','GENESIS','NEXUS','AMAN'),'Walid writes TypeScript in eight projects: DevBrain, Sentinel, NotebookCW, LifeOS, AutoSphere, GENESIS, NEXUS and Aman.'),
+    technology('React','react reactjs',at('Sentinel','NotebookCW','LifeOS','AutoSphere','Food','MovieSports','Security','Books','GENESIS','NEXUS','AMAN','ATHAR'),'Walid built twelve of these projects with React, from the Sentinel console to the PDF reader in NotebookCW.'),
+    technology('Next.js','nextjs next',at('DevBrain','ATHAR'),'Two projects run on Next.js. In DevBrain, it draws a repository as a map, and opens the exact lines behind an answer. In Athar, it serves every page in English, French and Arabic.'),
+    technology('TypeScript','typescript ts',at('DevBrain','Sentinel','NotebookCW','LifeOS','AutoSphere','GENESIS','NEXUS','AMAN','ATHAR'),'Walid writes TypeScript in nine projects: DevBrain, Sentinel, NotebookCW, LifeOS, AutoSphere, GENESIS, NEXUS, Aman and Athar.'),
     technology('JavaScript','javascript js',at('MovieSports','Books','Daleel'),'Three projects are in plain JavaScript: MovieSports, Books Library and Daleel. Daleel uses no framework at all.'),
     technology('Flutter','flutter dart mobile android ios phone',[],'Walid used Flutter at Canzi Tech, for the mobile app that goes with their shops.',[{label:'Canzi Tech',about:internships[0]}]),
     technology('Laravel','laravel php',at('LifeOS','AutoSphere','Food'),'Laravel runs three projects: LifeOS, AutoSphere and Food Relay. It checks who you are and what you may see, and writes to PostgreSQL.'),
     technology('Spring Boot','spring springboot java',at('DevBrain'),'Spring Boot is the server behind DevBrain AI. Next.js sends it every request, and it keeps the scans and the conversations.'),
-    technology('FastAPI','fastapi',at('Sentinel','GENESIS','NEXUS'),'Three projects use FastAPI. In Sentinel, it receives the events, stores them in PostgreSQL, and scores them. In GENESIS, it streams the simulation to the browser. In NEXUS, it is the local service that the window talks to.'),
-    technology('Python','python',at('DevBrain','Sentinel','Security','GENESIS','NEXUS'),'Python works in five projects. It reads source code in DevBrain, trains the model in Sentinel, serves the Security Lab, runs the world of GENESIS, and plans and acts in NEXUS.'),
-    technology('PostgreSQL','postgresql postgres sql database databases',at('DevBrain','Sentinel','LifeOS','AutoSphere','Food'),'PostgreSQL holds the data of five projects. In AutoSphere, one of its constraints refuses two bookings for the same car at the same time.'),
-    technology('Docker','docker containers container deployment deploy devops',at('Food'),'Walid packs his services with Docker. Food Relay runs on Docker Compose, behind a Caddy server.'),
+    technology('FastAPI','fastapi',at('Sentinel','GENESIS','NEXUS','ATHAR'),'Four projects use FastAPI. In Sentinel, it receives the events, stores them in PostgreSQL, and scores them. In GENESIS, it streams the simulation to the browser. In NEXUS, it is the local service that the window talks to. In Athar, it marks the exercises and searches the lessons.'),
+    technology('Python','python',at('DevBrain','Sentinel','Security','GENESIS','NEXUS','ATHAR'),'Python works in six projects. It reads source code in DevBrain, trains the model in Sentinel, serves the Security Lab, runs the world of GENESIS, plans and acts in NEXUS, and judges the work on the benches of Athar.'),
+    technology('PostgreSQL','postgresql postgres sql database databases',at('DevBrain','Sentinel','LifeOS','AutoSphere','Food','ATHAR'),'PostgreSQL holds the data of five projects, and Athar can run on it too. In AutoSphere, one of its constraints refuses two bookings for the same car at the same time.'),
+    technology('Docker','docker containers container deployment deploy devops',at('Food','ATHAR'),'Walid packs his services with Docker. Food Relay runs on Docker Compose, behind a Caddy server. In Athar, one command starts everything, the database included.'),
     technology('Ollama','ollama llama llm local model gpt',at('DevBrain'),'DevBrain uses Ollama to run a language model on your own machine. So the code can stay there too.'),
     technology('scikit-learn','scikit sklearn random forest',at('Sentinel'),'Sentinel’s detector is a random forest from scikit-learn. On over eighty-two thousand test flows, its F1 score was just over ninety-one percent.'),
     technology('Angular','angular',at('Security'),'The pages of Security Lab exist twice, in React and in Angular, so that students can compare the two.'),
     technology('Flask','flask',at('Security'),'Flask serves both sides of the Security Lab: the app with its mistakes, and the safe version.'),
     technology('Node.js','node nodejs express expressjs',at('NotebookCW'),'The server of NotebookCW runs on Node.js, with Express. It reads each PDF page by page, and keeps the text for an hour.'),
     technology('Tailwind CSS','tailwind tailwindcss',at('MovieSports','Books'),'MovieSports and Books Library are styled with Tailwind CSS.'),
-    technology('Playwright','playwright test tests testing tested quality qa',at('LifeOS','AMAN'),'Walid tests in a real browser, with Playwright. In Aman he checks that a scan keeps the message on the device. LifeOS alone has twenty-seven scenarios and sixty-five HTTP checks.')
+    technology('Playwright','playwright test tests testing tested quality qa',at('LifeOS','AMAN','ATHAR'),'Walid tests in a real browser, with Playwright. In Aman he checks that a scan keeps the message on the device. In Athar, he works each of the three benches with the keyboard alone. LifeOS alone has twenty-seven scenarios and sixty-five HTTP checks.')
 ];
 // On his CV, but no project here is built around it.
 const listed={Vite:'vite',HTML:'html html5',CSS:'css css3',PHP:'',Java:'','Vue.js':'vue vuejs',MySQL:'mysql',MongoDB:'mongodb mongo',Oracle:'oracle',Jenkins:'jenkins',SonarQube:'sonarqube sonar',Git:'git'};
@@ -256,7 +265,7 @@ export const person=[
 // above: the technologies' counts, the projects' own lines and their lessons.
 export const strongest={title:'Strongest skills',samples:'strongest main core key top technical strengths',topic:1,list:[],labels:['React','TypeScript','Laravel','Python','PostgreSQL','Playwright'].map(label),links:[cv,work],
     ask:['His three strongest projects','How does he test?','Education'],
-    answer:'His strongest ground is the web, from the screen to the database. Eleven of his thirteen projects use React, and eight are written in TypeScript. Behind them, Laravel runs three, Python works in five, and PostgreSQL holds the data of five. He tests in a real browser, with Playwright.'};
+    answer:'His strongest ground is the web, from the screen to the database. Twelve of his fourteen projects use React, and nine are written in TypeScript. Behind them, Laravel runs three, Python works in six, and PostgreSQL holds the data of five. He tests in a real browser, with Playwright.'};
 export const trio=group('Three strongest','compare comparison three strongest top',at('DevBrain','Sentinel','LifeOS'),
     'His three strongest projects are DevBrain, Sentinel and LifeOS. DevBrain answers questions about code, and shows its sources. Sentinel scores the events of an application, and its page tells you how often it is wrong. LifeOS keeps a student’s whole day private, and twenty-seven browser scenarios check it. One is about trust, one about measurement, one about privacy.',
     ['How is DevBrain built?','What was hard in Sentinel?','Education and experience']);
@@ -291,8 +300,8 @@ export const greetings=['morning','afternoon','evening'].map(period=>({
     title:'Good '+period,answer:'Good '+period+'. Orbit, at your service. What would you like to know about Walid?'
 }));
 export const briefing=[
-    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['thirteen','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
-     answer:'Of course. I have pulled up thirteen projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
+    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['fourteen','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
+     answer:'Of course. I have pulled up fourteen projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
     {title:'Sentinel AI',topic:0,figures:['over eighty-two','just over ninety-one','About eighteen'],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
     {title:'LifeOS',topic:0,figures:['twenty-seven','sixty-five'],metrics:[['27','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],
