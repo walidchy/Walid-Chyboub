@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 108);
+    assert.equal(total, 109);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {
@@ -990,8 +990,7 @@ test('every card stands its first screen in a window and opens the complete gall
     const p = await visit(t,{viewport:{width:390,height:844}},'/#archive');
     const covers = p.locator('summary .window img');
     assert.equal(await covers.count(),14);
-    // NEXUS is a desktop program for Windows: it is the one project with no phone view.
-    assert.equal(await p.locator('summary .phone img').count(),13);
+    assert.equal(await p.locator('summary .phone img').count(),14);
     for (const cover of await covers.all()) {
         await cover.scrollIntoViewIfNeeded();
         await cover.evaluate(img => img.decode());

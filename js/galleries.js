@@ -7,6 +7,7 @@ const projectGalleries = {
         ["automations", "An automation is made by saying it, and turned on with a yes"],
         ["settings", "Settings on one screen: how much NEXUS may do without asking"],
         ["conversation", "A question in English and an order in Darija, in one conversation"],
+        ["phone", "An order from a phone: the answer comes there, and a step that can be taken back is allowed there"],
         ["welcome", "The first run asks three things, and the first is a name"],
     ],
     'athar': [

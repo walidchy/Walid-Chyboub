@@ -347,15 +347,15 @@
                     <details id="info-nexus" data-versioned data-summary="A desktop assistant that carries out a whole task by itself, checks each step and can run without the internet." data-tone="#57d6e8" data-year="2026" data-type="ai full-stack">
                         <summary><span class="micro">01</span><strong>NEXUS</strong><span>Local AI assistant</span></summary>
                         <div class="report" data-gallery="nexus">
-                            <img loading="lazy" src="images/previews/nexus.webp" data-full="images/galleries/nexus/center.webp" data-crop="320 22 1105 628 1440" alt="NEXUS — One sentence, carried out in three steps by a model on the computer, each change checked">
+                            <img loading="lazy" src="images/previews/nexus.webp" data-full="images/galleries/nexus/center.webp" data-phone="phone" data-crop="320 22 1105 628 1440" alt="NEXUS — One sentence, carried out in three steps by a model on the computer, each change checked">
                             <div class="report-text">
                                 <h3>NEXUS</h3>
-                                <p>A personal AI assistant for a Windows computer. Say what you need in English, French or Moroccan Darija, and it works through the task: files, applications, commands, projects and the web. It checks each step afterwards and keeps a sealed record. Its language model can run on the computer itself. This is version 0.7: the installer is not signed yet, and spoken Darija was tried with recordings, not yet in daily use.</p>
+                                <p>A personal AI assistant for a Windows computer. Say what you need in English, French or Moroccan Darija, and it works through the task: files, applications, commands, projects and the web. It checks each step afterwards and keeps a sealed record. Its language model, its hearing and its voice can run on the computer itself. This is version 0.8: the installer is not signed yet, and orders from a phone were tried with a simulated iPhone, not yet with a real one.</p>
                                 <div class="actions"><a class="pill" href="https://github.com/walidchy/NEXUS">GitHub</a></div>
                                 <h4>Built with</h4>
                                 <p>Python, FastAPI, React, TypeScript, Tauri, Rust, Three.js, SQLAlchemy, SQLite, llama.cpp</p>
                                 <h4>Main features</h4>
-                                <ul><li>Give a whole task in one sentence and watch each step being done and checked.</li><li>Choose once how much it may do without asking. What cannot be undone is always asked first.</li><li>Look back at every plan, and take a file action back with “undo that”.</li></ul>
+                                <ul><li>Give a whole task in one sentence, choose how much it may do without asking, and watch each step being done and checked.</li><li>Call it by name or with two claps and talk with it: it waits until you have finished your sentence, and answers aloud.</li><li>Write to it from a phone on your network and follow the steps there. What can be taken back is allowed from the phone, the rest at the computer.</li></ul>
                                 <h4>Architecture</h4>
                                 <p>Two programs. A Python service on the same machine makes every decision. A Tauri window with React and Three.js shows what it says. Plain orders are read by a grammar and start at once. Anything else goes to a language model that asks for one tool at a time, and each request is validated, allowed, run and verified by code.</p>
                                 <h4>Technical challenge</h4>
