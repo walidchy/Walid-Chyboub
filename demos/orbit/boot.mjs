@@ -1,8 +1,8 @@
 // Orbit's entrance, in six phases (milliseconds of a first visit):
 //   darkness        0-300   deep space fades in from black
-//   attraction    300-900   particles gather toward the centre
-//   ignition      900-1500  the core lights and its rings flash in
-//   expansion    1500-2200  fibres and the field grow out, clusters appear
+//   attraction    300-900   streaks of light fall in on a spiral, faster and faster
+//   ignition      900-1500  the heart lights, and its lines shoot out of it on both sides
+//   expansion    1500-2200  the lines close into a field and the rings draw themselves
 //   interface    2200-2800  the HUD settles into place
 //   consciousness 2800-3500 the network wakes and Orbit greets the visitor
 // The timeline starts with the first rendered frame, so it is never spent on
@@ -26,16 +26,20 @@ export function makeBoot({repeat=false,clock=()=>performance.now(),hold=null}={}
     const listeners=new Set();
     const smooth=(from,to)=>{const x=(elapsed-from)/(to-from);return x<=0?0:x>=1?1:x*x*(3-2*x)};
     // What each part of the scene shows, from 0 to 1, and the ignition flash.
-    const values={space:0,gather:0,grow:0,reach:0,appear:0,aware:0,flash:0};
+    // fall and grown run at an even pace: the core's shaders shape them.
+    const values={space:0,gather:0,fall:0,grown:0,grow:0,reach:0,appear:0,aware:0,flash:0};
+    const even=(from,to)=>Math.min(1,Math.max(0,(elapsed-from)/(to-from)));
     function compute(){
         values.space=smooth(0,600);
         values.gather=smooth(300,1100);
+        values.fall=even(180,1010);
+        values.grown=even(990,2450);
         values.grow=smooth(900,1500);
         values.reach=smooth(1500,2200);
         values.appear=smooth(1700,2500);
         values.aware=smooth(PHASES[AWAKE_INDEX][1],END);
         // A quick rise as the core ignites, then a slower fall.
-        const f=(elapsed-920)/520;
+        const f=(elapsed-990)/500;
         values.flash=f<=0||f>=1?0:Math.min(1,f*9)*(1-f)**2;
     }
     function emit(name){for(const listener of [...listeners])listener(name)}

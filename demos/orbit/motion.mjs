@@ -12,13 +12,13 @@ export function path(x,y,k,way=1){
     const far=settle(k),a=way*TURN*(1-smooth(k)),c=cos(a)*far,s=sin(a)*far;
     return [x*c-y*s,x*s+y*c];
 }
-// A damped spring that rests at 0. hit() pushes it; the core gathers itself this
-// way before it gives something out.
+// A damped spring that rests at 0, or at the place step() is told. hit() pushes it; the
+// core gathers itself this way before it gives something out.
 export function spring(stiffness=95,damping=10.5){
     let x=0,v=0;
     return {
         hit(speed){v+=speed},
         rest(){x=v=0},
-        step(dt){for(let left=min(dt,.1);left>0;left-=.008){const h=min(left,.008);v+=(-stiffness*x-damping*v)*h;x+=v*h}return x}
+        step(dt,to=0){for(let left=min(dt,.1);left>0;left-=.008){const h=min(left,.008);v+=(stiffness*(to-x)-damping*v)*h;x+=v*h}return x}
     };
 }

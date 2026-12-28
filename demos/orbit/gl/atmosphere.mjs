@@ -42,7 +42,7 @@ export function makeAtmosphere(stage,{shared}){
     mesh.frustumCulled=false;
     mesh.renderOrder=ORDER.scene;
     world.add(mesh);
-    const moodColors={listening:new THREE.Color('#9fdcff'),thinking:new THREE.Color('#dbe7ff'),error:new THREE.Color('#ff9988')};
+    const moodColors={listening:new THREE.Color('#7fc2ff'),thinking:new THREE.Color('#dbe7ff'),error:new THREE.Color('#ff9988')};
     return {
         update(view){
             const {fx}=view;

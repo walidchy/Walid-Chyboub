@@ -111,8 +111,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         }
         const now=cast?.clock?cast.clock():Infinity;
         for(let i=0;i<pieces.length;i++){
-            const due=selected>=0&&!closing&&(paused||now>=(cast?.at?.[i]??i*.3));
-            if(due&&!pieces[i]&&!paused){fresh[i]=1;latest=i;if(cast&&i<cast.count&&!calm)fx.ripples.push([t,1,.4])}
+            const due=selected>=0&&!closing&&i<(cast?.count||0)&&(paused||now>=(cast.at?.[i]??i*.3));
+            if(due&&!pieces[i]&&!paused){fresh[i]=1;latest=i;if(!calm)fx.ripples.push([t,1,.4])}
             pieces[i]=ease(pieces[i],due?1:0,calm?.01:i<view.first?1.25:.9,.35);
             fresh[i]=paused?0:max(0,fresh[i]-dt/1.7);
         }
@@ -136,8 +136,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
     const held=new URLSearchParams(location.search).get('boot');
     const entrance=makeBoot({repeat,hold:held!==null&&isFinite(held)?+held:null});
     entrance.on(name=>{
-        // The core's first pulse runs over the membrane as it ignites.
-        if(name==='ignition'&&!paused)fx.ripples.push([t,1,.9,'ignition']);
+        // As the heart lights, a ring of light runs out from it.
+        if(name==='ignition'&&!paused){fx.ripples.push([t,1,.9,'ignition']);burst=t+.1/(entrance.brisk?2:1)}
         if(name==='consciousness'){
             director.booted();
             // The network wakes: a volley of impulses to every cluster.
@@ -293,7 +293,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         // the core, which shrinks to a point of light that flares and goes out.
         const v=entrance.values;
         const fade=closed01(0,.14);
-        const grow=min(v.grow,fade),reach=min(v.reach,closed01(.2,.55)),appear=min(v.appear,closed01(.5,.5));
+        const grow=min(v.grow,fade),reach=min(v.reach,closed01(.2,.55)),appear=min(v.appear,closed01(.5,.5)),grown=min(v.grown,closed01(.1,.75));
         // Deep space dims around the point of light the network leaves behind.
         const point=pointLevel(collapse),lit=v.space*(.4+.6*closed01(0,.5));
         if(c)draw2d(dt,grow,reach,appear,briefing,lit,point);
@@ -304,7 +304,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
             view.lines=briefing||!view.open?null:labels.place(cam,W,H,appear>.3);
             if(stage){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,latest,
-                    leaving:closing>0,point,space:v.space,gather:v.gather,flash:max(v.flash,point*.9),exposure:lit});
+                    leaving:closing>0,closing:1-collapse,point,space:v.space,gather:v.gather,fall:v.fall,grown,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
                 marks.place(stage.mind.form===selected&&selected>=0&&!closing?shown.marks:null,stage.mind.anchors,stage.mind.showing,shown.list.length);
             }

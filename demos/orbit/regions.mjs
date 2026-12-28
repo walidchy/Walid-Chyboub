@@ -108,7 +108,9 @@ export function makeRegions(rand){
             r.clock+=dt*(1+energy*1.6+r.lit*.8);
             let active=0;
             const o=smooth(r.out),size=.25+.75*o,home=r.seat;
-            [home[0],home[1]]=path(r.center[0]*cam.wide[0],r.center[1]*cam.wide[1],r.out);home[2]=r.center[2]*o;
+            // It comes round from the side, never from behind the header or the question bar.
+            const [x,y]=r.center,way=-Math.sign(x*y);
+            [home[0],home[1]]=path(x*cam.wide[0],y*cam.wide[1],r.out,way);home[2]=r.center[2]*o;
             cam.project(...home,r.hub);
             const swell=1+.025*sin(time*.6+i*1.3);
             for(let j=0;j<r.n;j++){

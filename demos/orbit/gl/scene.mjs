@@ -9,11 +9,12 @@ import {makePanels} from './windows.mjs';
 import {makeBreath} from './breath.mjs';
 import {makeRings} from './rings.mjs';
 import {makeLinks} from './links.mjs';
-import {makeSeeds} from './seeds.mjs';
 import {makeAtmosphere} from './atmosphere.mjs';
 import {makeThreads} from './threads.mjs';
+import {readPictures} from './pictures.mjs';
 import {makeRipples,touchUniforms} from './ripples.mjs';
 import {makePoint} from './point.mjs';
+import {ramp} from '../motion.mjs';
 
 export async function createScene(canvas,context,data){
     const stage=await createStage(canvas,context,{tier:data.tier||'medium'});
@@ -27,13 +28,13 @@ export async function createScene(canvas,context,data){
     // The breath updates first: the layers after it read view.breath.
     stage.add(makeBreath());
     stage.add(makeSpace(stage,{rand,touched}));
-    // One network of threads: the core and the five topics are wound from it.
-    const pulse=stage.add(makePulse(stage,{shared,regions:data.regions,tones:data.tones}));
+    // One network of threads: the core and the five topics are wound from it, and what
+    // Orbit talks about is drawn with it.
+    await Promise.all([readPictures(),document.fonts.load('600 150px "Space Grotesk"').catch(()=>{})]);
+    const pulse=stage.add(makePulse(stage,{shared,regions:data.regions}));
     const net=stage.add(makeThreads(stage,{pulse,regions:data.regions}));
-    // The core pictures what Orbit talks about inside it.
-    const mind=stage.add(await makeMind(stage,{pulse,threads:net.threads,tones:data.tones}));
+    const mind=stage.add(await makeMind(stage,{pulse,net,tones:data.tones}));
     const links=makeLinks(stage,{pulse,root:mind.root});
-    stage.add(makeSeeds(stage,{pulse,net,root:mind.root,count:data.regions.length}));
     stage.add(makeRings(stage,{pulse,root:mind.root}));
     stage.add(makeAtmosphere(stage,{shared}));
     // The projects' windows circle the core while Projects is open.
@@ -50,7 +51,8 @@ export async function createScene(canvas,context,data){
                 const at=net.place(i,mind.root),far=at.length();
                 links.tie(n++,at.multiplyScalar(Math.max(.01,1-net.radius(i)/pulse.size/far)),net.out[i],view.flare[i],i);
             });
-            for(const item of windows.items)if(item.show>.01)links.tie(n++,item.tail,item.show,item.fresh,item.i*1.3);
+            // A window opens once the light on its link has reached it.
+            for(const item of windows.items)if(item.show>.01)links.tie(n++,item.tail,ramp(0,.34,item.show),item.fresh,item.i*1.3);
             for(const mark of mind.anchors)if(mark.grow>.01)links.tie(n++,mark.at,mark.grow,mark.heat,mark.i*1.3);
             links.rest(n);links.update();
         },

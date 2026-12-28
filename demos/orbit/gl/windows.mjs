@@ -1,13 +1,13 @@
 // The projects' windows: the project's own screen behind a sheet of glass, with its
-// name at the foot. For a list they leave the core one after another and stand
-// round it at even distances, as large as the free part of the screen allows, so
+// name at the foot. For a list they open one after another and stand round the
+// core at even distances, as large as the free part of the screen allows, so
 // that none covers another. An answer about one
 // project brings out two: its first screen on the left, under the sign the core
 // shows for it, and a second one on the right. Until a screen has loaded, its
 // window shows a small drawing of what the project does.
 import {THREE,ORDER} from './stage.mjs';
 import {HEAD,K} from './pulse.mjs';
-import {path,ramp,settle} from '../motion.mjs';
+import {ramp,settle} from '../motion.mjs';
 
 // The texture, and how far the plane reaches past the glass for its glow.
 const W=768,H=534,WIDTH=1.06,PAD=.07;
@@ -57,14 +57,19 @@ export function makePanels({projects,tone,U,parent}){
         canvas.width=W;canvas.height=H;
         const map=new THREE.CanvasTexture(canvas);
         map.anisotropy=4;map.colorSpace=THREE.SRGBColorSpace;
-        const material=new THREE.ShaderMaterial({uniforms:{...U,map:{value:map},show:{value:0},hot:{value:0},warm:{value:0},ink:{value:ink},id:{value:i}},transparent:true,depthWrite:false,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+        const material=new THREE.ShaderMaterial({uniforms:{...U,map:{value:map},show:{value:0},side:{value:new THREE.Vector2(1,0)},hot:{value:0},warm:{value:0},ink:{value:ink},id:{value:i}},transparent:true,depthWrite:false,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
             vertexShader:HEAD+'uniform float id;varying vec2 q;void main(){q=position.xy/vec2('+WIDTH+','+(WIDTH*H/W).toFixed(4)+')+.5;vec3 p=position;p.z+=sin(uv.x*3.14159)*.05+.01*sin(t*1.4+id);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-            // The window opens from the top behind a line of light. Its screen is
-            // a little dim until it matters, and white pages never glare.
-            fragmentShader:HEAD+`uniform sampler2D map;uniform float show,hot,warm;uniform vec3 ink;varying vec2 q;void main(){float cut=1.-q.y;if(cut>show*1.1)discard;vec4 m=texture2D(map,q);vec2 e=abs(q-.5)*vec2(1.438,1.)-vec2(.669,.45);float d=.05-length(max(e,0.))-min(max(e.x,e.y),0.),w=fwidth(d),in_=smoothstep(-w,w,d);
-              float lum=dot(m.rgb,vec3(.3,.6,.1));vec3 screen=mix(mix(ink*lum,m.rgb,.86)*(.8-.3*lum),m.rgb*(1.-.32*lum),hot);
-              float line=smoothstep(w*1.5,w*.3,abs(d-w*.8))*.5,glow=exp(-abs(d)*(d<0.?52.:40.))*(d<0.?.16:.07),sweep=exp(-sq((fract(t*.07+q.x*.22+id_)*2.6-.5-cut-q.x*.35)*9.))*.055,birth=exp(-sq((cut-show*1.06)*58.))*step(show,.995);
-              vec3 rim=mix(ink,vec3(1.,.74,.36),warm);vec3 c=mix(vec3(.004,.012,.034),screen,m.a)*in_+rim*((line+glow)*(.75+hot*.5+warm*.8)+sweep*in_)+mix(rim,vec3(1.,.8,.5),.6)*birth*1.5*in_;gl_FragColor=vec4(c*smoothstep(0.,.05,show),in_*.97*smoothstep(0.,.05,show));}`.replace('id_',(i*.137%1).toFixed(3))});
+            // The window opens where it stands. The light that came along its link runs round the frame both ways and
+            // meets itself on the far side, and the screen comes up behind it. A screen is a little dim until it
+            // matters, and white pages never glare.
+            fragmentShader:HEAD+`uniform sampler2D map;uniform float show,hot,warm;uniform vec2 side;uniform vec3 ink;varying vec2 q;void main(){vec2 c=(q-.5)*vec2(1.438,1.),e=abs(c)-vec2(.669,.45);
+              float d=.05-length(max(e,0.))-min(max(e.x,e.y),0.),w=fwidth(d),in_=smoothstep(-w,w,d);
+              float round_=abs(atan(side.x*c.y-side.y*c.x,dot(side,c)))/3.14159-smoothstep(.26,.78,show)*1.04,drawn=smoothstep(.008,-.008,round_),spark=exp(-sq(round_*(round_>0.?60.:9.)))*smoothstep(.24,.32,show)*smoothstep(.86,.72,show);
+              float edge=smoothstep(.45,1.,show)*2.3-1.05+dot(side,c),up=smoothstep(-.02,.22,edge),scan=exp(-sq(edge*13.))*smoothstep(.45,.55,show)*step(show,.999);
+              vec4 m=texture2D(map,q);float lum=dot(m.rgb,vec3(.3,.6,.1));vec3 screen=mix(mix(ink*lum,m.rgb,.86)*(.8-.3*lum),m.rgb*(1.-.32*lum),hot);
+              float line=smoothstep(w*1.5,w*.3,abs(d-w*.8))*.5,glow=exp(-abs(d)*(d<0.?52.:40.))*(d<0.?.16:.07),sweep=exp(-sq((fract(t*.07+q.x*.22+id_)*2.6-1.5+q.y-q.x*.35)*9.))*.055;
+              vec3 rim=mix(ink,vec3(1.,.74,.36),warm),white=mix(rim,vec3(1.,.95,.88),.65);vec3 color=mix(vec3(.004,.012,.034),screen,m.a)*in_*up+rim*((line+glow)*(.75+hot*.5+warm*.8)*drawn+sweep*in_*up)+white*(spark*(line*2.6+glow*2.2)+scan*in_*.16);
+              gl_FragColor=vec4(color,in_*.97*up);}`.replace('id_',(i*.137%1).toFixed(3))});
         const mesh=new THREE.Mesh(plane,material);
         mesh.userData.i=i;mesh.visible=false;mesh.name='window.'+i;mesh.renderOrder=BEFORE;parent.add(mesh);
         return {i,canvas,map,material,mesh,at:new THREE.Vector3(),tail:new THREE.Vector3(),scale:1,show:0,hot:0,fresh:0,src:null};
@@ -142,20 +147,19 @@ export function makePanels({projects,tone,U,parent}){
                 o.fresh=called?view.fresh[piece]||0:0;
                 o.mesh.visible=o.show>.02;
                 if(!o.mesh.visible){o.at.set(0,0,0);continue}
-                const out=settle(o.show),flight=1-ramp(0,.9,o.show),side=o.second?1:-1,lit=mine||o.i===hover&&!o.second||o.second&&hover===o.i;
+                const out=settle(ramp(.25,1,o.show)),side=o.second?1:-1,lit=mine||o.i===hover&&!o.second||o.second&&hover===o.i;
                 // Up to four stand beside the core, left and right in turn, and leave its picture free.
                 if(!mine&&n<5&&!narrow){const s=place%2?1:-1,rows=Math.ceil((n-(place%2))/2);go.set(s*Math.max(2,Math.min(2.45+wide*.5,across-wide*.52)),((rows-1)/2-(place>>1))*wide*.8+.04,.3)}
                 else if(!mine)go.set(Math.cos(a)*A,front*-B,front*.45+.2);
                 else if(narrow)go.set(0,-2.35,1.2);
                 else{const half=WIDTH*1.15*room;go.set(side*Math.max(1.76+1.14*room,Math.min(2.5+half,across-half)),.04,.4)}
-                [go.x,go.y]=path(go.x,go.y,o.show,-1);go.z*=out;
-                still||flight>.02?o.at.copy(go):o.at.lerp(go,k(7));
+                still||o.show<.1?o.at.copy(go):o.at.lerp(go,k(7));
                 o.tail.copy(o.at).multiplyScalar(mine?(narrow?.76:.62):.86);
                 o.scale+=((mine?(narrow?2.7:2.3*room):wide/WIDTH*(lit?1.12:1))-o.scale)*k(8);
                 o.hot+=((lit?1:0)-o.hot)*k(8);
-                o.mesh.position.copy(o.at);o.mesh.scale.setScalar(o.scale*(.2+.8*out));
-                o.mesh.quaternion.copy(facing).multiply(tilt.setFromAxisAngle(Y,(mine?(narrow?0:-side*.4):-Math.cos(a)*.24)+flight*1.7*(go.x<0?1:-1)));
-                o.material.uniforms.show.value=.045+.955*ramp(.42,1,o.show);o.material.uniforms.hot.value=o.hot;o.material.uniforms.warm.value=o.fresh;
+                o.mesh.position.copy(o.at);o.mesh.scale.setScalar(o.scale*(.88+.12*out));o.material.uniforms.side.value.set(-o.at.x,-o.at.y).normalize();
+                o.mesh.quaternion.copy(facing).multiply(tilt.setFromAxisAngle(Y,(mine?(narrow?0:-side*.4):-Math.cos(a)*.24)+(1-out)*.5*(go.x<0?1:-1)));
+                o.material.uniforms.show.value=o.show;o.material.uniforms.hot.value=o.hot;o.material.uniforms.warm.value=o.fresh;
                 o.mesh.renderOrder=BEFORE+.1+(mine?.5:front*.03);
             }
         },

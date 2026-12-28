@@ -39,7 +39,6 @@ const scene=galaxy(el('sky'),nodes,{projects:windows,touch:()=>everything(),
     }});
 // The time of day in a greeting.
 const dayPart=()=>{const hour=new Date().getHours();return hour<12?0:hour<18?1:2};
-const DAY=[{icon:'morning'},{icon:'day'},{icon:'night'}];
 // Reduced motion pauses the scene; playing it anyway runs it calmly. A change
 // of the system setting applies at once.
 const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -236,7 +235,8 @@ el('sound').onclick=()=>{
     }
     recognition?.stopInput();
     if(touring){clearTimeout(stepTimer);speak(current,advance);figures(current,el('cards').lastElementChild,timing(current).clock);return}
-    if(el('panel').hidden){scene.imagine(DAY[dayPart()]);speak(greetings[dayPart()],null,true)}else speak(current);
+    if(el('panel').hidden)speak(greetings[dayPart()],null,true);
+    else speak(current);
 };
 // told: the core stands in the middle and has no card beside it, as in the briefing and
 // for as long as its last question waits for an answer.
@@ -832,7 +832,6 @@ function greet(){
     greetingDue=false;
     greetingTimer=setTimeout(()=>{
         if(document.hidden||leaving||!voice||clip||touring||recognition||!el('panel').hidden)return;
-        scene.imagine(DAY[dayPart()]);
         speak(greetings[dayPart()],null,true);
     },paused?250:0);
 }

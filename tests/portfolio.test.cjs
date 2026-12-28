@@ -1754,28 +1754,38 @@ test('Orbit shows what it is doing on a ring of its own: brackets that open with
     await p.click('#mic');
     await p.click('#allow-mic');
     await until({shown:[1,1],listen:[.9,1],level:[.5,1]});
+    // With nothing else in mind its threads open into an iris, whose opening follows the same level.
+    await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='iris');
+    const wide=()=>p.evaluate(()=>window.__orbitGL.stage.scene.getObjectByName('threads.lines').material.uniforms.level.value);
+    assert.ok(await wide()>.5);
     // It opens a little to listen, and draws in to think.
     await p.waitForFunction(()=>window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value>.035);
     await p.evaluate(()=>window.hum(0));
     await until({listen:[.9,1],level:[0,.08]});
+    assert.ok(await wide()<.12);
     await p.evaluate(()=>window.hum(.5));
     await until({level:[.5,1]});
     await p.click('#mic');
     await until({shown:[0,0],listen:[0,.01]});
+    await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='web');
     // Thinking: the comets run until the voice starts.
     await p.locator('#ask').fill('Who is Walid?');
     await p.locator('#ask').press('Enter');
     await until({shown:[1,1],think:[.9,1],listen:[0,.05]});
     await p.waitForFunction(()=>window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value<-.03);
     assert.equal(await p.textContent('#state'),'THINKING');
+    // A thought winds the two poles of the field against each other, and the answer lets them go.
+    const wound=turns=>p.waitForFunction(turns=>{const twist=window.__orbitGL.stage.scene.getObjectByName('threads.lines').material.uniforms.twist.value;return turns?twist>1.6:Math.abs(twist)<.9},turns);
+    await wound(true);
     release();
     await p.waitForFunction(()=>document.body.dataset.state==='speaking');
     await until({think:[0,.05]});
+    await wound(false);
     await p.waitForFunction(()=>Math.abs(window.__orbitGL.stage.scene.getObjectByName('rings.state').material.uniforms.posture.value)<.01);
     assert.ok(Math.abs(await bearing())<.01);
 });
 
-test('Orbit thinks only while its answer loads, then its own voice draws the ring around the core',async t=>{
+test('Orbit thinks only while its answer loads, then its own voice draws the rings around the core',async t=>{
     // When every clip is asked to play, when it is heard, and what Orbit's state was just before.
     const record=()=>{
         sessionStorage.setItem('orbit:awake','1');
@@ -1789,6 +1799,8 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
         };
         window.put=question=>{const bar=document.getElementById('ask');bar.value=question;window.sent=performance.now();document.querySelector('form').requestSubmit()};
         window.ring=()=>Array.from(window.__orbitGL.stage.scene.getObjectByName('rings.voice').material.uniforms.spec.value);
+        // The moments of it that are still on their way outward: how many of the rows that are kept hold a sound.
+        window.kept=()=>{const {data,width,height}=window.__orbitGL.stage.scene.getObjectByName('rings.voice').material.uniforms.past.value.image;let rows=0;for(let y=0;y<height;y++)if(data.subarray(y*width,(y+1)*width).some(v=>v>24))rows++;return rows/height};
     };
     const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     p.setDefaultTimeout(30000);
@@ -1796,7 +1808,7 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
     await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
     await p.waitForFunction(()=>document.body.dataset.phase==='awake');
     await p.click('#ask');
-    assert.ok((await p.evaluate(()=>window.ring())).every(bar=>bar===0),'the ring is still at rest');
+    assert.ok((await p.evaluate(()=>window.ring())).every(bar=>bar===0)&&await p.evaluate(()=>window.kept())===0,'there are no rings at rest');
     // A question changed at once is answered once: the first clip is let go before a sound of it is heard.
     await p.evaluate(()=>{window.put('thanks');window.put('how are you')});
     assert.equal(await p.textContent('#state'),'THINKING');
@@ -1807,10 +1819,12 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
     // and Orbit is thinking until the moment it is heard.
     assert.ok(plays.at(-1).after<50,'no wait before the answer is asked for: '+plays.at(-1).after);
     assert.equal(heard[0].state,'thinking');
-    // The analyser's spectrum reaches the ring: some bars rise, and not all alike.
+    // The analyser's spectrum reaches the rings: some pitches rise, and not all alike.
     await p.waitForFunction(()=>{const bars=window.ring();return Math.max(...bars)>.2&&new Set(bars.map(bar=>bar.toFixed(2))).size>6});
+    // Each ring is a moment of the voice: they leave one after another, and the last one is let go after the last word.
+    await p.waitForFunction(()=>window.kept()>.4);
     await p.waitForFunction(()=>document.body.dataset.state==='standby');
-    await p.waitForFunction(()=>Math.max(...window.ring())<.02);
+    await p.waitForFunction(()=>Math.max(...window.ring())<.02&&window.kept()===0);
     // An answer that is slow to arrive is thought about for exactly as long as it takes to arrive.
     await p.route('**/voice/thank-you.mp3',async route=>{await new Promise(done=>setTimeout(done,900));await route.fallback()});
     await p.evaluate(()=>{window.heard.length=0;window.put('thanks')});
@@ -1824,7 +1838,7 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
     await p.waitForFunction(()=>document.body.dataset.state==='speaking');
     await p.close();
 
-    // Without an analyser the ring carries the clip's measured loudness, as one even swell.
+    // Without an analyser the rings carry the clip's measured loudness, as even circles.
     const q=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
     q.setDefaultTimeout(30000);
     await q.addInitScript(record);
@@ -1834,8 +1848,7 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
     await q.click('#ask');
     await q.evaluate(()=>window.put('how are you'));
     await q.waitForFunction(()=>Math.max(...window.ring())>.2);
-    const swell=await q.evaluate(()=>window.ring());
-    assert.ok(swell[24]>swell[0]&&swell[24]>swell[47]&&swell.every(bar=>bar>0),'one swell, highest in the middle');
+    assert.equal(await q.evaluate(()=>new Set(window.ring().map(bar=>bar.toFixed(3))).size),1,'every pitch alike');
     await q.close();
 
     // Reduced motion changes nothing here: the voice is asked for at once as well.
@@ -2481,6 +2494,8 @@ test('Orbit brings out each piece of an answer when its name is spoken',async t=
     assert.deepEqual(await shown(),['React']);
     await until(at[4]+.05);
     assert.deepEqual(await shown(),['React','Next.js','TypeScript','Flutter','Laravel']);
+    // The core draws the one that was named last, not one that is still to come.
+    assert.equal(await p.evaluate(()=>window.__orbitGL.stage.mind.shape),'picture:laravel|');
     // The words come with them, and the whole text can be read all along.
     assert.match(await p.textContent('#content p'),/scikit-learn\.$/);
     assert.ok(await p.locator('#content p .veil').count()>5);
@@ -2794,8 +2809,8 @@ test('Orbit boot runs six timed phases in order, waits for the scene, skips and 
     assert.equal(first.seen.findIndex(s=>s.name==='hud'),first.seen.findIndex(s=>s.name==='interface')-1);
     const total=first.seen.at(-1).now-start;
     assert.ok(total>=END&&total<END+40,'first visit took '+total);
-    assert.deepEqual(Object.values(first.boot.values).slice(0,6),[1,1,1,1,1,1]);
-    assert.equal(first.boot.values.flash,0);
+    const {flash:over,...formed}=first.boot.values;
+    assert.deepEqual([...new Set(Object.values(formed)),over],[1,0]);
     // The ignition flash peaks inside the ignition phase and is gone by its end.
     const flash=run();
     flash.boot.ready();
@@ -3045,54 +3060,63 @@ test('Orbit tap rings widen, hold, then fade, and the 2D renderer never download
     assert.deepEqual(scripts.filter(path=>path.includes('/three/')||path.includes('/orbit/gl/')),[]);
 });
 
-test('Orbit has a complete, distinct and moving form for each topic, and a core of lines that return to its heart',async t=>{
+test('Orbit winds its threads into a figure of its own for each topic, and its core of lines returns to its heart',async t=>{
     const p=await visit(t,{},'/demos/orbit/?renderer=2d');
     const report=await p.evaluate(async()=>{
-        const {makeForm,makeSecond,BUILDERS}=await import('/demos/orbit/gl/forms.mjs');
+        const {BUILDERS,SECOND,LISTEN,still,wind}=await import('/demos/orbit/gl/figures.mjs');
         const {weave}=await import('/demos/orbit/gl/threads.mjs');
         const {R}=await import('/demos/orbit/gl/pulse.mjs');
         const {readPictures}=await import('/demos/orbit/gl/pictures.mjs');
         await readPictures();
-        const COUNT=6000,forms=[...BUILDERS.map((_,i)=>makeForm(i,COUNT)),makeSecond(COUNT)];
-        const cells=({p})=>{const set=new Set();for(let i=0;i<p.length;i+=3)set.add([0,1,2].map(k=>Math.round(p[i+k]*10)).join());return set};
-        const grids=forms.map(cells),alike=[];
-        for(let a=0;a<grids.length;a++)for(let b=a+1;b<grids.length;b++){
-            const shared=[...grids[a]].filter(c=>grids[b].has(c)).length;
-            alike.push(shared/(grids[a].size+grids[b].size-shared));
-        }
-        const hubs=[[-5,2,0],[5,2,0],[5,-2,.3],[.4,3.3,-.8],[-5,-2,.5]],radii=[1,1,1,.7,1],plan={hubs,radii,counts:{topic:20,core:60,loose:8,far:5},seg:48};
-        const threads=weave(plan),again=weave(plan);
-        // How far from its centre a line starts, ends and reaches, in radii.
-        const reach=({points:p,region,kind})=>{
-            const c=region<0?[0,0,0]:hubs[region],r=region<0?R:radii[region],far=i=>Math.hypot(p[i]-c[0],p[i+1]-c[1],p[i+2]-c[2])/r;
-            let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,far(i));
-            return {kind,region,starts:far(0),ends:far(p.length-3),most};
+        const THREADS=220,STEPS=48,row=STEPS+2,near=(a,b)=>Math.hypot(...a.map((v,k)=>v-b[k]));
+        const read=(strokes,options)=>{
+            const rows=wind(strokes,THREADS,STEPS,options),line=j=>Array.from({length:STEPS+1},(_,i)=>[...rows.subarray((j*row+i)*4,(j*row+i)*4+3)]);
+            return {rows,threads:Array.from({length:THREADS},(_,j)=>line(j))};
         };
-        return {alike,forms:forms.map(({p,m})=>({points:p.length/3,motion:m.length/4,finite:p.every(Number.isFinite)&&m.every(Number.isFinite),
-                widest:p.reduce((most,v)=>Math.max(most,Math.abs(v)),0),moving:m.filter((v,i)=>i%4===0&&v>0).length})),
+        const figures=[...BUILDERS.map(build=>build()),SECOND()].map(strokes=>{
+            const {rows,threads}=read(strokes),shape=still(strokes),drawn=read(shape);
+            // The first three fifths of the threads, which a lower tier draws, still pass everywhere along the figure.
+            const part=new Set(drawn.threads.slice(0,THREADS*.6).flat().map(p=>p.map(v=>Math.round(v*8)).join())),steps=shape.flatMap(({points})=>points.map(p=>p.map(v=>Math.round(v*8))));
+            const beside=([x,y,z])=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++)if(part.has([x+a,y+b,z+c].join()))return true};
+            return {finite:rows.every(Number.isFinite),
+                // No thread jumps: its longest step is about as long as the others.
+                even:Math.max(...threads.map(p=>{const d=p.slice(1).map((q,i)=>near(q,p[i]));return Math.max(...d)/(d.reduce((a,b)=>a+b)/d.length)})),
+                moving:threads.filter((_,j)=>rows[(j*row+STEPS+1)*4]>0).length/THREADS,covered:steps.filter(beside).length/steps.length,
+                widest:Math.max(...shape.flatMap(({points})=>points.map(p=>Math.hypot(...p)))),cells:[...new Set(drawn.threads.flat().map(p=>p.map(v=>Math.round(v*10)).join()))]};
+        });
+        const alike=[];
+        figures.forEach(({cells:a},i)=>figures.slice(i+1).forEach(({cells:b})=>{const shared=a.filter(cell=>b.includes(cell)).length;alike.push(shared/(a.length+b.length-shared))}));
+        const iris=read(LISTEN(THREADS),{most:Infinity}),plan={counts:{core:60,loose:8,far:5},seg:48},threads=weave(plan),again=weave(plan);
+        return {alike,figures:figures.map(({cells,...figure})=>figure),
+            // The iris: an angle, and a place between its opening (0) and its rim (1).
+            iris:iris.threads.flat().every(([angle,place])=>angle>=0&&angle<=6.2832&&place>=0&&place<=1),
             same:JSON.stringify(threads.map(t=>[...t.points]))===JSON.stringify(again.map(t=>[...t.points])),
             finite:threads.every(t=>t.points.every(Number.isFinite)&&t.length>0),
             // Every step of a thread is as long as the others: it never jumps.
             even:Math.max(...threads.map(({points:p,length})=>{let most=0;for(let i=3;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2],p[i+2]-p[i-1]));return most/(length/48)})),
-            lines:threads.filter(t=>t.kind!=='far').map(reach)};
+            // How far from the heart a line starts, ends and reaches, in radii.
+            lines:threads.filter(t=>t.kind!=='far').map(({points:p,kind})=>{
+                const far=i=>Math.hypot(p[i],p[i+1],p[i+2])/R;
+                let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,far(i));
+                return {kind,starts:far(0),ends:far(p.length-3),most};
+            })};
     });
     // One for each topic, and a second one for the second internship.
-    assert.equal(report.forms.length,6);
-    for(const form of report.forms){
-        assert.deepEqual([form.points,form.motion,form.finite],[6000,6000,true]);
-        assert.ok(form.widest<1.7,'a form reaches '+form.widest);
-        assert.ok(form.moving>300,'part of every form keeps moving: '+form.moving);
+    assert.equal(report.figures.length,6);
+    for(const figure of report.figures){
+        assert.ok(figure.finite&&figure.moving>.3,'part of every figure goes on moving by itself: '+figure.moving);
+        assert.ok(figure.even<2.2,'its threads are continuous: '+figure.even);
+        assert.ok(figure.covered>.93,'any part of its threads draws all of it: '+figure.covered);
+        assert.ok(figure.widest>1.2&&figure.widest<1.95,'a figure reaches '+figure.widest);
     }
-    for(const share of report.alike)assert.ok(share<.35,'two forms look alike: '+share);
+    for(const share of report.alike)assert.ok(share<.35,'two figures look alike: '+share);
+    assert.ok(report.iris);
     assert.ok(report.same&&report.finite,'the core is the same on every visit');
     assert.ok(report.even<1.6,'threads are continuous: '+report.even);
-    for(let topic=0;topic<5;topic++)assert.equal(report.lines.filter(l=>l.kind==='topic'&&l.region===topic).length,20);
     for(const line of report.lines){
-        // The core's lines rise from its heart, stay inside it and return. Some
-        // leave at the poles. A topic's lines keep to its shell, around its seed.
+        // The lines rise from the heart, stay inside the core and return. Some leave at the poles.
         if(line.kind==='core')assert.ok(line.starts<.75&&line.ends<.75&&line.most<=1.02,JSON.stringify(line));
-        if(line.kind==='loose')assert.ok(line.starts<.05&&line.ends>1.1,JSON.stringify(line));
-        if(line.kind==='topic')assert.ok(line.most<=1.05&&line.most>.75,JSON.stringify(line));
+        else assert.ok(line.starts<.05&&line.ends>1.1,JSON.stringify(line));
     }
 });
 
@@ -3103,7 +3127,7 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
     await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
     const {topics,projects}=await import('../demos/orbit/knowledge.mjs');
     const settled=form=>p.waitForFunction(form=>{
-        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
+        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('threads.lines').material.uniforms;
         return stage.mind.form===form&&u.morph.value===1;
     },form,{timeout:20000});
     await settled(-1);
@@ -3131,7 +3155,7 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
     assert.equal(await p.locator('nav button[aria-pressed=true]').textContent(),'Projects');
     // Changing one's mind half way never cuts a change short: it finishes, then the next begins.
     const jumps=await p.evaluate(async()=>{
-        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms,tags=document.querySelectorAll('nav button');
+        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('threads.lines').material.uniforms,tags=document.querySelectorAll('nav button');
         let last=u.morph.value,cut=0;
         const render=stage.render.bind(stage);
         stage.render=view=>{render(view);const m=u.morph.value;if(m<last&&last<1)cut++;last=m};
@@ -3151,9 +3175,9 @@ test('Orbit takes the form of a topic, carries its real content and becomes the 
     await askOrbit(p,'Where did he study?');
     await p.waitForTimeout(300);
     assert.deepEqual(await p.evaluate(()=>{
-        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('mind.particles').material.uniforms;
-        return [stage.mind.form,u.morph.value,u.solid.value];
-    }),[3,1,0]);
+        const {stage}=window.__orbitGL,u=stage.scene.getObjectByName('threads.lines').material.uniforms;
+        return [stage.mind.form,stage.mind.shape,u.morph.value];
+    }),[3,'form:3',1]);
 });
 
 test('AI Mode keeps its quality through single long frames, gives it up on a slow screen and takes it back with room to spare',async()=>{
@@ -3177,7 +3201,7 @@ test('Orbit\'s voice leaves the heart of the core in shells and its outer thread
         const {makePulse,ECHO,SPAN}=await import('/demos/orbit/gl/pulse.mjs');
         // The pulse alone, driven by hand: a word that lasts a tenth of a second, then a turn.
         const drive=calm=>{
-            const uTime={value:0},pulse=makePulse({},{shared:{uTime,uRatio:{value:1}},regions:Array.from({length:5},()=>({lit:0})),tones:Array(5).fill('#6ea6ff')}),u=pulse.uniforms;
+            const uTime={value:0},pulse=makePulse({},{shared:{uTime,uRatio:{value:1}},regions:Array.from({length:5},()=>({lit:0}))}),u=pulse.uniforms;
             const fx={energy:0,bands:[0,0,0],measured:false,mood:{listening:0,thinking:0,error:0},ripples:[],spectrum:null,signal:null,alarm:-1};
             const cam={scale:1,zoom:1,distance:900,yaw:0,pitch:0,cx:400,cy:300};
             const view={fx,cam,dt:1/60,t:0,W:800,H:600,gather:1,grow:1,reach:1,fade:1,focus:0,selected:-1,hovered:-1,pointer:[0,0,0],calm,paused:false};
@@ -3300,10 +3324,10 @@ test('Orbit pictures each technology, project and spoken figure from the site’
     await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='web');
     // Every figure of the briefing can be drawn, comma, point and percent sign included.
     const drawn=await p.evaluate(async figures=>{
-        const {stencil}=await import('/demos/orbit/gl/pictures.mjs');
-        return figures.map(text=>stencil({text}).edge.length);
+        const {contours}=await import('/demos/orbit/gl/pictures.mjs');
+        return figures.map(text=>{const lines=contours({text});return {text,lines:lines.length,points:lines.flat().length,inside:lines.flat().every(([x,y])=>Math.abs(x)<=1.02&&Math.abs(y)<=1.02)}});
     },briefing.flatMap(step=>step.metrics.map(([figure])=>figure)));
-    for(const points of drawn)assert.ok(points>300);
+    for(const {text,lines,points,inside} of drawn)assert.ok(lines>=text.length&&points>300&&inside,JSON.stringify({text,lines,points,inside}));
 });
 
 test('Orbit keeps a spoken conversation going until the microphone is turned off',async t=>{
@@ -3405,7 +3429,7 @@ test('Orbit with reduced motion plays calmly when asked and follows a change of 
     const look=()=>p.evaluate(()=>{
         const {stage}=window.__orbitGL,{x,y}=stage.camera.position;
         return {...window.seen,lean:Math.abs(x)+Math.abs(y),rings:stage.scene.getObjectByName('ripples').visible,
-            form:stage.mind.form,morph:stage.scene.getObjectByName('mind.particles').material.uniforms.morph.value};
+            form:stage.mind.form,morph:stage.scene.getObjectByName('threads.lines').material.uniforms.morph.value};
     });
     // Empty space, where a tap opens nothing.
     const spot=await p.evaluate(()=>{
