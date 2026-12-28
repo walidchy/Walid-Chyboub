@@ -4870,15 +4870,11 @@ test('the hero emblem turns 3D on a hardware GPU and stays flat on a software re
     }finally{await software.close()}
 });
 
-test('ATHAR has a trailer beside its code, and neither map calls it a live demo', async t => {
+test('ATHAR shows its pictures and its code, and neither map gives it a live demo', async t => {
     const p = await visit(t, {viewport:{width:1366,height:768}}, '/#archive');
     const actions = p.locator('#card-athar > .actions a');
-    assert.deepEqual(await actions.allTextContents(), ['Case study','Trailer','GitHub']);
-    // Tied to one commit: a file renamed in the other repository cannot break the link.
-    assert.match(await actions.nth(1).getAttribute('href'), /ATHAR@[0-9a-f]{40}\/docs\/media\/ATHAR-Trailer\.en\.mp4$/);
-    assert.equal(await p.locator('#athar .actions a').nth(1).getAttribute('href'), await actions.nth(1).getAttribute('href'));
-    const commits = fs.readFileSync(path.join(root,'index.html'),'utf8').match(/ATHAR@[0-9a-f]{40}/g);
-    assert.equal(new Set(commits).size, 1);
+    assert.deepEqual(await actions.allTextContents(), ['Case study','GitHub']);
+    assert.deepEqual(await p.locator('#athar .actions a').allTextContents(), ['Case study','GitHub']);
     // The homepage reads its projects from the index, Orbit from the file that the build writes.
     await p.click('.hero [data-map]');
     await p.locator('.world[aria-label=ATHAR]').click();

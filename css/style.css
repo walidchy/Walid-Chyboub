@@ -464,7 +464,7 @@ header nav a[aria-current]::after, nav a:hover::after, .actions .micro:hover::af
     .feature .intro > p:not(.eyebrow) { margin-bottom: 1.1em }
     .feature .intro h2 { margin-block: .24em }
     .feature .stack { margin-bottom: 16px }
-    .feature .actions { flex-wrap: wrap; gap: 0 min(24px,5vw) }
+    .feature .actions { gap: 24px }
     .feature .actions .micro { font-size: 13px }
 }
 body { overflow-x: clip }
@@ -679,8 +679,6 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .feature .intro h2 { font-size: 5.5vw }
     .feature .intro > p:not(.eyebrow) { font-size: 15px }
     .feature .stack { gap: 6px }
-    .feature .actions { gap: 0 12px }
-    .feature .actions .pill { padding-inline: 16px }
     .feature .modules { display: none }
 }
 
