@@ -19,7 +19,7 @@
     let frames = [], current = 0, touch;
 
     const tours = {
-        "nexus": [["See a task carried out","center"],["Watch it ask first","permission"],["Open a project it knows","project"],["Look back at what it did","history"],["Check the computer","machine"],["Set an automation","automations"],["Choose how much it asks","settings"],["Speak to it in Darija","conversation"],["Start from the first question","welcome"]],
+        "nexus": [["See a task carried out","center"],["Watch it ask first","permission"],["Open a project it knows","project"],["Look back at what it did","history"],["Set an automation","automations"],["Choose how much it asks","settings"],["Speak to it in Darija","conversation"],["Start from the first question","welcome"]],
         "aman": [["Check a message","home"],["Read the warning signs","result"],["Review a rental","trade"],["Explore the scam guide","radar"],["Try the family quiz","family"],["Try dark mode","phone"]],
         "genesis": [["Watch a world live","world"],["Open an organism’s mind","neural"],["Follow the species","tree"],["Branch another timeline","timelines"],["Open the lab’s front page","home"],["Open it on a phone","phone"],["Read an experiment","experiment"]],
         "books-library": [["Start a title or author search","home"],["Browse science results","catalog"],["Compare reading lists","lists"],["Review favorites","favorites"],["Switch to Arabic on mobile","ar"]],

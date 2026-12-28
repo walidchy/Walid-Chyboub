@@ -162,7 +162,7 @@ test('project filters, keyboard navigation and all full-resolution images', asyn
         await p.keyboard.press('Escape');
         assert.ok(await entry.evaluate(el => document.activeElement === el));
     }
-    assert.equal(total, 100);
+    assert.equal(total, 99);
 });
 
 test('About shows the workshop still and puts each project on its big screen', async t => {

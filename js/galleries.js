@@ -4,7 +4,6 @@ const projectGalleries = {
         ["permission", "A plan that waits for a yes before it runs a command"],
         ["project", "A project read from its files, with what it runs"],
         ["history", "The history of plans, with what each step did and a way back"],
-        ["machine", "The computer at a glance: processor, memory, programs and open ports"],
         ["automations", "Automations that run only after every step has been seen and allowed"],
         ["settings", "Settings on one screen: how much NEXUS may do without asking"],
         ["conversation", "A question in English and an order in Darija, in one conversation"],
