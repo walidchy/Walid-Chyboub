@@ -333,7 +333,7 @@ html:has(dialog[open]) { overflow: hidden }
 .display img { aspect-ratio: 1.6; background: #070b15 }
 /* The wall of crafts is a wider frame than the rest: it fills the screen and loses its margins. */
 #athar .display[data-frame="0"] img { object-fit: cover }
-/* Show the user question, answer and evidence together. Other frames keep their own bounds. */
+/* The repository map, from closer. Other frames keep their own bounds. */
 #devbrain-ai .display[data-frame="0"] img {
     object-view-box: inset(35% 11.25% 10% 33.75%);
 }
@@ -691,14 +691,6 @@ header nav a { display: grid; align-items: center; min-height: 44px; font-size: 
     .hero .launchers .micro { font-size: 12px; letter-spacing: 0 }
     .hero .launchers [data-map] svg, .hero .enter .down { display: none }
     .hero .launchers .enter { padding-inline: 12px }
-}
-@media(max-width:600px) {
-    #devbrain-ai .display[data-frame="0"]::after {
-        content: 'No citation found · Inspect source';
-        position: absolute; inset: auto 0 0; padding: 8px 10px;
-        font: 12px/1.4 var(--mono); color: #ffdc97; background: #101627f5;
-        pointer-events: none;
-    }
 }
 
 /* AI Mode fills the viewport directly. The iris opens from the AI Mode button. */
