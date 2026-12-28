@@ -16,6 +16,14 @@ const markers = scenes.map((scene, index) => {
 });
 
 const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000, waveAge: 4, waveRadius: 0, waveLevel: 0 };
+// Where each scene stands on the road the sky is painted along: 1 is the plain at dawn, 2 the ice, 3 the ringed
+// world, and the index starts at 4. The first three featured projects share the plain and its sun, lower at each
+// one. A new project takes a place between two others.
+const ROAD = [0, 1, 1.25, 1.6, 2, 3, 4, 5, 6];
+function skyAt(journey) {
+    const from = Math.min(ROAD.length-2, Math.floor(journey));
+    return ROAD[from] + (ROAD[from+1]-ROAD[from])*(journey-from);
+}
 // An energy pulse leaves the core every few seconds, more often while the lens
 // is hovered, and crosses the lattice and then each rail in turn (reactor.js);
 // the 3D emblem flares as it leaves (emblem-scene.mjs). Seconds.
@@ -121,9 +129,9 @@ function drawStars() {
     const speed = time*.019 + (paused ? active : journey)*.96;
     const reach = Math.min(1, journey);
     const oy = cy + (height*.5-cy)*reach;
-    const warpPosition = paused ? active : journey;
-    const ground = Math.max(0,Math.min(1,(warpPosition-.48)*2,(3.-warpPosition)*1.5));
-    const hole = warpPosition < .49 ? radius*.42 : 0;
+    const sky = skyAt(paused ? active : journey);
+    const ground = Math.max(0,Math.min(1,(sky-.48)*2,(3.-sky)*1.5));
+    const hole = sky < .49 ? radius*.42 : 0;
     for (let i=0; i<limit; i++) {
         const [sx, sy, seed, intensity] = stars[i];
         const depth = 1-(seed+speed)%1;
@@ -310,6 +318,7 @@ function frame(now) {
     // The 3D emblem says how much of the reactor it covers, and the sky leaves that out.
     const view = paused ? { ...state, journey: active } : state;
     view.emblem = window.drawEmblem?.(view, paused) || 0;
+    view.sky = skyAt(view.journey);
     window.drawCosmos?.(view);
     if (ctx) drawStars();
     if (ctx && !state.painted) {

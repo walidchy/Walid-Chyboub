@@ -181,10 +181,13 @@ function startSky() {
                     vec3 ground=surfaceView(uv,fog,ice);
                     world=mix(world,ground+world*.24*smoothstep(.36,.65,uv.y),landing);
                 }
+                // Light behind the card under the pointer, in its colour. The row holds five.
                 float focus = selection*max(0.,1.-abs(journey-1.));
-                vec3 accent = mix(vec3(.08,.63,1.),vec3(.52,.21,1.),smoothstep(1.,2.,focus));
-                accent = mix(accent,vec3(.1,1.,.66),smoothstep(2.,3.,focus));
-                world += accent*.24*min(focus,1.)*exp(-5.*length(uv-vec2(.24+.26*(focus-1.),.77)));
+                vec3 accent = mix(vec3(.08,.63,1.),vec3(1.,.5,.1),smoothstep(1.,2.,focus));
+                accent = mix(accent,vec3(.52,.21,1.),smoothstep(2.,3.,focus));
+                accent = mix(accent,vec3(.1,1.,.66),smoothstep(3.,4.,focus));
+                accent = mix(accent,vec3(1.,.42,.2),smoothstep(4.,5.,focus));
+                world += accent*.24*min(focus,1.)*exp(-5.*length(uv-vec2(focus/6.,.77)));
                 c = mix(c,mix(world,space*.46,dim),exitLight);
             }
             c = 1.-exp(-c);
@@ -318,8 +321,7 @@ function startSky() {
         gl.uniform2f(uniforms.center, cx / width, 1 - cy / height);
         gl.uniform1f(uniforms.radius, radius * ratio);
         gl.uniform1f(uniforms.t, time);
-        // The sky was painted for three featured projects. The first two of the four share one stretch of it.
-        gl.uniform1f(uniforms.journey, journey < 1 ? journey : Math.max(1, journey-1));
+        gl.uniform1f(uniforms.journey, state.sky);
         gl.uniform1f(uniforms.pull, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (journey < .89 && state.heroVisible) core.draw(state,ratio);

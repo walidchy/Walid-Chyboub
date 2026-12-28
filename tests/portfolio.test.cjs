@@ -265,6 +265,8 @@ test('keyboard map flight, screenshot inspection and return to the same planet',
     await p.keyboard.press('m');
     await p.locator('#atlas[open]').waitFor();
     await p.keyboard.press('ArrowRight');
+    assert.equal(await p.locator('.coordinates h3').innerText(), 'ATHAR');
+    await p.keyboard.press('ArrowRight');
     assert.equal(await p.locator('.coordinates h3').innerText(), 'DevBrain AI');
     await p.click('.launch');
     await p.locator('#viewer[open]').waitFor();
@@ -382,7 +384,7 @@ test('touch case studies work with WebGL disabled and reduced motion', async t =
     }));
     await p.locator('.hero .enter').tap();
     assert.equal(await p.evaluate(() => typeof window.drawCosmos),'undefined');
-    for (const [index,name] of ['NEXUS','DevBrain AI','Sentinel AI','LifeOS'].entries()) {
+    for (const [index,name] of ['NEXUS','ATHAR','DevBrain AI','Sentinel AI','LifeOS'].entries()) {
         await p.locator('.modules a').nth(index).tap();
         await p.locator('#viewer[open]').waitFor();
         assert.equal(await p.locator('#viewer-title').innerText(),name);
@@ -450,11 +452,11 @@ test('featured cards show the whole picture behind their name at every width', a
     for (const width of [900,1366,1671]) {
         const p = await visit(t,{viewport:{width,height:900}});
         const cards = p.locator('.modules a');
-        assert.equal(await cards.count(),4);
+        assert.equal(await cards.count(),5);
         for (const card of await cards.all()) {
             const [box,picture] = [await card.boundingBox(),await card.locator('img').boundingBox()];
             assert.ok(Math.abs(picture.width-box.width) < 4 && Math.abs(picture.height-box.height) < 4,`${width}: ${JSON.stringify({box,picture})}`);
-            assert.ok(box.height < box.width/2);
+            assert.ok(box.height < box.width*.62);
         }
         await p.close();
     }
@@ -496,8 +498,8 @@ test('project search handles technologies, empty matches and keyboard selection'
     assert.equal(await p.locator('.result:visible').count(),6);
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('Enter');
-    assert.equal(await p.locator('#viewer-title').innerText(),'DevBrain AI');
-    assert.match(await p.textContent('.case-head .eyebrow'),/^02 +\/ +Developer tools/);
+    assert.equal(await p.locator('#viewer-title').innerText(),'ATHAR');
+    assert.match(await p.textContent('.case-head .eyebrow'),/^02 +\/ +Moroccan crafts/);
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('dialog[open]').count(),0);
 });
@@ -1191,6 +1193,49 @@ test('the NotebookCW demo answers a question and marks the sentence it cites', a
     await p.locator('article .cite').first().click();
     await p.locator('.reader mark').nth(3).waitFor();
     assert.match(await p.textContent('.reader nav'),/Page 2 of 4/);
+});
+
+test('every featured scene has its number, its place in the sky and its world on the map', async t => {
+    const p = await visit(t);
+    const featured = await p.locator('.feature').evaluateAll(all => all.map(scene => [scene.id, scene.dataset.name]));
+    assert.deepEqual(featured.map(([id]) => id),['nexus','athar','devbrain-ai','sentinel-ai','lifeos']);
+    // The scenes, the cards and the first entries of the index go in the same order.
+    const slugs = selector => p.locator(selector).evaluateAll(all => all.map(link => link.getAttribute('href').match(/projects\/([^/]+)/)[1]));
+    assert.deepEqual(await slugs('.modules a'),featured.map(([id]) => id));
+    assert.deepEqual((await slugs('.project-card > .actions a:first-child')).slice(0,5),featured.map(([id]) => id));
+    // The index starts where the painted worlds end, however many projects come before it.
+    assert.deepEqual(await p.evaluate(() => [ROAD.length === scenes.length, skyAt(0), skyAt(1), skyAt(.5), skyAt(scenes.findIndex(scene => scene.id === 'archive')), skyAt(scenes.length-1)]),[true,0,1,.5,4,6]);
+    for (const [index,[id,name]] of featured.entries()) {
+        await p.evaluate(id => document.getElementById(id).scrollIntoView({behavior:'instant'}),id);
+        await p.waitForFunction(id => document.body.dataset.scene === id,id);
+        assert.match(await p.textContent('#'+id+' .eyebrow'),new RegExp('^0'+(index+1)+' '));
+        assert.equal(await p.textContent('.modules a:nth-child('+(index+1)+') small'),'0'+(index+1));
+        await p.keyboard.press('m');
+        await p.locator('#atlas[open]').waitFor();
+        await p.waitForFunction(name => document.querySelector('.coordinates h3').textContent === name,name);
+        await p.keyboard.press('Escape');
+        await p.locator('#atlas').waitFor({state:'hidden'});
+    }
+});
+
+test('names and actions of the featured scenes stay on one line on small phones', async t => {
+    const p = await visit(t,{viewport:{width:320,height:640},hasTouch:true});
+    for (const [width,height] of [[320,640],[360,740],[390,844],[667,375],[844,390]]) {
+        await p.setViewportSize({width,height});
+        assert.deepEqual(await p.evaluate(() => {
+            const wrong = [];
+            // A card may break its name between two words, never inside one, and stays big enough for a finger.
+            for (const card of document.querySelectorAll('.modules a')) {
+                if (!card.offsetWidth) continue;
+                if (card.scrollWidth > card.clientWidth || card.offsetWidth < 44 || card.offsetHeight < 44) wrong.push(card.textContent.trim());
+            }
+            for (const actions of document.querySelectorAll('.feature .actions')) {
+                const tops = [...actions.children].map(link => { const box = link.getBoundingClientRect(); return Math.round(box.top+box.height/2); });
+                if (Math.max(...tops)-Math.min(...tops) > 2 || [...actions.children].some(link => link.offsetHeight > 60)) wrong.push(actions.closest('.feature').id);
+            }
+            return wrong;
+        }),[],width+' by '+height);
+    }
 });
 
 test('the DevBrain feature opens the full repository map', async t => {
@@ -3567,18 +3612,18 @@ test('Star Map filters real projects, inspects a planet and returns from the hor
     await p.click('.hero [data-map]');
     await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
     await p.selectOption('#atlas .technology','Python');
-    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['NEXUS','DevBrain AI','Sentinel AI','ATHAR','GENESIS','Security Lab']);
+    assert.deepEqual(await p.locator('.world:not(.dim)').allTextContents(),['NEXUS','ATHAR','DevBrain AI','Sentinel AI','GENESIS','Security Lab']);
     await p.click('#atlas .inspect');
     assert.equal(await p.getAttribute('#atlas','data-view'),'planet');
     await p.click('#atlas .forward');
-    assert.equal(await p.innerText('.field-notes h3'),'DevBrain AI');
-    assert.equal(await p.locator('.field-notes a').first().getAttribute('href'),'/projects/devbrain-ai/');
+    assert.equal(await p.innerText('.field-notes h3'),'ATHAR');
+    assert.equal(await p.locator('.field-notes a').first().getAttribute('href'),'/projects/athar/');
     await p.keyboard.press('Escape');
     await p.click('.horizon');
     assert.equal(await p.getAttribute('#atlas','data-view'),'hole');
     assert.ok(await p.isHidden('.launch'));
     await p.click('#atlas .inspect');
-    assert.equal(await p.innerText('.coordinates h3'),'DevBrain AI');
+    assert.equal(await p.innerText('.coordinates h3'),'ATHAR');
     assert.equal(await p.inputValue('#atlas .technology'),'Python');
     await p.click('.map-reset');
     assert.equal(await p.locator('.world.dim').count(),0);
@@ -3590,7 +3635,7 @@ test('Star Map still opens project galleries when the drawing module cannot load
     await p.click('.hero [data-map]');
     await p.getByText('Browse projects with the arrows').waitFor();
     await p.click('#atlas .forward');
-    assert.equal(await p.innerText('.coordinates h3'),'DevBrain AI');
+    assert.equal(await p.innerText('.coordinates h3'),'ATHAR');
     await p.click('#atlas .launch');
     await p.locator('#viewer[open]').waitFor();
 });
@@ -4355,7 +4400,7 @@ test('The 3D Star Map falls back to the chart when its scene cannot load',async 
     await p.waitForFunction(()=>!!document.querySelector('.world')?.style.transform);
     assert.equal(await p.locator('#atlas.galaxy').count(),0);
     await p.click('#atlas .forward');
-    assert.equal(await p.innerText('.coordinates h3'),'DevBrain AI');
+    assert.equal(await p.innerText('.coordinates h3'),'ATHAR');
 });
 
 test('Orbit guides the 3D Star Map with the same commands',async t=>{
@@ -4450,7 +4495,7 @@ test('AI-Guided Space Exploration accepts speech and text, follows filters and r
     await f.locator('.inspect').click();
     assert.equal(await f.locator('.coordinates h3').textContent(),'AutoSphere');
     await ask("Show me Walid’s AI projects");
-    assert.deepEqual(await matches(),['NEXUS','DevBrain AI','Sentinel AI','ATHAR','NotebookCW']);
+    assert.deepEqual(await matches(),['NEXUS','ATHAR','DevBrain AI','Sentinel AI','NotebookCW']);
     await ask('Take me to Sentinel AI');
     assert.equal(await f.locator('.field-notes h3').textContent(),'Sentinel AI');
     assert.equal(await f.locator('#atlas').evaluate(m=>m.scrollWidth-m.clientWidth),0);
@@ -4831,6 +4876,9 @@ test('ATHAR has a trailer beside its code, and neither map calls it a live demo'
     assert.deepEqual(await actions.allTextContents(), ['Case study','Trailer','GitHub']);
     // Tied to one commit: a file renamed in the other repository cannot break the link.
     assert.match(await actions.nth(1).getAttribute('href'), /ATHAR@[0-9a-f]{40}\/docs\/media\/ATHAR-Trailer\.en\.mp4$/);
+    assert.equal(await p.locator('#athar .actions a').nth(1).getAttribute('href'), await actions.nth(1).getAttribute('href'));
+    const commits = fs.readFileSync(path.join(root,'index.html'),'utf8').match(/ATHAR@[0-9a-f]{40}/g);
+    assert.equal(new Set(commits).size, 1);
     // The homepage reads its projects from the index, Orbit from the file that the build writes.
     await p.click('.hero [data-map]');
     await p.locator('.world[aria-label=ATHAR]').click();

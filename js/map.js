@@ -24,6 +24,7 @@ if(directory.length){
         href:'/projects/'+entry.querySelector('.report').dataset.gallery+'/'
     }));
     document.querySelectorAll('.map-count,#map-total').forEach(el=>el.textContent=data.length);
+    const featured=document.querySelectorAll('.feature').length;
     let atlas,loading,index=0,trigger;
     map.querySelector('.map-close').onclick=()=>map.close();
     map.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
@@ -51,7 +52,8 @@ if(directory.length){
         if(document.querySelector('dialog[open]'))return;
         fill();
         trigger=e?.currentTarget||document.activeElement;
-        if(active>=1&&active<=3)index=active-1;
+        // The featured projects open the index, in the order of their scenes.
+        if(active>=1&&active<=featured)index=active-1;
         const shared=e?.detail?.technology;
         if(shared)trigger=e.detail.trigger;
         if(atlas){atlas.open(index);if(shared)atlas.setFilter(shared,false);return}
