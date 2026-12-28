@@ -4829,7 +4829,8 @@ test('ATHAR has a trailer beside its code, and neither map calls it a live demo'
     const p = await visit(t, {viewport:{width:1366,height:768}}, '/#archive');
     const actions = p.locator('#card-athar > .actions a');
     assert.deepEqual(await actions.allTextContents(), ['Case study','Trailer','GitHub']);
-    assert.match(await actions.nth(1).getAttribute('href'), /\/ATHAR-Trailer\.mp4$/);
+    // Tied to one commit: a file renamed in the other repository cannot break the link.
+    assert.match(await actions.nth(1).getAttribute('href'), /ATHAR@[0-9a-f]{40}\/docs\/media\/ATHAR-Trailer\.en\.mp4$/);
     // The homepage reads its projects from the index, Orbit from the file that the build writes.
     await p.click('.hero [data-map]');
     await p.locator('.world[aria-label=ATHAR]').click();
