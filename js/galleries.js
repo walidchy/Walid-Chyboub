@@ -9,6 +9,17 @@ const projectGalleries = {
         ["conversation", "A question in English and an order in Darija, in one conversation"],
         ["welcome", "The first run asks three things, and the first is a name"],
     ],
+    'athar': [
+        ["home", "A wall of 46 Moroccan crafts, coloured by how much is known of each"],
+        ["zellige", "The zellige bench: a finished wheel turned to the light, and what the engine measured"],
+        ["joinery", "The joinery bench: a cedar stool drawn apart, with its tenons and mortises"],
+        ["loom", "The loom: a cloth mended to match its model, with the draft it follows"],
+        ["lesson", "A lesson: turn the second square, and the star comes out at 45 degrees"],
+        ["mentor", "The mentor answers in the words of the lessons and shows the passages it used"],
+        ["recording", "A demonstration recording, written down line by line and cut into steps"],
+        ["wall", "A learner’s wall, with a star for each lesson and exercise passed"],
+        ["phone", "The front page in Arabic on a phone"],
+    ],
     'aman': [
         ["home", "Private message scanner with on-device checks"],
         ["result", "A simulated delivery message triggers a payment warning and a hostname check"],

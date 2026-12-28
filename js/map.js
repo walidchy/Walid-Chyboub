@@ -19,7 +19,7 @@ if(directory.length){
         topic:entry.querySelector('summary strong+span').textContent,summary:entry.dataset.summary,
         types:entry.dataset.type.split(' '),stack:entry.querySelector('h4 + p').textContent.split(', '),
         github:entry.querySelector('a[href*="github.com/"]')?.href,
-        live:entry.querySelector('.actions a:not([href*="github.com/"])')?.href,
+        live:[...entry.querySelectorAll('.actions a')].find(a=>a.textContent==='Live demo')?.href,
         slug:entry.querySelector('.report').dataset.gallery,
         href:'/projects/'+entry.querySelector('.report').dataset.gallery+'/'
     }));

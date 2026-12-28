@@ -10,7 +10,7 @@
     <link rel="icon" href="/favicon.svg?v=wc2" type="image/svg+xml" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png?v=wc1">
     <meta name="description"
-        content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore thirteen projects and their source code.">
+        content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore fourteen projects and their source code.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Walid Chyboub">
     <meta property="og:locale" content="en_US">
@@ -311,7 +311,7 @@
 
         <section class="scene" id="archive" data-name="All projects">
             <div class="stage">
-                <p class="eyebrow">Projects <span>/</span> <b id="total" aria-live="polite">13</b></p>
+                <p class="eyebrow">Projects <span>/</span> <b id="total" aria-live="polite">14</b></p>
                 <div class="index-head">
                     <h2>All projects</h2>
                     <div class="filters" role="group" aria-label="Filter projects" hidden>
@@ -414,8 +414,30 @@
                             </div>
                         </div>
                     </details>
+                    <details id="athar" data-versioned data-summary="Explore 46 Moroccan crafts, then practise zellige, weaving and joinery on benches that check the work." data-tone="#f0ad45" data-year="2026" data-type="ai full-stack">
+                        <summary><span class="micro">05</span><strong>ATHAR</strong><span>Moroccan crafts</span></summary>
+                        <div class="report" data-gallery="athar">
+                            <img loading="lazy" src="images/previews/athar.webp" data-full="images/galleries/athar/home.webp" data-phone="phone" alt="ATHAR — A wall of 46 Moroccan crafts, coloured by how much is known of each">
+                            <div class="report-text">
+                                <h3>ATHAR</h3>
+                                <p>When the last person who knows a gesture stops, the gesture is gone. ATHAR, “trace” in Arabic, lists 46 Moroccan crafts and says how much it really holds about each. It teaches three of them, zellige, weaving and joinery, with lessons and a bench to practise on. No craftsperson has been recorded yet: the recording in the pictures is a demonstration, and says so.</p>
+                                <div class="actions"><a class="pill" href="https://cdn.jsdelivr.net/gh/walidchy/ATHAR@main/docs/media/ATHAR-Trailer.mp4">Trailer</a><a class="pill" href="https://github.com/walidchy/ATHAR">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Next.js, TypeScript, FastAPI, Python, React, Three.js, PostgreSQL, Docker Compose, Playwright, faster-whisper</p>
+                                <h4>Main features</h4>
+                                <ul><li>Lay zellige, weave a cloth or assemble a cedar stool in 3D, and read what the engine measured.</li><li>Ask the mentor and see the passages behind its answer. When the lessons are silent, it says so.</li><li>Send a recording and correct the lesson drafted from it. A reviewer decides before anyone reads it.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>Next.js draws the pages in English, French and Arabic, and passes each request on to a FastAPI service. A worker takes a recording through seven stages, from the statement of rights to a draft lesson, with a speech model that runs on the server’s own processor. SQLite is enough on a laptop. PostgreSQL is one setting away.</p>
+                                <h4>Technical challenge</h4>
+                                <p>A bench has to answer while the piece is still in the hand, and its verdict has to be the server’s. So each one has two engines: Python decides, and a TypeScript port follows the hand. The same 65 recorded cases are run against both, so the two cannot drift apart.</p>
+                                <h4 data-jump="49 questions">Results</h4>
+                                <p>The mentor’s search was measured on 49 questions written by hand in three languages. For the 33 that the lessons answer, the right page came first <strong>82% of the time</strong> and was always among the first three. None of the 16 others was given an answer. The price is caution: one question in five that the lessons do answer was turned away. The set is small and was written by the author of the lessons. <a class="evidence" href="https://github.com/walidchy/ATHAR/blob/main/docs/ai/AI_PIPELINE.md">Read the measurements</a></p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/ATHAR#five-decisions-that-shape-it">Five decisions behind it</a> <a class="setup-link" href="https://github.com/walidchy/ATHAR#run-it">Run ATHAR locally</a></p>
+                            </div>
+                        </div>
+                    </details>
                     <details id="genesis" data-versioned data-summary="Autonomous digital organisms evolve neural brains and forage in a live, rule-based ecosystem." data-tone="#5fe6b8" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">05</span><strong>GENESIS</strong><span>Artificial life</span></summary>
+                        <summary><span class="micro">06</span><strong>GENESIS</strong><span>Artificial life</span></summary>
                         <div class="report" data-gallery="genesis">
                             <img loading="lazy" src="images/previews/genesis.webp" data-full="images/galleries/genesis/world.webp" data-phone="phone" data-crop="300 90 560 350 1440" alt="GENESIS — The live laboratory: a world of organisms in a sea, with its vital figures and its population over time">
                             <div class="report-text">
@@ -435,7 +457,7 @@
                         </div>
                     </details>
                     <details id="aman" data-versioned data-summary="Check suspicious messages, links and QR codes without sending the content to a server." data-tone="#6cb6ff" data-year="2026" data-type="live security frontend">
-                        <summary><span class="micro">06</span><strong>AMAN</strong><span>Scam prevention</span></summary>
+                        <summary><span class="micro">07</span><strong>AMAN</strong><span>Scam prevention</span></summary>
                         <div class="report" data-gallery="aman">
                             <img loading="lazy" src="images/previews/aman.webp" data-full="images/galleries/aman/home.webp" data-phone="phone" alt="AMAN — Private message scanner with on-device checks">
                             <div class="report-text">
@@ -455,7 +477,7 @@
                         </div>
                     </details>
                     <details id="autosphere" data-summary="Choose a car and branch, review a quote and track the reservation." data-tone="#ff6a3d" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">07</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
+                        <summary><span class="micro">08</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
                         <div class="report" data-gallery="autosphere">
                             <img loading="lazy" src="images/previews/autosphere.webp" data-full="images/galleries/autosphere/homepage.webp" data-phone="phone" alt="AutoSphere — A car on stage, the search and the featured fleet">
                             <div class="report-text">
@@ -476,7 +498,7 @@
                         </div>
                     </details>
                     <details id="moviesports" data-summary="Plan a night in with films, match tickets and Formula 1 circuits." data-tone="#e993ff" data-year="2024" data-type="live full-stack">
-                        <summary><span class="micro">08</span><strong>MovieSports</strong><span>Entertainment</span></summary>
+                        <summary><span class="micro">09</span><strong>MovieSports</strong><span>Entertainment</span></summary>
                         <div class="report" data-gallery="moviesports">
                             <img loading="lazy" src="images/previews/moviesports.webp" data-full="images/galleries/moviesports/home.webp" data-phone="mobile" alt="MovieSports — Film spotlight with artwork, a trailer rail and eight collections">
                             <div class="report-text">
@@ -497,7 +519,7 @@
                         </div>
                     </details>
                     <details id="daleel" data-summary="Prepare Moroccan paperwork in French or Darija. A door opens as you tick each paper." data-tone="#6cc1ff" data-year="2026" data-type="live frontend">
-                        <summary><span class="micro">09</span><strong>Daleel</strong><span>Civic tech</span></summary>
+                        <summary><span class="micro">10</span><strong>Daleel</strong><span>Civic tech</span></summary>
                         <div class="report" data-gallery="daleel">
                             <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/directory.webp" data-phone="mobile" alt="Daleel — Sixteen Moroccan doors, one for each everyday procedure">
                             <div class="report-text">
@@ -517,7 +539,7 @@
                         </div>
                     </details>
                     <details id="food-relay" data-summary="Coordinate food donations from pickup to confirmed receipt." data-tone="#ffcf3a" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">10</span><strong>Food Relay</strong><span>Food rescue</span></summary>
+                        <summary><span class="micro">11</span><strong>Food Relay</strong><span>Food rescue</span></summary>
                         <div class="report" data-gallery="food-relay">
                             <img loading="lazy" src="images/previews/food-relay.webp" data-full="images/galleries/food-relay/dashboard.webp" data-phone="phone" alt="Food Relay — The overview: every stop of the relay, with the crates that wait there">
                             <div class="report-text">
@@ -538,7 +560,7 @@
                         </div>
                     </details>
                     <details id="notebookcw" data-summary="Ask your PDFs and open the exact sentence behind every answer." data-tone="#8fb4ff" data-type="ai full-stack live">
-                        <summary><span class="micro">11</span><strong>NotebookCW</strong><span>Document AI</span></summary>
+                        <summary><span class="micro">12</span><strong>NotebookCW</strong><span>Document AI</span></summary>
                         <div class="report" data-gallery="notebookcw">
                             <img loading="lazy" src="images/previews/notebookcw.webp" data-full="images/galleries/notebookcw/answer.webp" data-phone="phone" alt="NotebookCW — An answer beside the page it cites, with the sentence marked">
                             <div class="report-text">
@@ -559,7 +581,7 @@
                         </div>
                     </details>
                     <details id="security-lab" data-summary="See twelve weak spots in a small money app, each beside its fix and its test." data-tone="#69edcc" data-type="security">
-                        <summary><span class="micro">12</span><strong>Security Lab</strong><span>Security education</span></summary>
+                        <summary><span class="micro">13</span><strong>Security Lab</strong><span>Security education</span></summary>
                         <div class="report" data-gallery="security-lab" data-versioned>
                             <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/review.webp" data-phone="phone" alt="Security Lab — Twelve findings, placed on the way of a request">
                             <div class="report-text">
@@ -580,7 +602,7 @@
                         </div>
                     </details>
                     <details id="books-library" data-summary="Search Open Library and organize reading lists in English or Arabic." data-tone="#ffc760" data-year="2024" data-type="live frontend">
-                        <summary><span class="micro">13</span><strong>Books Library</strong><span>Book discovery</span></summary>
+                        <summary><span class="micro">14</span><strong>Books Library</strong><span>Book discovery</span></summary>
                         <div class="report" data-gallery="books-library">
                             <img loading="lazy" src="images/previews/library.webp" data-full="images/galleries/books-library/home.webp" data-phone="ar" alt="Books Library — Illustrated reading scene with title and author search">
                             <div class="report-text">
@@ -741,7 +763,7 @@
                             <li><button type="button" data-tech="Git" data-note="How I track every project here." style="--tint:#ff6a4d"><svg aria-hidden="true"><use href="/images/tech.svg#git"/></svg>Git</button></li>
                             <li><button type="button" data-tech="GitHub" data-note="Every project here links to its code." style="--tint:#ffffff"><svg aria-hidden="true"><use href="/images/tech.svg#github"/></svg>GitHub</button></li>
                             <li><button type="button" data-tech="Playwright" data-in="LifeOS" style="--tint:#5fd38a"><svg aria-hidden="true"><use href="/images/tech.svg#playwright"/></svg>Playwright</button></li>
-                            <li><button type="button" data-tech="CI/CD" data-note="On my CV. None of the public projects uses it yet." style="--tint:#b78aff"><svg aria-hidden="true"><use href="/images/tech.svg#cicd"/></svg>CI/CD</button></li>
+                            <li><button type="button" data-tech="CI/CD" data-in="ATHAR" data-note="ATHAR’s tests run on every push, on SQLite and on PostgreSQL." style="--tint:#b78aff"><svg aria-hidden="true"><use href="/images/tech.svg#cicd"/></svg>CI/CD</button></li>
                             <li><button type="button" data-tech="Jenkins" data-note="On my CV. None of the public projects uses it yet." style="--tint:#ff8370"><svg aria-hidden="true"><use href="/images/tech.svg#jenkins"/></svg>Jenkins</button></li>
                             <li><button type="button" data-tech="SonarQube" data-note="On my CV. None of the public projects uses it yet." style="--tint:#6db7e8"><svg aria-hidden="true"><use href="/images/tech.svg#sonarqube"/></svg>SonarQube</button></li>
                             <li><button type="button" data-tech="Figma" data-note="Where my interfaces start, before any code." style="--tint:#ff7262"><svg aria-hidden="true"><use href="/images/tech.svg#figma"/></svg>Figma</button></li>
