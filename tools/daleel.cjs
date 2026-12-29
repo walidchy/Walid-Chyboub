@@ -7,7 +7,7 @@ const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const demo = path.join(root, 'demos/daleel');
 const images = path.join(root, 'images/galleries/daleel');
-const files = ['index.html', 'style.css', 'app.js', 'doors.js', 'guides.js', 'services.js', 'tools.js', 'planner.js', 'letters.js', 'sw.js', 'mark.svg', 'favicon.ico', 'apple-touch-icon.png',
+const files = ['index.html', 'style.css', 'app.js', 'doors.js', 'guides.js', 'services.js', 'tools.js', 'planner.js', 'key.js', 'qrcode.js', 'transfer.js', 'counter.js', 'letters.js', 'sw.js', 'mark.svg', 'favicon.ico', 'apple-touch-icon.png',
     'icon-192.png', 'icon-512.png', 'site.webmanifest', 'share.jpg', 'fonts/alexandria-latin.woff2',
     'fonts/alexandria-arabic.woff2', 'fonts/readex-latin.woff2', 'fonts/readex-arabic.woff2'];
 const types = {html:'text/html', css:'text/css', js:'text/javascript', svg:'image/svg+xml', woff2:'font/woff2'};
@@ -18,13 +18,13 @@ const renewal = {...started, 'renew-adult':['form','identity','previous']};
 const frames = {
     directory: {},
     checklist: {guide:'passport', kind:'renew', lists:renewal},
-    darija: {guide:'passport', kind:'renew', lists:renewal, lang:'ary'},
+    darija: {guide:'passport', kind:'renew', lists:renewal, lang:'ary', counter:true},
     mobile: {guide:'passport', kind:'renew', lists:renewal, lang:'ary', phone:true},
     jobs: {folder:true, lists:{...started, rnp:['household','prerequest']}},
     train: {guide:'train', lang:'ary'},
     night: {guide:'telecom', letter:true, night:true},
     street: {lists:{...started, 'first-adult':['form','identity','photo'], chikaya:['facts'], consulat:['locate','request','visit']},
-        lang:'ary', night:true, compact:true}
+        lang:'ary', night:true, keyFinder:true}
 };
 
 async function refresh(source) {
@@ -46,12 +46,12 @@ async function refresh(source) {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
     try {
-        for (const [key, {guide = '', kind = 'first', lang = 'fr', lists = started, night, phone, folder, letter, compact}] of Object.entries(frames)) {
+        for (const [key, {guide = '', kind = 'first', lang = 'fr', lists = started, night, phone, folder, letter, keyFinder, counter}] of Object.entries(frames)) {
             const context = await browser.newContext({
                 reducedMotion:'reduce', colorScheme:night ? 'dark' : 'light', serviceWorkers:'block',
                 viewport:phone ? {width:390,height:844} : {width:1440,height:900}, deviceScaleFactor:phone ? 2 : 1
             });
-            const state = {kind, guardian:'adult', lang, checked:[], lists, compact,
+            const state = {kind, guardian:'adult', lang, checked:[], lists,
                 plan:folder ? ['rnp','rsu','aides'] : []};
             await context.addInitScript(value => localStorage.setItem('daleel.passport.v1', value), JSON.stringify(state));
             const page = await context.newPage();
@@ -64,7 +64,14 @@ async function refresh(source) {
                 await page.fill('#draft-goal','Je souhaite un rétablissement du service et une vérification de la facture.');
                 await page.locator('#writer').evaluate(el => el.scrollIntoView());
             }
-            if (compact) await page.click('#themes [value=daily]');
+            if (counter) await page.click('#show-counter');
+            if (keyFinder) {
+                await page.click('#unlock');
+                await page.click('#key-list [value=lost]');
+                await page.check('#key-list [value=opposition]');
+                await page.check('#key-list [value=perte]');
+                await page.click('#key-next');
+            }
             await page.evaluate(() => document.fonts.ready);
             const session = await context.newCDPSession(page);
             const {width, height} = await page.evaluate(() => ({

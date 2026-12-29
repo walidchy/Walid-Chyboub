@@ -41,15 +41,20 @@ let current;
 const isPassport = () => current === 'passport';
 
 function enter(slug) {
-  if (byId('planner').open) byId('planner').close();
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   refresh();
+  const shared = readLink(slug);
   current = Object.hasOwn(guides, slug) ? slug : null;
   pendingOnly = false;
   state.checked = state.lists[listKey()] || [];
   byId('help').open = false;
   render();
-  byId('lost').hidden = !slug || !!current || slug === 'main-content';
-  if (!current && afterHome) {
+  byId('lost').hidden = !!shared || !slug || !!current || slug === 'main-content';
+  if (shared) {
+    showPlan(shared);
+    // Keep the shared selection out of later guide navigation and reloads.
+    history.replaceState(history.state, '', location.pathname + location.search);
+  } else if (!current && afterHome) {
     afterHome();
     afterHome = null;
   } else if (slug !== 'main-content') {
@@ -103,6 +108,7 @@ function nearWord(term, word) {
 function filterCards() {
   const query = byId('query');
   query.dir = query.value ? 'auto' : document.documentElement.dir;
+  suggestKey(query.value);
   const terms = searchTerms(query.value);
   const chosen = query.value.trim() ? 'every' : theme;
   // Prefer exact vocabulary. A nearby spelling is considered only when no guide matches.
@@ -363,7 +369,7 @@ function render() {
   byId('directory').hidden = !!current;
   document.querySelector('.guide-nav').hidden = !current;
   document.querySelector('.search').hidden = !!current;
-  byId('journeys').hidden = !!current;
+  byId('journeys').hidden = byId('unlock').hidden = !!current;
   renderPin();
   renderRelated();
   renderDraft();
@@ -562,6 +568,9 @@ function syncProgress(event) {
   if (event.key === null || event.newValue === null) Object.assign(state, { lists: {}, dates: {}, plan: [] });
   refresh();
   renderPin();
+  if (byId('transfer').open && [...byId('transfer-list').querySelectorAll('input')].some(box => !state.plan.includes(box.value))) {
+    byId('transfer').close();
+  }
   if (byId('planner').open) {
     if (!choosing) showPlan();
     else {
@@ -670,7 +679,7 @@ async function copyText(text, trigger) {
       field.setAttribute('readonly', '');
       field.style.position = 'fixed';
       field.style.opacity = '0';
-      document.body.append(field);
+      (trigger.closest('dialog') || document.body).append(field);
       try {
         field.select();
         if (!document.execCommand('copy')) throw new Error('Copy failed');
@@ -715,4 +724,7 @@ function renderContacts() {
 
 initDraft();
 initPlanner();
+initKey();
+initTransfer();
+initCounter();
 route();
