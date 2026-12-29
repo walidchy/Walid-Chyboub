@@ -5,12 +5,13 @@ const kinds = ['first', 'renew', 'local', 'abroad'];
 const people = ['adult', 'protected'];
 const storageKey = 'daleel.passport.v1';
 const listKey = (id = current) => id === 'passport' ? state.kind + '-' + state.guardian : id;
-let state = { kind: 'first', guardian: 'adult', lang: 'fr', checked: [], lists: {}, dates: {} };
+let state = { kind: 'first', guardian: 'adult', lang: 'fr', checked: [], lists: {}, dates: {}, plan: [], compact: false };
+let afterHome;
 let pendingOnly = false;
 let theme = 'every';
 let copyTimer;
 let persistent = true;
-// An erased date stays as an empty text, so that a second tab cannot bring it back.
+// Keep empty strings for cleared dates in older saved records.
 const datesOf = record => Object.fromEntries(Object.entries(record?.dates || {}).filter(([, date]) => date === '' || isDate(date)));
 function readRecord() {
   const value = localStorage.getItem(storageKey);
@@ -27,6 +28,8 @@ try {
       lang: saved.lang,
       checked: [...new Set(saved.checked.filter(item => typeof item === 'string'))],
       lists: Object.fromEntries(Object.entries(saved.lists).filter(([, items]) => Array.isArray(items))),
+      plan: planOf(saved),
+      compact: saved.compact === true,
       dates: datesOf(saved)
     };
   }
@@ -38,14 +41,18 @@ let current;
 const isPassport = () => current === 'passport';
 
 function enter(slug) {
+  if (byId('planner').open) byId('planner').close();
   refresh();
   current = Object.hasOwn(guides, slug) ? slug : null;
   pendingOnly = false;
   state.checked = state.lists[listKey()] || [];
-  document.querySelector('.guide details').open = false;
+  byId('help').open = false;
   render();
   byId('lost').hidden = !slug || !!current || slug === 'main-content';
-  if (slug !== 'main-content') {
+  if (!current && afterHome) {
+    afterHome();
+    afterHome = null;
+  } else if (slug !== 'main-content') {
     window.scrollTo(0, 0);
     document.querySelector('h1').focus({ preventScroll: true });
   }
@@ -69,20 +76,47 @@ function route() {
 }
 
 function normalize(value) {
-  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
+  return value.toLowerCase().normalize('NFD').replace(/[\p{M}ـ]/gu, '').replace(/ى/g, 'ي')
+    .replace(/[’'.,/–-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// Keep the meaningful words in everyday French and Darija queries.
+const fillers = new Set('je veux mon ma mes le la les l des de du d un une pour comment faire obtenir بغيت نخرج ناخد ناخذ نطلب نحجز ديال كيفاش ندير باش ديالي bghit brit dyal kifach kifax ndir nkhrej nakhod nakhd nkhrj n5rej f lya liya'.split(' '));
+function searchTerms(query) {
+  const words = normalize(query).replace(/^(j ai |je voudrais |بغيت نعرف |بغيت ندفع |bghit ndfe3 )/, '').split(' ');
+  const specific = words.filter(word => !fillers.has(word));
+  return specific.length ? specific : words;
+}
+
+// One omitted, extra, replaced or transposed letter.
+function nearWord(term, word) {
+  if (Math.abs(term.length - word.length) > 1) return false;
+  let i = 0;
+  while (i < term.length && term[i] === word[i]) i++;
+  if (term.length > word.length) return term.slice(i + 1) === word.slice(i);
+  if (word.length > term.length) return word.slice(i + 1) === term.slice(i);
+  return term.slice(i + 1) === word.slice(i + 1) ||
+    (term[i] === word[i + 1] && word[i] === term[i + 1] && term.slice(i + 2) === word.slice(i + 2));
 }
 
 // Words search every guide. Without any, the chosen theme decides.
 function filterCards() {
   const query = byId('query');
   query.dir = query.value ? 'auto' : document.documentElement.dir;
-  const terms = normalize(query.value).split(/\s+/);
+  const terms = searchTerms(query.value);
   const chosen = query.value.trim() ? 'every' : theme;
-  for (const card of byId('cards').children) {
-    card.hidden = !(chosen === 'every' || chosen === card.dataset.theme) || !terms.every(term => card.dataset.search.includes(term));
-  }
+  // Prefer exact vocabulary. A nearby spelling is considered only when no guide matches.
+  const cards = [...byId('cards').children];
+  const broad = cards.filter(card => terms.every(term => card.dataset.search.includes(term)));
+  const matches = broad.length ? broad : cards.filter(card =>
+    terms.every(term => card.dataset.search.includes(term) ||
+      (term.length >= 5 && card.dataset.search.split(' ').some(word => nearWord(term, word)))));
+  for (const card of cards) card.hidden = !matches.includes(card) || !(chosen === 'every' || chosen === card.dataset.theme);
   for (const button of byId('themes').children) button.setAttribute('aria-pressed', String(button.value === chosen));
-  byId('empty').hidden = !!byId('cards').querySelector('a:not([hidden])');
+  const total = byId('cards').querySelectorAll('a:not([hidden])').length;
+  byId('empty').hidden = !!total;
+  byId('results').textContent = local([`${total} guide${total === 1 ? '' : 's'}`, `${total} ${total > 2 && total < 11 ? 'أدلة' : 'دليل'}`]);
+  byId('restore').hidden = !!total;
 }
 
 function renderThemes() {
@@ -103,17 +137,16 @@ function renderThemes() {
 
 // The dates kept in the guides, nearest first. Those that have passed close the list.
 function renderDates() {
-  const dates = Object.entries(state.dates).filter(([id, date]) => date && Object.hasOwn(guides, id))
-    .map(([id, date]) => ({ id, date, days: daysUntil(date) }))
+  const dates = Object.keys(guides).flatMap(datesFor)
     .sort((a, b) => (a.days < 0) - (b.days < 0) || a.days - b.days);
   byId('dates').hidden = !dates.length;
-  byId('dates').querySelector('ul').replaceChildren(...dates.map(({ id, date, days }) => {
+  byId('dates').querySelector('ul').replaceChildren(...dates.map(({ id, date, days, label }) => {
     const item = document.createElement('li');
     item.innerHTML = '<a><strong></strong><span></span><b></b></a>';
     const link = item.firstChild;
     link.href = '#' + id;
     link.className = days < 0 ? 'past' : days < 8 ? 'soon' : '';
-    link.children[0].textContent = local(guides[id].title);
+    link.children[0].textContent = local(guides[id].title) + (milestones[id] ? ' · ' + label : '');
     link.children[1].textContent = local(longDate(date));
     link.children[2].textContent = local(distance(days));
     return item;
@@ -137,17 +170,46 @@ function progressOf(id) {
   return { count: keys.filter(key => checked.includes(key)).length, total: keys.length };
 }
 
+function renderLayout() {
+  byId('cards').classList.toggle('compact', state.compact);
+  byId('layout').querySelector('use').setAttribute('href', state.compact ? '#i-grid' : '#i-list-ordered');
+  byId('layout').querySelector('span').textContent = t(state.compact ? 'gallery' : 'compact');
+}
+byId('layout').onclick = () => {
+  refresh();
+  state.compact = !state.compact;
+  store();
+  renderLayout();
+};
+byId('restore').onclick = () => {
+  byId('query').value = '';
+  theme = 'every';
+  filterCards();
+  byId('query').focus();
+};
+
+const directoryCards = new Map();
 function renderDirectory() {
+  renderJourneys();
+  renderLayout();
   byId('query').placeholder = t('search');
   byId('query').setAttribute('aria-label', t('search'));
-  byId('cards').replaceChildren(...Object.entries(guides).map(([id, guide]) => {
-    const card = document.createElement('a');
+  // The door artwork contains many SVG paths. Keep it across visits and update only progress and labels.
+  for (const [id, guide] of Object.entries(guides)) {
+    const card = directoryCards.get(id) || document.createElement('a');
     const { count, total } = progressOf(id);
-    card.className = 'tile';
-    card.href = '#' + id;
-    card.dataset.theme = guide.theme;
-    card.dataset.search = normalize([guide.tags, ...guide.title, ...guide.scope, ...guide.subtitle].join(' '));
-    card.innerHTML = Doors.door(id, count / total) + '<span class="caption"><strong></strong><span class="other"></span><span class="about"></span></span>';
+    if (!directoryCards.has(id)) {
+      card.className = 'tile';
+      card.href = '#' + id;
+      card.dataset.theme = guide.theme;
+      card.dataset.search = normalize([guide.tags, ...guide.title, ...guide.scope, ...guide.subtitle].join(' '));
+      card.innerHTML = Doors.door(id, count / total) + '<span class="caption"><strong></strong><span class="other"></span><span class="about"></span></span>';
+      directoryCards.set(id, card);
+      byId('cards').append(card);
+    } else {
+      card.firstElementChild.style.setProperty('--open', count / total);
+      card.querySelector('b')?.remove();
+    }
     card.querySelector('strong').textContent = local(guide.title);
     showOther(card.querySelector('.other'), guide.title);
     card.querySelector('.about').textContent = local(guide.subtitle);
@@ -156,8 +218,7 @@ function renderDirectory() {
       badge.textContent = count === total ? t('complete') : `${count} / ${total} · ${local(['Reprendre', 'كمل'])}`;
       card.querySelector('.caption').append(badge);
     }
-    return card;
-  }));
+  }
   renderThemes();
   renderDates();
   renderNumbers();
@@ -184,11 +245,11 @@ document.querySelector('.skip-link').onclick = event => {
 };
 
 const local = pair => pair[state.lang === 'fr' ? 0 : 1];
-function t(key) {
-  const guide = guides[current];
+function t(key, id = current) {
+  const guide = guides[id];
   const step = guide?.steps?.find(row => row[0] === key);
   if (step) return local(step.slice(1, 3));
-  return local(guide?.[key] || (!isPassport() && general[key]) || copy[key] || general[key]);
+  return local(guide?.[key] || (id !== 'passport' && general[key]) || copy[key] || general[key]);
 }
 
 function requirements(id = current) {
@@ -208,9 +269,9 @@ function requirements(id = current) {
   return rows;
 }
 
-function profileText() {
-  if (!isPassport()) return t('scope');
-  return [t(state.kind), t(state.guardian)].join(' · ');
+function profileText(id = current) {
+  if (id !== 'passport') return t('scope', id);
+  return [t(state.kind, id), t(state.guardian, id)].join(' · ');
 }
 
 function updateFilter() {
@@ -230,8 +291,10 @@ function refresh() {
   if (!persistent) return;
   try {
     const saved = readRecord();
-    state.lists = { ...state.lists, ...Object.fromEntries(Object.entries(saved?.lists || {}).filter(([, items]) => Array.isArray(items))) };
-    state.dates = { ...state.dates, ...datesOf(saved) };
+    if (!saved) return;
+    state.lists = Object.fromEntries(Object.entries(saved.lists || {}).filter(([, items]) => Array.isArray(items)));
+    state.dates = datesOf(saved);
+    state.plan = planOf(saved);
   } catch {
     persistent = false;
   }
@@ -298,7 +361,12 @@ function render() {
   });
   document.body.dataset.guide = current || '';
   byId('directory').hidden = !!current;
-  byId('back').hidden = !current;
+  document.querySelector('.guide-nav').hidden = !current;
+  document.querySelector('.search').hidden = !!current;
+  byId('journeys').hidden = !!current;
+  renderPin();
+  renderRelated();
+  renderDraft();
   byId('doorway').hidden = !current;
   document.querySelector('.guide').hidden = !current;
   byId('other-title').hidden = !current;
@@ -306,9 +374,9 @@ function render() {
   refreshConnection();
   if (!current) {
     renderDirectory();
-    byId('storage').textContent = '';
     refresh();
     store();
+    byId('storage').textContent = persistent ? '' : t('temporary');
     return;
   }
   if (byId('doorway').firstElementChild?.dataset.door !== current) {
@@ -318,15 +386,16 @@ function render() {
   }
   showOther(byId('other-title'), guides[current].title);
   renderFacts();
+  renderContacts();
   renderTool();
   renderReminder();
   const source = document.querySelector('.source a');
   source.href = guides[current].url;
   source.textContent = source.hostname.replace(/^www[.]/, '');
   document.querySelector('.primary').href = isPassport()
-    ? 'https://www.passeport.ma/FormDemande/FormDemande' : source.href;
+    ? 'https://www.passeport.ma/FormDemande/FormDemande' : guides[current].service || source.href;
   byId('options').hidden = !isPassport();
-  document.querySelector('.guide details a').hidden = !isPassport();
+  byId('help').querySelector('a').hidden = !isPassport();
   byId('recovery').hidden = isPassport();
   byId('caution').hidden = isPassport();
   for (const [id, options] of [['kind', kinds], ['guardian', people]]) {
@@ -382,9 +451,20 @@ function renderTool() {
   const id = guides[current].tool;
   byId('tool').hidden = !id;
   if (!id) return;
-  const { title, fields, answer } = tools[id];
+  const { title, fields, answer, note } = tools[id];
+  byId('tool').querySelector('.note').textContent = note ? local(note) : t('toolNote');
   const values = entered[id] ||= Object.fromEntries(Object.entries(fields).map(([name, [, choices]]) => [name, typeof choices === 'number' ? choices : Object.keys(choices)[0]]));
   const show = () => {
+    const invalid = byId('fields').querySelector('input:invalid');
+    if (invalid) {
+      byId('sum').textContent = '—';
+      const label = local(fields[invalid.name][0]);
+      byId('sum-text').textContent = local([`${label} · Entrez une valeur entre ${invalid.min} et ${invalid.max}`,
+        `${label} · دخل عدد ما بين ${invalid.min} و${invalid.max}`]) +
+        (invalid.step === '1' ? local([' (entier)', ' (بلا فاصلة)']) : '');
+      byId('share').hidden = true;
+      return;
+    }
     const { value, text, share } = answer(values);
     byId('sum').textContent = local(value);
     byId('sum-text').textContent = local(text);
@@ -392,18 +472,19 @@ function renderTool() {
     byId('share').value = share ?? 0;
   };
   byId('tool').querySelector('legend').textContent = local(title);
-  byId('fields').replaceChildren(...Object.entries(fields).map(([name, [label, choices]]) => {
+  byId('fields').replaceChildren(...Object.entries(fields).map(([name, [label, choices, constraints]]) => {
     const row = document.createElement('label');
     const amount = typeof choices === 'number';
-    row.innerHTML = amount ? '<span></span><input type="number" min="0" step="1000" inputmode="numeric" dir="ltr">'
+    row.innerHTML = amount ? '<span></span><input type="number" required min="0" max="999999999" step="0.01" inputmode="decimal" dir="ltr">'
       : '<span></span><span class="select"><select></select><svg aria-hidden="true"><use href="#i-chevron-down"/></svg></span>';
     row.firstChild.textContent = local(label);
     const field = row.querySelector('input, select');
     field.name = name;
-    if (!amount) field.replaceChildren(...Object.entries(choices).map(([value, text]) => new Option(local(text), value)));
+    if (amount) Object.assign(field, constraints);
+    else field.replaceChildren(...Object.entries(choices).map(([value, text]) => new Option(local(text), value)));
     field.value = values[name];
     field.oninput = () => {
-      values[name] = amount ? Math.max(0, Number(field.value) || 0) : field.value;
+      values[name] = amount && field.value !== '' ? field.valueAsNumber : field.value;
       show();
     };
     return row;
@@ -411,47 +492,87 @@ function renderTool() {
   show();
 }
 
+// Preserve the original date key. Only the second milestone needs a new storage slot.
+const applications = [['Dépôt', 'دفع الملف'], ['Résultats', 'النتائج']];
+const documentDates = [['Rendez-vous', 'الموعد'], ['Expiration', 'تاريخ السالية']];
+const milestones = {
+  passport: documentDates, cnie: documentDates, permis: documentDates, mineur: documentDates,
+  concours: [applications[0], ['Épreuve', 'الامتحان']],
+  postbac: applications, cpge: applications, cite: applications, bourse: applications, baclibre: applications
+};
+function datesFor(id) {
+  return (milestones[id] || [copy.dateLabel]).flatMap((pair, index) => {
+    const key = index ? id + '-next' : id;
+    const date = state.dates[key];
+    return date ? [{ id, key, date, label: local(pair), days: daysUntil(date) }] : [];
+  });
+}
 function renderReminder() {
   const { deadline } = guides[current];
-  const date = state.dates[current] || '';
-  byId('day').value = date;
-  byId('calendar').disabled = !date;
-  byId('forget').hidden = !date;
-  byId('forget').setAttribute('aria-label', t('dateClear'));
-  byId('forget').title = t('dateClear');
-  byId('countdown').textContent = date ? `${local(distance(daysUntil(date)))} · ${local(longDate(date))}` : '';
-  byId('suggest').hidden = !deadline || !!date;
+  const dates = datesFor(current);
+  const labels = milestones[current] || [copy.dateLabel];
+  byId('second-date').hidden = !milestones[current];
+  byId('reminder').classList.toggle('two-dates', !!milestones[current]);
+  for (const [index, pair] of labels.entries()) {
+    const field = byId(index ? 'second-day' : 'day');
+    const button = byId(index ? 'forget-second' : 'forget');
+    field.value = state.dates[index ? current + '-next' : current] || '';
+    field.labels[0].textContent = local(pair);
+    button.hidden = !field.value;
+    button.title = t('dateClear') + ' · ' + local(pair);
+    button.setAttribute('aria-label', button.title);
+  }
+  byId('calendar').disabled = !dates.length;
+  byId('countdown').textContent = dates.map(({ label, days, date }) =>
+    (milestones[current] ? label + ' · ' : '') + local(distance(days)) + ' · ' + local(longDate(date))).join('\n');
+  byId('suggest').hidden = !deadline || !!byId('day').value;
   if (deadline) byId('suggest').textContent = local(longDate(nextYearly(deadline)));
 }
 
-function keepDate(date) {
+function keepDate(date, suffix = '') {
   refresh();
-  state.dates[current] = isDate(date) ? date : '';
+  state.dates[current + suffix] = isDate(date) ? date : '';
   store();
   renderReminder();
   byId('storage').textContent = t(persistent ? 'saved' : 'temporary');
 }
-byId('day').onchange = event => keepDate(event.target.value);
+for (const [input, clear, suffix] of [['day', 'forget', ''], ['second-day', 'forget-second', '-next']]) {
+  byId(input).onchange = event => keepDate(event.target.value, suffix);
+  byId(clear).onclick = () => {
+    keepDate('', suffix);
+    byId(input).focus();
+  };
+}
 byId('suggest').onclick = () => {
   keepDate(nextYearly(guides[current].deadline));
   byId('calendar').focus();
 };
-byId('forget').onclick = () => {
-  keepDate('');
-  byId('day').focus();
-};
-byId('calendar').onclick = () => {
-  const { title, deadline } = guides[current];
-  const date = state.dates[current];
-  const url = byId('content').querySelector('.source a').href;
+function eventFor({ id, key, date, label }) {
+  const { title, deadline, url, service } = guides[id];
   const yearly = !!deadline && date === nextYearly(deadline, date);
-  save(calendarFile({ id: current, date, title: 'Daleel · ' + local(title), text: checklistText(), url, yearly }), 'text/calendar', `daleel-${current}.ics`);
+  const summary = 'Daleel · ' + local(title) + (milestones[id] ? ' · ' + label : '');
+  return { id: key, date, title: summary, text: checklistText(id), url: service || url, yearly };
+}
+byId('calendar').onclick = () => {
+  save(calendarFile(datesFor(current).map(eventFor)), 'text/calendar', `daleel-${current}.ics`);
 };
 
 function syncProgress(event) {
   if (!persistent || (event.key !== storageKey && event.key !== null)) return;
-  if (event.key === null) Object.assign(state, { lists: {}, dates: {} });
+  if (event.key === null || event.newValue === null) Object.assign(state, { lists: {}, dates: {}, plan: [] });
   refresh();
+  renderPin();
+  if (byId('planner').open) {
+    if (!choosing) showPlan();
+    else {
+      for (const input of byId('plan-items').querySelectorAll('input')) {
+        input.disabled = state.plan.includes(input.value);
+        if (input.disabled) input.checked = true;
+        input.nextElementSibling.querySelector('small').textContent = input.disabled ? t('pinned') : local(guides[input.value].subtitle);
+      }
+      updateSelection();
+    }
+  }
   if (!current) return renderDirectory();
   renderReminder();
   const saved = state.lists[listKey()] || [];
@@ -509,21 +630,24 @@ byId('reset').onclick = () => {
   }
 };
 byId('print').onclick = () => window.print();
-function checklistText() {
-  const rows = requirements().map(([key, detail]) =>
-    `${state.checked.includes(key) ? '[x]' : '[ ]'} ${t(key)} — ${detail}`
+function checklistText(id = current) {
+  const guide = guides[id];
+  const checked = state.lists[listKey(id)] || [];
+  const rows = requirements(id).map(([key, detail]) =>
+    `${checked.includes(key) ? '[x]' : '[ ]'} ${t(key, id)} — ${detail}`
   );
   return [
-    'Daleel · ' + t('title'),
-    t('subtitle'),
-    profileText(),
-    ...(guides[current].facts || []).map(([name, value]) => local(name) + ' : ' + local(value)),
-    ...(state.dates[current] ? [t('dateLabel') + ' : ' + local(longDate(state.dates[current]))] : []),
-    state.checked.length + ' / ' + rows.length,
+    'Daleel · ' + t('title', id),
+    t('subtitle', id),
+    profileText(id),
+    ...(guide.facts || []).map(([name, value]) => local(name) + ' : ' + local(value)),
+    ...datesFor(id).map(({ label, date }) => label + ' · ' + local(longDate(date))),
+    progressOf(id).count + ' / ' + rows.length,
     '', ...rows, '',
-    t('notice'),
-    t('review'),
-    document.querySelector('.source a').href
+    t('notice', id),
+    t('review', id),
+    guide.url,
+    ...(guide.service ? [guide.service] : [])
   ].join('\n');
 }
 
@@ -536,10 +660,7 @@ function save(text, type, name) {
 }
 byId('download').onclick = () => save('\ufeff' + checklistText(), 'text/plain', `daleel-${state.lang}.txt`);
 
-byId('copy').onclick = async () => {
-  const text = checklistText();
-  const status = byId('copy').querySelector('span');
-  clearTimeout(copyTimer);
+async function copyText(text, trigger) {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -555,21 +676,43 @@ byId('copy').onclick = async () => {
         if (!document.execCommand('copy')) throw new Error('Copy failed');
       } finally {
         field.remove();
-        byId('copy').focus();
+        trigger.focus();
       }
     }
-    status.textContent = t('copied');
+    return true;
   } catch {
-    status.textContent = t('copyUnavailable');
+    return false;
   }
+}
+byId('copy').onclick = async () => {
+  const text = checklistText();
+  const status = byId('copy').querySelector('span');
+  clearTimeout(copyTimer);
+  status.textContent = t(await copyText(text, byId('copy')) ? 'copied' : 'copyUnavailable');
   copyTimer = window.setTimeout(() => {
     status.textContent = t('copyLabel');
   }, 1800);
 };
-route();
-
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register('./sw.js').catch(() => {
     // Private browsing can disable the cache. The online guide remains usable.
   });
 }
+
+function renderContacts() {
+  const contacts = guides[current].contacts || [];
+  byId('contacts').hidden = !contacts.length;
+  byId('contacts').querySelector('div').replaceChildren(...contacts.map(([label, number, source]) => {
+    const row = document.createElement('div');
+    row.innerHTML = '<a dir="ltr"></a><a target="_blank" rel="noopener noreferrer"></a>';
+    row.firstChild.href = 'tel:' + number;
+    row.firstChild.textContent = label + ' · ' + number.replace(/(..)(?=.)/g, '$1 ');
+    row.lastChild.href = source;
+    row.lastChild.textContent = t('source');
+    return row;
+  }));
+}
+
+initDraft();
+initPlanner();
+route();

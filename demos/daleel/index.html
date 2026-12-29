@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Daleel · Guide pratique du Maroc</title>
-  <meta name="description" content="Seize guides en français et darija pour les papiers, la route, les études, le travail et les aides au Maroc, avec calculs, dates et liens officiels.">
+  <meta name="description" content="50 guides en français et darija pour les papiers, la route, les études, le travail et les aides au Maroc, avec calculs, dates et liens officiels.">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://walidchyboub.com/demos/daleel/">
   <meta property="og:title" content="Daleel · دليل">
-  <meta property="og:description" content="Seize démarches au Maroc, étape par étape, en français et en darija.">
+  <meta property="og:description" content="50 démarches au Maroc, étape par étape, en français et en darija.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://walidchyboub.com/demos/daleel/">
   <meta property="og:image" content="https://walidchyboub.com/demos/daleel/share.jpg">
@@ -33,12 +33,20 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="doors.js"></script>
   <script defer src="guides.js"></script>
+  <script defer src="services.js"></script>
   <script defer src="tools.js"></script>
+  <script defer src="letters.js"></script>
+  <script defer src="planner.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
 <!-- Icons: Lucide, ISC license -->
 <svg width="0" height="0" class="symbols" aria-hidden="true">
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M5 5q0-2 2-2h10q2 0 2 2v16l-7-4-7 4Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+  <symbol id="i-meal" viewBox="0 0 24 24"><path d="M4 3v6q0 3 3 3t3-3V3M7 3v18M19 21V3q-5 4-4 11h4"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="m3 9 7 1 7-7q2-2 4 0t-1 5l-6 5 1 8-2 1-4-7-5 3-2-2 4-4-5-2Z"/></symbol>
   <symbol id="i-file-pen-line" viewBox="0 0 24 24"><path d="m18 5-2.414-2.414A2 2 0 0 0 14.172 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2"/><path d="M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><path d="M8 18h1"/></symbol>
   <symbol id="i-id-card" viewBox="0 0 24 24"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></symbol>
   <symbol id="i-users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol>
@@ -117,6 +125,8 @@
 <header>
   <a class="brand" href="#" dir="ltr"><img src="mark.svg" width="40" height="40" alt=""><span>Daleel</span><span lang="ary">دليل</span></a>
   <div>
+    <button id="emergency" type="button"><svg aria-hidden="true"><use href="#i-phone"/></svg><span data-key="emergency"></span></button>
+    <button id="folder" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-folder-open"/></svg><span data-key="folder"></span><b id="size" hidden></b></button>
     <button id="light" type="button"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
     <button id="language" type="button"><svg aria-hidden="true"><use href="#i-languages"/></svg><span></span></button>
   </div>
@@ -127,23 +137,43 @@
   <div id="content">
     <p id="offline" role="status" hidden><svg aria-hidden="true"><use href="#i-wifi-off"/></svg><span data-key="offline"></span></p>
     <p id="lost" role="status" data-key="lost" hidden></p>
-    <a id="back" href="#" hidden><svg aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-key="back"></span></a>
-    <div class="titles">
-      <h1 tabindex="-1"><span data-key="title">Quelle démarche ?</span></h1>
-      <p id="other-title"></p>
-      <p id="subtitle" data-key="subtitle"></p>
+    <div class="guide-nav" hidden>
+      <a id="back" href="#"><svg aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-key="back"></span></a>
+      <button type="button" id="pin"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span></span></button>
+    </div>
+    <div class="intro">
+      <div class="titles">
+        <h1 tabindex="-1"><span data-key="title">Quelle démarche ?</span></h1>
+        <p id="other-title"></p>
+        <p id="subtitle" data-key="subtitle"></p>
+        <div class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="query" type="search" autocomplete="off" dir="auto"></div>
+      </div>
+      <aside id="journeys" aria-labelledby="journeys-title">
+        <div class="journey-head">
+          <svg aria-hidden="true"><use href="#i-route"/></svg>
+          <h2 id="journeys-title" data-key="journeys"></h2>
+          <button type="button" id="expand" aria-expanded="false" aria-controls="paths"><svg aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        </div>
+        <div id="paths"></div>
+      </aside>
     </div>
     <div id="directory">
-      <div class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="query" type="search" autocomplete="off" dir="auto"></div>
-      <div id="themes" role="group"></div>
+      <div class="toolbar">
+        <div id="themes" role="group"></div>
+        <div class="view">
+          <span id="results" role="status"></span>
+          <button type="button" id="layout"><svg aria-hidden="true"><use href="#i-list-ordered"/></svg><span></span></button>
+        </div>
+      </div>
       <section id="dates" aria-labelledby="dates-title" hidden>
         <h2 id="dates-title" data-key="upcoming"></h2>
         <ul></ul>
       </section>
       <div id="cards"></div>
       <p id="empty" role="status" data-key="empty" hidden></p>
+      <button type="button" id="restore" data-key="clearFilters" hidden></button>
       <section id="numbers" aria-labelledby="numbers-title">
-        <h2 id="numbers-title" data-key="urgent"></h2>
+        <h2 tabindex="-1" id="numbers-title" data-key="urgent"></h2>
         <ul></ul>
       </section>
     </div>
@@ -153,6 +183,26 @@
         <span><span data-key="source"></span> <a href="https://www.passeport.ma/Home/PiecesAuMaroc" target="_blank" rel="noopener noreferrer" dir="ltr">passeport.ma</a> <span data-key="review"></span></span>
       </p>
       <dl id="facts"></dl>
+      <div id="contacts" hidden><h2 data-key="operators"></h2><div></div></div>
+      <details id="writer" hidden>
+        <summary data-key="draft"></summary>
+        <p data-key="privacy"></p>
+        <form id="draft-form" autocomplete="off">
+          <label><span data-key="draftLang"></span><select id="draft-lang"><option value="fr" lang="fr">Français</option><option value="ar" lang="ar">العربية</option></select></label>
+          <label><span data-key="draftDate"></span><input type="date" id="draft-date"></label>
+          <label><span data-key="draftFacts"></span><textarea rows="3" maxlength="2400" dir="auto" id="draft-facts"></textarea></label>
+          <label><span data-key="draftGoal"></span><textarea rows="2" maxlength="900" dir="auto" id="draft-goal"></textarea></label>
+        </form>
+        <h2 data-key="preview"></h2>
+        <p data-key="previewNote"></p>
+        <div id="draft-output"></div>
+        <div class="actions">
+          <button id="draft-copy" type="button" data-key="copyDraft"></button>
+          <button id="draft-file" type="button" data-key="download"></button>
+          <button id="draft-clear" type="button" data-key="clearDraft"></button>
+        </div>
+        <p id="draft-status" role="status"></p>
+      </details>
       <fieldset id="tool" hidden>
         <legend></legend>
         <div id="fields"></div>
@@ -196,6 +246,13 @@
           <input id="day" type="date" min="2020-01-01" max="2100-12-31">
           <button id="suggest" type="button" hidden></button>
           <button id="forget" type="button" hidden><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="when" id="second-date" hidden>
+          <label for="second-day"></label>
+          <input id="second-day" type="date" min="2020-01-01" max="2100-12-31">
+          <button id="forget-second" type="button" hidden><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="when">
           <button id="calendar" type="button"><svg aria-hidden="true"><use href="#i-bell-plus"/></svg><span data-key="dateSave"></span></button>
         </div>
         <p id="countdown" role="status"></p>
@@ -206,15 +263,37 @@
         <button id="download" type="button"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-key="download"></span></button>
         <button id="copy" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg><span data-key="copyLabel" role="status"></span></button>
       </div>
-      <details>
+      <details id="help">
         <summary data-key="help"></summary>
         <p id="recovery" data-key="recovery"></p>
         <a data-key="home" href="https://www.passeport.ma/" target="_blank" rel="noopener noreferrer"></a>
       </details>
+      <section id="related" hidden><h2 data-key="related"></h2><div></div></section>
       <p id="caution" data-key="caution"></p>
     </div>
     <footer><span data-key="notice"></span> <span id="storage"></span></footer>
   </div>
 </main>
+<dialog id="planner" aria-labelledby="plan-title" aria-describedby="plan-hint">
+  <div class="plan-head">
+    <svg aria-hidden="true"><use href="#i-folder-open"/></svg>
+    <h2 id="plan-title" tabindex="-1"></h2>
+    <button id="close" type="button"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <p id="plan-hint"></p>
+  <div id="plan-summary" hidden>
+    <span></span><strong></strong>
+    <progress max="1" aria-hidden="true"></progress>
+  </div>
+  <div id="plan-items"></div>
+  <div class="plan-actions">
+    <button id="add-plan" type="button"></button>
+    <button id="export-plan" type="button"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-key="sheet"></span></button>
+    <button id="export-dates" type="button"><svg aria-hidden="true"><use href="#i-calendar-check"/></svg><span data-key="agenda"></span></button>
+    <button id="browse" type="button" data-key="discover"></button>
+  </div>
+  <p id="plan-note" role="status"></p>
+  <button id="clear-device" type="button" data-key="clearDevice"></button>
+</dialog>
 </body>
 </html>

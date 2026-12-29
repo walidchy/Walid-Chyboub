@@ -469,6 +469,12 @@ test('Daleel case study opens a working bilingual demo', async t => {
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     assert.equal(await p.textContent('.counter'), '3 / 8');
     await p.click('.case-head [href="/demos/daleel/"]');
+    await p.waitForSelector('#cards .tile');
+    assert.equal(await p.locator('#cards .tile').count(),50);
+    await p.click('#expand');
+    await p.click('#paths [data-path=lost]');
+    assert.equal(await p.locator('#plan-items input').count(),4);
+    await p.click('#close');
     await p.fill('#query','قطار');
     await p.click('a[href="#train"]');
     await p.locator('#items input').first().check();
@@ -1130,7 +1136,7 @@ test('Daleel screen four fills 390px and scrolls to the final pixel', async t =>
     assert.deepEqual(await box.evaluate(el => {
         const img = el.querySelector('img');
         return [img.naturalWidth,img.naturalHeight,img.width,img.height,el.scrollTop,el.scrollWidth];
-    }),[780,4432,390,2216,0,390]);
+    }),[780,5056,390,2528,0,390]);
     await p.keyboard.press('PageDown');
     assert.ok(await box.evaluate(el => el.scrollTop > 0));
     await p.keyboard.press('End');

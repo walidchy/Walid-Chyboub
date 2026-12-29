@@ -35,8 +35,8 @@ const copy = {
   ready: ['La porte est ouverte. Vérifiez une dernière fois les exigences sur le portail officiel.', 'الباب محلول. شوف الشروط مرة أخيرة فالموقع الرسمي.'],
   lost: ['Ce guide n’existe pas. Choisissez une porte ci-dessous.', 'هاد الدليل ما كاينش. اختار شي باب من هاد الأبواب.'],
   night: ['Mode nuit', 'الوضع الليلي'],
-  dateTitle: ['Une date à ne pas oublier', 'تاريخ ما خاصكش تنساه'],
-  dateText: ['Rendez-vous, échéance ou expiration. Daleel la garde sur cet appareil et l’affiche à l’accueil.', 'موعد، آخر أجل ولا تاريخ السالية. دليل كيخبيه فهاد الجهاز وكيبينو ليك فالصفحة الأولى.'],
+  dateTitle: ['Dates à retenir', 'تواريخ ما خاصكش تنساها'],
+  dateText: ['Les dates sont conservées sur cet appareil et visibles à l’accueil. Exportez-les pour recevoir les rappels de votre calendrier.', 'التواريخ كيبقاو فهاد الجهاز وكيبانوا فالصفحة الأولى. زيدهم للكاليندري باش توصلك التذكيرات.'],
   dateLabel: ['Date', 'التاريخ'],
   dateSave: ['Ajouter au calendrier', 'زيدو للكاليندري'],
   dateClear: ['Effacer la date', 'مسح التاريخ'],
@@ -64,11 +64,11 @@ const copy = {
 const written = ['Guide du 24 décembre 2026', 'دليل 24 دجنبر 2026'];
 const guides = {
   passport: { theme: 'papers', title: copy.title, subtitle: copy.subtitle, scope: copy.scope,
-    url: 'https://www.passeport.ma/Home/PiecesAuMaroc', tags: 'passeport passport baspor باسبور جواز السفر' },
+    url: 'https://www.passeport.ma/Home/PiecesAuMaroc', tags: 'passeport passport baspor passpor paspor lbaspor tajdid تجديد باسبور جواز السفر' },
   cnie: {
     theme: 'papers', title: ['Carte nationale', 'البطاقة الوطنية'], scope: ['Identité', 'الهوية'], review: written,
     subtitle: ['Demander, renouveler ou remplacer sa carte auprès de la DGSN.', 'طلب البطاقة الوطنية، تجديدها ولا تعويضها عند الأمن الوطني.'],
-    url: 'https://www.cnie.ma/', tags: 'cnie cin carte identité lacarte dgsn police لاكارط بطاقة تعريف',
+    url: 'https://www.cnie.ma/', tags: 'cnie cin carte identité lacarte lacart bita9a bitaka tajdid تجديد لاكارط dgsn police لاكارط بطاقة تعريف',
     facts: [[['Obligatoire', 'إجبارية'], ['Dès 16 ans', 'من 16 عام']], [['Timbre', 'التمبر'], ['75 DH', '75 درهم']], [['Validité', 'الصلاحية'], ['10 ans', '10 سنين']]],
     steps: [
       ['case','Préciser votre cas','حدد الحالة ديالك','Première carte, renouvellement, changement d’adresse ou perte : les pièces changent. Ouvrez la rubrique des procédures sur cnie.ma.','أول بطاقة، تجديد، تبديل العنوان ولا ضياع: الوثائق كتبدل. دخل لخانة المساطر ف cnie.ma.'],
@@ -81,7 +81,7 @@ const guides = {
   naissance: {
     theme: 'papers', title: ['Acte de naissance', 'عقد الازدياد'], scope: ['État civil', 'الحالة المدنية'],
     subtitle: ['Commander un extrait ou une copie intégrale sur Watiqa.', 'طلب نسخة موجزة ولا كاملة من رسم الولادة فوثيقة.'],
-    url: 'https://www.watiqa.ma/index.php?page=citoyen.GuichetActe', tags: 'watiqa extrait وثيقة ازدياد',
+    url: 'https://www.watiqa.ma/index.php?page=citoyen.GuichetActe', tags: 'watiqa extrait 3a9d izdiad 3a9d l2izdiad naskha وثيقة ازدياد',
     steps: [
       ['format','Choisir la bonne version','اختار النسخة','Demandez au destinataire s’il attend un extrait ou une copie intégrale.','سول الجهة اللي طلبات منك الوثيقة واش خاصها نسخة موجزة ولا كاملة.'],
       ['office','Identifier le bureau','قلب على المكتب','Repérez le bureau où la naissance a été enregistrée. Vérifiez sa disponibilité dans Watiqa avant de continuer.','قلب على مكتب الحالة المدنية اللي تسجلت فيه الولادة وشوف واش كاين فوثيقة.'],
@@ -92,7 +92,7 @@ const guides = {
   casier: {
     theme: 'papers', title: ['Casier judiciaire', 'السجل العدلي'], scope: ['Justice', 'العدل'],
     subtitle: ['Demander et suivre un extrait auprès du ministère de la Justice.', 'طلب نسخة من السجل العدلي وتبعها فبوابة وزارة العدل.'],
-    url: 'https://casierjudiciaire.justice.gov.ma/', tags: 'tribunal sijil المحكمة',
+    url: 'https://casierjudiciaire.justice.gov.ma/', tags: 'tribunal sijil 3adli سجل عدلي المحكمة',
     steps: [
       ['place','Indiquer le lieu de naissance','حدد فين تزاديتي','Lancez une nouvelle demande et sélectionnez votre lieu de naissance.','بدا طلب جديد واختار مكان الازدياد ديالك.'],
       ['method','Choisir le mode de réception','اختار كيفاش توصل بالوثيقة','Comparez retrait au tribunal, courrier recommandé et e-mail. Pour l’e-mail, vérifiez la compatibilité NFC du téléphone et préparez votre carte nationale.','قارن بين المحكمة والبريد المضمون والإيميل. للإيميل وجد البطاقة الوطنية وتأكد باللي التيليفون فيه NFC.'],
@@ -112,7 +112,7 @@ const guides = {
   permis: {
     theme: 'road', title: ['Permis de conduire', 'رخصة السياقة'], scope: ['Route', 'الطريق'], review: written,
     subtitle: ['Renouveler ou remplacer son permis en ligne sur e-Rokhsati.', 'تجديد البيرمي ولا تعويضو أونلاين ف e-Rokhsati.'],
-    url: 'https://e-rokhsati.narsa.gov.ma/', tags: 'permi bermi narsa rokhsati duplicata voiture بيرمي برمي نارسا سياقة',
+    url: 'https://e-rokhsati.narsa.gov.ma/', tags: 'permi bermi lpermi narsa rokhsati duplicata voiture بيرمي برمي نارسا سياقة',
     facts: [[['À renouveler', 'التجديد'], ['Tous les 10 ans', 'كل 10 سنين']], [['Demande', 'الطلب'], ['En ligne', 'أونلاين']], [['Retrait', 'السحب'], ['Barid Bank ou Barid Cash', 'بريد بنك ولا بريد كاش']]],
     steps: [
       ['reason','Choisir la demande','اختار نوع الطلب','Renouvellement : dix ans écoulés, état civil modifié ou décision médicale. Remplacement : permis perdu, volé ou abîmé.','التجديد: دازو عشر سنين، تبدلات الحالة المدنية ولا قرار طبي. التعويض: البيرمي ضاع، تسرق ولا تخسر.'],
@@ -125,7 +125,7 @@ const guides = {
   vignette: {
     theme: 'road', title: ['Vignette auto', 'لاڤينيت'], scope: ['Route', 'الطريق'], review: written, tool: 'vignette', deadline: [1, 31],
     subtitle: ['Calculer la taxe annuelle, la payer à temps et garder l’attestation.', 'حسب الضريبة ديال الطوموبيل، خلصها فوقتها وخبي الشهادة.'],
-    url: 'https://www.vignette.ma/', tags: 'tsav taxe voiture impôt dgi لافينيت ضريبة طوموبيل سيارة',
+    url: 'https://www.vignette.ma/', tags: 'tsav lafinit lavignette lafinet taxe voiture impôt dgi لافينيت ضريبة طوموبيل سيارة',
     facts: [[['À payer', 'وقت الخلاص'], ['Du 1er au 31 janvier', 'من 1 حتى 31 يناير']], [['Montant', 'الثمن'], ['350 à 20 000 DH', 'من 350 حتى 20 000 درهم']], [['Électrique, hybride', 'كهربائية ولا هجينة'], ['Exonéré', 'معفية']]],
     steps: [
       ['registration','Lire la carte grise','شوف لاكارط كريز','Relevez l’immatriculation, la puissance fiscale et le carburant. Ils fixent le montant.','قيد رقم الطوموبيل، القوة الجبائية ونوع الوقود. بيهم كيتحسب الثمن.'],
@@ -145,7 +145,7 @@ const guides = {
     ]
   },
   postbac: {
-    theme: 'work', title: ['Après le bac', 'من بعد الباك'], scope: ['Études', 'القراية'], review: written,
+    theme: 'school', title: ['Après le bac', 'من بعد الباك'], scope: ['Études', 'القراية'], review: written,
     subtitle: ['Candidater aux écoles et facultés à accès limité sur CursusSup.', 'الترشيح للمدارس والكليات ذات الولوج المحدود ف CursusSup.'],
     url: 'https://www.cursussup.gov.ma/', tags: 'cursussup ensa encg ensam est medecine cpge prepa tawjih inscription باكالوريا توجيه مدارس عليا مباراة',
     facts: [[['Identifiant', 'المعرف'], ['Code Massar', 'كود مسار']], [['Dates', 'التواريخ'], ['Nouvelles chaque année', 'كتبدل كل عام']], [['Prépas', 'الأقسام التحضيرية'], ['À part, cpge.ac.ma', 'بوحدها، cpge.ac.ma']]],
@@ -158,9 +158,9 @@ const guides = {
     ]
   },
   bourse: {
-    theme: 'work', title: ['Bourse d’études', 'المنحة الجامعية'], scope: ['Études', 'القراية'], review: written,
+    theme: 'school', title: ['Bourse d’études', 'المنحة الجامعية'], scope: ['Études', 'القراية'], review: written,
     subtitle: ['Demander une bourse sur Minhaty et suivre son versement.', 'طلب المنحة ف منحتي وتبع الخلاص ديالها.'],
-    url: 'https://www.minhaty.ma/', tags: 'minhaty etudiant onousc argent منحتي منحة طالب',
+    url: 'https://www.minhaty.ma/', tags: 'minhaty min7a lmin7a minha etudiant onousc argent منحتي منحة طالب',
     facts: [[['Identifiant', 'المعرف'], ['Code Massar', 'كود مسار']], [['Campagne 2026–2027', 'حملة 2026–2027'], ['15 juillet – 18 octobre', 'من 15 يوليوز حتى 18 أكتوبر']], [['Avant tout', 'قبل كلشي'], ['Foyer inscrit au RSU', 'العائلة مسجلة ف RSU']]],
     steps: [
       ['household','Inscrire le foyer au RSU','سجل العائلة ف RSU','Commencez par là : l’inscription doit dater d’au moins 24 heures avant la demande.','بدا من هنا: خاص التسجيل يكون دازت عليه على الأقل 24 ساعة قبل الطلب.'],
@@ -171,7 +171,7 @@ const guides = {
     ]
   },
   formation: {
-    theme: 'work', title: ['Formation OFPPT', 'التكوين المهني'], scope: ['Études', 'القراية'],
+    theme: 'school', title: ['Formation OFPPT', 'التكوين المهني'], scope: ['Études', 'القراية'],
     subtitle: ['Comparer les filières et préparer une inscription.', 'قارن بين الشعب ووجد التسجيل ديالك.'],
     url: 'https://www.ofppt.ma/', tags: 'myway etudes inscription école takwin تكوين',
     steps: [
@@ -183,7 +183,7 @@ const guides = {
   concours: {
     theme: 'work', title: ['Concours publics', 'مباريات التوظيف'], scope: ['Emploi', 'الخدمة'],
     subtitle: ['Repérer une offre et préparer sa candidature dans le secteur public.', 'قلب على مباراة فالقطاع العام ووجد الترشيح ديالك.'],
-    url: 'https://www.emploi-public.ma/fr/concours-liste', tags: 'emploi travail job fonction publique خدمة وضيفة وظيفة',
+    url: 'https://www.emploi-public.ma/fr/concours-liste', tags: 'mobarayat wadifa khdma emploi travail job fonction publique خدمة وضيفة وظيفة',
     steps: [
       ['posting','Lire l’avis complet','قرا الإعلان كامل','Ouvrez l’avis du recruteur. Comparez le grade, le diplôme et la spécialité demandés avec votre profil.','حل الإعلان وشوف الدرجة والدبلوم والتخصص واش مناسبين ليك.'],
       ['date','Noter les deux dates','قيد التاريخين','Notez l’heure limite de dépôt séparément du jour du concours. Prévoyez une marge pour l’envoi.','قيد آخر نهار وساعة لدفع الملف ونهار المباراة بوحدو. ما تخليش الدفع لآخر لحظة.'],
@@ -204,14 +204,14 @@ const guides = {
     ]
   },
   aides: {
-    theme: 'rights', title: ['Aide sociale directe', 'الدعم الاجتماعي المباشر'], scope: ['Famille', 'العائلة'], review: written,
+    theme: 'rights', title: ['Aide sociale directe', 'الدعم الاجتماعي المباشر'], scope: ['Famille', 'العائلة'], review: ['Guide du 29 décembre 2026', 'دليل 29 دجنبر 2026'],
     subtitle: ['S’inscrire au RNP et au RSU, puis demander l’aide.', 'التسجيل فالسجل الوطني والسجل الاجتماعي الموحد، ومن بعد طلب الدعم.'],
-    url: 'https://www.asd.ma/', tags: 'asd rsu rnp allocation daam famille دعم مؤشر السجل الاجتماعي',
-    facts: [[['Inscription', 'التسجيل'], ['Gratuite', 'فابور']], [['Indice', 'المؤشر'], ['Sous 9,743001', 'أقل من 9,743001']], [['Réponse', 'الجواب'], ['Dans les 30 jours', 'ف30 يوم']]],
+    url: 'https://anss.gov.ma/fr/etapes-de-demande-de-benefice', service: 'https://www.asd.ma/', tags: 'asd rsu rnp allocation daam famille دعم مؤشر السجل الاجتماعي',
+    facts: [[['Inscription', 'التسجيل'], ['Gratuite', 'فابور']], [['Indice', 'المؤشر'], ['9,743001 au maximum', '9,743001 ولا أقل']], [['Réponse', 'الجواب'], ['30 jours en moyenne', '30 يوم فالمتوسط']]],
     steps: [
       ['rnp','Inscrire chaque personne au RNP','سجل كل واحد ف RNP','Chaque membre du foyer reçoit son identifiant numérique (IDCS) au registre national de la population : rnp.ma.','كل واحد فالدار كياخد المعرف الرقمي ديالو من السجل الوطني للسكان: rnp.ma.'],
       ['rsu','Inscrire le foyer au RSU','سجل العائلة ف RSU','Une personne déclare le foyer sur rsu.ma ou au centre de services de la commune. Gardez le récépissé.','واحد كيصرح بالعائلة ف rsu.ma ولا فمركز الخدمات ديال الجماعة. خبي الوصل.'],
-      ['index','Lire l’indice du foyer','شوف مؤشر العائلة','Il décide de l’accès à l’aide. S’il vous semble faux, demandez une révision dans les 60 jours.','هو اللي كيحدد واش عندكم الحق فالدعم. إلا بان ليك غالط، طلب المراجعة ف60 يوم.'],
+      ['index','Lire l’indice du foyer','شوف مؤشر العائلة','Comparez votre indice au seuil. Si les données du foyer sont inexactes, consultez le RSU pour les rectifier.','قارن المؤشر بالعتبة. إلا كانت معلومات الأسرة غالطة شوف كيفاش تصححها فالسجل الاجتماعي.'],
       ['claim','Déposer la demande','دفع الطلب','Faites la demande sur asd.ma, puis suivez la réponse avec les mêmes informations.','دير الطلب ف asd.ma وتبع الجواب بنفس المعلومات.'],
       ['update','Signaler les changements','صرح بالتغييرات','Naissance, déménagement ou nouvel emploi : mettez à jour le RSU dès que la situation change.','زيادة، رحيل ولا خدمة جديدة: بدل المعلومات ف RSU ملي كتبدل الحالة.']
     ]
@@ -263,7 +263,8 @@ const icons = {
 
 const themes = {
   papers: ['Papiers', 'الأوراق'], road: ['Route et voyages', 'الطريق والسفر'],
-  work: ['Études et travail', 'القراية والخدمة'], rights: ['Aides et droits', 'الدعم والحقوق']
+  school: ['Études', 'القراية'], work: ['Emploi et entreprise', 'الخدمة والمقاولة'], rights: ['Aides et droits', 'الدعم والحقوق'],
+  daily: ['Vie pratique', 'الحياة اليومية'], bank: ['Banque et assurance', 'البنك والتأمين']
 };
 
 // Emergency numbers, as the French embassy in Morocco publishes them.
@@ -294,3 +295,29 @@ const general = {
   caution: ['Utilisez le site officiel pour vos données personnelles. Daleel garde uniquement vos choix sur cet appareil.', 'دخل المعلومات الشخصية غير فالموقع الرسمي. دليل كيحفظ غير الاختيارات ديالك فهاد الجهاز.'],
   notice: ['Guide indépendant. Vérifiez les informations sur le site officiel.', 'دليل مستقل. تأكد من المعلومات فالموقع الرسمي.']
 };
+
+Object.assign(general, {
+  clearDevice: ['Effacer mon dossier, mes dates et ma progression', 'مسح الملف والتواريخ والتقدم ديالي'],
+  clearConfirm: ['Effacer les guides enregistrés, les dates et toutes les cases cochées dans ce navigateur ? Cette action est définitive.', 'واش نمسحو الملف والتواريخ والعلامات ديال جميع الأدلة فهاد المتصفح؟ ما يمكنش ترجعهم.'],
+  emergency: ['Urgences', 'الطوارئ'],
+  folder: ['Mon dossier', 'الملف ديالي'],
+  journeys: ['Parcours guidés', 'مسارات خطوة بخطوة'],
+  discover: ['Choisir un parcours', 'اختار مسار'],
+  related: ['Guides utiles', 'أدلة تقدر تحتاجها'],
+  pin: ['Ajouter au dossier', 'زيد للملف'],
+  pinned: ['Dans mon dossier', 'فالملف ديالي'],
+  remove: ['Retirer du dossier', 'حيد من الملف'],
+  close: ['Fermer', 'سد'],
+  sheet: ['Mes listes (.txt)', 'اللوائح ديالي (.txt)'],
+  agenda: ['Mes dates (.ics)', 'التواريخ ديالي (.ics)'],
+  planHint: ['Retrouvez la prochaine étape de chaque démarche. Retirer un guide conserve ses dates et ses cases cochées.', 'شوف شنو باقي فكل مسطرة. إلا حيدتي دليل من الملف، التواريخ والعلامات ديالو كيبقاو.'],
+  planEmpty: ['Ajoutez un guide depuis sa page ou préparez plusieurs démarches en choisissant un parcours.', 'زيد دليل من الصفحة ديالو ولا اختار مسار باش توجد عدة مساطر مرة وحدة.'],
+  progress: ['Étapes terminées', 'المراحل اللي كملتي'],
+  pick: ['Cochez les guides utiles dans votre cas.', 'علم على الأدلة اللي محتاج فالحالة ديالك.'],
+  noNew: ['Ouvrir mon dossier', 'حل الملف ديالي'],
+  include: ['Ajouter au dossier', 'زيد للملف'],
+  compact: ['Liste', 'لائحة'],
+  gallery: ['Portes', 'أبواب'],
+  clearFilters: ['Voir tous les guides', 'شوف الأدلة كاملة'],
+});
+general.operators = ['Appeler depuis un autre téléphone', 'عيط من تيليفون آخر'];
