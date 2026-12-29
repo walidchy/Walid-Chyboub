@@ -87,14 +87,14 @@ const projectGalleries = {
         ["phone", "Repository overview on a phone"],
     ],
     'daleel': [
-        ["directory", "Browse 50 Moroccan procedures or start one of eight guided journeys"],
+        ["directory", "Search 50 Moroccan procedures, describe a situation or choose a guided journey"],
         ["checklist", "Passport renewal with three of four papers ready"],
-        ["darija", "The same list in Darija, read from right to left"],
+        ["darija", "A question to show at the passport counter in Darija and French"],
         ["mobile", "The full passport list in Darija on a phone"],
         ["jobs", "A personal folder showing the next step for each social aid guide"],
         ["train", "A train journey in Darija with every step done"],
         ["night", "Draft a telecom complaint in French or Arabic on the device"],
-        ["street", "Compact directory of everyday services in Darija at night"],
+        ["street", "Daleel suggests two guides after a bank card and national ID go missing"],
     ],
     'sentinel-ai': [
         ["dashboard", "A synthetic week on one 24-hour watch, with its failed responses and alerts"],
