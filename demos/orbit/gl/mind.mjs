@@ -18,7 +18,7 @@ const HEART={web:1,'form:0':.55,'form:2':0,'form:2b':.45,'form:3':.8,'form:4':1,
 
 // The key of a picture, and that of a topic's figure. Skills is shown by its first technology.
 const pictured=({icon,text})=>({key:'picture:'+(icon||'')+'|'+(text||''),what:{icon,text}});
-const formed=i=>+i===1?pictured({icon:'react'}):{key:'form:'+i};
+const formed=i=>+i===1?pictured({icon:'react'}):{key:/^(iris|web)$/.test(i)?i:'form:'+i};
 
 export async function makeMind(stage,{pulse,net,tones}){
   const U=pulse.uniforms,root=new THREE.Group();
@@ -53,7 +53,7 @@ export async function makeMind(stage,{pulse,net,tones}){
   let form=-1,asked='web',hold=0,yaw=0,held=false,orb=0;
   // What the core has in mind: a picture asked for by the page, the chosen
   // project, and which technology or company of an open topic is shown.
-  let cue=null,sign=null,labels=[],shape=null,chosen=-1,turn=0;
+  let cue=null,sign=null,labels=[],shape=null,chosen=-1,turn=0,pace=1.35;
   function wanted(topic,listening){
     if(cue)return {...(cue.form!==undefined?formed(cue.form):pictured(cue)),tone:tones[0]};
     if(topic<0)return {key:listening?'iris':'web'};
@@ -73,8 +73,10 @@ export async function makeMind(stage,{pulse,net,tones}){
     hold(value){held=value},
     // Show one technology or company; -1 hands the picture back to the answer.
     point(i){chosen=i},
-    // Picture a word, an icon or a topic's form until told otherwise.
-    imagine(what){cue=what||null},
+    // Picture a word, an icon or a topic's form until told otherwise. swift: the next one follows soon.
+    imagine(what,swift=false){cue=what||null;pace=swift?.62:1.35},
+    // Nothing at all, at once: the field, as before it was ever asked.
+    forget(){cue=null;reshape('web');U.morph.value=1;U.obj.value=0;U.heart.value=1;hold=0;asked='web'},
     // What an answer is about: a sign or a form of its own, and its labels.
     focus({sign:what=null,form=null,labels:list=[]}={}){sign=what;shape=form;labels=list},
     update(view){
@@ -86,7 +88,7 @@ export async function makeMind(stage,{pulse,net,tones}){
       turn=Math.max(0,Math.min(view.latest-first,labels.length-1));
       // Resting on a topic that floats outside shows its form for a moment.
       const glance=topic<0&&view.open>.6&&view.hovered>=0?view.hovered:-1;
-      const want=view.leaving?{key:current}:wanted(topic<0?glance:topic,fx.mood.listening>.5);
+      const want=view.leaving?{key:current}:wanted(topic<0?glance:topic,fx.mood.listening>.5&&!(view.asleep>.3));
       hold=want.key===asked?hold+dt:0;asked=want.key;
       const ready=view.paused||view.reach>.98&&hold>(topic>=0||cue?0:.18);
       // A change of heart hurries the current change along, so nothing jumps.
@@ -97,7 +99,7 @@ export async function makeMind(stage,{pulse,net,tones}){
         if(fresh&&want.key!=='web'&&!still)pulse.wave(...(HOMES[form]||[0,0,1]));
       }else if(want.key===current&&want.tone)tint.set(want.tone);
       U.objTone.value.lerp(tint,k(4.5));
-      U.morph.value=still?1:Math.min(1,U.morph.value+dt/(want.key!==current?.55:1.35));
+      U.morph.value=still?1:Math.min(1,U.morph.value+dt/(want.key!==current?.55:pace));
       const web=current==='web';
       U.obj.value+=((web?0:1)-U.obj.value)*k(3.2);
       U.heart.value+=((HEART[current]??0)-U.heart.value)*k(3);

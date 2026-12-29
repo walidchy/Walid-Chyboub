@@ -3,7 +3,8 @@
 // company puts it in the picture, and choosing it asks about it. The scene says
 // where each stands (gl/mind.mjs); this module keeps the buttons and links. A
 // project's window is drawn in 3D, so its button is only for the keyboard and
-// screen readers. Without WebGL the answer panel has it all.
+// screen readers. Some are things to say to Orbit, like the choices of a quiz.
+// Without WebGL the answer has it all.
 import {ice} from './palette.mjs';
 
 export function makeMarks(host,{choose,hold,point}){
@@ -17,7 +18,7 @@ export function makeMarks(host,{choose,hold,point}){
         hold(false);point(-1);
         layer.style.setProperty('--tone',ice);
         items=(labels||[]).map((mark,i)=>{
-            const {label,href,about,project,icon}=mark,e=document.createElement(href?'a':about||project||icon?'button':'span');
+            const {label,href,about,project,icon,ask}=mark,e=document.createElement(href?'a':about||project||icon||ask?'button':'span');
             if(icon)e.insertAdjacentHTML('beforeend',`<svg aria-hidden="true"><use href="/images/tech.svg#${icon}"/></svg>`);
             e.append(label);
             if(href){
@@ -33,6 +34,11 @@ export function makeMarks(host,{choose,hold,point}){
                 // Pointing at a technology slows its ring and puts it in the picture.
                 e.onpointerenter=e.onfocus=()=>{hold(true);point(i)};
                 e.onpointerleave=e.onblur=()=>{hold(false);point(-1)};
+                e.onclick=()=>choose?.(mark);
+            }else if(ask){
+                // Something to say, for the visitor to pick: it slows down under the pointer.
+                e.onpointerenter=e.onfocus=()=>hold(true);
+                e.onpointerleave=e.onblur=()=>hold(false);
                 e.onclick=()=>choose?.(mark);
             }
             layer.append(e);

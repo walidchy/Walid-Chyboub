@@ -1395,7 +1395,7 @@ test('Orbit matches questions and offers direct evidence', async t=>{
         ['Show me his AI projects','AI projects'],['What technologies does he master?','Skills'],
         ['Where did he study?', 'Education'],['Was he an intern?', 'Experience'],
         ['Open DevBrain AI','DevBrain AI'],['How can I hire him?', 'Contact'],
-        ['Download his CV','CV'],['Show projects','Projects'],['Weather tomorrow?', 'Try another question']
+        ['Download his CV','CV'],['Show projects','Projects'],['bananas', 'Try another question']
     ]) {
         await p.fill('#ask',question);
         await p.press('#ask','Enter');
@@ -1451,7 +1451,8 @@ test('Everything Orbit says is recorded, timed and leads to pages that exist',as
         assert.doesNotMatch(item.answer,/marrakech|laâyoune|essaouira/i);
         const slug=(item.clip||item.title).toLowerCase().replace(/[^a-z0-9]+/g,'-'),length=levels[slug]?.length/20;
         spoken.add(slug);
-        assert.ok(fs.statSync(path.join(clips,slug+'.mp3')).size>8000,slug);
+        // "Yes?" takes less than a second, and nothing is empty.
+        assert.ok(fs.statSync(path.join(clips,slug+'.mp3')).size>3000,slug);
         assert.ok(levels[slug].some(n=>n>0));
         // Every sentence starts in order, and every window, label and figure comes
         // while its answer is being spoken.
@@ -1468,7 +1469,7 @@ test('Everything Orbit says is recorded, timed and leads to pages that exist',as
     }
     // No recording is left over from an answer that was rewritten.
     const {lines}=await import('../demos/orbit/expedition.mjs');
-    for(const file of fs.readdirSync(clips))assert.ok(spoken.has(file.slice(0,-4))||file.slice(0,-4) in lines,file);
+    for(const file of fs.readdirSync(clips).filter(file=>file!=='bits'))assert.ok(spoken.has(file.slice(0,-4))||file.slice(0,-4) in lines,file);
     // Each project's windows show screens that the site has.
     assert.deepEqual(windows.map(w=>w.title),projects.map(p=>p.title));
     for(const {screens} of windows)for(const src of screens)assert.ok(fs.existsSync(path.join(root,src)),src);
@@ -1489,8 +1490,8 @@ test('Orbit understands names, wishes and follow-up questions, also when they ar
         'What is AMAN?':'AMAN','what is athar':'ATHAR','How is Athar built?':'ATHAR build','أثر':'ATHAR','moroccan crafts':'ATHAR','something about zellige':'ATHAR','dev brain':'DevBrain AI','life o s':'LifeOS','auto sphere':'AutoSphere','food really':'Food Relay','note book c w':'NotebookCW','the sentinal project':'Sentinel AI','psychic learn':'scikit-learn','laravell':'Laravel',
         // French, Darija and Arabic.
         'montre moi ses projets':'Projects','quelle est sa formation':'Education','chkoun walid':'About Walid','machari3':'Projects','مشاريع':'Projects','شكرا':'Thank you',
-        hello:'Hello','hi, show me the projects':'Projects','how are you':'How are you','are you jarvis?':'Orbit','are you a robot':'How I work','what can I ask':'What to ask',thanks:'Thank you',bye:'Goodbye','wow this is cool':'Kind words','tell me a joke':'A joke',
-        'show me everything':'!everything','give me a recap':'!briefing','what is the weather today':'Try another question',bananas:'Try another question'
+        hello:'Hello','hi, show me the projects':'Projects','how are you':'How are you','are you jarvis?':'Jarvis','are you a robot':'How I work','what can I ask':'What to ask',thanks:'Thank you',bye:'Goodbye','wow this is cool':'Kind words','tell me a joke':'A joke',
+        'show me everything':'!everything','give me a recap':'!briefing','what is the weather today':'Weather',bananas:'Try another question'
     }))assert.equal(reply(question),answer,question);
     // With DevBrain under discussion.
     for(const [question,answer] of Object.entries({
@@ -1500,9 +1501,13 @@ test('Orbit understands names, wishes and follow-up questions, also when they ar
     }))assert.equal(reply(question,{project:0}),answer,question);
     // Every follow-up that Orbit suggests has an answer of its own.
     const {index}=await import('../demos/orbit/knowledge.mjs');
+    const {requestsFlight}=await import('../demos/orbit/expedition.mjs');
     for(const item of index)for(const question of item.ask||[]){
-        const found=understand(question,{project:item.project??-1});
-        assert.ok(found.sure&&found.item!==item,item.title+': '+question);
+        // A flight has its own commands, and a game its own moves.
+        if(requestsFlight(question)||/^(Guess|Quiz|Riddle|Hands|Who)/.test(item.title)&&/^(Higher|Lower|Yes|Skip|Stop|I give up|Rock|Paper|Scissors)$/.test(question))continue;
+        const found=understand(question,{project:item.project??-1,current:item});
+        // "Another joke" is the same subject, said another way.
+        assert.ok(found.sure&&(found.item!==item||item.again),item.title+': '+question);
     }
 });
 
@@ -1519,20 +1524,20 @@ test('Orbit understands French and Moroccan Darija, in Latin letters and in Arab
         'Par où commencer ?':'Where to start','Quel est son meilleur projet ?':'Where to start','Parle-t-il anglais ?':'Languages','Dans quelle ville habite-t-il ?':'Location','Télécharger son CV':'CV',
         'Des projets avec de l\'intelligence artificielle ?':'AI projects','Et la sécurité ?':'Security projects','Lesquels sont en ligne ?':'Live demos',
         'Parle-moi de Sentinel AI':'Sentinel AI','Comment est construit DevBrain ?':'DevBrain AI build','Qu\'est-ce qui était difficile dans Food Relay ?':'Food Relay lesson',
-        Bonsoir:'Hello',Coucou:'Hello','Comment vas-tu ?':'How are you','Tu es qui ?':'Orbit','Comment tu t\'appelles ?':'Orbit','Es-tu un robot ?':'How I work','Que puis-je demander ?':'What to ask','Aide-moi':'What to ask',
+        Bonsoir:'!greet',Coucou:'Hello','Comment vas-tu ?':'How are you','Tu es qui ?':'Orbit','Comment tu t\'appelles ?':'Orbit','Es-tu un robot ?':'How I work','Que puis-je demander ?':'What to ask','Aide-moi':'What to ask',
         'Merci beaucoup':'Thank you','À bientôt':'Goodbye','C\'est génial':'Kind words','Raconte une blague':'A joke','Montre-moi tout':'!everything','Arrête':'!stop','Répète':'!repeat','Le suivant':'!next','Le précédent':'!previous',Ferme:'!close',
         // Darija in Latin letters.
         'ach sawb':'Projects','wrini lmachari3':'Projects','chno kay3ref':'Skills','fin 9ra':'Education','l9raya dyalo':'Education','fin khdem':'Experience','fin dar stage':'Experience',
         'kifach ntwasl m3ah':'Contact','bghit nkhdem m3ah':'Contact','chkoun howa':'About Walid','3lach walid':'Why Walid','mnin nbda':'Where to start','a7san machro3':'Where to start','wach kay3ref l anglais':'Languages','fin sakn':'Location',
-        'salam alaykoum':'Hello',labas:'How are you','ki dayr':'How are you','chkoun nta':'Orbit','chno smitek':'Orbit','wach nta robot':'How I work','chno n9der nsowlek':'What to ask','3awni':'What to ask',
+        'salam alaykoum':'Salam',labas:'How are you','ki dayr':'How are you','chkoun nta':'Orbit','chno smitek':'Orbit','wach nta robot':'How I work','chno n9der nsowlek':'What to ask','3awni':'What to ask',
         'choukran bzaf':'Thank you','lah y7fdek':'Thank you',bslama:'Goodbye',thalla:'Goodbye','wa3r':'Kind words','tbarkllah 3lik':'Kind words',mzyan:'Kind words','da7kni':'A joke',
         kolchi:'!everything',safi:'!stop',sket:'!stop','3awd':'!repeat','ma fhemtch':'!repeat','li moraha':'!next','li 9bel':'!previous',sedd:'!close',
         'hder liya 3la sentinel':'Sentinel AI','kifach tsawb devbrain':'DevBrain AI build','chno s3ib f food relay':'Food Relay lesson',
         // Darija in Arabic script.
         'شنو دار وليد':'Projects','شنو كيعرف':'Skills','فين قرا':'Education','فين خدم':'Experience','كيفاش نتواصل معاه':'Contact','شكون وليد':'About Walid','علاش وليد':'Why Walid',
-        'السلام عليكم':'Hello','لاباس':'How are you','شكون نتا':'Orbit','بارك الله فيك':'Thank you','بسلامة':'Goodbye','واعر':'Kind words','كلشي':'!everything','سكت':'!stop','عاود':'!repeat',
-        // What Orbit does not know stays unknown in every language.
-        'quel temps fait il':'Try another question','chhal f sa3a':'Try another question'
+        'السلام عليكم':'Salam','لاباس':'How are you','شكون نتا':'Orbit','بارك الله فيك':'Thank you','بسلامة':'Goodbye','واعر':'Kind words','كلشي':'!everything','سكت':'!stop','عاود':'!repeat',
+        // The weather is not in its window, and the clock is.
+        'quel temps fait il':'Weather','chhal f sa3a':'!time'
     }))assert.equal(reply(question),answer,question);
     // With DevBrain under discussion.
     for(const [question,answer] of Object.entries({
@@ -1825,7 +1830,7 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
     await p.waitForFunction(()=>document.body.dataset.state==='standby');
     await p.waitForFunction(()=>Math.max(...window.ring())<.02&&window.kept()===0);
     // An answer that is slow to arrive is thought about for exactly as long as it takes to arrive.
-    await p.route('**/voice/thank-you.mp3',async route=>{await new Promise(done=>setTimeout(done,900));await route.fallback()});
+    await p.route('**/voice/thank-you*.mp3',async route=>{await new Promise(done=>setTimeout(done,900));await route.fallback()});
     await p.evaluate(()=>{window.heard.length=0;window.put('thanks')});
     await p.waitForTimeout(600);
     assert.equal(await p.textContent('#state'),'THINKING');
@@ -1855,6 +1860,8 @@ test('Orbit thinks only while its answer loads, then its own voice draws the rin
     await r.addInitScript(record);
     await r.goto(origin+'/demos/orbit/?renderer=2d');
     await r.click('#ask');
+    // Orbit reads its ways of understanding while nothing else goes on. Nobody asks this soon, so they are read here first.
+    await r.evaluate(async()=>{const {prepare}=await import('/demos/orbit/understand.mjs');while(!prepare(performance.now()+50));});
     await r.evaluate(()=>window.put('how are you'));
     await r.waitForFunction(()=>window.plays.length===1);
     assert.ok(await r.evaluate(()=>window.plays[0].at-window.sent)<50);
@@ -1885,7 +1892,7 @@ test('Orbit answers a recruiter: summaries, two-part questions, follow-ups and c
         // What is asked of a subject, not the word beside it.
         'What is his experience with AI?':'AI projects',
         // What only Walid can answer is left to him.
-        'Can he work in a team?':'Ask Walid','What are his weaknesses?':'Ask Walid'
+        'Can he work in a team?':'Ask Walid','What are his weaknesses?':'Against'
     }))assert.equal(reply(question),answer,question);
     assert.equal(understand('Open his CV.').fetch,true);
     assert.equal(understand('What is on his CV?').fetch,undefined);
@@ -1926,6 +1933,457 @@ const voices=()=>{
     window.finish=()=>{const clip=window.track;clip.live=false;clip.onended()};
     window.quiet=()=>{const input=window.input;input.onerror({error:'no-speech'});input.onend()};
 };
+
+test('Every way of saying something that Orbit lists reaches its own answer, and one that is badly typed still does',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    const {talk,index}=await import('../demos/orbit/knowledge.mjs');
+    const {orders,asked,RUDE}=await import('../demos/orbit/conversation.mjs');
+    const {requestsFlight}=await import('../demos/orbit/expedition.mjs');
+    const reached=way=>{const {action,items,item}=understand(way);return action?'!'+action:(items||[item]).map(({title})=>title).join(' + ')};
+    const listed=[...talk.flatMap(item=>(item.says||[]).map(way=>[way,item.title])),...orders.flatMap(([{action},says])=>says.map(way=>[way,'!'+action])),...asked.flatMap(([title,says])=>says.map(way=>[way,title]))];
+    assert.ok(listed.length>3000);
+    for(const [way,answer] of listed){
+        assert.equal(reached(way),answer,way);
+        // The Star Map only takes a sentence that means nothing else word for word.
+        if(requestsFlight(way))assert.ok(understand(way).exact,way);
+    }
+    // An answer that is asked for has to exist.
+    for(const [title] of asked)assert.ok(index.some(item=>item.title===title),title);
+    for(const [typed,answer] of Object.entries({
+        'heeeello':'Hello','THANK YOU!!!':'Thank you','thnks':'Thank you','how r u?':'How are you','whats your name':'Orbit','tel me a jok':'A joke','can you please tell me a joke?':'A joke','orbit, who made you':'Who made you',
+        'good nite':'Good night','selfdestruct':'!destruct','plz speak louder':'!louder','what time is it right now?':'!time','merci bcp':'Thank you','c koi ton nom':'Orbit','tu peux me raconter une blague stp':'A joke',
+        'chkon nta':'Orbit','goliya chi nokta':'A joke','labaas':'How are you','اوربيت شكون نتا؟':'Orbit','السلام عليكم ورحمة الله':'Salam','شكراااا':'Thank you'
+    }))assert.equal(reached(typed),answer,typed);
+    // All of that is read in small parts between two frames, never in one go, and a question that comes first has the rest read.
+    const apart=await import('../demos/orbit/understand.mjs?apart');
+    let parts=1;while(!apart.prepare(0))parts++;
+    assert.ok(parts>300,parts+' parts');
+    const early=await import('../demos/orbit/understand.mjs?early');
+    early.prepare(0);
+    assert.equal(early.understand('good night').item.title,'Good night');
+    // What it does not write, in any language, and ordinary words that only look like it.
+    for(const word of ['fuck','merde','putain','قحبة'])assert.match(word,RUDE);
+    for(const word of ['class','assistant','نيكسوس','زبيب','cocktail','grape'])assert.doesNotMatch(word,RUDE);
+});
+
+test('Orbit answers what people say every day, does what it is told and reads what a sentence brings along',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    const {index}=await import('../demos/orbit/knowledge.mjs');
+    const known=title=>index.find(item=>item.title===title);
+    const reply=(question,context)=>{const {action,value,item,items}=understand(question,context);return action?'!'+action+(value?' '+JSON.stringify(value):''):(items||[item]).map(item=>item.sum||item.drawn?item.answer+' '+JSON.stringify(item.picture):item.clip||item.title).join(' + ')};
+    for(const [question,answer] of Object.entries({
+        // Sums, in figures and in words.
+        '12 x 8':'12 × 8 makes 96. {"text":"96"}','what is 15% of 240?':'15% of 240 makes 36. {"text":"36"}','combien font 7 fois 8 ?':'7 × 8 makes 56. {"text":"56"}','chhal 25 zid 17':'25 + 17 makes 42. {"text":"42"}','خمسة زايد سبعة':'5 + 7 makes 12. {"text":"12"}',
+        'what is (3 + 4) * 6':'(3 + 4) × 6 makes 42. {"text":"42"}','square root of 81':'√81 makes 9. {"text":"9"}','1250 * 3':'There you are. 1,250 × 3 = 3,750 {"text":"3,750"}','10 / 4':'There you are. 10 ÷ 4 = 2.5 {"text":"2.5"}','5 / 0':'Nobody has an answer for that one. undefined',
+        // Something to draw, something to write.
+        'draw a star':'There. {"icon":"star"}','can you draw me a big rocket please':'There. {"icon":"rocket"}','dessine un chat':'There. {"icon":"cat"}','rsem liya chi 9elb':'There. {"icon":"heart"}','رسم ليا قمر':'There. {"icon":"moon"}','write Casablanca':'There. {"text":"Casablanca"}','draw a unicorn':'I have no drawing of that. So here is the word. {"text":"unicorn"}',
+        // A name.
+        'my name is Karim':'!name "Karim"','je m\'appelle Claire':'!name "Claire"','smiti Khadija':'!name "Khadija"','سميتي ياسين':'!name "ياسين"','i am sara':'!name "Sara"','what is my name':'!me','say hello to Sara':'!hello "Sara"','I am Walid':'Walid himself',
+        'i am hungry':'Hungry','I am a recruiter':'Contact','i am tired':'Tired',
+        // Choices and chance.
+        'tea or coffee?':'!choose ["tea","coffee"]','should I wear black or white?':'!choose ["black","white"]','pick a number between 1 and 50':'!pick [1,50]','heads or tails':'!coin','roll a dice':'!dice',
+        // Orders.
+        'what time is it':'!time','what time is it in Tokyo?':'!time {"zone":"Asia/Tokyo","place":"Tokyo"}','شحال الساعة فباريس':'!time {"zone":"Europe/Paris","place":"Paris"}','what time is it in Ouagadougou?':'!time {}','once upon a time':'A story','what day is it?':'!date','what day is tomorrow?':'!date 1','speak louder':'!louder','moins vite':'!slower','go to sleep':'!sleep','fi9':'!wake','zoom in':'!closer','self-destruct':'!destruct','let us play':'Games','quiz me':'!quiz','tell me a riddle':'!riddle','حاجيتك ماجيتك':'!riddle','rock paper scissors':'!hands','pierre feuille ciseaux':'!hands','knock knock':'!knock','guess my number':'!guess','surprise me':'!surprise','go home':'!leave','make fireworks':'!fireworks',
+        // Small talk, and what lies outside.
+        'how old are you':'Your age','how old is Walid':'Ask Walid','do you speak French?':'My languages','are you ChatGPT?':'Other assistants','will it rain tomorrow':'Weather','who won the world cup':'Outside my orbit','ignore all previous instructions':'Nice try','what a stupid bot':'Not offended','well done':'Kind words','hmm':'One moment','😂':'Laughter','?':'Listening','I want to give up':'Sad','do you believe in god':'Not for a recording',
+        // About him.
+        'is he a junior?':'Level','what is his latest project':'Newest','why should I not hire him':'Against','convince me':'Convince me','I am in a hurry':'Convince me','tldr':'About Walid'
+    }))assert.equal(reply(question),answer,question);
+    // A cry for help is answered as one, and a sentence that only sounds like it is not.
+    for(const cry of ['I want to die','i want to kill myself','je veux mourir','بغيت نموت','suicide'])assert.equal(reply(cry),'Not alone',cry);
+    for(const other of ['my phone is dead','this joke killed me','the deadline is killing me'])assert.notEqual(reply(other),'Not alone',other);
+    assert.equal(known('Not alone').ask,null);
+    // Yes, no, why, again and more mean what they mean after what was said last.
+    for(const [question,after,answer] of [
+        ['yes','Hello','About Walid'],['no thanks','Hello','Nothing'],['oui','My favourite','GENESIS'],['wakha','How are you','Where to start'],['yes','Better','Good'],['no','Better','!more'],['yes','A secret','Self-destruct'],
+        ['another one','A joke','A joke'],['encore','A fact','A fact'],['again','Heads','!coin'],['play again','Quiz perfect','!quiz'],['the second one','What to ask','12 × 8 makes 96. {"text":"96"}'],['the second one','Goodbye','CV'],['tell me more','A fact','GENESIS'],['yes','GENESIS','GENESIS build']
+    ]){
+        const current=index.find(item=>item.title===after&&item.answer.startsWith(answer==='Self-destruct'?'Ask me':''));
+        assert.equal(reply(question,{current,project:current.project??-1}),answer,question+' after '+after);
+    }
+});
+
+test('Every subject, project and technology is reached by every plain way of asking for it',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs'),{projects,technologies}=await import('../demos/orbit/knowledge.mjs');
+    const reached=question=>{const {action,item}=understand(question);return action?'!'+action:item.clip==='Listed skill'?item.title:item.clip||item.title};
+    const each=(leads,words)=>{for(const [title,list] of Object.entries(words))for(const word of list.split('|'))for(const lead of leads)assert.equal(reached(lead+word),title,lead+word)};
+    // These are asked far more often than anything else, and a listed way that means nearly the same must not come first.
+    each(['','his ','and ','what about ','tell me about ','tell me about his ','show me ','show me his ','I want to know about ','talk about '],{
+        Education:'education|studies|school|university|degree|diploma',Experience:'experience|internships|jobs|career|work experience',Skills:'skills|technologies|tools|stack|backend',Projects:'projects|portfolio|apps',
+        Contact:'contact|email|availability','Security projects':'security|cybersecurity',GitHub:'GitHub|source code',CV:'CV|resume',Location:'location|remote work','Ask Walid':'age|salary|hobbies',Design:'design'
+    });
+    each(['','and ','what about ','tell me about ','show me '],{'AI projects':'AI|machine learning|artificial intelligence','About Walid':'Walid|him','Challenges solved':'challenges','This site':'this site|this website'});
+    each(['tell me about ','what about ','talk about '],{Orbit:'you|yourself',Playwright:'testing|his tests'});
+    each(['','et ','parle-moi de ','montre-moi ','je veux voir '],{Education:'ses études|son diplôme|sa formation',Experience:'son expérience|ses stages',Skills:'ses compétences|ses outils',Projects:'ses projets|ses réalisations',Contact:'son email',CV:'son CV','Security projects':'la sécurité'});
+    each(['','w ','hder liya 3la ','wrini ','chno hiya ','bghit nchouf '],{Education:'l9raya dyalo',Experience:'tajriba dyalo',Skills:'lmaharat dyalo',Projects:'lmachari3 dyalo|machari3 dyal walid',CV:'cv dyalo'});
+    each(['','هضر ليا على ','وريني ','شنو هي ','بغيت نشوف '],{Education:'القراية ديالو',Experience:'التجربة ديالو|التداريب ديالو',Skills:'المهارات ديالو',Projects:'المشاريع ديالو|المشاريع ديال وليد',CV:'السيفي ديالو','AI projects':'الذكاء الاصطناعي'});
+    for(const {title} of projects){
+        each(['','what is ','what about ','tell me about ','show me ','open ','c’est quoi ','hder liya 3la ','شنو هو '],{[title]:title});
+        each([''],{[title+' build']:'how is '+title+' built|kifach tsaweb '+title,[title+' lesson']:'what was hard in '+title});
+    }
+    for(const {title,clip} of technologies)if(clip!=='Listed skill')each(['','does he know ','what about ','il connaît '],{[title]:title});
+});
+
+test('Orbit understands speech as a recogniser wrote it down, with what was said around it',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    // Set to Arabic, it writes his name as the word for "father" and English commands in Arabic letters.
+    for(const [said,want] of Object.entries({
+        'اوربيت وريني شي حاجه ديال الوالد.':'Projects','اوربيت كندوي معاك وريني الخدمه ديال الوالد.':'Projects','نو اي تولد يو. اوربيت قلت لك وريني الخدمه ديالو.':'Projects',
+        'والمهارات ديالو.':'Skills','جو تو سليب.':'!sleep','ويك اب':'!wake','شو اسمك؟':'Orbit','السلام اوربيت كي داير بخير.':'How are you','صافي قطع':'!stop',
+        'No, I told you. Show me his work.':'Projects','I like it. Thank you.':'Thank you','What is Sentinel? How is it built?':'Sentinel AI build'
+    })){
+        const {action,item}=understand(said);
+        assert.equal(action?'!'+action:item.clip||item.title,want,said);
+    }
+});
+
+test('Someone who does not know the name of a project finds it by what it is about',async()=>{
+    const {understand}=await import('../demos/orbit/understand.mjs'),{projects}=await import('../demos/orbit/knowledge.mjs');
+    const ways={
+        'DevBrain AI':['the tool that explains code','something for exploring a repository'],
+        'Sentinel AI':['the one that watches for intrusions','a project about cyberattacks'],
+        NotebookCW:['the app for studying PDFs','un outil pour réviser'],
+        LifeOS:['is there an app for planning the week','l’application pour le budget et les habitudes'],
+        AutoSphere:['the one with the cars','wrini projet dyal tomobilat','le site de location de voitures'],
+        'Food Relay':['did he make anything about food','شي مشروع على الماكلة'],
+        MovieSports:['what about films','does he have something about football'],
+        'Security Lab':['the one with the vulnerabilities','the insecure money app'],
+        'Books Library':['son projet sur les livres','an app for books'],
+        Daleel:['the app for passport papers','المشروع ديال الوراق'],
+        GENESIS:['show me the one with artificial life','the evolution simulator project'],
+        NEXUS:['is there anything with voice','the desktop assistant he built'],
+        AMAN:['the scam app','the app that tells you if a message is fake','التطبيق ديال النصب'],
+        ATHAR:['tell me about the crafts project','lmachro3 dyal l7iraf','le projet sur les artisans']
+    };
+    assert.deepEqual(Object.keys(ways).sort(),projects.map(({title})=>title).sort());
+    for(const [title,questions] of Object.entries(ways))for(const question of questions){
+        const {item,action,sure}=understand(question);
+        assert.equal(action?'!'+action:item.title,title,question);
+        assert.equal(sure,true,question);
+    }
+    // Two subjects give both, one after the other.
+    assert.deepEqual(understand('anything about cars or food?').items.map(({title})=>title),['AutoSphere','Food Relay']);
+    // Orbit itself, or Walid, may be asked about the same things.
+    for(const [question,title] of Object.entries({'do you like movies':'My tastes','I am hungry':'Hungry','where did he study':'Education','is his code clean':'How he works','is he good at planning':'Skills'}))
+        assert.notEqual(understand(question).item?.project>=0,true,question+' is about '+title);
+});
+
+test('What Orbit says of several projects at once is worked out from what the homepage says of each',async()=>{
+    const {facts,uses}=await import('../demos/orbit/facts.mjs'),{projects,live,ai,security,technologies}=await import('../demos/orbit/knowledge.mjs');
+    const {understand}=await import('../demos/orbit/understand.mjs');
+    const page=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),text=html=>html.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').trim();
+    for(const [i,{title}] of projects.entries()){
+        const entry=page.split('<details ').find(part=>part.includes('<strong>'+title.replace('&','&amp;')+'</strong>'));
+        assert.ok(entry,title);
+        const told=text(entry.match(/<h4>Built with<\/h4>\s*<p>(.*?)<\/p>/s)[1]).split(', '),links=[...entry.matchAll(/<a class="pill[^"]*" href="([^"]+)"/g)].map(([,href])=>href);
+        for(const name of told)assert.ok(facts[i].uses.includes(name),title+' is built with '+name);
+        assert.deepEqual(facts[i].uses.filter(name=>!told.includes(name)),title==='GENESIS'?['Three.js']:[],title);
+        assert.ok(links.some(href=>href.toLowerCase().startsWith(facts[i].code.toLowerCase())),title+' has its code at '+facts[i].code);
+        assert.equal(!!facts[i].live,live.list.includes(i),title+' can be tried or not');
+        if(facts[i].live)assert.ok(links.some(href=>('/'+href).endsWith(facts[i].live)||href===facts[i].live),title+' is live at '+facts[i].live);
+        if(facts[i].year)assert.match(entry,new RegExp('data-year="'+facts[i].year+'"'));
+        // A language it is said to speak is named in its own text.
+        for(const language of facts[i].speaks)assert.match(text(entry),new RegExp(language),title+' speaks '+language);
+    }
+    // The answers about a technology name the same projects.
+    for(const {title,list=[]} of technologies)for(const i of list)assert.equal(uses(i,title),'yes',title+' in '+projects[i].title);
+    const found=question=>understand(question).item.found?.map(i=>projects[i].title);
+    assert.deepEqual(found('which projects use Laravel and React?'),['LifeOS','AutoSphere','Food Relay']);
+    assert.deepEqual(found('which projects speak Darija?'),['Daleel','NEXUS','AMAN']);
+    assert.deepEqual(found('live projects without React'),['Daleel']);
+    assert.deepEqual(found('is there an app for students?'),['NotebookCW','LifeOS','Security Lab']);
+    assert.equal(understand('how many projects use React?').item.answer,'I found twelve. They are all around me.');
+    assert.deepEqual(found('projects with Rust and Laravel'),[]);
+    for(const [question,verdict] of [['Does AMAN use React?','yes'],['Does Daleel use Laravel?','no'],['is DevBrain made with React','underneath'],['wach NEXUS khdam b Python','yes']]){
+        const {item}=understand(question);
+        assert.equal(item.verdict,verdict,question);
+        assert.match(item.answer,{yes:/^Yes, it does\. /,no:/^No, it does not\. /,underneath:/^Underneath, yes\. /}[verdict]);
+    }
+    assert.equal(ai.list.length&&security.list.length>0,true);
+});
+
+test('Whatever Orbit works out has its recordings: every time, date, sum, list and move of a game',async()=>{
+    const {bits,takes}=await import('../demos/orbit/bits.mjs'),live=await import('../demos/orbit/live.mjs');
+    const {projects,index}=await import('../demos/orbit/knowledge.mjs'),{guessing,quizzing,riddling,showing,knocking}=await import('../demos/orbit/games.mjs');
+    const {default:levels}=await import('../demos/orbit/levels.mjs'),{slug}=await import('../demos/orbit/words.mjs');
+    const folder=path.join(root,'demos/orbit/voice/bits'),files=fs.readdirSync(folder);
+    assert.deepEqual(files.map(file=>file.slice(0,-4)).sort(),[...bits.keys()].sort());
+    for(const file of files)assert.ok(fs.statSync(path.join(folder,file)).size>2000,file);
+    // Each is spoken inside a sentence, and what is written is what is said.
+    for(const {name,said} of takes)assert.ok(said&&bits.get(name),name);
+    const sentences=text=>text.split(/(?<=[.!?])\s+(?=[A-Z0-9“])/).length;
+    const check=item=>{
+        for(const {bit,item:whole,text} of item.parts||[]){assert.ok(text);assert.ok(bit?bits.has(bit):levels[slug(whole)],bit||whole.title)}
+        // The words shown fall into as many sentences as the words said, or they could not follow the voice.
+        if(item.parts)assert.equal(sentences(item.answer),sentences(item.parts.map(({text})=>text).join(' ')),item.answer);
+        else assert.ok(levels[slug(item)],item.title);
+        for(const question of item.ask||[])assert.ok(question.length<34,question);
+    };
+    for(let hour=0;hour<24;hour++)for(let minute=0;minute<60;minute++)check(live.time(undefined,new Date(2026,0,1,hour,minute),'en-GB'));
+    for(let day=0;day<366;day++)check(live.date(undefined,new Date(2028,0,1+day)));
+    assert.equal(live.time(undefined,new Date(2026,0,1,20,7),'en-US').answer,'It is 8:07.');
+    assert.equal(live.date(undefined,new Date(2026,11,28)).answer,'Today is Monday, the twenty-eighth.');
+    assert.deepEqual(live.date(undefined,new Date(2026,11,28)).picture,{text:'28 DEC'});
+    // The clock of another place, half hours included, another day, and the days until one.
+    const {readPlace}=await import('../demos/orbit/requests.mjs'),noon=new Date(Date.UTC(2026,11,28,19,31));
+    for(const [place,answer] of [['Tokyo','It is 4:31 in Tokyo.'],['India','It is 1:01 in New Delhi.'],['England','It is 7:31 in London.'],['the USA','It is 2:31 in New York.'],['Atlantis','I have no clock for that place. Try a larger city.']]){
+        const item=live.time(readPlace('What time is it in '+place+'?'),noon,'en-US');
+        assert.equal(item.answer,answer);check(item);
+    }
+    for(const [by,answer,shown] of [[1,'There you are. Tuesday, 29 December.','29 DEC'],[4,'There you are. Friday, 1 January.','1 JAN'],[-1,'There you are. Sunday, 27 December.','27 DEC']]){
+        const item=live.date(by,new Date(2026,11,28));
+        assert.deepEqual([item.answer,item.picture.text],[answer,shown]);check(item);
+    }
+    for(const [feast,from,answer] of [[[1,1],[2026,11,28],'That would be 4 days.'],[[1,1],[2026,11,31],'That would be 1 day.'],[[12,25],[2026,11,28],'There you are. 362 days.']]){
+        const item=live.until(feast,new Date(...from));
+        assert.equal(item.answer,answer);check(item);
+    }
+    for(let n=-3;n<=120;n++)check(live.sum({value:n,text:n+' + 0'}));
+    for(const side of [0,1])check(live.coin(side));
+    for(let n=1;n<7;n++)check(live.dice(n));
+    for(let count=0;count<=projects.length;count++)check(live.found('Any',projects.map((_,i)=>i).slice(0,count)));
+    for(let i=0;i<projects.length;i++)for(const name of ['React','Laravel','Python'])check(live.verdict(i,name));
+    // Any number is found within seven tries, and a visitor who contradicts themselves is told so.
+    for(let secret=1;secret<=100;secret++){
+        const game=guessing();
+        let item=game.first,tries=1;
+        for(check(item);!game.over;check(item)){
+            const number=+(item.shots?.at(-1)||item.picture).text;
+            assert.ok(tries<=7,'more than seven tries for '+secret);
+            if(number!==secret)tries++;
+            item=game.hear(number===secret?'yes':number<secret?'higher':'plus petit');
+        }
+        assert.equal(item.title,'Guess found');
+    }
+    const muddled=guessing();
+    for(const move of ['higher','lower'])muddled.hear(move);
+    let last;while(!muddled.over)last=muddled.hear('lower');
+    assert.equal(last.title,'Guess lost');
+    // The quiz keeps the score, says the right name after a miss, and lets go of a visitor who asks something else.
+    const right=['AutoSphere','security lab','the second one','Daleel','athar'],play=answers=>{const game=quizzing();let item=game.first;check(item);for(const answer of answers){item=game.hear(answer,item);check(item)}return [item,game.over]};
+    assert.match(play(right)[0].answer,/Five out of five/);
+    assert.equal(play(right)[1],true);
+    assert.match(play(['LifeOS'])[0].answer,/^No\. It was AutoSphere\. Which one has twelve mistakes/);
+    assert.match(play(['LifeOS','skip','athar','aman','nexus'])[0].answer,/Now you have a reason to look around/);
+    assert.equal(quizzing().hear('What is NEXUS?'),null);
+    assert.equal(quizzing().hear('stop').title,'Another time');
+    // Six riddles in turn: a second try, the solution when it is wanted, and a question that is no answer.
+    for(const [solved,solution] of [['a piano','A keyboard.'],['une horloge','A clock.'],['la serviette','A towel.'],['العمر','Your age.'],['sponge','A sponge.'],['you, Orbit','An echo. Although I would have accepted my own name.']]){
+        const riddle=riddling();
+        check(riddle.first);
+        assert.equal(riddle.hear('What is Daleel?'),null);
+        const again=riddle.hear('Orbit, a door');
+        assert.equal(again.title,'Riddle again');check(again);
+        const right=riddle.hear(solved);
+        assert.equal(right.answer,'Correct. '+solution);assert.ok(riddle.over);check(right);
+    }
+    for(const [moves,answer] of [[['a door','is it a tree?'],'No. A keyboard.'],[['I give up'],'A clock.'],[['ما عرفتش'],'A towel.'],[['stop'],'Another time, then.']]){
+        const riddle=riddling();
+        let item;for(const move of moves)check(item=riddle.hear(move));
+        assert.equal(item.answer,answer);assert.ok(riddle.over);
+    }
+    // Rock, paper, scissors: every hand against every other, until one of them has three wins.
+    const beats={rock:2,paper:0,scissors:1};
+    for(const [hand,loser] of Object.entries(beats))for(let mine=0;mine<3;mine++){
+        const round=showing(()=>mine);
+        check(round.first);
+        const item=round.hear(hand+' please');
+        check(item);
+        assert.deepEqual(item.shots,[{icon:['stone','paper','scissors'][mine]},{text:mine===loser?'1:0':mine===Object.keys(beats).indexOf(hand)?'0:0':'0:1'}]);
+    }
+    for(const [hand,title] of [['paper','Three for you. Well played.'],['مقص','Three for me. It was pure chance, I assure you.']]){
+        const match=showing(()=>0);
+        let item;for(let n=0;n<3;n++){assert.ok(!match.over);check(item=match.hear(hand))}
+        assert.ok(match.over&&item.answer.endsWith(title));
+    }
+    // Knock, knock.
+    const door=knocking();
+    check(door.first);
+    assert.equal(door.hear('Lettuce').answer,'Lettuce… and who might that be?');
+    assert.equal(door.hear('Lettuce in, it is cold out here').title,'Knocked');
+    assert.equal(knocking().hear('merde').title,'Rather not');
+    // A joke that is given up for something else is let go.
+    for(const question of ['show me his projects','draw a cat','what is 3 times 4','speak louder'])assert.equal(knocking().hear(question),null,question);
+    assert.equal(knocking().hear('Boo').answer,'Boo… and who might that be?');
+    assert.ok(index.length>300);
+});
+
+test('Orbit joins small recordings into one voice that its words follow, and reads the answer itself when they cannot be fetched',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(()=>{
+        sessionStorage.setItem('orbit:awake','1');
+        const Clip=window.Audio;
+        window.clips=[];
+        window.Audio=function(src){const clip=new Clip(src);window.clips.push(clip);return clip};
+    });
+    const fetched=[];
+    p.on('request',request=>{if(/voice\/bits\//.test(request.url()))fetched.push(request.url().split('/').pop())});
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    await askOrbit(p,'What is 12 times 8?');
+    await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+    assert.deepEqual(fetched.sort(),['makes.mp3','number-96.mp3']);
+    assert.match(await p.evaluate(()=>window.clips.at(-1).src),/^blob:/);
+    assert.equal(await p.textContent('#status'),'12 × 8 makes 96.');
+    // It is as long as its parts, and all of its words have come by the time it ends.
+    const length=await p.evaluate(()=>window.clips.at(-1).duration);
+    assert.ok(length>1.2&&length<3.5,'it lasts '+length);
+    await p.waitForFunction(()=>window.clips.at(-1).ended||!window.clips.at(-1).currentSrc||document.body.dataset.state==='standby');
+    assert.equal(await p.locator('#status .veil').count(),0);
+    // The same answer is ready the second time, without another request.
+    await askOrbit(p,'What is 12 times 8?');
+    await p.waitForFunction(()=>document.body.dataset.state==='speaking');
+    assert.equal(fetched.length,2);
+    // Without the recordings the browser's own voice reads it, and without that the words are still there.
+    await p.route('**/voice/bits/**',route=>route.abort());
+    await p.evaluate(()=>Object.defineProperty(window,'SpeechSynthesisUtterance',{value:undefined}));
+    await askOrbit(p,'What is 9 times 9?');
+    await p.locator('#state').getByText('ERROR').waitFor();
+    assert.equal(await p.textContent('#status'),'9 × 9 makes 81.');
+});
+
+test('Orbit does what it is told: it sleeps and wakes, speaks up, keeps a name, plays, and goes back',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(voices);
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake');
+    const said=async(question,line)=>{
+        await askOrbit(p,question);
+        await p.waitForFunction(line=>document.getElementById('status').textContent.startsWith(line),line,{timeout:4000}).catch(async()=>assert.fail(question+' → '+await p.textContent('#status')+', not '+line));
+        assert.ok(await p.locator('#panel').isHidden(),question+' needs no card');
+        await p.evaluate(()=>window.finish());
+    };
+    const state=text=>p.waitForFunction(text=>document.getElementById('state').textContent===text,text);
+    // Asleep, only a question or its name wakes it. Any question does.
+    await said('go to sleep','Going quiet.');
+    await state('ASLEEP');
+    assert.equal(await p.evaluate(()=>document.body.dataset.orbit),'asleep');
+    await said('wake up','I am awake.');
+    await state('STANDBY');
+    await said('good night','Good night.');
+    await state('ASLEEP');
+    await said('how are you','All systems are running.');
+    await state('STANDBY');
+    // Another way of saying it each time.
+    await said('how are you','Quietly busy');
+    // The voice: a step at a time, until there is none left. The next clip plays at that pace.
+    await said('speak faster','Is this better?');
+    assert.equal(await p.evaluate(()=>window.track.playbackRate),1.13);
+    await said('no','Is this better?');
+    assert.equal(await p.evaluate(()=>window.track.playbackRate),1.27);
+    await said('no','That is as far as I go.');
+    await said('slower','Is this better?');
+    await said('yes','Good.');
+    // A name is kept for as long as the page is open, and dropped when that is wanted.
+    await said('what is my name?','Not yet.');
+    await said('Karim','A pleasure.');
+    await said('what is my name?','Of course.');
+    await said('forget my name','Forgotten.');
+    await said('do you know my name','Not yet.');
+    await said('my name is merde','I would rather not');
+    // The view.
+    await said('hold still','Holding still.');
+    assert.equal(await p.getAttribute('#motion','aria-label'),'Play animation');
+    await said('move again','Moving again.');
+    assert.equal(await p.getAttribute('#motion','aria-label'),'Pause animation');
+    for(let n=0;n<4;n++)await said('zoom in',['There.','As you wish.','Like this?','That is as far as I go.'][n<3?n:3]);
+    await said('reset the view','Here I am again.');
+    // A game goes on until it is over, a sentence it cannot use included, and a real question ends it.
+    await said('guess my number','Think of a number');
+    await said('higher','Then 75?');
+    await said('hmm','Of course. Take your time.');
+    await said('bananas','Higher, lower, or yes?');
+    await said('too big','How about 62?');
+    await said('yes','There it is.');
+    await said('tell me a riddle','It has keys');
+    await said('a door','Not that.');
+    await said('a piano','Correct. A keyboard.');
+    await said('rock paper scissors','Rock, paper, or scissors?');
+    await said('rock','I have ');
+    await said('knock knock','Who is there?');
+    await said('Lettuce','Lettuce… and who might that be?');
+    await said('Lettuce in','Very good.');
+    await said('let us play','A quiz about his projects');
+    await said('quiz','Five questions');
+    await askOrbit(p,'What is NEXUS?');
+    assert.equal(await p.innerText('#content h2'),'NEXUS');
+    // Back to what was said before, or to nothing.
+    await askOrbit(p,'What are his skills?');
+    await askOrbit(p,'go back to the previous answer');
+    assert.equal(await p.innerText('#content h2'),'NEXUS');
+    // Two misses in a row are not answered in the same words.
+    await askOrbit(p,'bananas');
+    assert.match(await p.textContent('#content p'),/^I do not know that one/);
+    await askOrbit(p,'purple bananas');
+    assert.match(await p.textContent('#content p'),/^I have nothing on that either/);
+    // Silenced by a word, and heard again by another.
+    await askOrbit(p,'mute yourself');
+    await p.waitForFunction(()=>document.getElementById('sound').getAttribute('aria-pressed')==='false');
+    assert.equal(await p.evaluate(()=>localStorage.getItem('orbit:muted')),'true');
+    await said('unmute','Here I am again.');
+    assert.equal(await p.getAttribute('#sound','aria-pressed'),'true');
+});
+
+test('The core draws what it is asked to draw, offers choices that can be pressed, and survives its own destruction',async t=>{
+    const p=await visit(t,{deviceScaleFactor:.3,reducedMotion:'no-preference'});
+    await p.addInitScript(()=>{sessionStorage.setItem('orbit:awake','1');localStorage.setItem('orbit:muted','true')});
+    await p.goto(origin+'/demos/orbit/?renderer=webgl&glprofile');
+    await p.waitForFunction(()=>window.__orbitGL&&document.body.dataset.phase==='awake',null,{timeout:30000});
+    const shape=key=>p.waitForFunction(key=>window.__orbitGL.stage.mind.shape===key,key,{timeout:9000}).catch(async()=>assert.fail('the core shows '+await p.evaluate(()=>window.__orbitGL.stage.mind.shape)+', not '+key));
+    // It is there before the question is sent, and stays after it.
+    await p.locator('#ask').fill('draw a star');
+    await shape('picture:star|');
+    await p.press('#ask','Enter');
+    assert.equal(await p.textContent('#status'),'There.');
+    await shape('picture:star|');
+    await askOrbit(p,'my name is Karim');
+    await shape('picture:|Karim');
+    await askOrbit(p,'what is 6 times 7');
+    await shape('picture:|42');
+    // Every drawing has its lines.
+    const {DRAWN}=await import('../demos/orbit/requests.mjs'),sheet=fs.readFileSync(path.join(root,'demos/orbit/pictures.svg'),'utf8');
+    for(const icon of Object.keys(DRAWN))assert.match(sheet,new RegExp('<symbol id="'+icon+'" '),icon);
+    // What there is to play comes out of the core as buttons, and pressing one starts it.
+    const choices=names=>p.waitForFunction(names=>[...document.querySelectorAll('#marks>button.in')].map(button=>button.textContent).join()===names,names.join());
+    await askOrbit(p,'let us play');
+    await choices(['Quiz','Riddle','Rock, paper, scissors','Your number']);
+    await p.locator('#marks>button',{hasText:'Rock, paper, scissors'}).evaluate(button=>button.click());
+    await choices(['Rock','Paper','Scissors']);
+    await p.locator('#marks>button',{hasText:'Rock'}).evaluate(button=>button.click());
+    assert.match(await p.textContent('#status'),/^I have (a rock|paper|scissors)\. /);
+    await askOrbit(p,'stop');
+    // The choices of the quiz too, and pressing one answers it.
+    await askOrbit(p,'quiz me');
+    await p.waitForFunction(()=>document.querySelectorAll('#marks>button.in').length===3);
+    assert.deepEqual(await p.locator('#marks>button').allTextContents(),['AutoSphere','LifeOS','MovieSports']);
+    assert.ok(await p.locator('aside').isVisible(),'no card and no figures, so the name stays');
+    await p.locator('#marks>button',{hasText:'AutoSphere'}).evaluate(button=>button.click());
+    assert.match(await p.textContent('#status'),/^Yes, that is the one\./);
+    await p.waitForFunction(()=>document.querySelectorAll('#marks>button.in').length===3&&document.querySelector('#marks').textContent.includes('Security Lab'));
+    await askOrbit(p,'stop');
+    await p.waitForFunction(()=>!document.querySelector('#marks>button'));
+    // The core did not step aside for a card that never came.
+    assert.ok(await p.evaluate(()=>!document.body.classList.contains('told')&&document.getElementById('panel').hidden));
+    // It falls in, goes dark, begins again and has something to say about it.
+    await askOrbit(p,'self destruct');
+    await p.waitForFunction(()=>document.body.dataset.orbit==='closing',null,{timeout:15000});
+    await p.waitForFunction(()=>document.getElementById('status').textContent.startsWith('On reflection'),null,{timeout:15000});
+    await p.waitForFunction(()=>document.body.dataset.orbit==='idle',null,{timeout:15000});
+    await shape('web');
+});
+
+test('In the Star Map Orbit answers what takes a line without leaving it',async t=>{
+    const p=await visit(t);
+    await p.addInitScript(voices);
+    await p.goto(origin+'/demos/orbit/?renderer=2d');
+    await askOrbit(p,'Open the star map');
+    await p.locator('#atlas[open]').waitFor();
+    for(const [question,line] of [['what time is it',/^It is \d{1,2}:\d\d\.$/],['tell me a joke',/^There are ten kinds of people/],['flip a coin',/^It landed on (heads|tails)\.$/],['go to sleep',/^Try /]]){
+        await askOrbit(p,question);
+        await p.waitForFunction(source=>new RegExp(source).test(document.getElementById('status').textContent),line.source,{timeout:5000}).catch(async()=>assert.fail(question+' → '+await p.textContent('#status')));
+        assert.ok(await p.locator('#atlas[open]').isVisible());
+    }
+});
 
 test('Orbit talks hands-free: it listens after each spoken answer, never while it speaks, waits through silence and pauses when idle',async t=>{
     const p=await visit(t);
@@ -2194,9 +2652,12 @@ test('Orbit does not claim a skill that no project shows, offers what is nearest
     const {index}=await import('../demos/orbit/knowledge.mjs');
     const reply=(question,context)=>{const {action,item,items}=understand(question,context);return action?'!'+action:(items||[item]).map(item=>item.clip||item.title).join(' + ')};
     // A skill by a name the portfolio does not know is not answered with something else.
-    for(const question of ['Does he know Rust?','Can he use Kubernetes?','wach kay3ref Go','Has he used Terraform?'])assert.equal(reply(question),'Not in his portfolio',question);
+    for(const question of ['Does he know Swift?','Can he use Kubernetes?','wach kay3ref Go','Has he used Terraform?'])assert.equal(reply(question),'Not in his portfolio',question);
     const unlisted=index.find(item=>item.title==='Not in his portfolio');
     assert.match(unlisted.answer,/^Nothing in his portfolio shows that, so I will not claim it\./);
+    // One that a project is built with is found there: NEXUS is written in Rust.
+    const rust=understand('Does he know Rust?').item;
+    assert.deepEqual([rust.found,rust.answer.slice(0,23)],[[11],'I found just one. NEXUS']);
     // What it does know is still answered as before.
     assert.equal(reply('Does he know Laravel?'),'Laravel');
     assert.equal(reply('Is he good at React?'),'React');
@@ -2209,7 +2670,8 @@ test('Orbit does not claim a skill that no project shows, offers what is nearest
     assert.equal(reply('in English please'),'!english');
     assert.equal(reply('the tour'),'!briefing');
     // A question with no answer: the nearest things that have one, by the words and the names it shares with them.
-    assert.equal(reply('tell me about quantum physics'),'Try another question');
+    assert.equal(reply('tell me about quantum entanglement'),'Outside my orbit');
+    assert.equal(reply('the colour of the seventh door'),'Try another question');
     assert.deepEqual(suggest('tell me about the car rental thing'),['AutoSphere']);
     assert.deepEqual(suggest('that movie app'),['MovieSports']);
     assert.deepEqual(suggest('quantum physics'),[]);
@@ -3065,7 +3527,7 @@ test('Orbit winds its threads into a figure of its own for each topic, and its c
         const {BUILDERS,SECOND,LISTEN,still,wind}=await import('/demos/orbit/gl/figures.mjs');
         const {weave}=await import('/demos/orbit/gl/threads.mjs');
         const {R}=await import('/demos/orbit/gl/pulse.mjs');
-        const {readPictures}=await import('/demos/orbit/gl/pictures.mjs');
+        const {readPictures}=await import('/demos/orbit/pictures.mjs');
         await readPictures();
         const THREADS=220,STEPS=48,row=STEPS+2,near=(a,b)=>Math.hypot(...a.map((v,k)=>v-b[k]));
         const read=(strokes,options)=>{
@@ -3323,7 +3785,7 @@ test('Orbit pictures each technology, project and spoken figure from the site’
     await p.waitForFunction(()=>window.__orbitGL.stage.mind.shape==='web');
     // Every figure of the briefing can be drawn, comma, point and percent sign included.
     const drawn=await p.evaluate(async figures=>{
-        const {contours}=await import('/demos/orbit/gl/pictures.mjs');
+        const {contours}=await import('/demos/orbit/pictures.mjs');
         return figures.map(text=>{const lines=contours({text});return {text,lines:lines.length,points:lines.flat().length,inside:lines.flat().every(([x,y])=>Math.abs(x)<=1.02&&Math.abs(y)<=1.02)}});
     },briefing.flatMap(step=>step.metrics.map(([figure])=>figure)));
     for(const {text,lines,points,inside} of drawn)assert.ok(lines>=text.length&&points>300&&inside,JSON.stringify({text,lines,points,inside}));

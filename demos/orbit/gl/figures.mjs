@@ -7,7 +7,7 @@
 //
 // A stroke is {points, closed, weight, move}. weight is how many threads it deserves for its
 // length, and move tells the shader how the stroke goes on moving (act() below).
-import {contours} from './pictures.mjs';
+import {contours} from '../pictures.mjs';
 const {PI,sin,cos,exp,hypot,min,max}=Math,TAU=PI*2,STILL=[0,0,0,0];
 
 const stroke=(points,closed=true,weight=1,move=STILL)=>({points,closed,weight,move});

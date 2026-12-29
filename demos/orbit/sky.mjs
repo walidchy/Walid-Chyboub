@@ -12,6 +12,8 @@ import {describeDevice,startTier,makeGovernor,TIERS} from './quality.mjs';
 import {MAX_TAPS,TAP_LIFE,tapRadius,tapFade} from './touch.mjs';
 import {spring} from './motion.mjs';
 import {POINT_RADIUS,pointLevel,pointSprite} from './point.mjs';
+import {makeSketch} from './sketch.mjs';
+import {drawFireworks,SHELLS,EVERY,RISE} from './fireworks.mjs';
 
 const {min,max,hypot,exp,round}=Math;
 // Which renderer draws the scene: WebGL2 where the device renders it in
@@ -47,7 +49,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
     }
     if(renderer==='2d'){
         c=canvas.getContext('2d');
-        if(!c)return {pause(){},select(){},envelope(){},refresh(){},imagine(){},stir(){},heart:()=>[0,0],show(){},spread(){},async shutdown(){},dispose(){},director:null,boot:null};
+        if(!c)return {pause(){},select(){},envelope(){},refresh(){},imagine(){},stir(){},heart:()=>[0,0],show(){},spread(){},sleep(){},celebrate(){},alarm(){},turn(){},zoom(){},reset(){},async rebirth(){},async shutdown(){},dispose(){},director:null,boot:null};
     }
     host.dataset.renderer=renderer;
     // Quality: ?quality=high|medium|low pins a tier; otherwise it starts from
@@ -64,6 +66,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
     const brain=makeRegions(rand);
     const strands=makeFibers(rand,brain.regions);
     const dust=makeDust(rand);
+    // What the core draws in Canvas 2D; the WebGL scene has threads for it (gl/mind.mjs).
+    const sketch=makeSketch(()=>{if(paused)paint()});
     let hovered=-1;
     function hover(i){
         if(i===hovered)return;
@@ -78,6 +82,13 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         point(i){const n=shown.list.length;stage?.windows.hover(i<n?shown.list[i]??-1:-1);stage?.mind.point(i<n?-1:i-n)}});
     let W=0,H=0,dpr=1,budget=2,t=0,selected=-1,paused=true,raf,last=0;
     let energy=0,readLevel,slow=0,closing=0,closed=null,collapse=1,gone=false;
+    // Asleep, the lines are drawn back into the heart; doze is how far. reborn is the way through a
+    // self-destruction: the scene falls in as on closing, stays dark, and the entrance plays again.
+    let asleep=false,doze=0,reborn=null,festive=-99;
+    const falling=()=>closing>0||!!reborn&&!reborn.risen;
+    // What the scene does a moment from now: [when, what].
+    let plans=[];
+    const soon=(delay,act)=>plans.push([t+delay,act]);
     // Pointer parallax, eased toward the pointer position.
     let px=0,py=0,aimX=0,aimY=0;
     // Touch: where a mouse rests over the scene (x, y, presence) and the
@@ -103,15 +114,15 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         const ease=(value,target,rise,fall)=>paused?target:min(1,max(0,value+(target>value?dt/rise:-dt/fall)));
         const [rise,fall]=calm?[.01,.01]:[1.25,.75];
         for(let i=0;i<out.length;i++){
-            const due=called&&!closing&&(paused||calm||(calls?calls.clock()>=calls.at[i]:t-calledAt>i*.16));
-            const target=due?1:called&&!closing?out[i]:0;
+            const due=called&&!falling()&&(paused||calm||(calls?calls.clock()>=calls.at[i]:t-calledAt>i*.16));
+            const target=due?1:called&&!falling()?out[i]:0;
             if(due&&!out[i]&&!paused){flare[i]=1;if(!calm)fx.ripples.push([t,1,.5])}
             flare[i]=paused?0:max(0,flare[i]-dt/1.7);
             out[i]=ease(out[i],target,rise,fall);brain.regions[i].out=out[i];
         }
         const now=cast?.clock?cast.clock():Infinity;
         for(let i=0;i<pieces.length;i++){
-            const due=selected>=0&&!closing&&i<(cast?.count||0)&&(paused||now>=(cast.at?.[i]??i*.3));
+            const due=selected>=0&&!falling()&&i<(cast?.count||0)&&(paused||now>=(cast.at?.[i]??i*.3));
             if(due&&!pieces[i]&&!paused){fresh[i]=1;latest=i;if(!calm)fx.ripples.push([t,1,.4])}
             pieces[i]=ease(pieces[i],due?1:0,calm?.01:i<view.first?1.25:.9,.35);
             fresh[i]=paused?0:max(0,fresh[i]-dt/1.7);
@@ -252,7 +263,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
     function paint(dt=0){
         if(!W)return;
         const briefing=document.body.classList.contains('told'),ease=dt?1-exp(-dt*4):1;
-        reading+=((briefing?1:0)-reading)*ease;
+        // Going back to rest from the middle, it stays in the middle: there is no card to make room for.
+        reading+=((briefing?1:selected<0&&focus>.02?reading:0)-reading)*ease;
         figures+=((document.body.classList.contains('tour')?1:0)-figures)*ease;
         const state=director.state;
         // An error's first moment: a coral flare and one shock across the
@@ -293,9 +305,13 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         // the core, which shrinks to a point of light that flares and goes out.
         const v=entrance.values;
         const fade=closed01(0,.14);
-        const grow=min(v.grow,fade),reach=min(v.reach,closed01(.2,.55)),appear=min(v.appear,closed01(.5,.5)),grown=min(v.grown,closed01(.1,.75));
+        doze+=((asleep?1:0)-doze)*(paused||calm?1:1-exp(-dt*(asleep?1.3:3.4)));
+        if(!asleep&&doze<.002)doze=0;
+        // Asleep, a small knot of light is left at the heart, and it breathes.
+        const knot=doze?1-doze*(paused||calm?.86:.86+.025*Math.sin(t*.9)):1;
+        const grow=min(v.grow,fade),reach=min(v.reach,closed01(.2,.55),1-doze),appear=min(v.appear,closed01(.5,.5)),grown=min(v.grown,closed01(.1,.75),knot);
         // Deep space dims around the point of light the network leaves behind.
-        const point=pointLevel(collapse),lit=v.space*(.4+.6*closed01(0,.5));
+        const point=pointLevel(collapse),lit=v.space*(.4+.6*closed01(0,.5))*(1-.42*doze);
         if(c)draw2d(dt,grow,reach,appear,briefing,lit,point);
         else{
             // While the WebGL scene compiles the tags already take their
@@ -304,9 +320,9 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
             view.lines=briefing||!view.open?null:labels.place(cam,W,H,appear>.3);
             if(stage){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,latest,
-                    leaving:closing>0,closing:1-collapse,point,space:v.space,gather:v.gather,fall:v.fall,grown,flash:max(v.flash,point*.9),exposure:lit});
+                    leaving:falling(),closing:1-collapse,asleep:doze,festive:t-festive,point,space:v.space,gather:v.gather,fall:v.fall,grown,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
-                marks.place(stage.mind.form===selected&&selected>=0&&!closing?shown.marks:null,stage.mind.anchors,stage.mind.showing,shown.list.length);
+                marks.place(stage.mind.form===selected&&selected>=0&&!falling()?shown.marks:null,stage.mind.anchors,stage.mind.showing,shown.list.length);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}
@@ -327,7 +343,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         const r=core.radius(cam,grow)*.96;
         back.x=front.x=cam.coreX;back.y=front.y=cam.coreY;back.r2=r*r;
         for(const pass of [back,null,front]){
-            if(!pass){core.draw(c,cam,t,energy,grow,fx);continue}
+            if(!pass){core.draw(c,cam,t,energy,grow*(1-.4*doze),fx);sketch.draw(c,cam,core.radius(cam,grow),dt,energy,paused||calm);continue}
             dust.draw(c,pass,appear,t);
             core.rings(c,pass,fx.ringTime,fx,grow);
             // Consonants quicken the fibre pulses; vowels make neurons fire.
@@ -348,6 +364,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
             }
             c.globalCompositeOperation='source-over';
         }
+        if(!paused&&!calm)drawFireworks(c,cam,t-festive,W<700);
         // Deep space comes out of darkness at the start of the entrance.
         if(space<1){c.fillStyle='rgba(0,0,0,'+(1-space).toFixed(3)+')';c.fillRect(0,0,W,H)}
         if(point>.004){
@@ -378,9 +395,15 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         last=now;
         if(!c&&!stage)return;
         t+=dt;
+        while(plans.length&&plans.some(([at])=>at<=t)){const i=plans.findIndex(([at])=>at<=t),[[,act]]=plans.splice(i,1);act()}
         if(closing){
             collapse=max(0,1-(now-closing)/480);
             if(!collapse){closed?.();closed=null}
+        }else if(reborn&&!reborn.risen){
+            // Fallen in, it stays dark for a breath. Then everything begins again.
+            const since=now-reborn.at;
+            collapse=max(0,1-since/480);
+            if(since>1050){reborn.risen=true;collapse=1;stage?.mind.forget();director.close(false);entrance.replay()}
         }
         const ease=1-exp(-dt*3);
         px+=(aimX-px)*ease;py+=(aimY-py)*ease;
@@ -392,9 +415,13 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         cam.step(dt);
         paint(dt);
     }
+    // False when it is as near or as far as it goes.
     function zoomBy(factor){
-        cam.targetZoom=min(1.8,max(.7,cam.targetZoom*factor));
+        const before=cam.targetZoom;
+        cam.targetZoom=min(1.8,max(.7,before*factor));
+        const moved=Math.abs(cam.targetZoom-before)>.01;
         if(paused){cam.snap();paint()}
+        return moved;
     }
     function reset(){
         cam.release();
@@ -528,8 +555,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
             gather(called?2.1:-.8);
             if(paused)paint();
         },
-        // Picture what is being said: {text} or {icon}, and null to let it go.
-        imagine(what){pictured=what;stage?.mind.imagine(what);if(paused)paint()},
+        // Picture what is being said: {text} or {icon}, and null to let it go. swift: another one follows soon.
+        imagine(what,swift=false){pictured=what;stage?.mind.imagine(what,swift);if(c)sketch.imagine(what,swift);if(paused)paint()},
         // A key pressed in the question bar crosses the core like a thought.
         stir(strength=.35){if(!paused&&!calm)fx.ripples.push([t,1,strength])},
         // Where the core stands on the page, in CSS pixels: its centre, or a point this far down its radius.
@@ -537,6 +564,35 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         director,
         boot:entrance,
         level(){return readLevel?.()||0},
+        // Draw the lines back into the heart, and let them out again.
+        sleep(value){
+            if(asleep===!!value)return;
+            asleep=!!value;director.rest(asleep);
+            if(!paused&&!calm){if(asleep)recoil.hit(.5);else{gather(2.2);fx.wake=t;fx.ripples.push([t,1,.9,'ignition'])}}
+            if(paused)paint();
+        },
+        // Fireworks: a shell leaves the heart every third of a second, and the core feels each of them go.
+        celebrate(){
+            if(paused||calm)return;
+            festive=t;gather(1.8);fx.wake=t;
+            for(let i=0;i<SHELLS;i++){soon(i*EVERY,()=>recoil.hit(-.55));soon(i*EVERY+RISE,()=>fx.ripples.push([t,1,.7]))}
+        },
+        // The flare of an error, without one.
+        alarm(){if(!paused&&!calm){fx.alarm=t;fx.ripples.push([t,1,.8,'alarm'])}},
+        // Once around, as a drag would do it.
+        turn(way=1){cam.aim=cam.glide=cam.saved=cam.returning=null;if(paused){cam.yaw+=way*.5;cam.prepare();paint()}else cam.velocity=way*3},
+        zoom:zoomBy,reset,
+        // Fall in, go dark and ignite again. Resolves when the interface is back; a scene that keeps still has nothing to destroy.
+        rebirth(){
+            if(paused||calm||!W||closing||reborn||entrance.phase!=='awake')return Promise.resolve();
+            director.close();
+            return new Promise(done=>{
+                const end=()=>{if(reborn){reborn=null;done()}},off=entrance.on(name=>{if(name==='interface'){off();end()}});
+                reborn={at:performance.now(),end};
+                // Paused or hidden in the middle of it, the scene is simply whole again.
+                setTimeout(()=>{if(reborn&&!reborn.risen){reborn.risen=true;collapse=1;director.close(false);off();end()}},4000);
+            });
+        },
         arrive(){
             if(paused||calm)return;
             fx.wake=t;
@@ -571,7 +627,8 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
                 // Leaving AI Mode stops here: a closing scene is not repainted.
                 if(closing||gone)return;
                 // Reduced motion and pausing show the finished scene without its entrance.
-                entrance.finish();cam.snap();paint();
+                if(reborn){reborn.risen=true;collapse=1;director.close(false);reborn.end()}
+                plans=[];entrance.finish();cam.snap();paint();
             }else raf=requestAnimationFrame(tick);
         },
         // Lean toward the selected topic; the core takes its form.

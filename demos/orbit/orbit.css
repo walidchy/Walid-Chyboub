@@ -173,7 +173,7 @@ body.tour #marks>span{display:none}
 #cards article:not(:last-child) p{display:none}
 #cards a{pointer-events:auto;padding:8px 12px;border:1px solid #a9caf23d;border-radius:16px;font:13px 'Space Grotesk',sans-serif;color:var(--gold)}
 #cards a:hover{border-color:#a9caf2a0;background:#a9caf214;color:var(--ink)}
-body.told aside{display:none}
+body.told:not(.chat) aside{display:none}
 
 @media(prefers-reduced-motion:no-preference){
  #cards article{animation:enter .3s var(--glide)}
@@ -311,3 +311,7 @@ body[data-talk=open] #wave{opacity:.45}
 #tongue{display:none;flex:none;align-self:center;width:auto;height:28px;min-width:36px;padding:0 8px;margin-left:-2px;border:1px solid var(--line);border-radius:14px;color:#cfddef;font:12px var(--mono)}
 body[data-voice=on] #tongue{display:grid}
 #tongue:hover,#tongue:focus-visible{color:var(--ink);border-color:#8ebef9}
+
+/* Asleep, what stands around the core is dimmed with it. The question bar stays: it wakes Orbit. */
+body[data-orbit=asleep] :is(header,aside){opacity:.4}
+body[data-orbit=asleep] :is(header,aside):is(:hover,:focus-within){opacity:1}

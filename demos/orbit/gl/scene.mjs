@@ -8,10 +8,11 @@ import {makeMind} from './mind.mjs';
 import {makePanels} from './windows.mjs';
 import {makeBreath} from './breath.mjs';
 import {makeRings} from './rings.mjs';
+import {makeFireworks} from './fireworks.mjs';
 import {makeLinks} from './links.mjs';
 import {makeAtmosphere} from './atmosphere.mjs';
 import {makeThreads} from './threads.mjs';
-import {readPictures} from './pictures.mjs';
+import {readPictures} from '../pictures.mjs';
 import {makeRipples,touchUniforms} from './ripples.mjs';
 import {makePoint} from './point.mjs';
 import {ramp} from '../motion.mjs';
@@ -36,6 +37,7 @@ export async function createScene(canvas,context,data){
     const mind=stage.add(await makeMind(stage,{pulse,net,tones:data.tones}));
     const links=makeLinks(stage,{pulse,root:mind.root});
     stage.add(makeRings(stage,{pulse,root:mind.root}));
+    stage.add(makeFireworks(stage,{pulse,root:mind.root}));
     stage.add(makeAtmosphere(stage,{shared}));
     // The projects' windows circle the core while Projects is open.
     const windows=makePanels({projects:data.projects||[],tone:data.tones[0],U:pulse.uniforms,parent:mind.root});

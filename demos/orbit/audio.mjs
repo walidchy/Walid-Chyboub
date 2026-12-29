@@ -56,21 +56,29 @@ export function bandReader(analyser,sampleRate){
     };
 }
 
-// A reader for the clip, or null when the graph is not running yet.
-export function analyse(player){
+// A reader for the clip, or null when the graph is not running yet. loudness 1 is how the
+// clip was recorded; above that a limiter keeps the louder voice from breaking up.
+export function analyse(player,loudness=1){
     if(!ctx||ctx.state!=='running')return null;
     try{
         const source=ctx.createMediaElementSource(player);
         const analyser=ctx.createAnalyser();
         source.connect(analyser);
-        analyser.connect(ctx.destination);
+        const out=[analyser];
+        if(loudness!==1){const gain=ctx.createGain();gain.gain.value=loudness;out.push(gain)}
+        if(loudness>1){
+            const limit=ctx.createDynamicsCompressor();
+            limit.threshold.value=-5;limit.knee.value=3;limit.ratio.value=20;limit.attack.value=.002;limit.release.value=.1;
+            out.push(limit);
+        }
+        [...out,ctx.destination].reduce((from,to)=>from.connect(to));
         const reader=bandReader(analyser,ctx.sampleRate);
         return {
             level(){return player.paused?0:reader.level()},
             bands:reader.bands,
             wave:reader.wave,
             spectrum:reader.spectrum,
-            close(){try{source.disconnect();analyser.disconnect()}catch{}}
+            close(){try{source.disconnect();for(const node of out)node.disconnect()}catch{}}
         };
     }catch{return null}
 }

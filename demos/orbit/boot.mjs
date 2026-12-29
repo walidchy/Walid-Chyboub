@@ -73,6 +73,11 @@ export function makeBoot({repeat=false,clock=()=>performance.now(),hold=null}={}
         },
         // Play the rest of the entrance quickly.
         skip(){if(phase!=='awake')rate=SKIP},
+        // Play it once more, from the dark. The interface is there already.
+        replay(){
+            if(phase!=='awake'||hold!==null)return;
+            phase='darkness';elapsed=150;rate=1;scale=.8;hud=true;compute();emit(phase);
+        },
         // Jump to the end, for reduced motion and pausing.
         finish(){
             if(phase==='awake')return;

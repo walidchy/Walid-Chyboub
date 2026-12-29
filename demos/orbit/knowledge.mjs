@@ -3,6 +3,7 @@
 // belongs to it: projects on windows, technologies by their logos, short labels.
 // understand.mjs finds the answer to a question. Nothing is made up on the way.
 import galleryPaths from './gallery-paths.mjs';
+import {conversation} from './conversation.mjs';
 
 const cv=['Download CV','/Walid-Chyboub-fr.pdf'];
 const work=['All projects','/#archive'];
@@ -92,7 +93,7 @@ const PROJECTS=[
         'A code review goes stale when the code moves. Here the build fails as soon as the two differ, and a test proves each fix. The lab itself stays on a private computer.',
         ['Checked on every push','A test per fix'],
         ['previews/security-lab','finding','Read a finding'],
-        'vulnerability vulnerabilities vulnerable owasp passwords teaching education audit'],
+        'vulnerability vulnerabilities vulnerable owasp passwords teaching education audit mistakes mistake twelve 12'],
     ['Books Library',
         'Books Library searches the Open Library catalogue by title and author. Keep what you like in reading lists, in English or Arabic.',
         ['Title and author','Reading lists','English and Arabic','Open Library'],
@@ -153,6 +154,43 @@ export const projects=PROJECTS.map(([title,answer,facts,,,,,,samples],i)=>({titl
     ask:['How is it built?','What was hard?','Next project']}));
 export const builds=PROJECTS.map(([title,,,answer,stack],i)=>({title,answer,clip:title+' build',samples:'built architecture stack',links:about(title),project:i,labels:stack.map(label),ask:['What was hard?','What does it do?','Next project']}));
 export const lessons=PROJECTS.map(([title,,,,,answer,result],i)=>({title,answer,clip:title+' lesson',samples:'hard challenge result',links:about(title),project:i,labels:result.map(label),ask:['How is it built?','What does it do?','Next project']}));
+// What each one does not do, in the words of its own page.
+const LIMITS={
+    'DevBrain AI':'Its answers arrive in one piece, not word by word. And a citation shows where the model looked, not that it was right. The reader still has to check.',
+    'Sentinel AI':'Its demo runs on made-up traffic, and the test says nothing about live performance. The newer model raises fewer false alarms, but it also misses more intrusions.',
+    NotebookCW:'The demo online holds two sample documents, with answers prepared in advance. For your own, you run it yourself.',
+    LifeOS:'It has no public demo. And its phone screens are tested in an emulator, not on a real phone.',
+    AutoSphere:'It has no public demo, and the fifty-four cars inside are samples.',
+    'Food Relay':'It has no public demo. You start it yourself, with Docker, and the donations in it are invented.',
+    MovieSports:'What you save stays in one browser. Change device, and your list does not follow.',
+    'Security Lab':'It has no public demo, on purpose. An app with twelve weak spots stays on a private computer.',
+    'Books Library':'Your lists live on one device. You can download them, but there is no account to carry them.',
+    Daleel:'It explains a procedure, and sends you to the official service. It is independent, so it cannot file anything for you.',
+    GENESIS:'Some of its predictions failed, and its experiments say so. And a browser without graphics acceleration gets a flat map of the world.',
+    NEXUS:'Its installer is not signed yet. And orders from a phone were tried with a simulated iPhone, not with a real one.',
+    AMAN:'Rules can miss a new scam, and a screenshot can be misread. So when Aman finds nothing, it does not say that you are safe.',
+    ATHAR:'No craftsperson has been recorded yet. The recording in its pictures is a demonstration, and says so.'
+};
+const numberOf=title=>PROJECTS.findIndex(([name])=>name===title);
+// An answer about one project. The kind is part of the clip's name, unless many projects share one recording.
+const told=(kind,title,answer,more={})=>({title,answer,clip:title+' '+kind,samples:'',links:about(title),project:numberOf(title),labels:[],ask:['How is it built?','What was hard?','Next project'],...more});
+export const limits=PROJECTS.map(([title])=>told('limits',title,LIMITS[title]));
+// What was measured, where a project has such a test and no other answer that tells it.
+export const proofs=[
+    told('proof','NEXUS','Fifty-five tasks, in three languages, each checked on the machine afterwards. In the last five runs, fifty-three to fifty-five of them passed. The same tasks were used to find the faults, so it is no promise.',{labels:['55 tasks','53 to 55 passed'].map(label)}),
+    told('proof','ATHAR','Forty-nine questions, written by hand. When the lessons held the answer, the right page came first eighty-two percent of the time. When they did not, it gave none.',{labels:['49 questions','82% first'].map(label)})
+];
+export const reasons=[
+    told('why','DevBrain AI','He asked a local model about a function. It answered with confidence, and gave him no source. DevBrain began with that gap.'),
+    told('why','AMAN','A text asks for a small delivery fee. Is the parcel real? Aman was built around that question.'),
+    told('why','ATHAR','When the last person who knows a gesture stops, the gesture is gone. Athar is there to keep a trace of it.')
+];
+// Where a project can be opened, read and started: one recording for all of them, and links of their own (facts.mjs).
+const shared=(clip,answer)=>PROJECTS.map(([title])=>told('',title,answer,{clip}));
+export const online=shared('Online','It is online. The link is on the card.');
+export const offline=shared('Not online','Not this one. Its page shows the screens, and its repository tells you how to run it.');
+export const code=shared('Its code','The code is public. The link is on the card.');
+export const install=shared('Running it','The steps are in its repository. The link is on the card.');
 // The sign the core shows for each project (pictures.svg), and its windows.
 export const signs=projects.map(({title})=>({label:title,icon:slugOf(title)}));
 export const windows=PROJECTS.map(([title,,,,,,,[first,second,caption]])=>{
@@ -256,8 +294,30 @@ export const person=[
      answer:'Here is his CV. It is in French, and covers his internships, his education, his skills and his languages.'},
     {title:'GitHub',samples:'github repositories stats code source open',links:[['GitHub','https://github.com/walidchy']],picture:{icon:'github'},ask:['Projects','How does he test?','Contact'],
      answer:'His code is public, on GitHub. Here is his profile.'},
+    {title:'Level',samples:'junior senior years level beginner experienced',links:[['GitHub','https://github.com/walidchy'],cv],picture:{icon:'github'},ask:['Experience','Strongest skills','Is he good?'],
+     answer:'He is a master’s student, with two internships and fourteen projects behind him. Rather than count the years, look at the code.'},
+    {title:'Favourite technology',samples:'favourite favorite prefers prefer',topic:1,sign:label('React'),links:[work],ask:['React','Strongest skills','Where should I start?'],
+     answer:'He never told me. But twelve of his fourteen projects use React, so I have a theory.'},
+    {title:'Newest',samples:'newest latest recent new last',project:projects.length-1,links:projects.at(-1).links,ask:['How is it built?','What can it not do?','His first projects'],
+     answer:'The latest world on my map is Athar. Forty-six Moroccan crafts, and three that you can practise.'},
+    {title:'Oldest',samples:'oldest first early beginning',topic:0,list:at('MovieSports','Books'),links:links(at('MovieSports','Books')),ask:['MovieSports','Books Library','Newest project'],
+     answer:'MovieSports and Books Library. Both go back to 2024.'},
+    {title:'Convince me',samples:'convince persuade reasons',links:write,labels:['Tests in a real browser','Publishes what fails','From sketch to database'].map(label),picture:{icon:'shield'},ask:['Why should I not hire him?','How does he test?','Contact'],
+     answer:'Three reasons. He tests what he builds, in a real browser. He publishes what does not work, next to what does. And he can take a product from the first sketch to the database.'},
+    {title:'Against',samples:'against downsides flaws',links:write,picture:{icon:'at'},ask:['Convince me','Education','Contact'],
+     answer:'Two warnings. He is still studying for his master’s. And he will tell you when something does not work, even when it is his own.'},
+    {title:'Is he good',samples:'good smart talented',links:[['GitHub','https://github.com/walidchy'],work],picture:{icon:'github'},ask:['Convince me','How does he test?','Strongest skills'],
+     answer:'I live on his website, so I am hardly neutral. The code is public, and so are the measurements, including the bad ones.'},
+    {title:'No portrait',samples:'photo picture portrait face',links:[work],picture:{text:'Walid'},ask:['Projects','About Walid','Contact'],
+     answer:'I have no portrait of him. Only his work, which is a fair likeness.'},
+    {title:'How he works',samples:'workflow process method',links:[work],labels:['Figma','The interface','The API','The database','Browser tests'].map(label),picture:{icon:'design'},ask:['How does he test?','Design','Strongest skills'],
+     answer:'First a sketch in Figma. Then the interface, the API, and the database behind it. And before it ships, tests in a real browser.'},
+    {title:'This site',samples:'site website portfolio',links:[['GitHub','https://github.com/walidchy']],picture:{icon:'javascript'},ask:['How were you made?','Take me on a journey','Projects'],
+     answer:'Plain JavaScript, with no framework. Three.js draws the scenes in three dimensions, and more than a hundred browser tests watch over it.'},
     {title:'Ask Walid',samples:'salary price cost age phone number married girlfriend religion politics',links:write,picture:{icon:'at'},ask:['Contact','Projects','Skills'],
-     answer:'That is a question for Walid himself. You can write to him from here.'}
+     answer:'That is a question for Walid himself. You can write to him from here.'},
+    {title:'Ask Walid',clip:'Ask Walid 2',samples:'',links:write,picture:{icon:'at'},ask:['Contact','Projects','Skills'],
+     answer:'My notes stop at his work. For the rest, ask the man himself.'}
 ];
 
 /* ---------- for a recruiter ---------- */
@@ -274,24 +334,17 @@ export const challenges=group('Challenges solved','technical challenges problems
     ['How is AutoSphere built?','GENESIS','Why Walid?']);
 export const summaries=[strongest,trio,challenges];
 
-/* ---------- small talk ---------- */
-const chat=(title,samples,answer,more={})=>({title,samples,answer,links:[],chat:true,...more});
-export const talk=[
-    chat('Hello','hello hi hey greetings salam salut bonjour سلام','Hello. What would you like to know about Walid?',{ask:['Who is Walid?','Projects']}),
-    chat('How are you','how are you doing','All systems are running. Shall we look at a project?',{ask:['Where should I start?','Projects']}),
-    chat('Orbit','orbit jarvis name yourself','I am Orbit, the guide to Walid’s work. Not quite a butler, but I do know where everything is.',{ask:['How do you work?','What can I ask?','Projects']}),
-    chat('What to ask','help options ask can do','Ask me about a project, a technology or an internship. I can tell you how something was built and what was hard, open it, or take you to the star map.',{ask:['Where should I start?','Show everything','Skills']}),
-    chat('How I work','work answers voice real human robot chatgpt','My answers were written in advance from this portfolio, and my voice was recorded. So I do not know everything, but I do not make things up either.',{ask:['Projects','Skills','Contact']}),
-    chat('Thank you','thanks thank merci shukran شكرا','My pleasure. Anything else?',{ask:['Projects','Contact','CV']}),
-    chat('Goodbye','bye goodbye see later ciao بسلامة','Goodbye. Walid would be glad to hear from you.',{ask:['Contact','CV','Projects']}),
-    chat('Kind words','cool wow nice amazing awesome beautiful impressive great love','Thank you. It is made of lines, light, and a good deal of patience.',{ask:['How do you work?','Design','Projects']}),
-    chat('A joke','joke funny laugh','There are ten kinds of people. Those who read binary, and those who do not.',{picture:{text:'10'},ask:['Projects','Skills','Contact']}),
-    chat('Opening','','Opening it now.')
-];
-export const opening=talk.at(-1);
+/* ---------- everything else ---------- */
+export const talk=conversation({project:numberOf}).map(item=>item.project>=0?{...item,links:projects[item.project].links}:item);
+export const opening={title:'Opening',answer:'Opening it now.',samples:'',links:[],chat:true};
 // A skill that no project shows: said plainly, with what the projects do show.
 export const unlisted={title:'Not in his portfolio',samples:'',answer:'Nothing in his portfolio shows that, so I will not claim it. What it does show, in working projects, is React, TypeScript, Laravel, Python and PostgreSQL. For anything else, ask Walid directly.',links:write,topic:1,list:[],labels:['React','TypeScript','Laravel','Python','PostgreSQL'].map(label),ask:['Strongest skills','Skills','Contact']};
 export const unknown={title:'Try another question',answer:'I do not know that one. I can tell you about Walid’s projects, his skills, his internships, or how to reach him.',links:[work,cv],ask:['Where should I start?','Skills','Contact']};
+// A second question in a row that it cannot place, and a third that it hears: perhaps it listens in the wrong language.
+export const lost=[
+    {...unknown,clip:'Try another question 2',answer:'I have nothing on that either. Ask what I can do, and I will show you.',ask:['What can I ask?','Show everything','Contact']},
+    {title:'Another language',samples:'',links:[],chat:true,answer:'I keep missing you. If you speak French or Darija, change the language beside the microphone.',ask:['Listen in French','Listen in Arabic','What can I ask?']}
+];
 
 // Everything at once: the five topics come out as they are named.
 export const overview={title:'Overview',answer:'Here is everything I keep about Walid. His projects, his skills, his experience, his education, and how to reach him. Pick one, or just ask.',
@@ -309,4 +362,5 @@ export const briefing=[
 ].map((step,i)=>({...step,project:step.title==='Portfolio briefing'?undefined:projects.findIndex(p=>p.title===step.title),clip:'Briefing '+(i+1)}));
 // Every answer to a question. Others belong to a moment: the greetings, the
 // briefing and the overview.
-export const index=[...topics,ai,security,live,...summaries,...person,...projects,...builds,...lessons,...internships,...technologies,...others,...talk,unlisted,unknown];
+export const index=[...topics,ai,security,live,...summaries,...person,...projects,...builds,...lessons,...limits,...proofs,...reasons,...online,...offline,...code,...install,
+    ...internships,...technologies,...others,...talk,opening,unlisted,unknown,...lost];

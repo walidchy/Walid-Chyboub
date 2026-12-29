@@ -76,6 +76,9 @@ function listen(words,weight,total,heard,from,to){
     return out;
 }
 
+// The second at which each sentence begins.
+export const begins=item=>timed(item).filter(({sentence},i,all)=>!i||all[i-1].sentence!==sentence).map(({at})=>at);
+
 // When each window and label of an answer comes out. A label comes with the words that say it,
 // also when they are other words, like “asks before anything” for “Asks permission”. One that
 // is not said at all has its share of the way from cues.mjs.

@@ -140,8 +140,10 @@ export async function prepareFlight({input,sound,projects,paused,neurons,level,a
                 setTour(true);narrate(true);break;
             default:{
                 const result=lookup(text);
-                // A portfolio question interrupts the trip and opens its answer in Orbit.
-                if(result.samples){reply=result;map.close()}
+                // What takes no more than a line is said on the way. A portfolio question interrupts the
+                // trip and opens its answer in Orbit.
+                if(result.chat)announce(result);
+                else if(result.samples){reply=result;map.close()}
                 else announce(null,null,'Try “Take me to Sentinel”, “Show Laravel projects” or “Back to AI Mode”.');
             }
         }
