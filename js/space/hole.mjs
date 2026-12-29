@@ -8,11 +8,25 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}`;
 // Everything behind the hole is pushed outward on screen, like a real point lens.
 export const LENS = `vec4 lens(vec4 v){vec3 c=(viewMatrix*vec4(0.,0.,0.,1.)).xyz;float Dl=length(c);vec3 k=c/Dl;float beyond=dot(v.xyz-c,k);if(beyond<=0.||Dl<7.)return v;float Ds=length(v.xyz);vec3 d=v.xyz/Ds;float cb=clamp(dot(d,k),-1.,1.);if(cb<.5)return v;float b=acos(cb),e=2.*beyond/(Dl*Ds),th=.5*(b+sqrt(b*b+4.*e));vec3 n=d-k*cb;float l=length(n);n=l>1e-5?n/l:vec3(1.,0.,0.);return vec4((k*cos(th)+n*sin(th))*Ds,1.);}`;
+// The old stars of the galaxy: the bulge, its outskirts and the thick disk, each a flattened ball of light that is brightest
+// in the middle. Along a ray the light of such a ball is known exactly up to any point, so it can be summed without steps.
+// The cloud of the galaxy (stars.mjs) and the hole use the same sum: what the hole bends is what lies behind it. A ray that
+// passes close to the hole carries less of it, which leaves the hole and its disk clear, and from inside the bulge it is
+// seen fainter, as by an eye that has got used to it.
+export const GLOW = `const vec4 WIDE=vec4(9.,6.,12.,24.),FLAT=vec4(.5,.7,.35,.06),GAIN=vec4(.019,.134,.0175,.0231);const mat4x3 TINT=mat4x3(1.,.72,.42,1.,.72,.42,1.,.7,.42,.95,.78,.62);
+struct Ray{vec4 l,c,k;};
+Ray aim(vec3 o,vec3 d){vec4 f=1./(FLAT*FLAT),l2=dot(d.xz,d.xz)+d.y*d.y*f,c=-(dot(o.xz,d.xz)+o.y*d.y*f)/l2,l=sqrt(l2);return Ray(l,c,GAIN*exp(-max(dot(o.xz,o.xz)+o.y*o.y*f-c*c*l2,0.)/(WIDE*WIDE))*WIDE*.8862/l);}
+vec3 seen(Ray r,float t){vec4 x=r.l*(t-r.c)/WIDE;return TINT*(r.k*sign(x)*sqrt(1.-exp(-1.2732*x*x)));}
+vec3 old(vec3 o,vec3 d,float a,float b){Ray r=aim(o,d);return seen(r,b)-seen(r,a);}
+// c is how far along the ray it comes nearest to the hole, b how near.
+float adapt(vec3 eye,float c,float b){return mix(.1,1.,smoothstep(14.,50.,length(eye)))*mix(1.,smoothstep(2.6,8.6,b),smoothstep(0.,4.,c));}
+// A ray that passes the hole goes on turned toward it: the light it meets before, and after.
+vec3 lensed(vec3 o,vec3 d){float c=-dot(o,d),b=sqrt(max(dot(o,o)-c*c,1e-4)),k=adapt(o,c,b);if(c<=0.||dot(o,o)<=49.)return old(o,d,0.,1e4)*k;float turn=min(2./max(b,.5),.9);vec3 at=o+d*c;return(old(o,d,0.,c)+old(at,normalize(d*cos(turn)-at/b*sin(turn)),0.,1e4))*k;}`;
 const B = 7;
 export function makeHole(U, phone) {
   const mat = side => new THREE.ShaderMaterial({ side, transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: true, uniforms: U,
     vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader: `uniform float t,party,hush;varying vec3 w;${NOISE}${BLOCK}
+    fragmentShader: `uniform float t,party,hush,birth;varying vec3 w;${NOISE}${BLOCK}${GLOW}
     // The colour of the gas follows its heat: dull red, orange, yellow, white.
     vec3 fire(float k){return mix(mix(mix(vec3(.3,.03,.006),vec3(1.25,.36,.075),smoothstep(0.,.42,k)),vec3(2.5,1.62,.86),smoothstep(.36,.74,k)),vec3(2.9,2.75,2.7),smoothstep(.7,1.,k));}
     // px is how much of the disk one pixel covers. Bands finer than that stay at their mean, so they neither crawl nor break into dots.
@@ -25,8 +39,8 @@ export function makeHole(U, phone) {
       // Gas on its way toward the eye shines brighter and whiter; on its way out it is dimmer and redder, and so is light that climbs from deep in.
       vec3 vel=normalize(vec3(-x.z,0.,x.x))*.62/sqrt(max(r-1.,.6));float shift=sqrt(1.-1./r)/max(.35,1.+dot(vel,normalize(v)))*1.13;
       float heat=clamp(((1.-k)*.74+s*.36-.06)*mix(1.,shift,.62),0.,1.);return vec4(fire(heat)*(.2+s*.8)*pow(shift,2.25)*.62*(1.+.3*exp(-max(k,0.)*14.)),clamp(edge*(.34+s*1.),0.,1.));}
-    // What lies behind, for a ray that was turned: stars, and the band of the galaxy where the turn is strong enough to bring it round.
-    vec3 sky(vec3 d,float bend){vec3 c=vec3(0.);for(int i=0;i<2;i++){vec3 p=d*(60.+float(i)*70.),g=floor(p);float h=h3(g+float(i)*9.);if(h>.965){vec3 f=fract(p)-.5;c+=mix(vec3(.7,.82,1.),vec3(1.,.84,.66),h1(h*91.))*exp(-dot(f,f)*74.)*1.3;}}return c+vec3(.05,.036,.026)*pow(max(0.,1.-abs(d.y)*2.2),3.)*(.5+tf(d*5.))*smoothstep(.25,.8,bend);}
+    // What lies behind, for a ray that was turned: stars. The light of the galaxy is added where it is used.
+    vec3 sky(vec3 d){vec3 c=vec3(0.);for(int i=0;i<2;i++){vec3 p=d*(60.+float(i)*70.),g=floor(p);float h=h3(g+float(i)*9.);if(h>.965){vec3 f=fract(p)-.5;c+=mix(vec3(.7,.82,1.),vec3(1.,.84,.66),h1(h*91.))*exp(-dot(f,f)*74.)*1.3;}}return c;}
     void main(){vec3 o=cameraPosition,d=normalize(w-o);float b=dot(o,d),h=b*b-dot(o,o)+${B * B}.;vec3 p=o+d*max(0.,-b-sqrt(max(h,0.))),v=d,c=vec3(0.),L=cross(p,v);float h2=dot(L,L),r2=dot(p,p),r=sqrt(r2),r0=r,T=1.,halo=0.;
       // How a ray is aimed settles whether the hole takes it: closer than 2.598 to the middle, seen from far off, it goes in. Known this way
       // the edge of the shadow is as clean as the screen can show it, however rough the steps below.
@@ -41,7 +55,9 @@ export function makeHole(U, phone) {
         c+=T*vec3(.45,.65,1.)*s*party*exp(-dot(p.xz,p.xz)*(3./(1.+abs(p.y)*.25)))*1.1;
         p=q;r2=dot(p,p);r=sqrt(r2);g=p*(-1.5*h2/(r2*r2*r));v+=g*(s*.5);}
       float bend=1.-dot(normalize(v+1e-6),d),free=r0<1.6?eaten?0.:1.:inward?smoothstep(-px,px,aim):1.,mixed=max(eaten?1.:smoothstep(.02,.16,bend),1.-free);
-      c+=vec3(1.,.55,.22)*halo*free;if(!eaten)c+=T*mixed*free*sky(normalize(v),bend);float a=1.-T*(1.-mixed);
+      c+=vec3(1.,.55,.22)*halo*free;
+      // Where the hole turns the light, it shows what lies that way: the sky, and the old stars of the galaxy.
+      if(!eaten)c+=T*mixed*free*(sky(normalize(v))+lensed(o,d)*smoothstep(0.,1.,birth*1.6));float a=1.-T*(1.-mixed);
       // A thin line of light where the rays just miss, never thinner than a pixel, so that it stays a line.
       if(inward){float rim=abs(aim),fat=max(1./60.,px*1.1);c+=vec3(1.45,.88,.5)*(1.05*exp(-rim/fat)/(60.*fat)+.13*exp(-rim*7.))*T*T*(3.-2.*T)*smoothstep(1.6,2.6,r0);}
       gl_FragColor=vec4(c*hush,a);}` });
