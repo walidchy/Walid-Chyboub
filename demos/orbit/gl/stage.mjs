@@ -31,11 +31,14 @@ export async function createStage(canvas,context,{tier}){
     // Screen-space overlay for HUD lines, in CSS pixels from the top left.
     const hud=new THREE.Scene();
     const hudCamera=new THREE.OrthographicCamera(0,1,0,-1,-1,1);
-    const post=makePost(renderer);
-    post.setTier(tier);
     // Development timings: ?glprofile exposes them as window.__orbitGL.
     // The scene inspector also works on devices without a GPU timer extension.
     const inspect=new URLSearchParams(location.search).has('glprofile');
+    // Asking how a program came out stops the page until the graphics card has
+    // answered, for each program again. Only the inspector asks.
+    renderer.debug.checkShaderErrors=inspect;
+    const post=makePost(renderer);
+    post.setTier(tier);
     const profiler=inspect?makeProfiler(renderer):null;
     const layers=[];
     let W=1,H=1,dpr=1;
@@ -48,9 +51,10 @@ export async function createStage(canvas,context,{tier}){
         // A layer is {update(view),resize?(stage),setTier?(tier),dispose?()}.
         add(layer){layers.push(layer);return layer},
         resize(width,height,ratio){
+            // The same size again would still throw the canvas away and make a new one.
+            if(width===W&&height===H&&ratio===dpr)return;
             W=Math.max(1,width);H=Math.max(1,height);dpr=ratio;
-            renderer.setPixelRatio(dpr);
-            renderer.setSize(W,H,false);
+            renderer.setDrawingBufferSize(W,H,dpr);
             post.setSize(Math.round(W*dpr),Math.round(H*dpr));
             hudCamera.right=W;hudCamera.bottom=-H;hudCamera.updateProjectionMatrix();
             for(const layer of layers)layer.resize?.(stage);
@@ -96,6 +100,7 @@ export async function createStage(canvas,context,{tier}){
             profiler?.begin('scene');
             renderer.setRenderTarget(post.sceneTarget);
             renderer.render(scene,camera);
+            post.drawn();
             profiler?.end();
             profiler?.begin('post');
             post.render(view.exposure??1);
@@ -109,10 +114,16 @@ export async function createStage(canvas,context,{tier}){
                 profiler?.end();
             }
         },
-        // Compile every program before the first visible frame.
+        // Compile every program before the first visible frame. Three.js builds a program for
+        // the picture that is chosen at that moment, and would build it again for another.
         async compile(){
-            try{await renderer.compileAsync(scene,camera)}catch{}
-            if(hud.children.length)try{await renderer.compileAsync(hud,hudCamera)}catch{}
+            const build=([target,what])=>{
+                renderer.setRenderTarget(target);
+                const built=renderer.compileAsync(what,camera);
+                renderer.setRenderTarget(null);
+                return built.catch(()=>{});
+            };
+            await Promise.all([[post.sceneTarget,scene],[null,hud],...post.passes()].map(build));
         },
         info(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,points:renderer.info.render.points,programs:renderer.info.programs?.length||0}},
         dispose(){

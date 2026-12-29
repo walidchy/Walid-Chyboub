@@ -59,6 +59,8 @@ const listen = (target, type, handler, options = {}) => target.addEventListener(
 
 /* ---------- stage ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+// Asking how each program came out stops the page until the graphics card has answered: only ?mapInspect asks.
+renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('mapInspect');
 // The quality this screen settled on the last time the map was open in this session, if it had to give any up.
 let kept = null; try { kept = JSON.parse(sessionStorage.getItem('map:quality')); } catch { }
 const keep = () => { try { sessionStorage.setItem('map:quality', JSON.stringify({ ratio, bloom: bloom.enabled })); } catch { } };
@@ -632,7 +634,7 @@ function frame(dt, draw = true) {
   chart(dt);
   names(dt);
   facts();
-  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); optics.render(scene, camera); }
+  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); worlds.simplify(camera, H * ratio); optics.render(scene, camera); }
 } let birthFlash = 0;
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {

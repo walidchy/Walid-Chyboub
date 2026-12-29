@@ -21,12 +21,7 @@ function startSky() {
             vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
             gl_Position = vec4(p * 2. - 1., 0., 1.);
         }`;
-    const fragment = `#version 300 es
-        precision highp float;
-        out vec4 color;
-        uniform vec2 resolution, pointer, center;
-        uniform float t, journey, radius, pull, activation, selection, approach;
-
+    const noise = `
         float hash(vec2 p) {
             vec3 h = fract(p.xyx * .1031);
             h += dot(h, h.yzx + 33.33);
@@ -48,7 +43,44 @@ function startSky() {
                 amplitude *= .51;
             }
             return f;
-        }
+        }`;
+    // A cloud is the dearest thing in the sky, so what can be drawn once for many pixels is drawn ahead of it. No
+    // cloud reaches further than TOP. The mist behind everything is soft: it is drawn small, FOLDS points to the
+    // reactor's radius, and read back smoothed.
+    const TOP = 1.05, FOLDS = 45, UNITS = {mist:0, ridges:1};
+    const mist = `#version 300 es
+        precision highp float;
+        out vec4 color;
+        uniform vec2 resolution, center, size;
+        uniform float t, journey, radius;
+        ${noise}
+        void main() {
+            vec2 p = (gl_FragCoord.xy/size-center)*resolution/radius;
+            float warp = smoothstep(0.,.95,journey);
+            vec2 rays = p*(1.-(1.-warp)*.84/max(1.,dot(p,p)));
+            float n = cloud(rays*.54+vec2(.025*t,.23*journey));
+            color = vec4(n,cloud(rays*.83+n*1.8),0.,1.)/${TOP};
+        }`;
+    // A mountain ridge is one height for each column. Two rows hold the three of them, two bytes to a height.
+    const ridges = `#version 300 es
+        precision highp float;
+        out vec4 color;
+        uniform vec2 resolution, pointer;
+        uniform float journey;
+        ${noise}
+        void main() {
+            float azimuth = (gl_FragCoord.x/resolution.x-.56-pointer.x*.025)*resolution.x/resolution.y+journey*.13;
+            float f = floor(gl_FragCoord.y)*2.;
+            vec2 high = vec2(cloud(vec2(azimuth*(4.+f*2.),f*7.1)),cloud(vec2(azimuth*(6.+f*2.),f*7.1+7.1)))/${TOP}*255.;
+            color = vec4(floor(high)/255.,fract(high)).xzyw;
+        }`;
+    const fragment = `#version 300 es
+        precision highp float;
+        out vec4 color;
+        uniform vec2 resolution, pointer, center;
+        uniform float t, journey, radius, pull, activation, selection, approach;
+        uniform highp sampler2D mist, ridges;
+        ${noise}
 
         const vec3 amber = vec3(1.,.33,.086);
         const vec3 blue = vec3(.18,.47,1.);
@@ -68,13 +100,13 @@ function startSky() {
                 vec3 tint = mix(vec3(.04,.61,1.),vec3(.36,.12,1.),smoothstep(-.48,.62,p.x-p.y));
                 float rim = abs(r-.38);
                 float shell = .26*exp(-rim*13.)+.031/(.035+rim);
-                vec3 energy = tint*(shell+.15*exp(-r*r)+.115*exp(-abs(p.y)*110.)*exp(-abs(p.x)*.76))*glow;
+                vec3 energy = tint*(shell+.15*exp(-r*r)+.115*exp(-abs(p.y)*110.-abs(p.x)*.76))*glow;
                 energy += vec3(.42,.91,1.)*(.0015+.012*glow)/(.0007+r*r);
                 c += energy*(i==0?1.:split);
             }
+            if(split==0.) return c;
             float path = abs(q.y+.135*abs(q.x)*resolution.y/(.26*resolution.x));
-            c += vec3(.13,.52,1.)*split*exp(-path*64.)*(1.-smoothstep(0.,.28,abs(uv.x-center.x)));
-            return c;
+            return c+vec3(.13,.52,1.)*split*exp(-path*64.)*(1.-smoothstep(0.,.28,abs(uv.x-center.x)));
         }
 
         // Low morning light on a tidal plain, then a pass over broken ice.
@@ -90,11 +122,12 @@ function startSky() {
             vec3 sky=vec3(.012,.022,.047)+air*exp(-max(y,0.)*5.)*(.51+fog);
             sky+=sun*(.026/(.014+d)+.58*exp(-d*9.));
             sky+=vec3(3.)*(1.-smoothstep(.012,.016,d));
-            float azimuth=x+journey*.13;
-            for(int i=0;i<3;i++){
+            // Three ridges, only from the horizon up to where their highest peak could be.
+            if(y>=0. && y<(.025+.31*ice)*1.1+.02) for(int i=0;i<3;i++){
                 float f=float(i);
-                float ridge=cloud(vec2(azimuth*(4.+f*2.),f*7.1));
-                float peak=(.025+.31*ice)*pow(ridge,2.)*(1.-.18*f)-.012*f;
+                vec4 pair=texelFetch(ridges,ivec2(gl_FragCoord.x,i/2),0);
+                float ridge=(i==1?pair.z+pair.w/255.:pair.x+pair.y/255.)*${TOP};
+                float peak=(.025+.31*ice)*ridge*ridge*(1.-.18*f)-.012*f;
                 float high=peak+.009*(2.-f);
                 float rim=smoothstep(high-.018,high,y);
                 vec3 rock=air*(.38-.13*f+ridge*.2)+sun*rim*ice*.56;
@@ -145,6 +178,7 @@ function startSky() {
                 if(r>1. || band<0.) air+=pearl*rings*beltWeight*.6;
             }
             if(r>=1.) return sky+air;
+            if(dawn==0.) return vec3(.008,.009,.03)+air;
             vec2 terrain = vec2(atan(normal.x,normal.z)+t*.043,asin(normal.y));
             float swirls = cloud(terrain*vec2(2.,9.)+journey*3.);
             float surface = cloud(terrain*vec2(4.,27.)+swirls*3.);
@@ -155,14 +189,12 @@ function startSky() {
         void main() {
             vec2 uv = gl_FragCoord.xy/resolution;
             vec2 p = (uv-center)*resolution/radius;
-            float warp = smoothstep(0.,.95,journey);
             float exitLight = smoothstep(.45,.90,journey);
-            vec2 rays = p*(1.-(1.-warp)*.84/max(1.,dot(p,p)));
-            float n = cloud(rays*.54+vec2(.025*t,.23*journey));
-            float fog = cloud(rays*.83+n*1.8);
-            vec3 sky = vec3(.009,.011,.034)+vec3(.108,.188,.42)*pow(fog,3.)
+            vec2 folds = texture(mist,uv).xy*${TOP};
+            float n = folds.x, fog = folds.y, thick = fog*fog*fog;
+            vec3 sky = vec3(.009,.011,.034)+vec3(.108,.188,.42)*thick
                        *(.56+1.6*smoothstep(.1,2.,abs(p.x)));
-            sky += vec3(.3,.12,.26)*pow(n,4.);
+            sky += vec3(.3,.12,.26)*(n*n*n*n);
             vec3 c = vec3(0.);
             if(exitLight<1.) {
                 c = reactor(uv,sky);
@@ -171,24 +203,27 @@ function startSky() {
                 vec3 tint = mix(vec3(.47,.4,1.),vec3(.04,.81,1.),smoothstep(1.,2.,journey));
                 tint = mix(tint,amber,smoothstep(2.,3.,journey));
                 tint = mix(tint,blue,smoothstep(3.,4.,journey));
-                vec3 space = (sky*.43 + tint*pow(fog,3.)*.46)*(1.-.5*smoothstep(5.,6.,journey));
-                vec3 world = planet(uv,space,tint);
+                vec3 space = (sky*.43 + tint*thick*.46)*(1.-.5*smoothstep(5.,6.,journey));
                 float dim = smoothstep(3.,4.,journey)*(1.-smoothstep(5.,6.,journey));
-                world *= mix(.36,1.,smoothstep(.18,.73,uv.x)+smoothstep(5.,6.,journey)*.4);
-                float landing=smoothstep(.46,.99,journey)*(1.-smoothstep(2.02,2.82,journey));
-                if(landing>0.){
-                    float ice=smoothstep(1.,2.,journey);
-                    vec3 ground=surfaceView(uv,fog,ice);
-                    world=mix(world,ground+world*.24*smoothstep(.36,.65,uv.y),landing);
-                }
-                // Light behind the card under the pointer, in its colour. The row holds five.
-                float focus = selection*max(0.,1.-abs(journey-1.));
-                vec3 accent = mix(vec3(.08,.63,1.),vec3(1.,.5,.1),smoothstep(1.,2.,focus));
-                accent = mix(accent,vec3(.52,.21,1.),smoothstep(2.,3.,focus));
-                accent = mix(accent,vec3(.1,1.,.66),smoothstep(3.,4.,focus));
-                accent = mix(accent,vec3(1.,.42,.2),smoothstep(4.,5.,focus));
-                world += accent*.24*min(focus,1.)*exp(-5.*length(uv-vec2(focus/6.,.77)));
-                c = mix(c,mix(world,space*.46,dim),exitLight);
+                // Between the worlds there is only space: nothing of what follows would show.
+                if(dim<1.){
+                    float landing=smoothstep(.46,.99,journey)*(1.-smoothstep(2.02,2.82,journey));
+                    // On the ground, the planet is only seen high up.
+                    float above=.24*smoothstep(.36,.65,uv.y);
+                    vec3 world=vec3(0.);
+                    if(landing<1. || above>0.) world=planet(uv,space,tint)
+                        *mix(.36,1.,smoothstep(.18,.73,uv.x)+smoothstep(5.,6.,journey)*.4);
+                    if(landing>0.) world=mix(world,surfaceView(uv,fog,smoothstep(1.,2.,journey))+world*above,landing);
+                    // Light behind the card under the pointer, in its colour. The row holds five.
+                    float focus = selection*max(0.,1.-abs(journey-1.));
+                    vec3 accent = mix(vec3(.08,.63,1.),vec3(1.,.5,.1),smoothstep(1.,2.,focus));
+                    accent = mix(accent,vec3(.52,.21,1.),smoothstep(2.,3.,focus));
+                    accent = mix(accent,vec3(.1,1.,.66),smoothstep(3.,4.,focus));
+                    accent = mix(accent,vec3(1.,.42,.2),smoothstep(4.,5.,focus));
+                    world += accent*.24*min(focus,1.)*exp(-5.*length(uv-vec2(focus/6.,.77)));
+                    space=mix(world,space*.46,dim);
+                } else space*=.46;
+                c = mix(c,space,exitLight);
             }
             c = 1.-exp(-c);
             c += (hash(gl_FragCoord.xy)-.5)*.021;
@@ -218,15 +253,66 @@ function startSky() {
         }
     }
 
-    let program, core, polling, ready = false;
+    // One of the small pictures, in a format of its own. The sky reads it from texture `unit`.
+    function createPass(unit, program, filter, ...format) {
+        const texture = gl.createTexture(), frame = gl.createFramebuffer();
+        let wide, high;
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(gl.TEXTURE_2D,texture);
+        for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,filter);
+        for (const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+        return {
+            draw(width, height, view) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+                if (wide !== width || high !== height) {
+                    wide = width; high = height;
+                    gl.activeTexture(gl.TEXTURE0+unit);
+                    gl.texImage2D(gl.TEXTURE_2D,0,format[0],width,height,0,...format.slice(1),null);
+                    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+                }
+                // Nothing of its last picture is kept, so a phone need not fetch it first.
+                gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]);
+                cover(program,width,height,view);
+                gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+            },
+            dispose() {
+                gl.deleteFramebuffer(frame);
+                gl.deleteTexture(texture);
+            }
+        };
+    }
+    // Fills width by height pixels with a program. `view` has a number or a pair for each of its uniforms.
+    const places = new Map();
+    function cover(program, width, height, view) {
+        gl.useProgram(program);
+        gl.viewport(0,0,width,height);
+        for (const [name, place] of places.get(program)) {
+            const value = view[name];
+            if (typeof value === 'number') gl.uniform1f(place,value);
+            else gl.uniform2fv(place,value);
+        }
+        gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+    function locate(program) {
+        const found = [];
+        for (let i = gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS); i--;) {
+            const {name, type} = gl.getActiveUniform(program,i), place = gl.getUniformLocation(program,name);
+            if (type !== gl.SAMPLER_2D) { found.push([name,place]); continue; }
+            gl.useProgram(program);
+            gl.uniform1i(place,UNITS[name]);
+        }
+        places.set(program,found);
+    }
+
+    let programs, core, passes, polling, ready = false;
     const heroPainted = new Promise(resolve => {
         window.addEventListener('orbit:hero-painted', resolve, {once:true});
     });
-    const uniforms = {};
     function initialize() {
         const parallel = gl.getExtension('KHR_parallel_shader_compile');
         const intro = document.getElementById('startup');
         const pending = [];
+        places.clear();
         function submit(vs, fs) {
             const result = link(vs, fs);
             pending.push(result);
@@ -234,7 +320,7 @@ function startSky() {
         }
         function failed(error) {
             pending.forEach(result => gl.deleteProgram(result));
-            program = core = null;
+            programs = core = null;
             fallback(true);
             console.warn('Using static sky',error);
         }
@@ -262,18 +348,19 @@ function startSky() {
                 }
             }
             core.bind();
-            for (const key of ['resolution','pointer','center','t','journey','radius','pull','activation','selection','approach']) {
-                uniforms[key] = gl.getUniformLocation(program,key);
-            }
+            Object.values(programs).forEach(locate);
+            passes = {
+                mist:createPass(UNITS.mist,programs.mist,gl.LINEAR,gl.RGB10_A2,gl.RGBA,gl.UNSIGNED_INT_2_10_10_10_REV),
+                ridges:createPass(UNITS.ridges,programs.ridges,gl.NEAREST,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE)
+            };
             ready = true;
             window.dispatchEvent(new Event('orbit:ready'));
         }
         try {
-            program = submit(vertex,fragment);
+            const submitted = programs = {sky:submit(vertex,fragment), mist:submit(vertex,mist), ridges:submit(vertex,ridges)};
             core = window.createReactor(gl,submit);
-            const submitted = program;
             heroPainted.then(() => {
-                if (submitted === program && !gl.isContextLost()) polling = requestAnimationFrame(finish);
+                if (submitted === programs && !gl.isContextLost()) polling = requestAnimationFrame(finish);
             });
         } catch (error) {
             failed(error);
@@ -281,12 +368,13 @@ function startSky() {
     }
     initialize();
     window.addEventListener('pagehide', event => {
-        if (!event.persisted && program) {
+        if (!event.persisted && programs) {
             cancelAnimationFrame(polling);
             ready = false;
             core.dispose();
-            gl.deleteProgram(program);
-            program = null;
+            Object.values(passes || {}).forEach(pass => pass.dispose());
+            Object.values(programs).forEach(program => gl.deleteProgram(program));
+            programs = null;
         }
     });
     canvas.addEventListener('webglcontextlost', event => {
@@ -303,27 +391,23 @@ function startSky() {
 
     // Keep the shader workload bounded on high-density phones and large displays.
     window.drawCosmos = state => {
-        const { width, height, x, y, cx, cy, radius, time, journey, pull, budget } = state;
+        const { width, height, x, y, cx, cy, radius, time, journey, pull, budget, sky, activation, selection, approach } = state;
         if (!ready || gl.isContextLost()) return;
-        gl.useProgram(program);
-        gl.uniform1f(uniforms.activation,state.activation);
-        gl.uniform1f(uniforms.selection,state.selection);
-        gl.uniform1f(uniforms.approach,state.approach);
         const ratio = Math.min(1.75,devicePixelRatio, Math.sqrt(budget / (width * height)));
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
+        const fine = Math.min(1,FOLDS/radius), size = [Math.ceil(width*fine),Math.ceil(height*fine)];
+        const view = {
+            resolution:[w,h], pointer:[x,y], center:[cx / width,1 - cy / height], size,
+            radius:radius * ratio, t:time, journey:sky, pull, activation, selection, approach
+        };
+        passes.mist.draw(...size,view);
+        // The mountains stand only where the road runs over land (`landing` in the sky's shader).
+        if (sky > .46 && sky < 2.82) passes.ridges.draw(w,2,view);
         if (canvas.width !== w || canvas.height !== h) {
             canvas.width = w;
             canvas.height = h;
         }
-        gl.viewport(0, 0, w, h);
-        gl.uniform2f(uniforms.resolution, w, h);
-        gl.uniform2f(uniforms.pointer, x, y);
-        gl.uniform2f(uniforms.center, cx / width, 1 - cy / height);
-        gl.uniform1f(uniforms.radius, radius * ratio);
-        gl.uniform1f(uniforms.t, time);
-        gl.uniform1f(uniforms.journey, state.sky);
-        gl.uniform1f(uniforms.pull, pull);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        cover(programs.sky,w,h,view);
         if (journey < .89 && state.heroVisible) core.draw(state,ratio);
         if (canvas.style.visibility !== 'visible') {
             canvas.style.visibility = 'visible';

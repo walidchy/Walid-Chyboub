@@ -65,7 +65,7 @@ export async function createScene(canvas,context,data){
     stage.add(makeRipples(stage,{shared,touched}));
     stage.add(makeHud(stage,data));
     stage.add(makePoint(stage));
-    stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,1);
+    stage.resize(canvas.clientWidth||1,canvas.clientHeight||1,data.ratio||1);
     await stage.compile();
     return stage;
 }

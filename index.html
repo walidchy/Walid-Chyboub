@@ -76,7 +76,7 @@
     <link rel="preload" as="font" href="fonts/space-grotesk.woff2" type="font/woff2" crossorigin>
     <link rel="preload" as="font" href="fonts/jetbrains-mono.woff2" type="font/woff2" crossorigin>
     <link rel="preload" as="image" href="brand/wc.svg">
-    <link rel="preload" as="image" href="images/reactor.jpg">
+    <link rel="preload" as="image" href="images/reactor.webp">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/atlas.css">
@@ -88,6 +88,8 @@
     <script src="js/habitat.js" defer></script>
     <script src="js/skills.js" defer></script>
     <script src="js/script.js" defer></script>
+    <link rel="modulepreload" href="js/starlight.mjs" fetchpriority="low">
+    <link rel="modulepreload" href="js/pen.mjs" fetchpriority="low">
     <script type="module" src="js/emblem.mjs"></script>
     <script type="module" src="js/name.mjs"></script>
     <script type="module" src="js/workshop.mjs"></script>
@@ -189,6 +191,7 @@
 
     <div class="sky" aria-hidden="true">
         <canvas id="cosmos"></canvas>
+        <canvas id="stars"></canvas>
         <canvas id="dust"></canvas>
     </div>
 
@@ -229,23 +232,23 @@
                 <div class="stage">
                     <nav class="modules" aria-label="Featured case studies">
                         <a href="projects/nexus/" data-entry="info-nexus" style="--tone:#57d6e8;--view:inset(31% 50% 36% 7%)">
-                            <img loading="lazy" decoding="async" src="images/galleries/nexus/center.webp" width="1440" height="900" alt="">
+                            <picture><source media="(max-width:850px)" srcset="images/cards/nexus.webp"><source media="(max-width:1500px) and (max-resolution:1dppx)" srcset="images/cards/nexus-cover.webp"><img loading="lazy" decoding="async" src="images/galleries/nexus/center.webp" width="1440" height="900" alt=""></picture>
                             <span><small>01</small>NEXUS <i>Carries out a task and checks it</i></span>
                         </a>
                         <a href="projects/athar/" data-entry="info-athar" style="--tone:#f0ad45;--view:inset(34% 21% 24% 40%)">
-                            <img loading="lazy" decoding="async" src="images/galleries/athar/home.webp" width="1440" height="800" alt="">
+                            <picture><source media="(max-width:850px)" srcset="images/cards/athar.webp"><source media="(max-width:1500px) and (max-resolution:1dppx)" srcset="images/cards/athar-cover.webp"><img loading="lazy" decoding="async" src="images/galleries/athar/home.webp" width="1440" height="800" alt=""></picture>
                             <span><small>02</small>ATHAR <i>Moroccan crafts, learned by doing</i></span>
                         </a>
                         <a href="projects/devbrain-ai/" data-entry="info-devbrain-ai" style="--tone:#7ea6ff;--view:inset(55% 30% 11% 35%)">
-                            <img loading="lazy" decoding="async" src="images/galleries/devbrain-ai/overview.webp" width="1440" height="900" alt="">
+                            <picture><source media="(max-width:850px)" srcset="images/cards/devbrain-ai.webp"><img loading="lazy" decoding="async" src="images/galleries/devbrain-ai/overview.webp" width="1440" height="900" alt=""></picture>
                             <span><small>03</small>DevBrain AI <i>Reads a repository and cites the line</i></span>
                         </a>
                         <a href="projects/sentinel-ai/" data-entry="info-sentinel-ai" style="--tone:#4fe3b5;--view:inset(21% 11% 33% 41%)">
-                            <img loading="lazy" decoding="async" src="images/galleries/sentinel-ai/dashboard.webp" width="1440" height="900" alt="">
+                            <picture><source media="(max-width:850px)" srcset="images/cards/sentinel-ai.webp"><source media="(max-width:1500px) and (max-resolution:1dppx)" srcset="images/cards/sentinel-ai-cover.webp"><img loading="lazy" decoding="async" src="images/galleries/sentinel-ai/dashboard.webp" width="1440" height="900" alt=""></picture>
                             <span><small>04</small>Sentinel AI <i>Watches an application, hour by hour</i></span>
                         </a>
                         <a href="projects/lifeos/" data-entry="info-lifeos" style="--tone:#ffb68b;--view:inset(26% 41% 41% 25%)">
-                            <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" width="1440" height="900" alt="">
+                            <picture><source media="(max-width:850px)" srcset="images/cards/lifeos.webp"><source media="(max-width:1500px) and (max-resolution:1dppx)" srcset="images/cards/lifeos-cover.webp"><img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" width="1440" height="900" alt=""></picture>
                             <span><small>05</small>LifeOS <i>A student’s day on the path of the sun</i></span>
                         </a>
                     </nav>
@@ -259,7 +262,7 @@
                         </div>
                     </div>
                     <a class="display" data-entry="info-nexus" href="projects/nexus/" aria-label="Explore NEXUS">
-                        <img loading="lazy" decoding="async" src="images/previews/nexus.webp" alt="NEXUS has made a folder and moved two photos into it, with its three steps beside a glowing web of light">
+                        <img loading="lazy" decoding="async" src="images/galleries/nexus/center.webp" srcset="images/cards/nexus-cover.webp 720w, images/galleries/nexus/center.webp 1440w" sizes="(max-width:418px) and (max-resolution:2dppx) 360px, (max-width:1636px) and (max-resolution:1dppx) 720px, 1440px" alt="NEXUS has made a folder and moved two photos into it, with its three steps beside a glowing web of light">
                     </a>
                 </div>
             </section>
@@ -275,7 +278,7 @@
                         </div>
                     </div>
                     <a class="display" data-entry="info-athar" href="projects/athar/" aria-label="Explore ATHAR">
-                        <img loading="lazy" decoding="async" src="images/galleries/athar/home.webp" alt="ATHAR opens on a wall of zellige: 46 stars, one for each craft, coloured by how much is known of it">
+                        <img loading="lazy" decoding="async" src="images/galleries/athar/home.webp" srcset="images/cards/athar-cover.webp 720w, images/galleries/athar/home.webp 1440w" sizes="(max-width:418px) and (max-resolution:2dppx) 360px, (max-width:1636px) and (max-resolution:1dppx) 720px, 1440px" alt="ATHAR opens on a wall of zellige: 46 stars, one for each craft, coloured by how much is known of it">
                     </a>
                 </div>
             </section>
@@ -291,7 +294,7 @@
                         </div>
                     </div>
                     <a class="display" data-entry="info-devbrain-ai" href="projects/devbrain-ai/" aria-label="Explore DevBrain AI">
-                        <img loading="lazy" decoding="async" src="images/previews/devbrain-ai.webp" alt="DevBrain AI shows the 41 files of a sample repository as a map beside its languages">
+                        <img loading="lazy" decoding="async" src="images/galleries/devbrain-ai/overview.webp" alt="DevBrain AI shows the 41 files of a sample repository as a map beside its languages">
                     </a>
                 </div>
             </section>
@@ -323,7 +326,7 @@
                         </div>
                     </div>
                     <a class="display" data-entry="info-lifeos" href="projects/lifeos/" aria-label="Explore LifeOS">
-                        <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" alt="LifeOS dashboard: the sun over the Atlas, with the day’s classes and events on its path">
+                        <img loading="lazy" decoding="async" src="images/galleries/lifeos/dashboard.webp" srcset="images/cards/lifeos-cover.webp 720w, images/galleries/lifeos/dashboard.webp 1440w" sizes="(max-width:418px) and (max-resolution:2dppx) 360px, (max-width:1636px) and (max-resolution:1dppx) 720px, 1440px" alt="LifeOS dashboard: the sun over the Atlas, with the day’s classes and events on its path">
                     </a>
                 </div>
             </section>

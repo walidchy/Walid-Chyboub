@@ -182,7 +182,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
     if(renderer==='webgl'){
         host.setAttribute('aria-busy','true');
         import('./gl/scene.mjs')
-            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,projects,tier:governor.tier}))
+            .then(({createScene})=>createScene(canvas,context,{regions:brain.regions,tones,projects,tier:governor.tier,ratio:sharpness(canvas.clientWidth||1,canvas.clientHeight||1)}))
             .then(ready=>{
                 if(renderer!=='webgl'){ready.dispose();return}
                 stage=ready;
@@ -219,12 +219,15 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
         layout();
     }
 
+    // Desktops render at up to twice CSS resolution, phones 1.5 times, the low tier once.
+    function sharpness(width,height){
+        const cap=c?budget:governor.tier==='low'?1:device.mobile?1.5:2;
+        return min(cap,devicePixelRatio||1,Math.sqrt(3400000/(width*height)));
+    }
     function layout(){
         W=host.clientWidth;H=host.clientHeight;
         if(!W||!H)return;
-        // Desktops render at up to twice CSS resolution, phones 1.5 times, the low tier once.
-        const cap=c?budget:governor.tier==='low'?1:device.mobile?1.5:2;
-        dpr=min(cap,devicePixelRatio||1,Math.sqrt(3400000/(W*H)));
+        dpr=sharpness(W,H);
         if(c){
             canvas.width=round(W*dpr);canvas.height=round(H*dpr);
             backdrop.render(W,H,dpr);
@@ -322,7 +325,7 @@ export function galaxy(host,nodes,{projects=[],choose,touch}={}){
                 Object.assign(view,{t,dt,W,H,grow,reach,appear,fade,selected,highlight,hovered,focus,reading,px,py,paused,calm,latest,
                     leaving:falling(),closing:1-collapse,asleep:doze,festive:t-festive,point,space:v.space,gather:v.gather,fall:v.fall,grown,flash:max(v.flash,point*.9),exposure:lit});
                 stage.render(view);
-                marks.place(stage.mind.form===selected&&selected>=0&&!falling()?shown.marks:null,stage.mind.anchors,stage.mind.showing,shown.list.length);
+                marks.place(stage.mind.form===selected&&selected>=0&&!falling()?shown.marks:null,stage.mind.anchors,W,stage.mind.showing,shown.list.length);
             }
         }
         if(appear<1||nodesHidden){nodesHidden=appear<1;host.style.setProperty('--appear',appear.toFixed(2))}

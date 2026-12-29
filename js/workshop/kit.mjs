@@ -32,27 +32,29 @@ export function bend(geometry, radius) {
 export const tube = (points,r,steps=20,sides=8) =>
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))),steps,r,sides);
 
-// Collects coloured parts, then hands them over as a single mesh.
+// Collects coloured parts, then hands them over as a single mesh. A part's geometry is moved into place, not copied:
+// make a new one for each.
 export function kit() {
     const parts = [], matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), euler = new THREE.Euler();
     return {
         add(geometry,color,at=[0,0,0],rotate=[0,0,0],scale=1) {
             matrix.compose(new THREE.Vector3(...at),turn.setFromEuler(euler.set(...rotate)),
                 typeof scale === 'number' ? new THREE.Vector3(scale,scale,scale) : new THREE.Vector3(...scale));
-            parts.push([geometry.clone().applyMatrix4(matrix),new THREE.Color(color)]);
+            parts.push([geometry.applyMatrix4(matrix),new THREE.Color(color)]);
             return this;
         },
         mesh(material,{cast=true,receive=true}={}) {
-            const vertices = parts.reduce((n,[g]) => n+g.attributes.position.count,0);
-            const position = new Float32Array(vertices*3), normal = new Float32Array(vertices*3), color = new Float32Array(vertices*3), index = [];
-            let from = 0;
+            const vertices = parts.reduce((n,[g]) => n+g.attributes.position.count,0), corners = parts.reduce((n,[g]) => n+(g.index || g.attributes.position).count,0);
+            const position = new Float32Array(vertices*3), normal = new Float32Array(vertices*3), color = new Float32Array(vertices*3);
+            const index = new (vertices > 65535 ? Uint32Array : Uint16Array)(corners);
+            let from = 0, at = 0;
             for (const [g,c] of parts) {
                 const n = g.attributes.position.count;
                 position.set(g.attributes.position.array,from*3);
                 normal.set(g.attributes.normal.array,from*3);
                 for (let i=0;i<n;i++) c.toArray(color,(from+i)*3);
-                if (g.index) for (const i of g.index.array) index.push(i+from);
-                else for (let i=0;i<n;i++) index.push(i+from);
+                if (g.index) for (const i of g.index.array) index[at++] = i+from;
+                else for (let i=0;i<n;i++) index[at++] = i+from;
                 from += n;
                 g.dispose();
             }
@@ -60,7 +62,7 @@ export function kit() {
             merged.setAttribute('position',new THREE.BufferAttribute(position,3));
             merged.setAttribute('normal',new THREE.BufferAttribute(normal,3));
             merged.setAttribute('color',new THREE.BufferAttribute(color,3));
-            merged.setIndex(index);
+            merged.setIndex(new THREE.BufferAttribute(index,1));
             const mesh = new THREE.Mesh(merged,material);
             mesh.castShadow = cast;
             mesh.receiveShadow = receive;

@@ -47,9 +47,9 @@ export function makeMarks(host,{choose,hold,point}){
         for(const item of items){item.w=item.e.offsetWidth;item.h=item.e.offsetHeight}
     }
     return {
-        place(labels,anchors,showing=-1,first=0){
+        // W is the width of the scene, which the caller knows: asked here, it would cost a layout in every frame.
+        place(labels,anchors,W,showing=-1,first=0){
             if(labels!==open)fill(labels);
-            const W=host.clientWidth;
             items.forEach(({e,w,h},i)=>{
                 const a=anchors[i-first];
                 if(!a||e.classList.contains('unseen'))return;

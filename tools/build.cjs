@@ -69,6 +69,7 @@ const projects = [...source.matchAll(/<details id="[^"]+"[\s\S]*?<\/details>/g)]
     assert.equal(image,'images/galleries/'+slug+'/'+galleries[slug][0][0]+'.webp');
     const phone = block.match(/data-phone="([^"]+)"/)?.[1];
     if (phone) assert.ok(galleries[slug].some(([key]) => key === phone),slug+' phone view is not a gallery capture');
+    for (const card of phone ? ['cover','phone'] : ['cover']) assert.ok(fs.existsSync(path.join(root,'images/cards',slug+'-'+card+'.webp')),slug+' has no '+card+' picture: run node tools/cards.cjs');
     const preview = attr(block,'src');
     assert.ok(fs.existsSync(path.join(root,preview)),slug+' preview missing');
     const folder = 'images/galleries/'+slug+'/';
@@ -220,7 +221,7 @@ for (const file of ['css','js','images','fonts','demos','brand','favicon.svg','f
     'Walid-Chyboub-fr.pdf','404.html','thankyou.html','robots.txt']) {
     fs.cpSync(path.join(root,file),path.join(out,file),{
         recursive:true,
-        filter: source => source !== path.join(root,'images','galleries') &&
+        filter: source => source !== path.join(root,'images','galleries') && path.basename(source) !== 'sources.json' &&
             (path.dirname(source) !== path.join(root,'images','previews') || previews.has(source))
     });
 }

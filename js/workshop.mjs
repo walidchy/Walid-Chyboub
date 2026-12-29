@@ -4,6 +4,7 @@
 // js/workshop/, which opens on the same pose. ?workshopRenderer=webgl or
 // ?workshopRenderer=still forces either one.
 import {hardware} from './gpu.mjs';
+import {makePace} from './space/pace.mjs';
 
 const host = document.querySelector('#skills'), figure = host.querySelector('.workshop'), picture = figure.querySelector('img');
 const links = [...host.querySelectorAll('a')], root = document.documentElement;
@@ -15,7 +16,8 @@ const {min,max,abs,exp,PI} = Math, clamp = (x,a,b) => min(b,max(a,x));
 const forced = new URLSearchParams(location.search).get('workshopRenderer');
 const paused = () => root.classList.contains('paused');
 // Nothing is drawn behind a dialog (Star Map, AI Mode, a gallery) or in a hidden tab.
-const unseen = () => document.hidden || !!document.querySelector('dialog[open]');
+const dialogs = document.getElementsByTagName('dialog');
+const unseen = () => document.hidden || [...dialogs].some(dialog => dialog.open);
 let active = 0, stage = null, said = 0;
 
 // One button per project puts it on the big screen and shows its link.
@@ -42,6 +44,8 @@ async function select(i) {
     host.style.setProperty('--signal',PROJECTS[i][2]);
     links.forEach((link,j) => { link.hidden = j !== i; buttons[j].setAttribute('aria-pressed',String(j === i)); });
     if (stage) { stage.select(i); if (paused()) draw(); return; }
+    // The first picture is in the page already and waits until the visitor comes near.
+    if (picture.getAttribute('src') === source(i)) return;
     const next = new Image();
     next.src = source(i);
     await next.decode().catch(() => {});
@@ -73,8 +77,8 @@ const speak = who => who === 'cat' ? say('cat','Zzz…') : say('dev',LINES[said+
 
 // Live scene: he waves when he is met, types when he is left alone, and turns
 // back round for a pointer that comes close.
-let visible = false, frame = 0, last = 0, wave = 0, nap = 9, blink = 2.4, hover = null, moved = null, drag = null, idle = 0, spin = 0, turnTo = 0, tiltTo = 0, ratio = 1, slow = 0;
-const near = [0,0];
+let visible = false, frame = 0, last = 0, wave = 0, nap = 9, blink = 2.4, hover = null, moved = null, drag = null, idle = 0, spin = 0, turnTo = 0, tiltTo = 0, warm = 0;
+const near = [0,0], pace = makePace({top:1,glow:null});
 const point = e => { const box = figure.getBoundingClientRect(); return [(e.clientX-box.left)/box.width*2-1,1-(e.clientY-box.top)/box.height*2]; };
 function draw() { stage.render(); place(); }
 function greet(who='dev') {
@@ -85,7 +89,7 @@ function greet(who='dev') {
 function step(now) {
     frame = 0;
     if (!visible || paused() || unseen()) return;
-    const dt = min(.05,(now-last)/1000 || .016), s = stage.state;
+    const gap = now-last, dt = min(.05,gap/1000 || .016), s = stage.state;
     last = now;
     s.time += dt;
     if (moved) { hover = stage.pick(...moved); figure.style.cursor = drag ? 'grabbing' : hover === null ? 'grab' : 'pointer'; moved = null; }
@@ -107,22 +111,25 @@ function step(now) {
     const k = 1-exp(-9*dt);
     s.yaw += (turnTo+(over ? near[0]*.07 : 0)-s.yaw)*k; s.pitch += (tiltTo-(over ? near[1]*.03 : 0)-s.pitch)*k;
     draw();
-    // A screen that cannot keep up gets fewer pixels.
-    slow = dt > .024 ? slow+1 : max(0,slow-.5);
-    if (slow > 45 && ratio > .8) { ratio *= .8; slow = 0; fit(); }
+    // A screen that cannot keep up gets fewer pixels, and has them back once it can. The first frames say nothing yet.
+    if (warm < 40) warm++;
+    else if (gap < 250 && pace.frame(gap)) fit();
     frame = requestAnimationFrame(step);
 }
 const run = () => { if (stage && visible && !paused() && !unseen() && !frame) { last = performance.now(); frame = requestAnimationFrame(step); } };
-const fit = () => stage?.size(figure.clientWidth,figure.clientHeight,min(devicePixelRatio || 1,2)*ratio);
+const density = () => min(devicePixelRatio || 1,2);
+const fit = () => stage?.size(figure.clientWidth,figure.clientHeight,max(min(.8,density()),density()*pace.ratio));
 let over = false;
 
 async function live() {
     const {createWorkshop} = await import('./workshop/scene.mjs');
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');
-    const made = createWorkshop(canvas,{pictures:PROJECTS.map(([slug]) => document.querySelector('[data-gallery="'+slug+'"] img').getAttribute('src'))});
+    // A floor picture finer than the screen shows would only fill the memory of a phone.
+    const made = await createWorkshop(canvas,{tiles:figure.clientWidth*density() < 900 ? 1024 : 2048,
+        pictures:PROJECTS.map(([slug]) => document.querySelector('[data-gallery="'+slug+'"] img').getAttribute('src'))});
     await made.ready;
-    made.size(figure.clientWidth,figure.clientHeight,min(devicePixelRatio || 1,2));
+    made.size(figure.clientWidth,figure.clientHeight,density());
     made.select(active);
     await made.compile();
     figure.append(canvas,bubble);

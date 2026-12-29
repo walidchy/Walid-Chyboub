@@ -86,7 +86,7 @@ const AURORA = {
 };
 
 export function makeWorlds(projects, U, phone) {
-  const root = new THREE.Group(), globe = new THREE.SphereGeometry(1, phone ? 56 : 80, phone ? 36 : 52), ball = new THREE.SphereGeometry(1, 28, 18), shell = new THREE.SphereGeometry(HALO, 48, 32), block = new THREE.BoxGeometry(1, 1, 1), o = new THREE.Object3D(), tint = new THREE.Color(), gone = [];
+  const root = new THREE.Group(), globe = new THREE.SphereGeometry(1, phone ? 56 : 80, phone ? 36 : 52), small = new THREE.SphereGeometry(1, 36, 24), ball = new THREE.SphereGeometry(1, 28, 18), shell = new THREE.SphereGeometry(HALO, 48, 32), haze = new THREE.SphereGeometry(HALO, 28, 18), block = new THREE.BoxGeometry(1, 1, 1), o = new THREE.Object3D(), tint = new THREE.Color(), gone = [];
   // Small things out there are lit by the same light as the worlds: it comes from the centre of the map.
   const lit = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .35, roughness: .5 }), matt = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .85, metalness: 0, side: THREE.DoubleSide });
   let craft; const satellite = () => craft ??= kit().add(box(.2, .2, .3, .03, 1), '#c9ced6').add(box(.1, .1, .12, .02, 1), '#e0a245', [0, 0, .2]).add(box(.62, .015, .22, .004, 1), '#27457f', [.46, 0, 0]).add(box(.62, .015, .22, .004, 1), '#27457f', [-.46, 0, 0]).add(box(.04, .03, .24, .004, 1), '#d8dce2', [.14, 0, 0]).add(box(.04, .03, .24, .004, 1), '#d8dce2', [-.14, 0, 0]).mesh(lit).geometry;
@@ -124,7 +124,7 @@ export function makeWorlds(projects, U, phone) {
     const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 220 }, (_, k) => { const a = k / 220 * TAU; return V(Math.cos(a) * L.orbit, Math.sin(a) * Math.sin(L.tilt) * L.orbit, Math.sin(a) * L.orbit); })), new THREE.ShaderMaterial({ uniforms: own, ...add, vertexShader: `uniform vec3 at;varying float d,e;${LENS}void main(){vec4 m=modelMatrix*vec4(position,1.);d=distance(m.xyz,at);e=min(distance(m.xyz,cameraPosition),length(cameraPosition)*2.-10.);gl_Position=projectionMatrix*lens(viewMatrix*m);}`, fragmentShader: 'uniform vec3 b;uniform float lit,dim,birth,rise,trace;varying float d,e;void main(){gl_FragColor=vec4(mix(b,vec3(.6,.72,1.),.35)*(.055+.34*exp(-d*.3)+lit*.4)*(1.-dim*.7)*birth*rise*trace*smoothstep(2.,14.,e),1.);}' })); orbit.renderOrder = 5; root.add(orbit);
     // The ring or the shelves round it, as a disk with a direction: the names on the map keep clear of it.
     const hoop = L.ring ? { r: end, n: V(0, 1, 0).applyEuler(lean.rotation) } : L.escort === 'books' ? { r: 1.78, n: V(0, Math.cos(.38), Math.sin(.38)) } : L.escort === 'zellige' ? { r: 1.78, n: V(0, Math.cos(.3), -Math.sin(.3)) } : null;
-    return { p, L, g, lean, body, spin, own, hoop, r: L.r, pos: V(), vel: V(), lit: 0, dim: 0, rise: 1, speed: 1.15 / L.orbit ** 1.5 };
+    return { p, L, g, lean, body, air, spin, own, hoop, r: L.r, pos: V(), vel: V(), lit: 0, dim: 0, rise: 1, speed: 1.15 / L.orbit ** 1.5 };
   });
   root.list = list;
   const was = V();
@@ -149,6 +149,8 @@ export function makeWorlds(projects, U, phone) {
     } else if (job) { const done = job.next().value; if (done) { job = null; list[fine].sharp = done; wear(list[fine], done); } }
   };
   root.focus = i => { wanted = i; };
+  // From afar a world is made of fewer corners. `pixels` is the height of the picture; the outline stays within a fifth of one.
+  root.simplify = (camera, pixels) => { const span = pixels / (2 * Math.tan(camera.fov * Math.PI / 360)); for (const w of list) { const far = w.r * span / camera.position.distanceTo(w.pos) < 48; w.body.geometry = far ? small : globe; w.air.geometry = far ? haze : shell; } };
   root.ready = () => !!skins && list.every(w => w.base);
   return root;
 }

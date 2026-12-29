@@ -24,6 +24,7 @@ export function makePost(renderer){
     const scene=new THREE.Scene();
     scene.add(quad);
     const camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    const gl=renderer.getContext();
     const target=(depth)=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:depth,
         minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
     const sceneTarget=target(true);
@@ -107,6 +108,13 @@ export function makePost(renderer){
         get scale(){return settings.scale},
         setSize(w,h){width=w;height=h;size()},
         setTier(tier){settings=TIERS[tier]||TIERS.medium;size()},
+        // Its passes by the picture they draw into, for stage.mjs to build before the first frame.
+        passes(){
+            const all=mats=>new THREE.Scene().add(...mats.map(mat=>new THREE.Mesh(geometry,mat)));
+            return [[mips[0],all([prefilter,down,up])],[null,all([composite])]];
+        },
+        // The scene has been drawn into sceneTarget. Its depths are of no more use, so a phone need not store them.
+        drawn(){gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT])},
         // Bloom and composite; the scene must already be in sceneTarget.
         render(exposure=1){
             const auto=renderer.autoClear;

@@ -62,9 +62,9 @@ function rock() {
         }
         return [cos(a)*d,h,sin(a)*d];
     };
-    const facet = random(31);
+    const facet = random(31), grid = rings.map((_,k) => Array.from({length:sides},(_,i) => at(k,i)));
     for (let k=0;k<rings.length-1;k++) for (let i=0;i<sides;i++) {
-        const a = at(k,i), b = at(k,(i+1)%sides), c = at(k+1,i), d = at(k+1,(i+1)%sides);
+        const a = grid[k][i], b = grid[k][(i+1)%sides], c = grid[k+1][i], d = grid[k+1][(i+1)%sides];
         for (const face of k%2 === i%2 ? [[a,b,c],[b,d,c]] : [[a,b,d],[a,d,c]]) {
             const y = (face[0][1]+face[1][1]+face[2][1])/3, t = Math.min(1,Math.max(0,-y-.12)/.4), shade = t < 1 ? top.clone().lerp(body,t) : body.clone().lerp(deep,Math.min(1,(-y-.52)/1.7));
             shade.multiplyScalar(.82+.3*facet());
@@ -132,17 +132,19 @@ function emblem(c,w,h) {
     c.beginPath(); c.arc(149,72,7.5,0,tau); c.fill();
 }
 
-export function island({matte,glazed,metal}) {
+// `tiles` is the width of the floor's picture in pixels. `pause` lets the page go on between two parts of the work.
+export async function island({matte,glazed,metal},tiles,pause) {
     const root = new THREE.Group();
     const stone = new THREE.Mesh(rock(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true}));
     stone.receiveShadow = true;
     const floor = new THREE.Mesh(new THREE.CircleGeometry(FLOOR,96),glazed);
     floor.rotation.x = -PI/2; floor.receiveShadow = true;
-    glazed.map = painted(2048,2048,(c,size) => zellige(c,size));
-    glazed.bumpMap = painted(1024,1024,(c,size) => zellige(c,size,true),{srgb:false});
+    glazed.map = painted(tiles,tiles,(c,size) => zellige(c,size));
+    glazed.bumpMap = painted(tiles/2,tiles/2,(c,size) => zellige(c,size,true),{srgb:false});
     glazed.bumpScale = 1.4;
     const kerb = kit().add(new THREE.TorusGeometry(FLOOR,.055,10,120),'#dfe4f7',[0,-.02,0],[PI/2,0,0]).add(new THREE.CylinderGeometry(FLOOR,FLOOR+.03,.1,96,1,true),'#aab3dc',[0,-.06,0]).mesh(matte);
     root.add(stone,floor,kerb);
+    await pause();
     // Crystals grow from the underside and between the kerb and the edge.
     const crystal = kit(), rnd = random(11);
     for (const [a,r,y,n,down] of [[.42,2.6,-.1,4,0],[2.62,2.6,-.1,4,0],[4.3,2.62,-.1,4,0],[.8,1.62,-1.2,6,1],[1.7,1.15,-1.6,6,1],[2.7,1.75,-1.1,5,1],[4.4,1.5,-1.3,5,1],[5.7,1.4,-1.35,5,1]]) for (let i=0;i<n;i++) {
@@ -154,7 +156,9 @@ export function island({matte,glazed,metal}) {
     for (const [a,r,size] of [[1.5,2.62,.075],[1.58,2.7,.045],[3.75,2.62,.1],[3.62,2.72,.05],[.08,2.6,.07],[5.45,2.6,.09]]) loose.add(new THREE.IcosahedronGeometry(size,0),'#7a80c0',[cos(a)*r,-.1+size*.4,sin(a)*r],[a*3,a,r],[1.2,.8,1]);
     root.add(loose.mesh(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true})));
     const gems = crystal.mesh(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.18,flatShading:true,emissive:'#3a6dff',emissiveIntensity:.55}));
+    await pause();
     const tree = palm(matte);
+    await pause();
     tree.root.position.set(-1.98,0,-.98); tree.root.scale.setScalar(.95);
     // A flag with the WC mark, planted on the edge.
     const pole = kit().add(new THREE.CylinderGeometry(.016,.02,1.15,10),'#dfe6fa',[0,.5,0]).add(new THREE.SphereGeometry(.032,14,10),'#ffb84d',[0,1.09,0]).mesh(metal);

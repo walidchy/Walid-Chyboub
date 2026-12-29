@@ -180,7 +180,7 @@ input[type=hidden] { display: none }
 }
 
 .sky canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }
-.static-sky .portal { --fallback: url("../images/reactor.jpg") }
+.static-sky .portal { --fallback: url("../images/reactor.webp") }
 @media (scripting: none) {
     .clocks { display: none }
 }
@@ -281,6 +281,8 @@ html:has(dialog[open]) { overflow: hidden }
     position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: top right;
     object-view-box: var(--view); transition: transform .7s cubic-bezier(.2,.9,.3,1);
 }
+.modules picture { display: contents }
+.modules source { display: none }
 /* The words stand on the dark side, the picture in the corner across from them. */
 .modules a::before {
     content: ''; position: absolute; inset: 0; z-index: -1;
@@ -309,7 +311,8 @@ html:has(dialog[open]) { overflow: hidden }
     /* A name takes the width it needs, so five of them stand in one row on a phone. */
     .modules { grid-template-columns: repeat(5,auto) }
     .modules a { display: grid; place-items: center; aspect-ratio: auto; min-width: min-content; min-height: 48px; border-radius: 12px; font-size: clamp(12px,3vw,15px) }
-    .modules img { opacity: .4 }
+    /* Its picture is the part on show already (tools/cards.cjs). */
+    .modules img { opacity: .4; object-view-box: none }
     .modules span { display: block; padding: 9px 4px; text-align: center }
     .modules :is(small,i) { display: none }
     .feature .actions a { min-height: 44px; display: inline-flex; align-items: center }

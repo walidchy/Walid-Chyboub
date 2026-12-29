@@ -33,22 +33,35 @@ function reflections(renderer) {
     return map;
 }
 
-export function createWorkshop(canvas,{pictures,shadows=2048}) {
+// It is built in parts, so that the page can move and answer between them.
+const pause = () => new Promise(resolve => setTimeout(resolve));
+
+export async function createWorkshop(canvas,{pictures,shadows=2048,tiles=2048}) {
     const renderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+    // What asks the graphics card for an answer waits for all it was given before: ask now, while that is nothing.
+    const sharpest = renderer.capabilities.getMaxAnisotropy();
+    renderer.debug.checkShaderErrors = false;
     renderer.setClearColor(0,0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(21,1.25,1,40);
     scene.environment = reflections(renderer);
     scene.environmentIntensity = .62;
+    await pause();
     const matte = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78});
     const gloss = new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.32,clearcoat:.6,clearcoatRoughness:.2});
     const metal = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.95,envMapIntensity:1.5});
     const glazed = new THREE.MeshPhysicalMaterial({roughness:.42,clearcoat:.85,clearcoatRoughness:.16});
 
-    const world = new THREE.Group(), land = island({matte,glazed,metal}), work = desk({matte,gloss,metal}), dev = developer({matte,gloss,metal});
+    const world = new THREE.Group(), land = await island({matte,glazed,metal},tiles,pause);
+    await pause();
+    const work = desk({matte,gloss,metal});
+    await pause();
+    const dev = developer({matte,gloss,metal});
+    await pause();
     dev.root.position.set(-.62,0,1);
     world.add(land.root,work.root,dev.root);
     scene.add(world,land.moon);
@@ -72,12 +85,12 @@ export function createWorkshop(canvas,{pictures,shadows=2048}) {
     });
     const ready = Promise.all(pictures.map(async (src,i) => {
         const map = await loader.loadAsync(src);
-        map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = sharpest;
         map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
         maps[i] = map; show();
     }));
 
-    let stirred = -9;
+    let stirred = -9, shaded = -9;
     const state = {time:.4,turn:1,greet:1,yaw:0,pitch:0,look:[0,0],blink:0};
     function aim() {
         const a = VIEW.turn+state.yaw, b = min(1.25,max(-.12,VIEW.tilt+state.pitch));
@@ -105,13 +118,15 @@ export function createWorkshop(canvas,{pictures,shadows=2048}) {
         }
         work.lights.userData.tones.forEach((c,i) => work.lights.setColorAt(i,tone.copy(c).multiplyScalar(sin(t*(1.3+i%5*1.1)+i*2.4) > -.35 ? 1 : .16)));
         work.lights.instanceColor.needsUpdate = true;
+        // The shadows follow thirty times a second: nothing here moves so fast that it would show.
+        if (Math.abs(t-shaded) > .03) { shaded = t; renderer.shadowMap.needsUpdate = true; }
         aim();
         renderer.render(scene,camera);
     }
     const ray = new THREE.Raycaster(), spot = new THREE.Vector2(), bubble = new THREE.Vector3();
     return {
         ready, state, render, camera,
-        size(width,height,ratio) { renderer.setPixelRatio(ratio); renderer.setSize(width,height,false); camera.aspect = width/height; camera.updateProjectionMatrix(); },
+        size(width,height,ratio) { renderer.setDrawingBufferSize(width,height,ratio); camera.aspect = width/height; camera.updateProjectionMatrix(); },
         select(i) { active = i; show(); },
         // What lies under a point of the canvas, given from -1 to 1: a screen's project, 'dev', 'cat' or nothing.
         pick(x,y) {

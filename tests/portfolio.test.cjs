@@ -378,7 +378,7 @@ test('touch case studies work with WebGL disabled and reduced motion', async t =
         const backdrop = getComputedStyle(portal,'::before');
         const mark = getComputedStyle(portal,'::after');
         const {x,y,width,height} = portal.getBoundingClientRect();
-        return backdrop.backgroundImage.includes('reactor.jpg') && mark.backgroundImage.includes('wc.svg') &&
+        return backdrop.backgroundImage.includes('reactor.webp') && mark.backgroundImage.includes('wc.svg') &&
             getComputedStyle(portal).isolation === 'isolate' && Number(backdrop.zIndex) < 0 &&
             mark.opacity === '1' && document.elementFromPoint(x+width/2,y+height/2).closest('.portal') === portal;
     }));
@@ -793,17 +793,17 @@ test('a frame much wider than the others stands as tall as them', async t => {
 
 test('verified covers and technical evidence remain accessible', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
+    const {cards} = require('../tools/cards.cjs'), cut = new Map(cards().map(({name,source}) => [name,source]));
     for (const [slug, screen, phone] of [['lifeos','dashboard','phone'],['notebookcw','answer','phone'],['security-lab','review','phone']]) {
-        for (const [frame, key] of [['window',screen],['phone',phone]]) {
-            const img = p.locator('#card-'+slug+' .'+frame+' img');
-            const src = await img.getAttribute('src');
-            if (slug === 'security-lab') {
-                assert.match(src,/^images\/galleries\/security-lab\/v[0-9a-f]{12}\//);
-                assert.ok(src.endsWith('/'+key+'.webp'));
-            } else {
-                assert.equal(src,'images/galleries/'+slug+'/'+key+'.webp');
-            }
+        const src = await p.locator('#card-'+slug+' .window img').getAttribute('src');
+        if (slug === 'security-lab') {
+            assert.match(src,/^images\/galleries\/security-lab\/v[0-9a-f]{12}\//);
+            assert.ok(src.endsWith('/'+screen+'.webp'));
+        } else {
+            assert.equal(src,'images/galleries/'+slug+'/'+screen+'.webp');
         }
+        assert.equal(await p.locator('#card-'+slug+' .phone img').getAttribute('src'),'/images/cards/'+slug+'-phone.webp');
+        assert.equal(cut.get(slug+'-phone'),'images/galleries/'+slug+'/'+phone+'.webp');
     }
     await p.goto(origin+'/projects/sentinel-ai/');
     await p.locator('.lightbox:not([aria-busy]) img').waitFor();
@@ -1195,7 +1195,8 @@ test('NotebookCW opens its seven full screenshots from the phone in its cover', 
     const cover = p.locator('#card-notebookcw .phone img');
     await cover.scrollIntoViewIfNeeded();
     await cover.evaluate(img => img.decode());
-    assert.equal(await cover.evaluate(img => img.naturalWidth),780);
+    // Cut to the size of a phone on a card (tools/cards.cjs), from the capture that closes the gallery.
+    assert.equal(await cover.evaluate(img => img.naturalWidth),288);
     await cover.click();
     for (const key of ['answer','briefing','quiz','result','compare','welcome','phone']) {
         await p.locator('.lightbox:not([aria-busy]) img').waitFor();
@@ -1320,7 +1321,7 @@ test('synchronous WebGL status checks leave the intro free to fade', async t => 
     });
     await p.reload();
     await p.locator('#cosmos').waitFor({state:'visible'});
-    assert.deepEqual(await p.evaluate(() => window.linkChecks),[true,true]);
+    assert.deepEqual(await p.evaluate(() => window.linkChecks),[true,true,true,true]);
 });
 
 test('retired demo is absent from the build and redirects to DevBrain',()=>{
@@ -2822,6 +2823,10 @@ test('The Star Map takes its sharpness back after a slow moment, and leaves a sc
     assert.deepEqual([busy.ratio,busy.glow],[1.25,true]);
     // A long frame now and then changes nothing.
     assert.deepEqual(run(makePace({top:1.25}),30,(pace,n)=>n%6?17:n%18?50:116),[]);
+    // The homepage has no glow to give or to take back: only pixels.
+    const plain=makePace({top:1,glow:null});
+    assert.ok(run(plain,10,crawl).every(step=>step[2]===null)&&plain.ratio===.5);
+    assert.ok(run(plain,15,quick).every(step=>step[2]===null)&&plain.ratio===1);
 });
 
 test('Orbit says so when the microphone is blocked, missing or unsupported, and typing still works',async t=>{
@@ -3007,8 +3012,10 @@ test('Orbit remembers mute across visits, including questions and the briefing',
     const clips=[];
     p.on('request',req=>{if(req.url().endsWith('.mp3'))clips.push(req.url())});
     const f=p.frameLocator('#assistant iframe');
+    // Its topics are made by the script that also reads and answers the button.
+    const ready=()=>f.locator('nav button').first().waitFor({state:'attached'});
     await p.click('#open-orbit');
-    await f.locator('#ask').waitFor();
+    await ready();
     assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'true');
     await f.locator('#sound').click();
     await f.locator('#exit').click();
@@ -3016,7 +3023,7 @@ test('Orbit remembers mute across visits, including questions and the briefing',
     await p.reload();
     clips.length=0;
     await p.click('#open-orbit');
-    await f.locator('#ask').waitFor();
+    await ready();
     assert.equal(await f.locator('#sound').getAttribute('aria-pressed'),'false');
     // In silence the briefing is written out, and nothing is played.
     await f.locator('#view').click();
@@ -3840,6 +3847,20 @@ test('Orbit keeps a spoken conversation going until the microphone is turned off
     await p.waitForTimeout(700);
     assert.equal(await p.evaluate(()=>window.starts),starts,'the microphone stays off');
     assert.equal(await p.locator('#mic').getAttribute('aria-label'),'Start voice input');
+});
+
+test('AI Mode builds its programs once, before its first frame',async t=>{
+    const p=await visit(t,{reducedMotion:'no-preference'});
+    await p.addInitScript(()=>{
+        const api=WebGL2RenderingContext.prototype,link=api.linkProgram;
+        window.built=[];
+        api.linkProgram=function(program){window.built.push(document.getElementById('sky').hasAttribute('data-ready'));return link.call(this,program)};
+    });
+    await p.goto(origin+'/demos/orbit/?renderer=webgl');
+    await p.waitForFunction(()=>document.body.dataset.phase==='awake',null,{timeout:30000});
+    const built=await p.evaluate(()=>window.built);
+    assert.ok(built.length>10,built.length+' programs');
+    assert.equal(built.filter(Boolean).length,0,'programs built again while the scene was on show');
 });
 
 test('Orbit picks WebGL2 only in hardware and falls back to Canvas 2D when WebGL is missing or lost',async t=>{
@@ -5372,6 +5393,90 @@ test('the hero emblem turns 3D on a hardware GPU and stays flat on a software re
         assert.ok(await page.locator('.portal').evaluate(portal=>getComputedStyle(portal,'::after').opacity!=='0'));
         assert.deepEqual(errors,[]);
     }finally{await software.close()}
+});
+
+// The stars, the station and the meteors are drawn on the graphics card, and on
+// a 2D canvas where there is none or while it is lost. Both do the same sum.
+test('the stars look the same from the graphics card as from the 2D canvas, which steps in when the card is lost',async t=>{
+    const p=await visit(t,{viewport:{width:900,height:640}});
+    assert.ok(await p.evaluate(()=>!starlight&&!document.querySelector('#dust').hidden),'without a graphics card the 2D canvas keeps them');
+    await p.route('**/js/gpu.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export const hardware=()=>true;'}));
+    await p.reload();
+    await p.waitForFunction(()=>starlight?.ready,null,{timeout:30000});
+    // Nothing else on show, and the scene stands still, so both draw one moment. The station is not beside the lens.
+    await p.addStyleTag({content:'body>:not(.sky),.sky>:not(#stars,#dust){visibility:hidden!important}'});
+    const picture=async()=>{
+        await p.evaluate(()=>{state.probeTime=2;schedule();return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))});
+        return (await p.screenshot()).toString('base64');
+    };
+    const card=await picture();
+    assert.ok(await p.locator('#dust').isHidden(),'the 2D canvas is out of the way');
+    await p.evaluate(()=>{window.lost=document.querySelector('#stars').getContext('webgl2').getExtension('WEBGL_lose_context');lost.loseContext()});
+    await p.waitForFunction(()=>!starlight.ready);
+    const sheet=await picture();
+    assert.ok(await p.locator('#dust').isVisible()&&await p.locator('#stars').isHidden());
+    const {off,far,light}=await p.evaluate(async images=>{
+        const [a,b]=await Promise.all(images.map(async data=>{
+            const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
+            const c=new OffscreenCanvas(img.width,img.height).getContext('2d');c.drawImage(img,0,0);
+            return c.getImageData(0,0,img.width,img.height).data;
+        }));
+        let off=0,far=0,x=0,y=0;
+        for(let i=0;i<a.length;i+=4){const d=Math.abs(a[i]-b[i]);off+=d;far+=d>90;x+=a[i];y+=b[i]}
+        return {off:off/a.length*4,far:far/a.length*4,light:x/y};
+    },[card,sheet]);
+    assert.ok(off<.6&&far<.0006&&Math.abs(light-1)<.06,JSON.stringify({off,far,light}));
+    await p.evaluate(()=>lost.restoreContext());
+    await p.waitForFunction(()=>starlight.ready,null,{timeout:30000});
+    await picture();
+    assert.ok(await p.locator('#dust').isHidden()&&await p.locator('#stars').isVisible());
+});
+
+test('the homepage draws fewer pixels on a screen that falls behind and takes them back once it keeps up',async t=>{
+    const p=await visit(t);
+    await p.waitForFunction(()=>pace);
+    // Frames of so many milliseconds, for so many seconds.
+    const frames=(ms,seconds)=>p.evaluate(([ms,seconds])=>{settled=0;last=1;for(let i=0;i<seconds*1000/ms;i++)judge(ms);return [state.budget,state.sharp]},[ms,seconds]);
+    assert.deepEqual(await frames(16.7,10),[1250000,1]);
+    const [slow,sharp]=await frames(60,10);
+    assert.ok(slow<700000&&sharp>=.5,slow+' at '+sharp);
+    assert.deepEqual(await frames(16.7,30),[1250000,1]);
+    // A phone draws every other frame of its screen, so 33 ms is on time there.
+    await p.setViewportSize({width:390,height:844});
+    await p.waitForFunction(()=>state.width===390);
+    assert.deepEqual(await frames(33.4,20),[610000,1]);
+});
+
+test('phones and small laptops get pictures cut to size, and every cut is up to date',async t=>{
+    const {cards,origin:stamp}=require('../tools/cards.cjs'),folder=path.join(__dirname,'../images/cards');
+    const made=JSON.parse(fs.readFileSync(path.join(folder,'sources.json'),'utf8')),list=cards();
+    for(const card of list)assert.equal(made[card.name],stamp(card),card.name+' is out of date: run node tools/cards.cjs');
+    assert.deepEqual(fs.readdirSync(folder).sort(),[...list.map(card=>card.name+'.webp'),'sources.json'].sort());
+    // Which file each picture took: the name of a cut, or `whole`.
+    const taken=async options=>{
+        const p=await visit(t,options);
+        return p.evaluate(async()=>{
+            const all={};
+            for(const [part,selector] of Object.entries({tab:'.modules img',scene:'.display img',cover:'.window img',phone:'.cover .phone img'}))
+                for(const img of document.querySelectorAll(selector)){
+                    img.loading='eager';await img.decode();
+                    const slug=(img.closest('a[data-entry]')?.dataset.entry||img.closest('article').id).replace(/^(info|card)-/,'');
+                    (all[slug]??={})[part]=img.currentSrc.match(/images\/cards\/(.+)\.webp$/)?.[1].replace(slug,'cut')||'whole';
+                }
+            return all;
+        });
+    };
+    const small=await taken({viewport:{width:360,height:800},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+    assert.deepEqual(small.nexus,{tab:'cut',scene:'cut-cover',cover:'whole',phone:'cut-phone'});
+    // Its scene enlarges a part of the screenshot.
+    assert.deepEqual(small['devbrain-ai'],{tab:'cut',scene:'whole',cover:'whole',phone:'cut-phone'});
+    const laptop=await taken({viewport:{width:1366,height:768}});
+    assert.deepEqual(laptop.athar,{tab:'cut-cover',scene:'cut-cover',cover:'cut-cover',phone:'cut-phone'});
+    assert.equal(laptop.genesis.cover,'whole','a cover that enlarges a part keeps the whole file');
+    const sharp=await taken({viewport:{width:1440,height:900},deviceScaleFactor:2});
+    assert.deepEqual(sharp.lifeos,{tab:'whole',scene:'whole',cover:'whole',phone:'cut-phone'});
+    // The desk's picture waits until the visitor comes near.
+    assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/<figure class="workshop"><img src="[^"]+" [^>]*loading="lazy"/);
 });
 
 test('ATHAR shows its pictures and its code, and neither map gives it a live demo', async t => {

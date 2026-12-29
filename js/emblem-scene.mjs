@@ -29,11 +29,11 @@ vec3 hue(float a){
 // Light added over the page: premultiplied colour with alpha at its brightest channel.
 vec4 light(vec3 c){c=max(c,0.);return vec4(c,min(1.,max(c.r,max(c.g,c.b))));}
 `;
-// Glows add to whatever lies beneath the canvas.
-const glow = {transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation,
+// Glows add to whatever lies beneath the canvas. The canvas has no depths: the order of drawing says what is in front.
+const glow = {transparent:true, depthTest:false, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation,
     blendSrc:THREE.OneFactor, blendDst:THREE.OneFactor, blendSrcAlpha:THREE.OneFactor, blendDstAlpha:THREE.OneFactor};
 // Shade laid over the page: premultiplied colour, ordinary coverage.
-const shade = {transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation,
+const shade = {transparent:true, depthTest:false, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation,
     blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor, blendSrcAlpha:THREE.OneFactor, blendDstAlpha:THREE.OneMinusSrcAlphaFactor};
 const quad = `varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 
@@ -126,7 +126,7 @@ export function mount() {
     canvas.setAttribute('aria-hidden','true');
     canvas.style.opacity = '0';
     document.querySelector('.sky').append(canvas);
-    const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, premultipliedAlpha:true, powerPreference:'high-performance'});
+    const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:false, depth:false, premultipliedAlpha:true, powerPreference:'high-performance'});
     renderer.setClearColor(0x000000,0);
     // No synchronous link checks: without parallel shader compilation they stall
     // the main thread, which the homepage keeps free (see cosmos.js).
@@ -135,12 +135,17 @@ export function mount() {
     const camera = new THREE.PerspectiveCamera(30,1,.1,60);
     camera.position.set(0,0,DISTANCE);
     camera.updateMatrixWorld();
+    // Only the mark has hard edges. It is drawn by itself, as large as it can get, with its edges smoothed, and that
+    // picture is laid over the light behind it. Smoothing the whole canvas cost more than everything drawn on it.
+    const cut = new THREE.WebGLRenderTarget(1,1,{samples:4, resolveDepthBuffer:false, minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter});
+    const stage = new THREE.Scene(), lens = camera.clone();
+    lens.updateMatrixWorld();
+    // Where that picture lies on the canvas, in pixels from the lower left: x, y, width, height.
+    const piece = {uMark:{value:cut.texture}, uPlace:{value:new THREE.Vector4()}};
 
     // The dark disc the flat mark sat on (.portal::after in style.css): solid to
     // .131 of the radius, 93% at .246 and clear at .367, blended as CSS does.
-    // It is drawn first, with the opaque mark (not after it, with the glows), so
-    // the parts of the mark that turn behind its plane stay in front of it.
-    const disc = new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4), new THREE.ShaderMaterial({...shade, transparent:false,
+    const disc = new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4), new THREE.ShaderMaterial({...shade,
         vertexShader:quad,
         fragmentShader:`varying vec2 vP;
             void main(){float d=length(vP)*${UNIT};
@@ -157,35 +162,42 @@ export function mount() {
             gl_FragColor=light(c);}`}));
     bloom.position.z = -.5;
     bloom.renderOrder = -2;
-    // Shafts of light turn slowly between the mark and the rings, and a thin
-    // horizontal streak opens with each pulse.
-    const rays = new THREE.Mesh(new THREE.PlaneGeometry(9,9), new THREE.ShaderMaterial({...glow,
-        uniforms:{uTime:{value:0},uFlare:{value:0},uPull:{value:0}},vertexShader:quad,
-        fragmentShader:`uniform float uTime,uFlare,uPull;varying vec2 vP;${GLSL}
-            void main(){float d=length(vP),a=atan(vP.y,vP.x);
+    // Shafts of light turn slowly between the mark and the rings. How bright each is gets worked out at the corners
+    // of a fine ring, and only how it fades outward at every pixel: they cover the whole canvas.
+    const rays = new THREE.Mesh(new THREE.RingGeometry(1.04,6.5,384,10), new THREE.ShaderMaterial({...glow,
+        uniforms:{uTime:{value:0},uFlare:{value:0},uPull:{value:0}},
+        vertexShader:`uniform float uTime,uFlare,uPull;varying vec2 vP;varying vec3 vC;${GLSL}
+            void main(){vP=position.xy;float a=atan(vP.y,vP.x);
             float n=.5+.5*sin(a*5.+uTime*.11+1.7*sin(a*2.-uTime*.07)),m=.5+.5*sin(a*11.-uTime*.17+2.*sin(a*3.+uTime*.05));
-            float shaft=pow(n*m,2.2)*smoothstep(1.05,1.6,d)*exp(-(d-1.05)*1.05)*(.2+.16*uPull+.5*uFlare);
-            float streak=exp(-abs(vP.y)*60.)*exp(-abs(vP.x)*.85)*smoothstep(4.5,3.,abs(vP.x))*uFlare*.55;
-            gl_FragColor=light(hue(a)*shaft+vec3(.62,.9,1.)*streak);}`}));
-    rays.position.z = -.6;
-    rays.renderOrder = -2;
-    scene.add(disc, bloom, rays);
+            vC=hue(a)*pow(n*m,2.2)*(.2+.16*uPull+.5*uFlare);
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader:`varying vec2 vP;varying vec3 vC;${GLSL}
+            void main(){float d=length(vP);gl_FragColor=light(vC*smoothstep(1.05,1.6,d)*exp(-(d-1.05)*1.05));}`}));
+    // A thin horizontal streak opens with each pulse.
+    const streak = new THREE.Mesh(new THREE.PlaneGeometry(9,.24), new THREE.ShaderMaterial({...glow,
+        uniforms:{uFlare:rays.material.uniforms.uFlare},vertexShader:quad,
+        fragmentShader:`uniform float uFlare;varying vec2 vP;${GLSL}
+            void main(){gl_FragColor=light(vec3(.62,.9,1.)*exp(-abs(vP.y)*60.-abs(vP.x)*.85)*smoothstep(4.5,3.,abs(vP.x))*uFlare*.55);}`}));
+    for (const light of [rays,streak]) { light.position.z = -.6; light.renderOrder = -2; }
+    scene.add(disc, bloom, rays, streak);
 
-    const rings = makeRings(glow, UNIT);
+    const rings = makeRings(glow, UNIT, piece);
     scene.add(rings.group);
     const mark = new THREE.Group();
-    scene.add(mark);
+    stage.add(mark);
     const shapes = markShapes();
     const extrude = {depth:.22, bevelEnabled:true, bevelThickness:.035, bevelSize:.02, bevelSegments:6, curveSegments:48};
     const chrome = new THREE.MeshMatcapMaterial({matcap:matcap('#f6faff','#9fb6dc','#0d1830')});
     const glass = new THREE.MeshMatcapMaterial({matcap:matcap('#6ae8ff','#1a8fe6','#06163a')});
+    // Three.js would leave the colours of a picture that is not the canvas unencoded.
+    chrome.onBeforeCompile = glass.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>','gl_FragColor=sRGBTransferOETF(gl_FragColor);'); };
     const solid = new THREE.Group();
     solid.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shapes.w,extrude),chrome), new THREE.Mesh(new THREE.ExtrudeGeometry(shapes.c,extrude),glass));
     // Centred in depth; the face lies at depth/2 plus the bevel.
     solid.position.z = -extrude.depth/2;
     mark.add(solid);
     // A band of light that sweeps across the face of the letters.
-    const sheen = new THREE.Mesh(new THREE.ShapeGeometry([...shapes.w,...shapes.c],32), new THREE.ShaderMaterial({...glow,
+    const sheen = new THREE.Mesh(new THREE.ShapeGeometry([...shapes.w,...shapes.c],32), new THREE.ShaderMaterial({...glow, depthTest:true,
         uniforms:{uSweep:{value:-9}},vertexShader:quad,
         fragmentShader:`uniform float uSweep;varying vec2 vP;${GLSL}
             void main(){float x=vP.x+vP.y*.5-uSweep;gl_FragColor=light(vec3(.95,1.,1.)*exp(-x*x*260.)*.85);}`}));
@@ -199,9 +211,16 @@ export function mount() {
             void main(){vec4 t=texture2D(uMap,vUv);gl_FragColor=light(t.rgb*t.a*uLevel);}`}));
     neon.position.set(.0025,0,-.2);
     neon.renderOrder = -1;
-    mark.add(neon);
+    // It turns with the mark, behind it.
+    const back = new THREE.Group();
+    back.add(neon);
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.ShaderMaterial({...shade, uniforms:{...piece, uCanvas:{value:1}},
+        vertexShader:`uniform vec4 uPlace;uniform float uCanvas;void main(){gl_Position=vec4((uPlace.xy+(position.xy+.5)*uPlace.zw)/uCanvas*2.-1.,0.,1.);}`,
+        fragmentShader:`uniform sampler2D uMark;uniform vec4 uPlace;void main(){gl_FragColor=texture2D(uMark,(gl_FragCoord.xy-uPlace.xy)/uPlace.zw);}`}));
+    card.frustumCulled = false;
+    scene.add(back, card);
     // The pulse's front, a faint ring; the reactor lights the rails it crosses.
-    const pulse = new THREE.Mesh(new THREE.PlaneGeometry(9,9), new THREE.ShaderMaterial({...glow, depthTest:false,
+    const pulse = new THREE.Mesh(new THREE.PlaneGeometry(9,9), new THREE.ShaderMaterial({...glow,
         uniforms:{uRadius:{value:0},uWidth:{value:.05},uLevel:{value:0}},vertexShader:quad,
         fragmentShader:`uniform float uRadius,uWidth,uLevel;varying vec2 vP;${GLSL}
             void main(){float d=length(vP),x=(d-uRadius)/uWidth;
@@ -213,13 +232,18 @@ export function mount() {
     let pixels = 0, size = 0, ratio = 0, place = '', born = -1, lost = false, shown = -1;
     // The canvas covers only the lens and the pulse's reach, three radii square,
     // at the screen's own density (so the mark is as sharp as the flat one) up to
-    // about 1480 device pixels a side.
-    function resize(radius) {
-        const r = min(devicePixelRatio||1, 3, 1480/(radius*3)), p = Math.ceil(radius*3*r);
+    // about 1480 device pixels a side. A screen that falls behind gets fewer (`sharp`, script.js), but not so few that
+    // the mark looks soft.
+    function resize(radius,sharp) {
+        const full = min(devicePixelRatio||1, 3, 1480/(radius*3)), r = max(min(full,1.25),full*sharp), p = Math.ceil(radius*3*r);
         if (p === pixels && r === ratio) return;
         pixels = p; ratio = r; size = p/r;
         renderer.setSize(p,p,false);
         canvas.style.width = canvas.style.height = size+'px';
+        // Room for the mark at any angle and at its largest, when the visitor leaves (`approach`).
+        const unit = radius*UNIT*1.22*r;
+        cut.setSize(2*Math.ceil(.9*unit),2*Math.ceil(.68*unit));
+        card.material.uniforms.uCanvas.value = p;
     }
     function draw(state, paused) {
         if (lost) return 0;
@@ -230,7 +254,7 @@ export function mount() {
             if (shown !== 0) { canvas.style.visibility = 'hidden'; shown = 0; }
             return 0;
         }
-        resize(state.radius);
+        resize(state.radius,state.sharp);
         const t = state.time, pull = state.pull || 0;
         if (born < 0) born = paused ? t-10 : t;
         const age = paused ? 10 : t-born;
@@ -247,12 +271,19 @@ export function mount() {
         const x0 = Math.round((cx-size/2)*ratio)/ratio, y0 = Math.round((cy-size/2)*ratio)/ratio;
         if (place !== x0+','+y0) { place = x0+','+y0; canvas.style.transform = `translate(${x0}px,${y0}px)`; }
         const focal = state.radius*UNIT*DISTANCE*(1+.22*state.approach), n = camera.near;
-        camera.projectionMatrix.makePerspective((x0-cx)*n/focal,(x0+size-cx)*n/focal,(cy-y0)*n/focal,(cy-y0-size)*n/focal,n,camera.far);
+        const left = (x0-cx)*n/focal, bottom = (cy-y0-size)*n/focal, pixel = n/focal/ratio;
+        camera.projectionMatrix.makePerspective(left,left+pixels*pixel,bottom+pixels*pixel,bottom,n,camera.far);
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+        // The mark's own picture is a piece of the same view, on the same pixels.
+        const {width,height} = cut, x = Math.round((cx-x0)*ratio-width/2), y = Math.round((y0+size-cy)*ratio-height/2);
+        piece.uPlace.value.set(x,y,width,height);
+        lens.projectionMatrix.makePerspective(left+x*pixel,left+(x+width)*pixel,bottom+(y+height)*pixel,bottom+y*pixel,n,lens.far);
+        lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert();
         // Turn with the reactor's rails (reactor.js), swaying a little so the bevels catch the light.
         const sway = paused ? 0 : 1;
         mark.rotation.set(-.26*state.y+sin(t*.37)*.08*sway, -.32*state.x+sin(t*.5)*.22*sway, 0);
         mark.scale.setScalar(.9+.1*settle(age/.9));
+        back.rotation.copy(mark.rotation); back.scale.copy(mark.scale);
         const since = state.waveAge ?? 99, level = state.waveLevel || 0;
         const flare = paused ? 0 : Math.exp(-since*3.5)*fade;
         const ignite = Math.exp(-age*2.2);
@@ -260,6 +291,7 @@ export function mount() {
         bloom.visible = bloom.material.uniforms.uFlare.value > .004;
         const shafts = rays.material.uniforms;
         shafts.uTime.value = t; shafts.uFlare.value = min(1,flare+ignite); shafts.uPull.value = pull;
+        streak.visible = shafts.uFlare.value > .004;
         neon.material.uniforms.uLevel.value = (1+.08*sin(t*1.6)*sway)*(1+.6*pull+.9*flare+1.2*ignite);
         const u = pulse.material.uniforms;
         u.uRadius.value = (state.waveRadius||0)/UNIT;
@@ -271,6 +303,9 @@ export function mount() {
         sheen.material.uniforms.uSweep.value = sweep >= 0 && sweep <= 1 ? -1.3+2.6*sweep : -9;
         sheen.visible = sweep >= 0 && sweep <= 1;
         rings.update(state,ratio);
+        renderer.setRenderTarget(cut);
+        renderer.render(stage,lens);
+        renderer.setRenderTarget(null);
         renderer.render(scene,camera);
         return opacity;
     }
@@ -284,13 +319,17 @@ export function mount() {
     canvas.addEventListener('webglcontextlost', teardown, {once:true});
     window.addEventListener('pagehide', event => {
         if (event.persisted || lost) return;
-        scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
-        chrome.matcap.dispose(); glass.matcap.dispose(); halo.texture.dispose();
+        for (const part of [scene,stage]) part.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+        chrome.matcap.dispose(); glass.matcap.dispose(); halo.texture.dispose(); cut.dispose();
         renderer.dispose();
         teardown();
     });
-    // Compile before the first visible frame, then take over from the flat mark.
-    renderer.compileAsync(scene,camera).catch(() => {}).then(() => {
+    // Compile before the first visible frame, each program for the picture it draws into, then take over from the flat mark.
+    renderer.setRenderTarget(cut);
+    const built = [renderer.compileAsync(stage,lens)];
+    renderer.setRenderTarget(null);
+    built.push(renderer.compileAsync(scene,camera));
+    Promise.all(built).catch(() => {}).then(() => {
         if (lost) return;
         window.drawEmblem = draw;
         html.classList.add('emblem');

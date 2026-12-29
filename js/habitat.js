@@ -2,7 +2,7 @@
 // edges of the modules stay steady as the station moves across the hero.
 const habitat = (() => {
     const {sin, cos, PI} = Math, arc = 2*PI/12;
-    let tile, last = -1;
+    let tile, last = NaN;
     function paint(c, t) {
         c.resetTransform();
         c.clearRect(0, 0, 256, 256);
@@ -101,12 +101,19 @@ const habitat = (() => {
         lamp(-27*offset,0,17,'#3dccff');
         lamp(-27*offset,0,7,'#c7fcff');
     }
-    return function station(c,x,y,r,t) {
-        if(!tile) { tile=document.createElement('canvas'); tile.width=tile.height=256; }
-        const frame=Math.floor(t*15);
-        if(last!==frame) { paint(tile.getContext('2d'),t); last=frame; }
-        const size=r*1.28;
-        c.save(); c.imageSmoothingQuality='high';
-        c.drawImage(tile,x-size,y-size,2*size,2*size); c.restore();
+    return {
+        paint,
+        // Half the width of its picture, for a ring of radius r.
+        reach: r => r*1.28,
+        // It turns slowly. A new picture is due once its rim has moved by a fifth of a pixel or so, and at most
+        // fifteen times for each second of its clock.
+        due: (painted,t,r) => !(Math.abs(t-painted) < .9/Math.min(15,r*.5)),
+        draw(c,x,y,r,t) {
+            if(!tile) { tile=document.createElement('canvas'); tile.width=tile.height=256; }
+            if(this.due(last,t,r)) { paint(tile.getContext('2d'),t); last=t; }
+            const size=this.reach(r);
+            c.save(); c.imageSmoothingQuality='high';
+            c.drawImage(tile,x-size,y-size,2*size,2*size); c.restore();
+        }
     };
 })();

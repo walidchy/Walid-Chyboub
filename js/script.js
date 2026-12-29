@@ -15,7 +15,7 @@ const markers = scenes.map((scene, index) => {
     return a;
 });
 
-const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, budget: 1250000, waveAge: 4, waveRadius: 0, waveLevel: 0 };
+const state = { approach: 0, selection: 0, spin: 0, activation: 1, heroVisible: true, x: 0, y: 0, time: 0, probeTime: 0, journey: 0, pull: 0, sharp: 1, budget: 1250000, waveAge: 4, waveRadius: 0, waveLevel: 0 };
 // Where each scene stands on the road the sky is painted along: 1 is the plain at dawn, 2 the ice, 3 the ringed
 // world, and the index starts at 4. The first three featured projects share the plain and its sun, lower at each
 // one. A new project takes a place between two others.
@@ -29,10 +29,24 @@ function skyAt(journey) {
 // the 3D emblem flares as it leaves (emblem-scene.mjs). Seconds.
 const PULSE_EVERY = 6.5, PULSE = 1.8;
 let stops, active = -1, paused = motion.matches || navigator.connection?.saveData;
-let pending = 0, last = 0, slow = 0, mx = 0, my = 0, velocity = 0;
+let pending = 0, last = 0, mx = 0, my = 0, velocity = 0;
+// How sharp the sky and the emblem are drawn. A screen that falls behind gets fewer pixels, and has them back once it
+// keeps up (space/pace.mjs). The first seconds are busy with loading and say nothing about it.
+let pace, settled = Infinity;
+function judge(gap) {
+    // A phone draws every other frame of its screen.
+    if (pace && last > settled && gap < 250 && pace.frame(state.width < 800 ? gap-16.7 : gap)) sharpen();
+}
+function sharpen() {
+    state.sharp = pace?.ratio ?? 1;
+    // On a phone the sky keeps at least 234,000 pixels: fewer look coarse.
+    state.budget = state.width < 800 ? 610000*Math.max(.62,state.sharp)**2 : 1250000*state.sharp**2;
+}
+// The stars, the station and the meteors are drawn on the graphics card (starlight.mjs). This 2D canvas carries them
+// until that is ready, and where there is none; after that it only has the clock around the lens.
 const dust = document.querySelector('#dust');
-let ctx;
-// Give the branded HTML a paint before drawing either canvas.
+let ctx, starlight, awake = false;
+// Give the branded HTML a paint before drawing any canvas.
 function afterHeroPaint(start) {
     if (!window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
         requestAnimationFrame(() => requestAnimationFrame(start));
@@ -55,8 +69,11 @@ function afterHeroPaint(start) {
 }
 afterHeroPaint(() => {
     window.dispatchEvent(new Event('orbit:hero-painted'));
-    resizeDust();
+    awake = true;
     schedule();
+    import('./starlight.mjs').then(({createStarlight}) => { starlight = createStarlight(document.querySelector('#stars')); })
+        .catch(error => console.warn('Drawing the stars on a 2D canvas',error));
+    import('./space/pace.mjs').then(({makePace}) => { pace = makePace({top:1,glow:null}); }).catch(() => {});
 });
 const stars = [];
 
@@ -66,22 +83,29 @@ function measure() {
     stops = scenes.map(scene => scene.offsetTop);
     const room = Math.max(48, headline.offsetTop-centerHeight()-18);
     state.radius = Math.min(state.width*.323,state.height*.207,room/1.19);
-    if (state.width < 800) state.budget = Math.min(state.budget,610000);
-    if (ctx) resizeDust();
+    sharpen();
     portal.style.width = state.radius * 1.9 + 'px';
     portal.style.top = centerHeight() + 'px';
     schedule();
 }
 
-function resizeDust() {
-    const density = Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
-    const w = Math.floor(state.width*density), h = Math.floor(state.height*density);
-    if (!ctx || dust.width !== w || dust.height !== h) {
+// How fine the small things are drawn: pixels for each CSS pixel.
+function grain() {
+    return Math.min(state.width < 800 ? 1.15 : 1.5, devicePixelRatio);
+}
+// The 2D canvas, wiped, or out of the way while nothing is drawn on it.
+function sheet(needed) {
+    if (dust.hidden === needed) dust.hidden = !needed;
+    if (!needed) return;
+    const density = grain(), w = Math.floor(state.width*density), h = Math.floor(state.height*density);
+    ctx ??= dust.getContext('2d');
+    if (dust.width !== w || dust.height !== h) {
         dust.width = w;
         dust.height = h;
-        ctx ??= dust.getContext('2d');
         ctx.setTransform(density,0,0,density,0,0);
     }
+    ctx.clearRect(0, 0, state.width, state.height);
+    ctx.lineCap = 'round';
 }
 
 function centerHeight() {
@@ -116,38 +140,44 @@ function indicate(index) {
     });
 }
 
-function drawStars() {
-    const {width, height, cx, cy, radius, journey, time, pull} = state;
-    ctx.clearRect(0, 0, width, height);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#dce6ff';
-    const warp = paused ? 0 : Math.min(.62, velocity * .14);
-    const limit = width < 650 ? 740 : width < 980 ? 1100 : 1750;
-    while (stars.length < limit) {
+// What all stars have in common at this moment. starlight.mjs does the sum of drawStars() with it on the graphics card.
+function starfield() {
+    const {width, height, cx, cy, radius, journey, time, pull, activation} = state;
+    const place = paused ? active : journey, sky = skyAt(place);
+    const count = width < 650 ? 740 : width < 980 ? 1100 : 1750;
+    while (stars.length < count) {
         stars.push([Math.random() - .5, Math.random() - .5, Math.random(), Math.random()]);
     }
-    const speed = time*.019 + (paused ? active : journey)*.96;
-    const reach = Math.min(1, journey);
-    const oy = cy + (height*.5-cy)*reach;
-    const sky = skyAt(paused ? active : journey);
-    const ground = Math.max(0,Math.min(1,(sky-.48)*2,(3.-sky)*1.5));
-    const hole = sky < .49 ? radius*.42 : 0;
-    for (let i=0; i<limit; i++) {
+    return {
+        width, height, stars, count,
+        cx, cy: cy + (height*.5-cy)*Math.min(1, journey),
+        travel: time*.019 + place*.96,
+        warp: paused ? 0 : Math.min(.62, velocity * .14),
+        pull: pull*radius*radius,
+        hole: sky < .49 ? radius*.42 : 0,
+        ground: Math.max(0,Math.min(1,(sky-.48)*2,(3.-sky)*1.5)),
+        strength: .12+.88*activation
+    };
+}
+
+function drawStars({width, height, count, cx, cy, travel, warp, pull, hole, ground, strength}) {
+    ctx.strokeStyle = '#dce6ff';
+    for (let i=0; i<count; i++) {
         const [sx, sy, seed, intensity] = stars[i];
-        const depth = 1-(seed+speed)%1;
-        let dx = sx*width*1.17/depth, dy = sy*height*1.35/depth;
+        const depth = 1-(seed+travel)%1;
+        const dx = sx*width*1.17/depth, dy = sy*height*1.35/depth;
         if (Math.abs(dx)>width*.64 || Math.abs(dy)>height*.75) continue;
         const r2 = dx*dx+dy*dy;
         if (r2 < hole*hole) continue;
-        const lens = pull*radius*radius/Math.max(r2, 1);
+        const lens = pull/Math.max(r2, 1);
         const x = dx-dy*lens, y = dy+dx*lens;
-        if (oy+y>height*.72 && ground>.45) continue;
+        if (cy+y>height*.72 && ground>.45) continue;
         const trail = .21*warp+.045*lens;
-        ctx.globalAlpha = (.12+.88*state.activation)*(1-.7*ground)*Math.min(1, intensity*(.91-depth*.61)+warp*.48);
+        ctx.globalAlpha = strength*(1-.7*ground)*Math.min(1, intensity*(.91-depth*.61)+warp*.48);
         ctx.lineWidth = .45+intensity*intensity*1.26;
         ctx.beginPath();
-        ctx.moveTo(cx+x,oy+y);
-        ctx.lineTo(cx+x*(1+trail)+.2,oy+y*(1+trail));
+        ctx.moveTo(cx+x,cy+y);
+        ctx.lineTo(cx+x*(1+trail)+.2,cy+y*(1+trail));
         ctx.stroke();
     }
 }
@@ -156,6 +186,11 @@ function schedule() {
     if (!pending && !document.hidden) {
         pending = requestAnimationFrame(frame);
     }
+}
+// After a frame: a phone draws every other one of its screen, and need not be woken for the one between.
+function carryOn() {
+    if (state.width < 800) pending = setTimeout(() => { pending = 0; schedule(); }, 17);
+    else schedule();
 }
 
 // The time where Walid is, whatever the visitor's own zone.
@@ -168,7 +203,8 @@ function updateClocks() {
     lastSecond = second;
     localTime.textContent = rabat.format();
 }
-function drawProbe() {
+// The station on its way around the lens, or nothing while it is behind it.
+function probe() {
     const {cx,cy,radius,probeTime:t,journey,width} = state;
     if (journey>.21) return;
     updateClocks();
@@ -181,14 +217,21 @@ function drawProbe() {
     const u=Math.cos(a)*Math.min(2.42,width*.40/radius)*(compact ? 1 : scale);
     const v=compact ? 1.18*depth : .74*depth*scale-.093*u;
     if (depth<0 && Math.hypot(u,v)<1.13) return;
-    ctx.save();
-    ctx.globalAlpha=state.activation*(1-journey/.21)*Math.min(1,.81+.38*depth);
-    habitat(ctx,cx+u*radius,cy+v*radius,Math.min(52,radius*(compact ? .145 : .23))*scale,t*2);
-    ctx.restore();
+    return {
+        x:cx+u*radius, y:cy+v*radius, time:t*2,
+        radius:Math.min(52,radius*(compact ? .145 : .23))*scale,
+        strength:state.activation*(1-journey/.21)*Math.min(1,.81+.38*depth)
+    };
+}
+function drawProbe({x,y,radius,time,strength}) {
+    ctx.globalAlpha = strength;
+    habitat.draw(ctx,x,y,radius,time);
 }
 
+function clockShows() {
+    return !paused && state.pull>=.4 && state.journey<=.12;
+}
 function drawClock() {
-    if (paused || state.pull<.4 || state.journey>.12) return;
     const {cx,cy,radius,pull,probeTime,time} = state;
     ctx.save();
     ctx.translate(cx,cy);
@@ -214,27 +257,45 @@ function drawClock() {
     ctx.restore();
 }
 
-function drawMeteors() {
-    if (paused || state.activation < 1 || state.journey>.2) return;
-    const { time, width, height } = state;
-    for (let i=0; i<2; i++) {
+function meteors() {
+    if (paused || state.activation < 1 || state.journey>.2) return [];
+    const { time, width, height } = state, length = Math.min(width*.21,194);
+    return [0,1].flatMap(i => {
         const p = ((time+3.4*i+5.65)%7)/1.24;
-        if (p>=1) continue;
-        const length = Math.min(width*.21,194);
+        if (p>=1) return [];
         const x = width*(i ? .36 : 1.07) - p*length*2.65;
         const y = height*(i ? .04 : .07) + p*length*.96;
-        const streak = ctx.createLinearGradient(x,y,x+length,y-length*.36);
-        streak.addColorStop(0,'#fff');
-        streak.addColorStop(.13,'#94c2ff96');
-        streak.addColorStop(1,'#5ca3ff00');
-        ctx.globalAlpha = Math.sin(Math.PI*p)*.82;
-        ctx.strokeStyle = streak;
-        ctx.lineWidth = 1.45;
-        ctx.beginPath();
-        ctx.moveTo(x,y);
-        ctx.lineTo(x+length,y-length*.36);
-        ctx.stroke();
+        return {x, y, u:x+length, v:y-length*.36, width:1.45, strength:Math.sin(Math.PI*p)*.82};
+    });
+}
+function drawMeteor({x,y,u,v,width,strength}) {
+    const streak = ctx.createLinearGradient(x,y,u,v);
+    streak.addColorStop(0,'#fff');
+    streak.addColorStop(.13,'#94c2ff96');
+    streak.addColorStop(1,'#5ca3ff00');
+    ctx.globalAlpha = strength;
+    ctx.strokeStyle = streak;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(u,v);
+    ctx.stroke();
+}
+
+// Everything small over the sky, in this order: stars, station, clock, meteors.
+function drawDust() {
+    const field = starfield(), station = probe(), streaks = meteors(), clock = clockShows();
+    if (starlight?.ready) {
+        starlight.draw({...field, station, meteors:streaks, density:grain()});
+        sheet(clock);
+        if (clock) drawClock();
+        return;
     }
+    sheet(true);
+    drawStars(field);
+    if (station) drawProbe(station);
+    if (clock) drawClock();
+    streaks.forEach(drawMeteor);
 }
 
 const modules = [...document.querySelectorAll('.modules a')];
@@ -260,18 +321,15 @@ function animateWork(journey) {
     });
 }
 
+// Nothing is drawn behind a dialog. This list follows the page by itself, so asking it costs no search.
+const dialogs = document.getElementsByTagName('dialog');
 function frame(now) {
     pending = 0;
-    if (document.hidden || document.querySelector('dialog[open]')) return;
+    if (document.hidden || [...dialogs].some(dialog => dialog.open)) return;
     if (!paused && now-last < (state.width < 800 ? 30 : 14)) return schedule();
     const dt = Math.min(.1, (now-last)/1000);
+    if (!paused) judge(now-last);
     last = now;
-    // Step down resolution if the device consistently misses its frame budget.
-    slow = state.skyReady && dt > .042 && !paused ? slow+1 : Math.max(0, slow-1);
-    if (slow >= 15 && state.budget > 340000) {
-        state.budget = Math.round(state.budget*.62);
-        slow = 0;
-    }
     const blend = 1-Math.exp(-7*dt);
     const target = position();
     const speed = Math.abs(target-state.journey) / Math.max(.008,dt);
@@ -320,17 +378,12 @@ function frame(now) {
     view.emblem = window.drawEmblem?.(view, paused) || 0;
     view.sky = skyAt(view.journey);
     window.drawCosmos?.(view);
-    if (ctx) drawStars();
-    if (ctx && !state.painted) {
+    if (awake) drawDust();
+    if (awake && !state.painted) {
         state.painted = true;
         window.dispatchEvent(new Event('orbit:paint'));
     }
-    if (ctx) {
-        drawProbe();
-        drawClock();
-        drawMeteors();
-    }
-    if (!paused) schedule();
+    if (!paused) carryOn();
 }
 
 function syncMotion() {
@@ -358,6 +411,7 @@ window.addEventListener('resize', measure);
 window.addEventListener('orbit:lost', () => { state.skyReady = false; schedule(); });
 window.addEventListener('orbit:ready', () => {
     state.skyReady = true;
+    settled = performance.now()+2500;
     schedule();
 });
 window.addEventListener('scroll', schedule, { passive: true });

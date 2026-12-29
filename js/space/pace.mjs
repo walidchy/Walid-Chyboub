@@ -3,6 +3,7 @@
 // the pixels. What a slow moment took comes back once the frames are on time again: the
 // glow, then the pixels, a step at a time. A step that the screen cannot keep is taken
 // back at once, and the next one waits twice as long, so a screen at its limit is left alone.
+// The homepage's sky and the desk in About use it too. They have no glow to give: `glow` is null.
 const SLOW = 27, CRAWL = 40, EASY = 24, JUDGE = 700, TRIAL = 6000, PATIENCE = 2000, STEP = 1.2;
 
 export function makePace({ top, ratio = top, glow = true }) {
@@ -19,7 +20,7 @@ export function makePace({ top, ratio = top, glow = true }) {
   }
   function up() {
     held = { ratio, glow, left: TRIAL };
-    if (glow) { ratio *= STEP; if (ratio > top * .95) ratio = top; if (ratio >= .7) least = .7; } else glow = true;
+    if (glow !== false) { ratio *= STEP; if (ratio > top * .95) ratio = top; if (ratio >= .7) least = .7; } else glow = true;
     return settle();
   }
   function back() { ({ ratio, glow } = held); held = null; wait = Math.min(wait * 2, 96000); return settle(); }
@@ -33,7 +34,7 @@ export function makePace({ top, ratio = top, glow = true }) {
       if (mid > SLOW) slow += gap; else slow = crawl = 0;
       easy = pace < EASY ? easy + gap : 0;
       if (slow > (held ? JUDGE / 2 : JUDGE)) { slow = 0; return held ? back() : down(); }
-      return easy > wait && (!glow || ratio < top) && up();
+      return easy > wait && (glow === false || ratio < top) && up();
     }
   };
 }

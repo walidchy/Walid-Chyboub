@@ -27,7 +27,7 @@ async function render() {
         const pictures = await tab.evaluate(async ([sources,w,h]) => {
             const {createWorkshop} = await import('/js/workshop/scene.mjs');
             const canvas = document.querySelector('canvas');
-            const stage = createWorkshop(canvas,{pictures:sources,shadows:4096});
+            const stage = await createWorkshop(canvas,{pictures:sources,shadows:4096});
             await stage.ready;
             stage.size(w,h,2);
             const out = document.createElement('canvas'), files = [];

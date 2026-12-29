@@ -27,8 +27,16 @@
             const name = row.querySelector('strong').textContent;
             const image = report.querySelector('img').cloneNode();
             image.alt = '';
-            // The 800 px preview already covers a phone's card at three pixels per point.
-            if (!navigator.connection?.saveData && matchMedia('(min-width: 601px)').matches) image.src = image.dataset.full;
+            // A cover may frame one part of its screen: the part's left, top, width and height, then the frame's full width, in the frame's own pixels.
+            const [left,top,width,height,across] = (image.dataset.crop || '').split(' ').map(Number), zoom = image.dataset.crop ? across/width : 1;
+            // The 800 px preview already covers a phone's card at three pixels per point. Elsewhere it is the whole frame, or
+            // its half (tools/cards.cjs) where a cover, 528 px at its widest, shows no more than that.
+            if (!navigator.connection?.saveData && matchMedia('(min-width: 601px)').matches) {
+                const widest = Math.ceil(528*zoom);
+                image.srcset = `/images/cards/${report.dataset.gallery}-cover.webp 720w, ${image.dataset.full} 1440w`;
+                image.sizes = `(max-resolution:${(720/widest).toFixed(2)}dppx) ${widest}px, 1440px`;
+                image.src = image.dataset.full;
+            }
             image.decoding = 'async';
             const summary = row.querySelector('summary');
             // Speech control users say what they see, so the name starts with the visible words.
@@ -38,13 +46,11 @@
             cover.className = 'cover';
             const browser = document.createElement('span');
             browser.className = 'window';
-            // A cover may frame one part of its screen: the part's left, top, width and height, then the frame's full width, in the frame's own pixels.
             if (image.dataset.crop) {
-                const [left,top,width,height,full] = image.dataset.crop.split(' ').map(Number);
                 const crop = document.createElement('span');
                 crop.className = 'crop';
                 crop.style.setProperty('--shape',width/height);
-                crop.style.setProperty('--zoom',full/width);
+                crop.style.setProperty('--zoom',zoom);
                 crop.style.setProperty('--left',left/width);
                 crop.style.setProperty('--top',top/width);
                 crop.append(image);
@@ -58,7 +64,8 @@
                 mobile.loading = 'lazy';
                 mobile.decoding = 'async';
                 mobile.alt = '';
-                mobile.src = galleryFolder(image.dataset.full)+image.dataset.phone+'.webp';
+                // Cut to the size it is shown at (tools/cards.cjs): fourteen whole screenshots would fill the memory of a phone.
+                mobile.src = '/images/cards/'+report.dataset.gallery+'-phone.webp';
                 phone.append(mobile);
                 cover.append(phone);
             }
@@ -128,9 +135,10 @@
         const group = project.dataset.gallery;
         const slides = projectGalleries[group] || [];
         const original = link.querySelector('img');
-        const full = project.querySelector('img').dataset.full;
-        const detail = ['nexus','devbrain-ai'].includes(group) && !navigator.connection?.saveData;
-        const poster = { src: detail ? full : original.src, alt: original.alt };
+        const report = project.querySelector('img');
+        const full = report.dataset.full;
+        const poster = navigator.connection?.saveData ? { src: report.getAttribute('src'), srcset: '', alt: original.alt }
+            : { src: original.getAttribute('src'), srcset: original.srcset, alt: original.alt };
         const counts = document.createElement('span');
         counts.className = 'segments';
         counts.setAttribute('aria-hidden', 'true');
@@ -148,6 +156,7 @@
             const src = index ? slide[2] || galleryFolder(full)+slide[0]+'.webp' : poster.src;
             function display() {
                 if (request !== previewRequest) return;
+                original.srcset = index ? '' : poster.srcset;
                 original.src = src;
                 original.alt = index ? slide[1] : poster.alt;
             }
