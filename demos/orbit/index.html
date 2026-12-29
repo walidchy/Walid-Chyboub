@@ -18,6 +18,10 @@
 <svg viewBox="0 0 28 28" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="14" cy="14" r="7.2"/><ellipse cx="14" cy="14" rx="13" ry="3.7" transform="rotate(-32 14 14)"/></svg><span>Star Map</span></button>
 <button id="view" aria-label="Play spoken briefing">▷ Briefing</button>
 <button id="sound" aria-pressed="true">Voice on</button>
+<script>
+// A visitor who muted Orbit sees it muted at once: the guide that owns these buttons arrives after some forty modules.
+try{if(localStorage.getItem('orbit:muted')==='true'){const sound=document.getElementById('sound');sound.setAttribute('aria-pressed','false');sound.textContent='Voice off';document.getElementById('view').setAttribute('aria-label','Read briefing')}}catch{}
+</script>
 <button id="motion" aria-label="Pause animation" title="Pause or play the animation">II</button><button id="full" aria-label="Full screen" title="Full screen">⛶</button>
 </div>
 </header>
