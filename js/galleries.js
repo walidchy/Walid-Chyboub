@@ -8,7 +8,7 @@ const projectGalleries = {
         ["settings", "Settings on one screen: how much NEXUS may do without asking"],
         ["conversation", "A question in English and an order in Darija, in one conversation"],
         ["phone", "An order from a phone: the answer comes there, and a step that can be taken back is allowed there"],
-        ["welcome", "The first run asks three things, and the first is a name"],
+        ["welcome", "The first screen: the day is a circle around the core, with noon on top"],
     ],
     'athar': [
         ["home", "A wall of 46 Moroccan crafts, coloured by how much is known of each"],

@@ -754,7 +754,7 @@ test('collection navigation and return to the originating card', async t => {
 test('a cover can frame one part of its screen', async t => {
     const p = await visit(t, {viewport:{width:1366,height:850}}, '/#archive');
     // Left, top, width and height of the part, then the full width of the frame.
-    for (const [slug,left,top,width,height,full] of [['genesis',300,90,560,350,1440],['nexus',320,22,1105,628,1440]]) {
+    for (const [slug,left,top,width,height,full] of [['genesis',300,90,560,350,1440],['nexus',190,0,1250,710,1440]]) {
         const shown = await p.locator('#card-'+slug+' .crop').evaluate(crop => {
             const img = crop.firstElementChild;
             return [-img.offsetLeft/img.offsetWidth, (crop.offsetTop-img.offsetTop)/img.offsetWidth, crop.offsetWidth/img.offsetWidth, crop.offsetWidth/crop.offsetHeight];
