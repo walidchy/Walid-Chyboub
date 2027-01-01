@@ -18,18 +18,18 @@ const HEAT = ['#ff9d5c', '#ffc58a', '#ffe3bf', '#fff6ec', '#e4ecff', '#bcd0ff', 
 const heat = (col, k) => { const x = Math.min(.999, Math.max(0, k)) * (HEAT.length - 1), i = x | 0; return col.lerpColors(HEAT[i], HEAT[i + 1], x - i); };
 // A star is a point: past a few pixels it gets brighter, not bigger, and under one it dims instead of flickering.
 const POINT = `float point(float size,float most){float s=clamp(size,1.25,most);gl_PointSize=s;return min(size/s,1.8)*min(size/s,1.);}`;
-const DOT = 'float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*(exp(-d*d*9.)*1.5+exp(-d*2.6)*.16)*smoothstep(1.,.72,d),1.);';
+const DOT = 'float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*(exp(-d*d*9.)*1.5+exp(-d*2.6)*.16)*(1.-smoothstep(.72,1.,d)),1.);';
 
 // The arms seen from above: their light in rgb, the dust in a. Square roots keep the faint parts smooth in eight bits,
 // and the light is stored as a share of LIGHT so that a cluster can outshine the arm it is in.
 const LIGHT = 3, DISK = `varying vec2 uv0;${GRADIENT}
 vec2 cells(vec2 q,float f,float keep,float size){vec2 g=q*f,i=floor(g),o=vec2(0.);for(int x=-1;x<=one;x++)for(int y=-1;y<=one;y++){vec2 c=i+vec2(x,y);vec3 r=h33(vec3(c,f));if(r.z>keep)continue;float d=length(g-c-r.xy),s=size*(.35+r.z/keep);o+=vec2(exp(-d*d/(s*s)),exp(-d*d/(s*s*9.)));}return o;}
-void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001),a=atan(q.y,q.x),lr=log(r/6.);
+void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001),a=r>.001?atan(q.y,q.x):0.,lr=log(r/6.);
   float bend=fb(vec3(q*.11,2.),4),fluff=fb(vec3(q*.5+bend*2.,5.),7),grain=fb(vec3(q*1.9,9.),6),wisp=ridge(vec3(q*.42+bend*1.6,8.),7);
   // Across an arm: 0 on its crest, below 0 on its inner side. The great arms and, half a turn on, the lesser ones.
   float x=(a+lr*${PITCH}+bend*.3)/3.14159265,d=fract(x+.5)-.5,e=fract(x)-.5;
   float A=exp(-d*d/(d<0.?.0052:.03)),B=exp(-e*e/(e<0.?.0036:.014))*.45*smoothstep(-.3,.3,fb(vec3(q*.16,11.),4)+.08);
-  float rim=smoothstep(5.5,13.5,r+fluff*2.5)*smoothstep(37.5,24.,r),fall=exp(-(r-8.)/16.),arms=(A+B)*rim;
+  float rim=smoothstep(5.5,13.5,r+fluff*2.5)*(1.-smoothstep(24.,37.5,r)),fall=exp(-(r-8.)/16.),arms=(A+B)*rim;
   // Spurs leave the arms at a steeper pitch than the arms themselves, as feathers of dust and of young stars.
   float s2=a+lr*${(PITCH * .4).toFixed(2)},spur=ridge(vec3(cos(s2)*5.,sin(s2)*5.,lr*2.6+bend),6);
   // The arms are whiter near the bulge and bluer far out; between them there is a little of everything.
@@ -40,12 +40,14 @@ void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001
   vec2 blue=cells(q+fluff*.5,1.3,.42,.15),giant=cells(q+fluff*.3+17.,.42,.2,.11),pink=cells(q+fluff*.6+31.,.8,.2,.13);
   light+=vec3(.6,.75,1.)*((blue.x*1.5+blue.y*.2)*(.35+crest)+(giant.x*2.6+giant.y*.5)*crest)*arms*fall;
   light+=(vec3(1.,.25,.34)*(pink.x*1.1+giant.x*.8)+vec3(.85,.2,.28)*(pink.y*.16+giant.y*.26))*crest*rim*fall*smoothstep(8.5,12.,r)*(.6+fluff+.4);
+  // Diffuse ionized gas around the compact pink regions, baked once.
+  light+=vec3(.08,.62,.72)*max(0.,pink.y-pink.x)*crest*rim*fall*.19;
   // Dust: a lane on the inner edge of each arm, feathers that cross it, threads between the arms and, wound tighter, a spiral of it in the bulge.
   float lane=exp(-(d+.105)*(d+.105)/.0021)+.62*exp(-(e+.085)*(e+.085)/.0013)*smoothstep(-.2,.3,fb(vec3(q*.16,11.),4)+.08);
-  float s3=a+lr*${(PITCH * 1.7).toFixed(2)},feather=smoothstep(.52,.9,spur)*(.16+.6*arms),inner=smoothstep(.5,.88,ridge(vec3(cos(s3)*2.6,sin(s3)*2.6,lr*2.2+bend),6))*smoothstep(17.,9.,r)*(.35+.5*smoothstep(-.3,.3,fluff));
-  float dust=clamp((lane*smoothstep(-.4,.2,fluff+wisp*.6-.1)+feather+inner)*smoothstep(4.5,8.,r+fluff*2.)*smoothstep(37.,21.,r),0.,1.);
+  float s3=a+lr*${(PITCH * 1.7).toFixed(2)},feather=smoothstep(.52,.9,spur)*(.16+.6*arms),inner=smoothstep(.5,.88,ridge(vec3(cos(s3)*2.6,sin(s3)*2.6,lr*2.2+bend),6))*(1.-smoothstep(9.,17.,r))*(.35+.5*smoothstep(-.3,.3,fluff));
+  float dust=clamp((lane*smoothstep(-.4,.2,fluff+wisp*.6-.1)+feather+inner)*smoothstep(4.5,8.,r+fluff*2.)*(1.-smoothstep(21.,37.,r)),0.,1.);
   // Besides the lanes there is a thin veil of dust all through the disk: seen from above it hardly shows, seen edge on it is the dark rift.
-  gl_FragColor=vec4(sqrt(clamp(light*(1.-.6*dust)/${LIGHT}.,0.,1.)),max(dust,.14*smoothstep(5.,9.,r)*smoothstep(38.,30.,r)));}`;
+  gl_FragColor=vec4(sqrt(clamp(light*(1.-.6*dust)/${LIGHT}.,0.,1.)),max(dust,.14*smoothstep(5.,9.,r)*(1.-smoothstep(30.,38.,r))));}`;
 // The same painting looked at through its thickness. A ray is followed across the disk in a few stretches, finer near the
 // middle of it; in each, what a layer gives along the stretch is worked out exactly, so thin dust is never stepped over.
 // Past the hole the ray goes on turned toward it, which is what the lens does to the stars. Dust takes more blue than red,
@@ -78,7 +80,7 @@ void through(vec3 a,vec3 u,float far,float gone,float dither,Ray ray,inout vec3 
     if(i==halfway||i==steps){Eb=seen(ray,gone+tb);O+=mid*(Eb-E);E=Eb;}ta=tb;ya=yb;la=lb;}}
 void main(){mat3 M=mat3(modelMatrix);vec3 o=cameraPosition*M,d=normalize(w-cameraPosition)*M,C=vec3(0.),O=vec3(0.),T=vec3(1.);Ray ray=aim(o,d);vec3 E=seen(ray,0.);
   float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,c=-dot(o,d),b=length(o+d*c),turn=c>0.&&dot(o,o)>49.?min(2./max(b,.5),.9):0.;
-  if(turn>.003){vec3 at=o+d*c;through(o,d,c,0.,dither,ray,C,O,T,E);through(at,normalize(d*cos(turn)-at/b*sin(turn)),1e4,c,dither,ray,C,O,T,E);}else through(o,d,1e4,0.,dither,ray,C,O,T,E);
+  if(turn>.003){vec3 at=o+d*c;through(o,d,c,0.,dither,ray,C,O,T,E);through(at,normalize(d*cos(turn)-at/max(b,1e-5)*sin(turn)),1e4,c,dither,ray,C,O,T,E);}else through(o,d,1e4,0.,dither,ray,C,O,T,E);
   O+=T*(seen(ray,1e4)-E);gl_FragColor=vec4(C*adapt(o,0.,9.)+O*(smoothstep(0.,1.,birth*1.6)*adapt(o,c,b)),1.-dot(T,vec3(.3333)));}`;
 // What lies behind everything: almost black, with the faintest clouds, so the stars and the far galaxies carry it.
 const SKY = `varying vec2 uv0;${GRADIENT}void main(){float ph=uv0.x*6.2831853,th=(1.-uv0.y)*3.14159265;vec3 p=vec3(-cos(ph)*sin(th),cos(th),sin(ph)*sin(th));
@@ -96,11 +98,12 @@ export function makeGalaxy(U, phone) {
   const knots = Array.from({ length: phone ? 150 : 340 }, () => { const r = 9 + 26 * rnd() ** 1.1; return [pick() * Math.PI / 2 + arm(r) + gauss() * .13, r, .12 + rnd() ** 2 * .6]; });
   for (let i = 0; i < disk; i++) {
     const field = rnd() < .34, r = 6.6 + 30 * rnd() ** (field ? 1.15 : 1.3), k = (r - 6.6) / 30, big = bright();
-    const a = field ? rnd() * TAU : pick() * Math.PI / 2 + arm(r) + gauss() * (.3 + .14 * k) + gauss() ** 3 * .55, y = gauss() * (field ? .62 : .2) * (1.25 - .5 * k);
-    p.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3);
-    if (!field && rnd() < .22) { const [ka, kr, spread] = knots[rnd() * knots.length | 0]; p.set([Math.cos(ka) * kr + gauss() * spread, gauss() * spread * .4, Math.sin(ka) * kr + gauss() * spread], i * 3); heat(col, .72 + rnd() * .28); }
-    else heat(col, field ? rnd() * .62 : .28 + k * .3 + rnd() * .55);
-    col.multiplyScalar(big * (field ? .75 : 1)).toArray(c, i * 3); s.set([.8 + rnd() * .35 + Math.min(1.5, big * .9), rnd()], i * 2);
+    const a = field ? rnd() * TAU : pick() * Math.PI / 2 + arm(r) + gauss() * (.3 + .14 * k) + gauss() ** 3 * .55, y = gauss() * (field ? .62 : .2) * (1.25 - .5 * k + (field ? .85 * k * k : 0));
+    v.set(Math.cos(a) * r, y, Math.sin(a) * r).toArray(p, i * 3);
+    if (!field && rnd() < .22) { const [ka, kr, spread] = knots[rnd() * knots.length | 0]; v.set(Math.cos(ka) * kr + gauss() * spread, gauss() * spread * .4, Math.sin(ka) * kr + gauss() * spread).toArray(p, i * 3); heat(col, .61 + rnd() * .24 + .15 * Math.min(big, 1)); }
+    else heat(col, field ? .04 + rnd() * .48 + .14 * Math.min(big, 1) : .28 + k * .3 + rnd() * .55);
+    col.multiplyScalar(big * (field ? .75 : 1)).toArray(c, i * 3); s[i * 2] = .8 + rnd() * .35 + Math.min(1.5, big * .9);
+    s[i * 2 + 1] = rnd();
   }
   let at = disk;
   // The bulge: old, warm stars in a flattened ball round the hole, thinning outward.
@@ -111,13 +114,13 @@ export function makeGalaxy(U, phone) {
   for (let g = 0; g < globs; g++) { const centre = new THREE.Vector3(gauss(), gauss() * 1.3, gauss()).normalize().multiplyScalar(13 + 27 * rnd()), size = .16 + rnd() * .2; if (Math.abs(centre.y) < 2.5) centre.y = (centre.y < 0 ? -1 : 1) * (2.5 + rnd() * 4); for (let i = 0; i < PER; i++, at++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(size * rnd() ** 1.6 * 2).add(centre).toArray(p, at * 3); heat(col, .1 + rnd() * .35).multiplyScalar(.14 + rnd() * .3).toArray(c, at * 3); s.set([.8 + rnd() * .3, rnd()], at * 2); } }
   const stars = new THREE.Points(geo({ position: [p, 3], c: [c, 3], s: [s, 2] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float t,px,birth,glow,close;uniform vec3 mouse;uniform sampler2D paint;attribute vec3 c;attribute vec2 s;varying vec3 k;${LENS}${POINT}
     void main(){vec3 q=position;float r=length(q.xz),b=smoothstep(0.,1.,birth*1.6-r*.018),a=(1.-b)*(5.+r*.12);q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz*mix(.15,1.,b);vec4 v=lens(viewMatrix*modelMatrix*vec4(q,1.));gl_Position=projectionMatrix*v;
-    float m=0.;if(mouse.z>.01){vec2 d=(gl_Position.xy/gl_Position.w-mouse.xy)*vec2(mouse.z,1.);m=exp(-dot(d,d)*42.);}float wave=exp(-(r-glow*46.)*(r-glow*46.)*.0484)*step(.001,glow)*(1.-glow);
+    float m=0.;if(mouse.z>.01&&gl_Position.w>1e-5){vec2 d=(gl_Position.xy/gl_Position.w-mouse.xy)*vec2(mouse.z,1.);m=exp(-dot(d,d)*42.);}float wave=exp(-(r-glow*46.)*(r-glow*46.)*.0484)*step(.001,glow)*(1.-glow);
     float d=-v.z,lum=point(s.x*px*(58./max(d,8.))*(1.+m*.5+wave),4.6*px);// Thin the foreground bulge across the black shadow.
     vec3 center=(viewMatrix*vec4(0.,0.,0.,1.)).xyz;
     float bscreen=length(cross(normalize(v.xyz),center));
     float keep=dot(v.xyz,center)>0.?smoothstep(2.77,4.55,bscreen):1.;
     // A star is a sun: none hangs like a snowflake in front of the camera.
-    k=c*lum*keep*(.86+.14*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*smoothstep(2.2,.4,abs(position.y)));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
+    k=c*lum*keep*(.93+.035*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(vec3(1.)-vec3(.64,.8,.9)*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*(1.-smoothstep(.4,2.2,abs(position.y))));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
   // Draw every fourth star first, then the rest in the same stride. A lower
   // budget now samples every population, including the halo and the clusters.
   const order = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
@@ -144,7 +147,7 @@ export function makeGalaxy(U, phone) {
   const G = phone ? 170 : 420, gp = new Float32Array(G * 3), gc = new Float32Array(G * 3), gs = new Float32Array(G * 4);
   for (let i = 0; i < G; i++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(214).toArray(gp, i * 3); const m = rnd() ** 7, round = rnd() < .38; heat(col, round ? .1 + rnd() * .3 : .3 + rnd() * .6).multiplyScalar(.1 + rnd() * .16 + m * .26).toArray(gc, i * 3); gs.set([3.4 + rnd() * 3 + m * 30, rnd() * TAU, round ? .55 + rnd() * .45 : .16 + rnd() * .75, round ? 0 : 1], i * 4); }
   const others = new THREE.Points(geo({ position: [gp, 3], c: [gc, 3], s: [gs, 4] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float px;attribute vec3 c;attribute vec4 s;varying vec3 k;varying vec3 f;${LENS}void main(){gl_Position=projectionMatrix*lens(modelViewMatrix*vec4(position,1.));gl_PointSize=s.x*px*1.5;k=c;f=s.yzw;}`,
-    fragmentShader: 'varying vec3 k,f;void main(){vec2 p=(gl_PointCoord-.5)*2.;p=mat2(cos(f.x),sin(f.x),-sin(f.x),cos(f.x))*p;p.y/=f.y;float r=length(p),a=atan(p.y,p.x),arms=1.+f.z*.55*cos(a*2.+log(r+.06)*5.);float l=(exp(-r*r*46.)*1.2+exp(-r*4.4)*.62*arms)*smoothstep(1.,.55,r);gl_FragColor=vec4(mix(k,vec3(max(k.r,k.b))*vec3(1.,.84,.64),exp(-r*7.)*.7)*l,1.);}' }));
+    fragmentShader: 'varying vec3 k,f;void main(){vec2 p=(gl_PointCoord-.5)*2.;p=mat2(cos(f.x),sin(f.x),-sin(f.x),cos(f.x))*p;p.y/=f.y;float r=length(p),a=r>1e-6?atan(p.y,p.x):0.,arms=1.+f.z*.55*cos(a*2.+log(r+.06)*5.);float l=(exp(-r*r*46.)*1.2+exp(-r*4.4)*.62*arms)*(1.-smoothstep(.55,1.,r));gl_FragColor=vec4(mix(k,vec3(max(k.r,k.b))*vec3(1.,.84,.64),exp(-r*7.)*.7)*l,1.);}' }));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24), new THREE.ShaderMaterial({ uniforms: { ...U, sky }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D sky;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(sky,u).rgb,1.);}' }));
   dome.renderOrder = -5; others.renderOrder = far.renderOrder = -4; others.frustumCulled = far.frustumCulled = stars.frustumCulled = false; const heaven = new THREE.Group(); heaven.add(dome, others, far);
 
@@ -154,7 +157,7 @@ export function makeGalaxy(U, phone) {
   const cg = geo({ m: [cp, 4], position: [new Float32Array(K * 2 * S * 2 * 3), 3] }); cg.setIndex(idx);
   const comets = new THREE.Mesh(cg, new THREE.ShaderMaterial({ uniforms: U, ...add, side: THREE.DoubleSide, vertexShader: `uniform float t,birth;attribute vec4 m;varying float u,x,gas,k;${NOISE}${LENS}
     vec3 head(float i,float dt){float r=21.+h1(i*7.1)*12.,e=.28+.25*h1(i*2.3),a=(t+dt)*(.03+h1(i*3.3)*.02)+i*1.7+.6,T=(h1(i*9.7)-.5)*1.7,P=h1(i*2.9)*6.28;float R=r*(1.-e*e)/(1.+e*cos(a));vec3 p=vec3(cos(a)*R,sin(a)*sin(T)*R,sin(a)*cos(T)*R);return vec3(cos(P)*p.x+sin(P)*p.z,p.y,cos(P)*p.z-sin(P)*p.x);}
-    void main(){float s=m.y,i=m.x;gas=m.w;vec3 h=head(i,0.),go=normalize(head(i,.5)-h),out0=normalize(h);float R=length(h),L=(gas>.5?5.6:3.9)*smoothstep(40.,16.,R)+.6;vec3 bend=out0-go*(gas>.5?.1:.62)*s;vec3 p=h+bend*s*L;
+    void main(){float s=m.y,i=m.x;gas=m.w;vec3 h=head(i,0.),go=normalize(head(i,.5)-h),out0=normalize(h);float R=length(h),L=(gas>.5?5.6:3.9)*(1.-smoothstep(16.,40.,R))+.6;vec3 bend=out0-go*(gas>.5?.1:.62)*s;vec3 p=h+bend*s*L;
     vec3 along=normalize(out0-go*(gas>.5?.2:1.24)*s),side=normalize(cross(along,cameraPosition-p)+1e-5);float wide=gas>.5?.05+s*.2:.075+pow(s,.8)*.62;p+=side*m.z*wide-along*.09*(1.-s);u=s;x=m.z;k=birth*smoothstep(2.,7.,distance(cameraPosition,h));gl_Position=projectionMatrix*lens(viewMatrix*vec4(p,1.));}`,
     fragmentShader: 'varying float u,x,gas,k;void main(){float w=max(0.,1.-x*x);vec3 tail=gas>.5?vec3(.24,.5,1.)*pow(max(0.,1.-u),1.7)*w*w*.34:vec3(1.,.87,.68)*pow(max(0.,1.-u),2.4)*w*w*.26;gl_FragColor=vec4((tail*smoothstep(0.,.03,u)+vec3(.8,.95,1.)*exp(-pow((u-.02)*(gas>.5?34.:24.),2.))*pow(w,3.)*.9)*k,1.);}' }));
   comets.frustumCulled = false; comets.renderOrder = 6;

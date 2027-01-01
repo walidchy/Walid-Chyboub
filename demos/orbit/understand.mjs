@@ -407,7 +407,8 @@ export function understand(said,context={}){
 // The nearest things Orbit can answer, for a question it cannot: the answers that share
 // its rarest words, and the names it almost says. They are offered, never spoken as fact.
 export function suggest(question,most=3){
-    const tokens=split(question),found=names(tokens).map(item=>item.title);
+    const tokens=[...new Set(split(question))],found=names(tokens).map(item=>item.title);
+    if(!tokens.length||most<=0)return [];
     const scored=docs.map(({item,words})=>[tokens.reduce((sum,word)=>sum+(words.has(word)?rarity(word):0),0)/Math.sqrt(1+words.size/40),item.title])
         .filter(([score])=>score>.45).sort((a,b)=>b[0]-a[0]).map(([,title])=>title);
     return [...new Set([...found,...scored])].slice(0,most);
@@ -416,11 +417,11 @@ export function suggest(question,most=3){
 // The language a question is written in, where that is plain: Arabic script, or enough
 // words that belong to French, to Darija or to English and to no other. Short questions
 // are often anyone's ("Sentinel AI ?"), and then there is no answer.
-const FRENCH=/\b(est|sont|qui|quoi|quel|quelle|quels|quelles|pourquoi|comment|avec|dans|ses|projets?|competences?|parle|moi|bonjour|merci|il|elle|des|les|une|fait|travaille|etudes?|peux|veux|montre|ouvre|sur|ou|son|sa|je|tu|nous|vous|que|pour|cette|quelles|ecole|stage)\b/g;
-const DARIJA=/\b(wach|chno|chnou|achno|3lach|kifach|fou9ach|chkoun|dyal|dial|dyalo|bghit|3afak|wrini|goul|9oli|howa|kay\w+|kat\w+|machari3|khdem|khdam|mzyan|bzaf|chwiya|daba|hadchi|liya|m3a|3la|labas|fin 9ra|3ndo|3ndi)\b/g;
+const FRENCH=/\b(est|sont|qui|quoi|quel|quelle|quels|quelles|pourquoi|comment|avec|dans|ses|projets?|competences?|parle|moi|bonjour|merci|il|elle|des|les|une|fait|travaille|etudes?|peux|veux|montre|ouvre|sur|ou|son|sa|je|tu|nous|vous|que|pour|cette|quelles|ecole|stages?|experiences?|formation|diplomes?|technologies?|utilise|disponible|presente|parcours)\b/g;
+const DARIJA=/\b(wach|wax|chno|chnoo|chnou|achno|ach|3lach|kifach|kifax|fou9ach|chkoun|chkon|dyal|dial|dyalo|bghit|brit|3afak|3fak|wrini|goul|9oli|howa|kay\w+|kat\w+|machari3|khdem|khdam|mzyan|bzaf|chwiya|daba|hadchi|liya|m3a|3la|labas|fin 9ra|3ndo|3ndi)\b/g;
 const ENGLISH=/\b(what|how|does|did|is|are|the|his|he|about|tell|where|which|who|why|can|show|me|has|have|with|and|projects?|skills?|built|work|worked|study|studied)\b/g;
 export function language(question){
-    if(/[\u0600-\u06FF]/.test(question))return 'ar';
+    if(/(?=\p{Script=Arabic})\p{L}/u.test(question))return 'ar';
     const text=plain(question).replace(/[^\p{L}0-9 ]+/gu,' '),count=pattern=>(text.match(pattern)||[]).length;
     const words=text.split(/\s+/).filter(Boolean).length,fr=count(FRENCH),da=count(DARIJA),en=count(ENGLISH);
     if(da>1&&da>=fr&&da>en)return 'ar';
