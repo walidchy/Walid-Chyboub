@@ -417,7 +417,7 @@ export function suggest(question,most=3){
 // words that belong to French, to Darija or to English and to no other. Short questions
 // are often anyone's ("Sentinel AI ?"), and then there is no answer.
 const FRENCH=/\b(est|sont|qui|quoi|quel|quelle|quels|quelles|pourquoi|comment|avec|dans|ses|projets?|competences?|parle|moi|bonjour|merci|il|elle|des|les|une|fait|travaille|etudes?|peux|veux|montre|ouvre|sur|ou|son|sa|je|tu|nous|vous|que|pour|cette|quelles|ecole|stage)\b/g;
-const DARIJA=/\b(wach|chno|chnou|achno|3lach|kifach|fou9ach|chkoun|dyal|dial|dyalo|bghit|3afak|wrini|goul|9oli|howa|kay\w+|kat\w+|machari3|khdem|khdam|mzyan|bzaf|chwiya|daba|hadchi|liya|m3a|3la|labas|fin 9ra|3ndo|3ndi)\b/g;
+const DARIJA=/\b(wach|wax|chno|chnoo|chnou|achno|ach|3lach|kifach|kifax|fou9ach|chkoun|chkon|dyal|dial|dyalo|bghit|brit|3afak|3fak|wrini|goul|9oli|howa|kay\w+|kat\w+|machari3|khdem|khdam|mzyan|bzaf|chwiya|daba|hadchi|liya|m3a|3la|labas|fin 9ra|3ndo|3ndi)\b/g;
 const ENGLISH=/\b(what|how|does|did|is|are|the|his|he|about|tell|where|which|who|why|can|show|me|has|have|with|and|projects?|skills?|built|work|worked|study|studied)\b/g;
 export function language(question){
     if(/(?=\p{Script=Arabic})\p{L}/u.test(question))return 'ar';
