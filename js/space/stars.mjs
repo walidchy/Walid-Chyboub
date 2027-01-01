@@ -40,6 +40,8 @@ void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001
   vec2 blue=cells(q+fluff*.5,1.3,.42,.15),giant=cells(q+fluff*.3+17.,.42,.2,.11),pink=cells(q+fluff*.6+31.,.8,.2,.13);
   light+=vec3(.6,.75,1.)*((blue.x*1.5+blue.y*.2)*(.35+crest)+(giant.x*2.6+giant.y*.5)*crest)*arms*fall;
   light+=(vec3(1.,.25,.34)*(pink.x*1.1+giant.x*.8)+vec3(.85,.2,.28)*(pink.y*.16+giant.y*.26))*crest*rim*fall*smoothstep(8.5,12.,r)*(.6+fluff+.4);
+  // Diffuse ionized gas around the compact pink regions, baked once.
+  light+=vec3(.08,.62,.72)*max(0.,pink.y-pink.x)*crest*rim*fall*.19;
   // Dust: a lane on the inner edge of each arm, feathers that cross it, threads between the arms and, wound tighter, a spiral of it in the bulge.
   float lane=exp(-(d+.105)*(d+.105)/.0021)+.62*exp(-(e+.085)*(e+.085)/.0013)*smoothstep(-.2,.3,fb(vec3(q*.16,11.),4)+.08);
   float s3=a+lr*${(PITCH * 1.7).toFixed(2)},feather=smoothstep(.52,.9,spur)*(.16+.6*arms),inner=smoothstep(.5,.88,ridge(vec3(cos(s3)*2.6,sin(s3)*2.6,lr*2.2+bend),6))*(1.-smoothstep(9.,17.,r))*(.35+.5*smoothstep(-.3,.3,fluff));
