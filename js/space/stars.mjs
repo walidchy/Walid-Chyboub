@@ -43,9 +43,9 @@ void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001
   // Dust: a lane on the inner edge of each arm, feathers that cross it, threads between the arms and, wound tighter, a spiral of it in the bulge.
   float lane=exp(-(d+.105)*(d+.105)/.0021)+.62*exp(-(e+.085)*(e+.085)/.0013)*smoothstep(-.2,.3,fb(vec3(q*.16,11.),4)+.08);
   float s3=a+lr*${(PITCH * 1.7).toFixed(2)},feather=smoothstep(.52,.9,spur)*(.16+.6*arms),inner=smoothstep(.5,.88,ridge(vec3(cos(s3)*2.6,sin(s3)*2.6,lr*2.2+bend),6))*(1.-smoothstep(9.,17.,r))*(.35+.5*smoothstep(-.3,.3,fluff));
-  float dust=clamp((lane*smoothstep(-.4,.2,fluff+wisp*.6-.1)+feather+inner)*smoothstep(4.5,8.,r+fluff*2.)*smoothstep(37.,21.,r),0.,1.);
+  float dust=clamp((lane*smoothstep(-.4,.2,fluff+wisp*.6-.1)+feather+inner)*smoothstep(4.5,8.,r+fluff*2.)*(1.-smoothstep(21.,37.,r)),0.,1.);
   // Besides the lanes there is a thin veil of dust all through the disk: seen from above it hardly shows, seen edge on it is the dark rift.
-  gl_FragColor=vec4(sqrt(clamp(light*(1.-.6*dust)/${LIGHT}.,0.,1.)),max(dust,.14*smoothstep(5.,9.,r)*smoothstep(38.,30.,r)));}`;
+  gl_FragColor=vec4(sqrt(clamp(light*(1.-.6*dust)/${LIGHT}.,0.,1.)),max(dust,.14*smoothstep(5.,9.,r)*(1.-smoothstep(30.,38.,r))));}`;
 // The same painting looked at through its thickness. A ray is followed across the disk in a few stretches, finer near the
 // middle of it; in each, what a layer gives along the stretch is worked out exactly, so thin dust is never stepped over.
 // Past the hole the ray goes on turned toward it, which is what the lens does to the stars. Dust takes more blue than red,
@@ -117,7 +117,7 @@ export function makeGalaxy(U, phone) {
     float bscreen=length(cross(normalize(v.xyz),center));
     float keep=dot(v.xyz,center)>0.?smoothstep(2.77,4.55,bscreen):1.;
     // A star is a sun: none hangs like a snowflake in front of the camera.
-    k=c*lum*keep*(.86+.14*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*smoothstep(2.2,.4,abs(position.y)));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
+    k=c*lum*keep*(.86+.14*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*(1.-smoothstep(.4,2.2,abs(position.y))));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
   // Draw every fourth star first, then the rest in the same stride. A lower
   // budget now samples every population, including the halo and the clusters.
   const order = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
