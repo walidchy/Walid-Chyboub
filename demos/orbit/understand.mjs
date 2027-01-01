@@ -407,7 +407,7 @@ export function understand(said,context={}){
 // The nearest things Orbit can answer, for a question it cannot: the answers that share
 // its rarest words, and the names it almost says. They are offered, never spoken as fact.
 export function suggest(question,most=3){
-    const tokens=split(question),found=names(tokens).map(item=>item.title);
+    const tokens=[...new Set(split(question))],found=names(tokens).map(item=>item.title);
     const scored=docs.map(({item,words})=>[tokens.reduce((sum,word)=>sum+(words.has(word)?rarity(word):0),0)/Math.sqrt(1+words.size/40),item.title])
         .filter(([score])=>score>.45).sort((a,b)=>b[0]-a[0]).map(([,title])=>title);
     return [...new Set([...found,...scored])].slice(0,most);
