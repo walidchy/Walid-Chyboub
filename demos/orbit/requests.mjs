@@ -198,7 +198,9 @@ export function readPlace(question){
 const DAYS=[[2,/\b(day after tomorrow|apres[ ‑-]demain)\b|بعد غد/],[-2,/\b(day before yesterday|avant[ ‑-]hier)\b|اول امس/],[1,/\b(tomorrow|demain|ghedda|ghda|gheda)\b|غدا/],[-1,/\b(yesterday|hier|lbare7|lbareh)\b|البارح|امس/]];
 export const readDay=question=>DAYS.find(([,pattern])=>pattern.test(plain(question)))?.[0]??null;
 // The month and the day that are waited for in "How many days until new year?", or null.
-const FEASTS=[[[1,1],/\b(new years?( eve)?|nouvel an|nouvelle annee|ras l ?3am)\b|راس (العام|السنه)|السنه الجديده|العام الجديد/],[[12,25],/\b(christmas|xmas|noel)\b/]];
+const FEASTS=[
+    [[12,31],/\b(new year(?:'?s)? eve|saint sylvestre|reveillon du nouvel an)\b/],
+    [[1,1],/\b(new year(?:'?s)?|nouvel an|nouvelle annee|ras l ?3am)\b|راس (العام|السنه)|السنه الجديده|العام الجديد/],[[12,25],/\b(christmas|xmas|noel)\b/]];
 export function readFeast(question){
     const said=plain(question);
     return /\b(how (many days|long|much time)|days (until|till|to|before)|countdown (to|until)|combien de (jours|temps)|ch?hal|ch7al)\b|شحال|كم/.test(said)&&FEASTS.find(([,pattern])=>pattern.test(said))?.[0]||null;
