@@ -184,7 +184,12 @@ const PLACES=Object.entries({
     'Europe/Berlin':'Berlin|germany|munich|allemagne|almanya|برلين|المانيا','Europe/Rome':'Rome|italy|milan|italie|talyan|روما|ايطاليا|الطاليان','Europe/Zurich':'Zurich|switzerland|geneva|suisse|geneve|سويسرا','Europe/Vienna':'Vienna|austria|vienne|autriche','Europe/Stockholm':'Stockholm|sweden|suede|السويد','Europe/Warsaw':'Warsaw|poland|pologne|varsovie','Europe/Athens':'Athens|greece|athenes|grece|اليونان','Europe/Istanbul':'Istanbul|turkey|turkiye|ankara|turquie|torkya|اسطنبول|تركيا','Europe/Moscow':'Moscow|russia|moscou|russie|موسكو|روسيا',
     'Asia/Dubai':'Dubai|emirates|uae|abu dhabi|emirats|دبي|الامارات','Asia/Riyadh':'Riyadh|saudi arabia|mecca|makkah|medina|jeddah|arabie saoudite|la mecque|السعوديه|مكه|الرياض|المدينه المنوره|جده','Asia/Qatar':'Doha|qatar|الدوحه|قطر','Asia/Kolkata':'New Delhi|india|delhi|mumbai|inde|الهند','Asia/Shanghai':'Beijing|china|shanghai|chine|pekin|الصين','Asia/Hong_Kong':'Hong Kong','Asia/Singapore':'Singapore|singapour|سنغافوره','Asia/Seoul':'Seoul|korea|south korea|coree|كوريا','Asia/Tokyo':'Tokyo|japan|osaka|japon|طوكيو|اليابان',
     'Australia/Sydney':'Sydney|australia|melbourne|australie|استراليا','Pacific/Auckland':'Auckland|new zealand|nouvelle zelande','America/New_York':'New York|usa|america|united states|washington|boston|miami|nyc|etats unis|amerique|mirikan|نيويورك|امريكا|ميريكان','America/Chicago':'Chicago|texas|houston|dallas','America/Los_Angeles':'Los Angeles|california|san francisco|seattle|silicon valley|las vegas|californie|كاليفورنيا','America/Toronto':'Toronto|canada|montreal|ottawa|quebec|كندا|مونتريال','America/Mexico_City':'Mexico City|mexico|mexique','America/Sao_Paulo':'Sao Paulo|brazil|rio|bresil|البرازيل','America/Argentina/Buenos_Aires':'Buenos Aires|argentina|argentine|الارجنتين'
-}).map(([zone,names])=>({zone,place:names.split('|')[0],pattern:new RegExp('(?<!\\p{L})(?:[فب])?(?:'+plain(names)+')(?!\\p{L})','u')}));
+}).concat([
+    ['Africa/Casablanca','Marrakech|Marrakesh|مراكش'],
+    ['Africa/Casablanca','Essaouira|الصويره'],
+    ['Africa/Casablanca','Oujda|وجده'],
+    ['Africa/Casablanca','Meknes|مكناس']
+]).map(([zone,names])=>({zone,place:names.split('|')[0],pattern:new RegExp('(?<!\\p{L})(?:[فب])?(?:'+plain(names)+')(?!\\p{L})','u')}));
 const CLOCK=/\b(times?|heures?|sa3a|wa9t|clock)\b|ساعه|الوقت/,HERE='(?!here|there|words|english|french|arabic|short|general|fact|ici|francais|anglais|arabe)\\p{L}{3,}$';
 const ELSEWHERE=new RegExp('\\btime .*\\bin '+HERE+'|\\btime in '+HERE+'|\\bheure .*\\b(?:a|au|en) '+HERE+'|\\bsa3a .*\\bf '+HERE,'u');
 // {zone, place} in "What time is it in Tokyo?", {} for a place whose time Orbit does not know, null when none is named.
