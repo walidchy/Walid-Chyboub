@@ -78,7 +78,7 @@ void through(vec3 a,vec3 u,float far,float gone,float dither,Ray ray,inout vec3 
     if(i==halfway||i==steps){Eb=seen(ray,gone+tb);O+=mid*(Eb-E);E=Eb;}ta=tb;ya=yb;la=lb;}}
 void main(){mat3 M=mat3(modelMatrix);vec3 o=cameraPosition*M,d=normalize(w-cameraPosition)*M,C=vec3(0.),O=vec3(0.),T=vec3(1.);Ray ray=aim(o,d);vec3 E=seen(ray,0.);
   float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,c=-dot(o,d),b=length(o+d*c),turn=c>0.&&dot(o,o)>49.?min(2./max(b,.5),.9):0.;
-  if(turn>.003){vec3 at=o+d*c;through(o,d,c,0.,dither,ray,C,O,T,E);through(at,normalize(d*cos(turn)-at/b*sin(turn)),1e4,c,dither,ray,C,O,T,E);}else through(o,d,1e4,0.,dither,ray,C,O,T,E);
+  if(turn>.003){vec3 at=o+d*c;through(o,d,c,0.,dither,ray,C,O,T,E);through(at,normalize(d*cos(turn)-at/max(b,1e-5)*sin(turn)),1e4,c,dither,ray,C,O,T,E);}else through(o,d,1e4,0.,dither,ray,C,O,T,E);
   O+=T*(seen(ray,1e4)-E);gl_FragColor=vec4(C*adapt(o,0.,9.)+O*(smoothstep(0.,1.,birth*1.6)*adapt(o,c,b)),1.-dot(T,vec3(.3333)));}`;
 // What lies behind everything: almost black, with the faintest clouds, so the stars and the far galaxies carry it.
 const SKY = `varying vec2 uv0;${GRADIENT}void main(){float ph=uv0.x*6.2831853,th=(1.-uv0.y)*3.14159265;vec3 p=vec3(-cos(ph)*sin(th),cos(th),sin(ph)*sin(th));
