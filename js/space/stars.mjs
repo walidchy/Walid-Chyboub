@@ -111,7 +111,7 @@ export function makeGalaxy(U, phone) {
   for (let g = 0; g < globs; g++) { const centre = new THREE.Vector3(gauss(), gauss() * 1.3, gauss()).normalize().multiplyScalar(13 + 27 * rnd()), size = .16 + rnd() * .2; if (Math.abs(centre.y) < 2.5) centre.y = (centre.y < 0 ? -1 : 1) * (2.5 + rnd() * 4); for (let i = 0; i < PER; i++, at++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(size * rnd() ** 1.6 * 2).add(centre).toArray(p, at * 3); heat(col, .1 + rnd() * .35).multiplyScalar(.14 + rnd() * .3).toArray(c, at * 3); s.set([.8 + rnd() * .3, rnd()], at * 2); } }
   const stars = new THREE.Points(geo({ position: [p, 3], c: [c, 3], s: [s, 2] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float t,px,birth,glow,close;uniform vec3 mouse;uniform sampler2D paint;attribute vec3 c;attribute vec2 s;varying vec3 k;${LENS}${POINT}
     void main(){vec3 q=position;float r=length(q.xz),b=smoothstep(0.,1.,birth*1.6-r*.018),a=(1.-b)*(5.+r*.12);q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz*mix(.15,1.,b);vec4 v=lens(viewMatrix*modelMatrix*vec4(q,1.));gl_Position=projectionMatrix*v;
-    float m=0.;if(mouse.z>.01){vec2 d=(gl_Position.xy/gl_Position.w-mouse.xy)*vec2(mouse.z,1.);m=exp(-dot(d,d)*42.);}float wave=exp(-(r-glow*46.)*(r-glow*46.)*.0484)*step(.001,glow)*(1.-glow);
+    float m=0.;if(mouse.z>.01&&gl_Position.w>1e-5){vec2 d=(gl_Position.xy/gl_Position.w-mouse.xy)*vec2(mouse.z,1.);m=exp(-dot(d,d)*42.);}float wave=exp(-(r-glow*46.)*(r-glow*46.)*.0484)*step(.001,glow)*(1.-glow);
     float d=-v.z,lum=point(s.x*px*(58./max(d,8.))*(1.+m*.5+wave),4.6*px);// Thin the foreground bulge across the black shadow.
     vec3 center=(viewMatrix*vec4(0.,0.,0.,1.)).xyz;
     float bscreen=length(cross(normalize(v.xyz),center));
