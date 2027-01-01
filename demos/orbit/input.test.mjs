@@ -14,3 +14,9 @@ test('mixed keyboard input', () => {
     assert.equal(language('formation et parcours'), 'fr');
     assert.equal(plain('Ne\u200fxus ۱۲٣'), 'nexus 123');
 });
+
+test('suggestions ignore hesitation and respect limits', () => {
+    assert.deepEqual(suggest('...'), []);
+    assert.deepEqual(suggest('Nexus', 0), []);
+    assert.deepEqual(suggest('security security projects'), suggest('security projects'));
+});
