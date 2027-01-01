@@ -117,7 +117,7 @@ export function makeGalaxy(U, phone) {
     float bscreen=length(cross(normalize(v.xyz),center));
     float keep=dot(v.xyz,center)>0.?smoothstep(2.77,4.55,bscreen):1.;
     // A star is a sun: none hangs like a snowflake in front of the camera.
-    k=c*lum*keep*(.86+.14*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*(1.-smoothstep(.4,2.2,abs(position.y))));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
+    k=c*lum*keep*(.93+.035*sin(t*(.6+s.y*2.)+s.y*60.))*(1.+m*1.3+wave*4.)*smoothstep(2.+close*4.,8.+close*6.,d)*b*(1.-.8*textureLod(paint,position.xz/${(REACH * 2).toFixed(1)}+.5,1.).a*(1.-smoothstep(.4,2.2,abs(position.y))));}`, fragmentShader: `varying vec3 k;void main(){${DOT}}` }));
   // Draw every fourth star first, then the rest in the same stride. A lower
   // budget now samples every population, including the halo and the clusters.
   const order = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
