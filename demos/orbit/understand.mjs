@@ -420,7 +420,7 @@ const FRENCH=/\b(est|sont|qui|quoi|quel|quelle|quels|quelles|pourquoi|comment|av
 const DARIJA=/\b(wach|chno|chnou|achno|3lach|kifach|fou9ach|chkoun|dyal|dial|dyalo|bghit|3afak|wrini|goul|9oli|howa|kay\w+|kat\w+|machari3|khdem|khdam|mzyan|bzaf|chwiya|daba|hadchi|liya|m3a|3la|labas|fin 9ra|3ndo|3ndi)\b/g;
 const ENGLISH=/\b(what|how|does|did|is|are|the|his|he|about|tell|where|which|who|why|can|show|me|has|have|with|and|projects?|skills?|built|work|worked|study|studied)\b/g;
 export function language(question){
-    if(/[\u0600-\u06FF]/.test(question))return 'ar';
+    if(/(?=\p{Script=Arabic})\p{L}/u.test(question))return 'ar';
     const text=plain(question).replace(/[^\p{L}0-9 ]+/gu,' '),count=pattern=>(text.match(pattern)||[]).length;
     const words=text.split(/\s+/).filter(Boolean).length,fr=count(FRENCH),da=count(DARIJA),en=count(ENGLISH);
     if(da>1&&da>=fr&&da>en)return 'ar';
