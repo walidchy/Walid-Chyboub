@@ -13,7 +13,7 @@ import {MEANINGS,EMPTY} from './meanings.mjs';
 // ه, ى is ي, and the g of Morocco is a k. Eastern digits become 0 to 9.
 const ARABIC={'ة':'ه','ى':'ي','ٱ':'ا','گ':'ك','ڭ':'ك','ݣ':'ك','ڤ':'ف','ڨ':'ق','پ':'ب','چ':'ش','ـ':''};
 export const plain=text=>text.toLowerCase().replace(/[’‘`´]/g,'\'').replace(/œ/g,'oe').normalize('NFD').replace(/\p{M}/gu,'')
-    .replace(/[ةىٱگڭݣڤڨپچـ]/g,letter=>ARABIC[letter]).replace(/[٠-٩]/g,digit=>'٠١٢٣٤٥٦٧٨٩'.indexOf(digit))
+    .replace(/[ةىٱگڭݣڤڨپچـ]/g,letter=>ARABIC[letter]).replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)&15))
     // Speech recognition writes his name in Arabic as the word for "father".
     .replace(/(?<!\p{L})(?:ال)?(?:والد|واليد|وليد)(?!\p{L})/gu,'وليد');
 export const spaced=text=>text.replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim();
