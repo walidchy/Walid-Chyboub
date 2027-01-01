@@ -24,7 +24,7 @@ const DOT = 'float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*(exp(-d*d*9
 // and the light is stored as a share of LIGHT so that a cluster can outshine the arm it is in.
 const LIGHT = 3, DISK = `varying vec2 uv0;${GRADIENT}
 vec2 cells(vec2 q,float f,float keep,float size){vec2 g=q*f,i=floor(g),o=vec2(0.);for(int x=-1;x<=one;x++)for(int y=-1;y<=one;y++){vec2 c=i+vec2(x,y);vec3 r=h33(vec3(c,f));if(r.z>keep)continue;float d=length(g-c-r.xy),s=size*(.35+r.z/keep);o+=vec2(exp(-d*d/(s*s)),exp(-d*d/(s*s*9.)));}return o;}
-void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001),a=atan(q.y,q.x),lr=log(r/6.);
+void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001),a=r>.001?atan(q.y,q.x):0.,lr=log(r/6.);
   float bend=fb(vec3(q*.11,2.),4),fluff=fb(vec3(q*.5+bend*2.,5.),7),grain=fb(vec3(q*1.9,9.),6),wisp=ridge(vec3(q*.42+bend*1.6,8.),7);
   // Across an arm: 0 on its crest, below 0 on its inner side. The great arms and, half a turn on, the lesser ones.
   float x=(a+lr*${PITCH}+bend*.3)/3.14159265,d=fract(x+.5)-.5,e=fract(x)-.5;
@@ -144,7 +144,7 @@ export function makeGalaxy(U, phone) {
   const G = phone ? 170 : 420, gp = new Float32Array(G * 3), gc = new Float32Array(G * 3), gs = new Float32Array(G * 4);
   for (let i = 0; i < G; i++) { v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(214).toArray(gp, i * 3); const m = rnd() ** 7, round = rnd() < .38; heat(col, round ? .1 + rnd() * .3 : .3 + rnd() * .6).multiplyScalar(.1 + rnd() * .16 + m * .26).toArray(gc, i * 3); gs.set([3.4 + rnd() * 3 + m * 30, rnd() * TAU, round ? .55 + rnd() * .45 : .16 + rnd() * .75, round ? 0 : 1], i * 4); }
   const others = new THREE.Points(geo({ position: [gp, 3], c: [gc, 3], s: [gs, 4] }), new THREE.ShaderMaterial({ uniforms: U, ...add, vertexShader: `uniform float px;attribute vec3 c;attribute vec4 s;varying vec3 k;varying vec3 f;${LENS}void main(){gl_Position=projectionMatrix*lens(modelViewMatrix*vec4(position,1.));gl_PointSize=s.x*px*1.5;k=c;f=s.yzw;}`,
-    fragmentShader: 'varying vec3 k,f;void main(){vec2 p=(gl_PointCoord-.5)*2.;p=mat2(cos(f.x),sin(f.x),-sin(f.x),cos(f.x))*p;p.y/=f.y;float r=length(p),a=atan(p.y,p.x),arms=1.+f.z*.55*cos(a*2.+log(r+.06)*5.);float l=(exp(-r*r*46.)*1.2+exp(-r*4.4)*.62*arms)*(1.-smoothstep(.55,1.,r));gl_FragColor=vec4(mix(k,vec3(max(k.r,k.b))*vec3(1.,.84,.64),exp(-r*7.)*.7)*l,1.);}' }));
+    fragmentShader: 'varying vec3 k,f;void main(){vec2 p=(gl_PointCoord-.5)*2.;p=mat2(cos(f.x),sin(f.x),-sin(f.x),cos(f.x))*p;p.y/=f.y;float r=length(p),a=r>1e-6?atan(p.y,p.x):0.,arms=1.+f.z*.55*cos(a*2.+log(r+.06)*5.);float l=(exp(-r*r*46.)*1.2+exp(-r*4.4)*.62*arms)*(1.-smoothstep(.55,1.,r));gl_FragColor=vec4(mix(k,vec3(max(k.r,k.b))*vec3(1.,.84,.64),exp(-r*7.)*.7)*l,1.);}' }));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24), new THREE.ShaderMaterial({ uniforms: { ...U, sky }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D sky;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(sky,u).rgb,1.);}' }));
   dome.renderOrder = -5; others.renderOrder = far.renderOrder = -4; others.frustumCulled = far.frustumCulled = stars.frustumCulled = false; const heaven = new THREE.Group(); heaven.add(dome, others, far);
 
