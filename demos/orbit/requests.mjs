@@ -195,7 +195,7 @@ export function readPlace(question){
     return found?{zone:found.zone,place:found.place}:ELSEWHERE.test(said)?{}:null;
 }
 // How many days from today "tomorrow" is, or null when no other day is named.
-const DAYS=[[2,/\b(day after tomorrow|apres demain)\b|بعد غد/],[-2,/\b(day before yesterday|avant hier)\b|اول امس/],[1,/\b(tomorrow|demain|ghedda|ghda|gheda)\b|غدا/],[-1,/\b(yesterday|hier|lbare7|lbareh)\b|البارح|امس/]];
+const DAYS=[[2,/\b(day after tomorrow|apres[ ‑-]demain)\b|بعد غد/],[-2,/\b(day before yesterday|avant[ ‑-]hier)\b|اول امس/],[1,/\b(tomorrow|demain|ghedda|ghda|gheda)\b|غدا/],[-1,/\b(yesterday|hier|lbare7|lbareh)\b|البارح|امس/]];
 export const readDay=question=>DAYS.find(([,pattern])=>pattern.test(plain(question)))?.[0]??null;
 // The month and the day that are waited for in "How many days until new year?", or null.
 const FEASTS=[[[1,1],/\b(new years?( eve)?|nouvel an|nouvelle annee|ras l ?3am)\b|راس (العام|السنه)|السنه الجديده|العام الجديد/],[[12,25],/\b(christmas|xmas|noel)\b/]];
