@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {language, suggest} from './understand.mjs';
+import {plain} from './recall.mjs';
+
+test('punctuation alone does not change language', () => {
+    assert.equal(language('what is his name؟'), 'en');
+    assert.equal(language('Sentinel AI؟'), null);
+    assert.equal(language('شنو هو Nexus؟'), 'ar');
+});
