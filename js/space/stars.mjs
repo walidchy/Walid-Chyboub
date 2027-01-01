@@ -29,7 +29,7 @@ void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001
   // Across an arm: 0 on its crest, below 0 on its inner side. The great arms and, half a turn on, the lesser ones.
   float x=(a+lr*${PITCH}+bend*.3)/3.14159265,d=fract(x+.5)-.5,e=fract(x)-.5;
   float A=exp(-d*d/(d<0.?.0052:.03)),B=exp(-e*e/(e<0.?.0036:.014))*.45*smoothstep(-.3,.3,fb(vec3(q*.16,11.),4)+.08);
-  float rim=smoothstep(5.5,13.5,r+fluff*2.5)*smoothstep(37.5,24.,r),fall=exp(-(r-8.)/16.),arms=(A+B)*rim;
+  float rim=smoothstep(5.5,13.5,r+fluff*2.5)*(1.-smoothstep(24.,37.5,r)),fall=exp(-(r-8.)/16.),arms=(A+B)*rim;
   // Spurs leave the arms at a steeper pitch than the arms themselves, as feathers of dust and of young stars.
   float s2=a+lr*${(PITCH * .4).toFixed(2)},spur=ridge(vec3(cos(s2)*5.,sin(s2)*5.,lr*2.6+bend),6);
   // The arms are whiter near the bulge and bluer far out; between them there is a little of everything.
@@ -42,7 +42,7 @@ void main(){vec2 q=(uv0-.5)*${(REACH * 2).toFixed(1)};float r=max(length(q),.001
   light+=(vec3(1.,.25,.34)*(pink.x*1.1+giant.x*.8)+vec3(.85,.2,.28)*(pink.y*.16+giant.y*.26))*crest*rim*fall*smoothstep(8.5,12.,r)*(.6+fluff+.4);
   // Dust: a lane on the inner edge of each arm, feathers that cross it, threads between the arms and, wound tighter, a spiral of it in the bulge.
   float lane=exp(-(d+.105)*(d+.105)/.0021)+.62*exp(-(e+.085)*(e+.085)/.0013)*smoothstep(-.2,.3,fb(vec3(q*.16,11.),4)+.08);
-  float s3=a+lr*${(PITCH * 1.7).toFixed(2)},feather=smoothstep(.52,.9,spur)*(.16+.6*arms),inner=smoothstep(.5,.88,ridge(vec3(cos(s3)*2.6,sin(s3)*2.6,lr*2.2+bend),6))*smoothstep(17.,9.,r)*(.35+.5*smoothstep(-.3,.3,fluff));
+  float s3=a+lr*${(PITCH * 1.7).toFixed(2)},feather=smoothstep(.52,.9,spur)*(.16+.6*arms),inner=smoothstep(.5,.88,ridge(vec3(cos(s3)*2.6,sin(s3)*2.6,lr*2.2+bend),6))*(1.-smoothstep(9.,17.,r))*(.35+.5*smoothstep(-.3,.3,fluff));
   float dust=clamp((lane*smoothstep(-.4,.2,fluff+wisp*.6-.1)+feather+inner)*smoothstep(4.5,8.,r+fluff*2.)*smoothstep(37.,21.,r),0.,1.);
   // Besides the lanes there is a thin veil of dust all through the disk: seen from above it hardly shows, seen edge on it is the dark rift.
   gl_FragColor=vec4(sqrt(clamp(light*(1.-.6*dust)/${LIGHT}.,0.,1.)),max(dust,.14*smoothstep(5.,9.,r)*smoothstep(38.,30.,r)));}`;
