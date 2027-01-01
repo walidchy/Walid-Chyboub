@@ -12,7 +12,7 @@ import {MEANINGS,EMPTY} from './meanings.mjs';
 // Letters that are written in more than one way: hamza and vowel signs go, ة is
 // ه, ى is ي, and the g of Morocco is a k. Eastern digits become 0 to 9.
 const ARABIC={'ة':'ه','ى':'ي','ٱ':'ا','گ':'ك','ڭ':'ك','ݣ':'ك','ڤ':'ف','ڨ':'ق','پ':'ب','چ':'ش','ـ':''};
-export const plain=text=>text.toLowerCase().replace(/[’‘`´]/g,'\'').replace(/œ/g,'oe').normalize('NFD').replace(/\p{M}/gu,'')
+export const plain=text=>text.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').toLowerCase().replace(/[’‘`´]/g,'\'').replace(/œ/g,'oe').normalize('NFD').replace(/\p{M}/gu,'')
     .replace(/[ةىٱگڭݣڤڨپچـ]/g,letter=>ARABIC[letter]).replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)&15))
     // Speech recognition writes his name in Arabic as the word for "father".
     .replace(/(?<!\p{L})(?:ال)?(?:والد|واليد|وليد)(?!\p{L})/gu,'وليد');
