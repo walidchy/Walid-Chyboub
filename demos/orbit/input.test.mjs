@@ -8,3 +8,9 @@ test('punctuation alone does not change language', () => {
     assert.equal(language('Sentinel AI؟'), null);
     assert.equal(language('شنو هو Nexus؟'), 'ar');
 });
+
+test('mixed keyboard input', () => {
+    assert.equal(language('wax chkon howa'), 'ar');
+    assert.equal(language('formation et parcours'), 'fr');
+    assert.equal(plain('Ne\u200fxus ۱۲٣'), 'nexus 123');
+});
