@@ -28,7 +28,7 @@ const SIGNS=[['^','to the power of|raised to|puissance|اس'],['^ 2','squared|au
 const AROUND=new Set('a s what is whats how much many are the result of sum total calculate compute solve work out tell me can you do please now combien font fait ca calcule moi quel est le resultat la somme de chhal ch7al 7seb liya goul ki dayrin equal equals to makes make egale egal = شحال كم احسب حسب ليا هي هو يساوي كيساوي كتساوي تساوي كيسوي'.split(' ').map(plain));
 // {text:'12 × 8',value:96}, or null when the words are no sum.
 export function readSum(question){
-    let said=plain(question).replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/\*\*/g,'^').replace(/√/g,' r ').replace(/([\d)]) ?[x*] ?(?=[\d(])/g,'$1 * ').replace(/(?<=\d)-(?=\d)|(?<=^|[ (])- ?(?=\d)/g,' - ')
+    let said=plain(question).replace(/٫/g,'.').replace(/(^|[\s(+*/^−-])[.,](?=\d)/g,'$10.').replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/\*\*/g,'^').replace(/√/g,' r ').replace(/([\d)]) ?[x*] ?(?=[\d(])/g,'$1 * ').replace(/(?<=\d)-(?=\d)|(?<=^|[ (])- ?(?=\d)/g,' - ')
         .replace(/[+*/^%=()]/g,' $& ').replace(/[^\p{L}\d+\-*/^%.,=() ]/gu,' ').replace(/[.,](?!\d)/g,' ').replace(/ و(?=\d)/g,' و ').replace(/\s+/g,' ').trim();
     said=said.replace(/^(?:multiply|multiplie) (.+) (?:by|par) (.+)$/,'$1 * $2').replace(/^(?:divide|divise) (.+) (?:by|par) (.+)$/,'$1 / $2').replace(/^(?:add|ajoute) (.+) (?:and|to|et|a) (.+)$/,'$1 + $2').replace(/^subtract (.+) from (.+)$/,'$2 - $1');
     for(const [sign,words] of SIGNS)said=said.replace(words,' '+sign+' ');
@@ -38,7 +38,7 @@ export function readSum(question){
     const marks=[];
     for(let i=0;i<words.length;){
         const word=words[i],before=marks.at(-1);
-        if(/^\d/.test(word)||word==='.5'||NUMBERS.has(word)||SCALES.has(word)){
+        if(/^\d/.test(word)||NUMBERS.has(word)||SCALES.has(word)){
             if(typeof before==='number')return null;
             // A number in words goes on for as long as its words do, and through an "and" that belongs to it:
             // after a hundred or a thousand, in "vingt et un", and in "khamsa w 3echrin".
