@@ -7,6 +7,7 @@ import {tones} from './palette.mjs';
 import {prime,analyse,dispose} from './audio.mjs';
 import {galaxy} from './sky.mjs';
 import {topics,signs,windows,technologies,others,briefing,greetings,overview,opening,counts,captions,projects,builds,unknown,lost,index} from './knowledge.mjs';
+import {localize,arabicVoice,darijaRequest} from './darija.mjs';
 import {understand,prepare,language,suggest} from './understand.mjs';
 import {time,date,coin,dice,pick,choice,named,byTitle} from './live.mjs';
 import {readName} from './requests.mjs';
@@ -21,6 +22,7 @@ const consent=el('consent');
 const REST='Ask me anything about Walid';
 
 // There is no menu. The question bar suggests what to ask, one example at a time.
+const DARIJA_HINTS=['شكون هو وليد؟','وريني المشاريع','شنو هو نيكسوس؟','فين قرا وليد؟','شنو كيعرف يدير؟','كيفاش نتواصل مع وليد؟'];
 const EXAMPLES=['What has he built?','Does he know Laravel?','Draw a star','How is Sentinel AI built?','What time is it?','Where did he work?','Guess my number','What was hard in AutoSphere?','Tell me a joke','Who is Walid?','Does AMAN use React?','Show me what you can do','How can I reach him?','Surprise me','Show me everything'];
 const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
@@ -149,14 +151,15 @@ function silence(){
 // once it plays, the subtitle shows the words unless an answer card shows them.
 // A quiet greeting gives up silently if the browser blocks sound.
 function speak(item,done,quiet=false){
-    const text=item.answer;
+    if(quiet)item=localize(item,tongue);
+    const text=item.answer, darija=item.voiceLocale==='ar-MA';
     if(leaving||!voice)return;
     silence();
     const name=slug(item);
-    const player=clip=new Audio(source(item)||''),loudness=LOUD.steps[LOUD.at];
+    const player=clip=darija?new Audio():new Audio(source(item)||''),loudness=LOUD.steps[LOUD.at];
     // The scene follows the voice itself: live loudness, bands and waveform from
     // an analyser, or else the clip's measured loudness at the current moment.
-    const live=analysis=analyse(player,loudness);
+    const live=analysis=darija?null:analyse(player,loudness);
     // Without the audio graph a voice cannot be louder than it was recorded.
     if(!live)player.volume=Math.min(1,loudness);
     player.defaultPlaybackRate=player.playbackRate=PACE.steps[PACE.at];
@@ -188,9 +191,19 @@ function speak(item,done,quiet=false){
         player.mute=true;
         analysis?.close();analysis=null;
         scene.envelope(null);
-        if(quiet){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
+        if(quiet&&!darija){clip=null;scene.imagine(null);status('Voice on · '+REST);return}
         const failed=()=>{
             if(clip!==player)return;
+            if(darija){
+                clip=null;
+                if(el('panel').hidden){
+                    const since=performance.now();
+                    writer.line(item,{clock:()=>(performance.now()-since)/1000,plain:true});
+                    setState('standby');
+                }else status('الصوت العربي ما متوفرش دابا. تقدر تقرا الجواب هنا.');
+                if(done||talking)stepTimer=setTimeout(()=>{if(done)done();else talkOn()},(duration(item)+1)*1000);
+                return;
+            }
             // With no card to read, the words themselves stand under the core.
             if(el('panel').hidden||flight?.active()){const since=performance.now();writer.line(item,{clock:()=>(performance.now()-since)/1000,plain:true});setState('error')}
             else status('Voice unavailable · Read the response on screen','error');
@@ -206,11 +219,17 @@ function speak(item,done,quiet=false){
             if(clip!==player)return;
         }
         const message=new SpeechSynthesisUtterance(text);
+        if(darija){
+            const selected=arabicVoice(speech.getVoices());
+            if(selected)message.voice=selected;
+            message.lang=selected?.lang||'ar-MA';
+        }else{
         // Fallback: a calm British male system voice, slightly slower and lower.
         message.lang='en-GB';
         const voices=speech.getVoices().filter(v=>/^en[-_]GB/i.test(v.lang));
         message.voice=voices.find(v=>/george|daniel|ryan|thomas|arthur|oliver/i.test(v.name))||voices.find(v=>/male/i.test(v.name)&&!/female/i.test(v.name))||voices[0]||null;
-        message.rate=.94*PACE.steps[PACE.at];message.pitch=.88;message.volume=Math.min(1,loudness);
+        }
+        message.rate=.94*PACE.steps[PACE.at];message.pitch=darija?1:.88;message.volume=Math.min(1,loudness);
         message.onstart=()=>player.onplaying?.();
         message.onend=()=>player.onended?.();
         // The system voice cannot be analysed, so its real word and sentence
@@ -219,7 +238,7 @@ function speak(item,done,quiet=false){
         message.onerror=failed;
         try{speech.speak(message)}catch{failed()}
     };
-    start();
+    if(darija)void mute();else start();
 }
 // How loud and how fast Orbit speaks, in steps that a visitor can ask for.
 const LOUD={steps:[.3,.55,1,1.5,2.1],at:2},PACE={steps:[.8,.9,1,1.13,1.27],at:2};
@@ -393,7 +412,11 @@ function ask(question){
     if(requestsFlight(question)){const {exact,close}=understand(question);if(!exact&&!close)return navigate(question)}
     asked=question;send(question);path=null;wake();
     // A question typed in French or in Darija sets the language Orbit listens in, unless the visitor chose one.
-    const written=language(question);
+    if(darijaRequest(question)){
+        setTongue('ar');
+        return answer(known('My languages'));
+    }
+    const written=/^(?:salam|slm|labas|wrini|chno|achno|kifach|chkoun|chkon|wach|wax)\b/i.test(question.trim())?'ar':language(question);
     if(written&&!chosen&&written!==tongue)setTongue(written,false);
     // A game hears every sentence first. What is no move in it may still be a question, and that ends the game.
     const move=game?.hear(question,current);
@@ -414,6 +437,7 @@ function respond({action,value,item,items,fetch},question){
         if(said?.answer)answer(inTurn(said));
         return;
     }
+    if(item?.title==='My languages'&&/darija|الدارجة/i.test(question))setTongue('ar');
     if(items)return follow(items.map(inTurn));
     misses=item===unknown?misses+1:0;
     // No answer: the nearest things Orbit can answer are offered instead. Every second miss in a row it says what else
@@ -488,7 +512,7 @@ const DO={
     tongue(next){
         setTongue(next);silence();
         recognition?.stopInput();
-        status('Listening language: '+TONGUES[next][1]+' · Orbit answers in English');
+        status(next==='ar'?'كنهضر بالدارجة. سولني على وليد ولا على المشاريع ديالو.':'Listening language: '+TONGUES[next][1]);
         if(talking)talkOn();
     },
     // An answer whose card was closed is only said again.
@@ -576,6 +600,9 @@ async function whole(item){
 // then: what follows once it has been said.
 async function give(item,then=AFTER[item.act]){
     hush();
+    const topic=topics.indexOf(item);
+    item=localize(item,tongue);
+    if(item.voiceLocale&&topic>=0)item.topic=topic;
     if(voice&&loose(item)&&!await whole(item))return;
     if(answered.at(-1)!==item)answered.push(item);
     if(answered.length>30)answered.shift();
@@ -610,7 +637,7 @@ function converse(item){
         staged=true;
     }
     perform(item,when);
-    hint.offer(item.ask===null?['']:item.ask||EXAMPLES);
+    hint.offer(item.voiceLocale?DARIJA_HINTS:item.ask===null?['']:item.ask||EXAMPLES);
     return when;
 }
 // What the core does while a line is said: it draws one thing all along (picture) or one for
@@ -711,9 +738,10 @@ function show(item){
     const times=timing(item);
     scene.show({project,list:item.list||[],labels:item.labels||[],sign:item.sign||signs[project],form:item.form,...times});
     clearInterval(reel);clearTimeout(lingering);scene.imagine(item.picture||null);
-    hint.offer(item.ask||EXAMPLES);
+    hint.offer(item.voiceLocale?DARIJA_HINTS:item.ask||EXAMPLES);
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;
+    if(item.voiceLocale){copy.dir='rtl';copy.lang='ary';copy.style.textAlign='right';copy.style.lineHeight='1.85'}
     el('content').replaceChildren(title,copy,...item.links.map(link));
     if(!touring&&(project>=0||topic===0||item.list?.length)){
         const explore=document.createElement('button');
@@ -733,7 +761,7 @@ function fold(){
     staged=false;hush();clearInterval(reel);clearTimeout(lingering);
     tour(false);request++;silence();recognition?.stopInput();writer.stop();
     // The panel closes before the scene turns back, so the tags return at once.
-    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(EXAMPLES);
+    el('panel').hidden=true;highlight(-1,false);unfold(false);scene.show();scene.imagine(null);hint.offer(tongue==='ar'?DARIJA_HINTS:EXAMPLES);
     status(REST);
 }
 el('close').onclick=()=>{endTalk();closeAnswer()};
@@ -820,11 +848,11 @@ el('allow-mic').onclick=()=>{
     consent.close();
     listen();
 };
-// The language the visitor speaks. Orbit answers in English, in its recorded voice, and
+// Main Darija answers use system speech. Other answers use the English recordings. Orbit
 // reads typed English, French and Moroccan Darija. Hearing is the browser's own speech
 // recognition: it is asked for the language chosen here, and may not have every one.
 // Unchosen, the language follows the browser's, and then the language of a typed question.
-const TONGUES={en:['en-US','English','EN'],fr:['fr-FR','Français','FR'],ar:['ar-MA','العربية','AR']};
+const TONGUES={en:['en-US','English','EN'],fr:['fr-FR','Français','FR'],ar:['ar-MA','الدارجة','MA']};
 let tongue='en',chosen=false;
 try{const kept=localStorage.getItem('orbit:lang');if(TONGUES[kept]){tongue=kept;chosen=true}}catch{}
 if(!chosen)tongue=(navigator.languages?.length?navigator.languages:[navigator.language||'en']).map(tag=>tag.slice(0,2).toLowerCase()).find(tag=>TONGUES[tag])||'en';
@@ -834,6 +862,8 @@ function setTongue(next,keep=true){
     if(keep){chosen=true;try{localStorage.setItem('orbit:lang',next)}catch{}}
     const [,name,short]=TONGUES[next];
     el('tongue').textContent=short;
+    el('tongue').title=next==='ar'?'الدارجة المغربية · بدّل اللغة':'English · Français · الدارجة المغربية';
+    hint.offer(next==='ar'?DARIJA_HINTS:EXAMPLES);
     el('tongue').setAttribute('aria-label','Spoken language: '+name+'. Change');
 }
 setTongue(tongue,false);
@@ -863,7 +893,7 @@ function talkOn(){
     clearTimeout(talkTimer);
     if(!talking||leaving||flight?.active())return;
     heard=performance.now();micLit(true);
-    talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},350);
+    talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip&&!touring)listen(true)},350);
 }
 // The conversation's microphone, with its level, bands and spectrum measured.
 async function dial(){
@@ -945,7 +975,7 @@ async function listen(again=false){
         // Nor is a connection that drops once: recognition is asked again, twice at most.
         if(e.error==='network'&&talking&&faults<2){faults++;rec.fault=true;return}
         // A language the browser cannot hear falls back to English, and says so.
-        if(e.error==='language-not-supported'&&tongue!=='en'){setTongue('en',false);rec.fault=true;rec.note='That language is not available for speech here · Listening in English';return}
+        if(e.error==='language-not-supported'&&tongue!=='en'){if(tongue==='ar')return fail('الميكرو ما كيدعمش الدارجة هنا. كتب ليا سؤالك.');setTongue('en',false);rec.fault=true;rec.note='That language is not available for speech here · Listening in English';return}
         talking=false;
         status(e.error==='aborted'?'Stopped':e.error==='not-allowed'||e.error==='service-not-allowed'?BLOCKED:e.error==='audio-capture'?'No microphone found · Type your question':e.error==='network'?'Speech recognition is offline · Type your question':'Voice unavailable · Type your question',e.error==='aborted'?'standby':'error');
     };
@@ -958,7 +988,7 @@ async function listen(again=false){
         // goes on listening until it has been quiet for too long.
         if(talking&&waiting&&shorts<3&&!document.hidden&&performance.now()-heard<IDLE){
             stop();if(rec.note)status(rec.note);
-            talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip?.src&&!touring)listen(true)},rec.fault?700:150);return;
+            talkTimer=setTimeout(()=>{if(talking&&!leaving&&!clip&&!touring)listen(true)},rec.fault?700:150);return;
         }
         const idle=talking&&waiting,refused=shorts>2;
         talking=false;shorts=0;stop();

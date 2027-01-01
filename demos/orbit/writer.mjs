@@ -41,7 +41,7 @@ export function makeWriter({line,light,from,still,loud=()=>0,home}){
     // Where the light stands under a word, k of the way along it.
     function under(word,k){
         const o=place(),r=word.el.getBoundingClientRect();
-        return [r.left-o.left+r.width*k,r.top-o.top+r.height*.5+job.size*.47+3];
+        return [r.left-o.left+r.width*(word.rtl?1-k:k),r.top-o.top+r.height*.5+job.size*.47+3];
     }
     function start(){
         const o=place(),point=from?.();
@@ -53,6 +53,7 @@ export function makeWriter({line,light,from,still,loud=()=>0,home}){
     function fill(box,words,veiled){
         box.replaceChildren(...words.flatMap((word,i)=>{
             const el=word.el=document.createElement('span');
+            word.rtl=/\p{Script=Arabic}/u.test(word.text);
             el.textContent=word.text;
             if(veiled)el.className='veil';
             return i?[' ',el]:[el];
