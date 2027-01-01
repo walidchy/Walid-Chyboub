@@ -102,7 +102,8 @@ export function makeGalaxy(U, phone) {
     v.set(Math.cos(a) * r, y, Math.sin(a) * r).toArray(p, i * 3);
     if (!field && rnd() < .22) { const [ka, kr, spread] = knots[rnd() * knots.length | 0]; v.set(Math.cos(ka) * kr + gauss() * spread, gauss() * spread * .4, Math.sin(ka) * kr + gauss() * spread).toArray(p, i * 3); heat(col, .61 + rnd() * .24 + .15 * Math.min(big, 1)); }
     else heat(col, field ? .04 + rnd() * .48 + .14 * Math.min(big, 1) : .28 + k * .3 + rnd() * .55);
-    col.multiplyScalar(big * (field ? .75 : 1)).toArray(c, i * 3); s.set([.8 + rnd() * .35 + Math.min(1.5, big * .9), rnd()], i * 2);
+    col.multiplyScalar(big * (field ? .75 : 1)).toArray(c, i * 3); s[i * 2] = .8 + rnd() * .35 + Math.min(1.5, big * .9);
+    s[i * 2 + 1] = rnd();
   }
   let at = disk;
   // The bulge: old, warm stars in a flattened ball round the hole, thinning outward.
