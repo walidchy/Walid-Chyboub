@@ -154,13 +154,13 @@ function bare(text){
     return typeof found==='string'?by(person,found):found||null;
 }
 // What is asked about one project.
-const HOW=/\b(how|built|build|building|made|architecture|stack|technolog\w*|technos?|tech|behind|written|framework|coded|construit|comment|developpe|fonctionne|avec quoi|kifach|kifash|bach (tsawb|tsayeb|mkhdoum|mkhdom|khdam|tbna)|bach)\b|كيفاش/;
+const HOW=/\b(how|built|build|building|made|architecture|stack|technolog\w*|technos?|tech|behind|written|framework|coded|construit|comment|developpe|fonctionne|avec quoi|kifach|kifash|bach (tsawb|tsayeb|mkhdoum|mkhdom|khdam|tbna)|bach)\b|كيفاش|باش (?:هو )?(?:مصاوب|مخدوم|مبني|تصايب|تخدم)/;
 const HARD=/\b(hard|hardest|difficult\w*|challeng\w*|problems?|problemes?|issues?|results?|resultats?|scores?|f1|accura\w*|perform\w*|learn\w*|lessons?|lecons?|appris|tricky|tested|wrong|difficile|difficiles|dur|complique|defis?|s3ib|s3iba|sa3b|sa3ba|s3ab|mochkil|mouchkil|mochkila|machakil|t3elem|t3allem)\b|صعيب|مشكل/;
 const WHAT=/\b(what|more|explain|describe|details?|about|tell|screens?|screenshots?|pictures?|images?|photos?|captures?|looks?|special|interesting|unique|quoi|c est quoi|explique|decris|parle|plus|chno|chnou|achno|ach|chnahowa|chnahiya|goul|gol|9oli|9ol|zidni|hder)\b|شنو/;
 
 // Where it stands, and what it lacks. Read with the short forms written out ("does not").
 const ABOUT=[
-    ['limits',/\b(limits?|limitations?|limites?|missing|lacks?|lacking|weak(ness|nesses)?|drawbacks?|downsides?|disadvantages?|cons|bugs?|unfinished|finished|complete|perfect|bad|mauvais|khayb|inconvenients?|defauts?|manque|na9es|naqes)\b|\b(can|does|do|will|is) (it )?not\b.*\b(do|work|support|have|know|handle|ready)\b|\bne \S+ pas\b|\bma kay\w+ch\b|ناقص|مازال|حدود|ما كيديرش|ما كيخدمش/],
+    ['limits',/\b(limits?|limitations?|limites?|missing|lacks?|lacking|weak(ness|nesses)?|drawbacks?|downsides?|disadvantages?|cons|bugs?|unfinished|finished|complete|perfect|bad|mauvais|khayb|inconvenients?|defauts?|manque|na9es|naqes)\b|\b(can|does|do|will|is) (it )?not\b.*\b(do|work|support|have|know|handle|ready)\b|\bne \S+ pas\b|\bma kay\w+ch\b|\bma y9d[ae]?rch\b|ناقص|مازال|حدود|ما كيديرش|ما كيخدمش|ما (?:كي|ي)قدرش/],
     ['online',/\b(live|deployed|hosted|in production|en production|online|demos?|try|test it|can i (test|use)|play with|en ligne|essayer|tester|njerreb|njereb|jerreb)\b|اونلاين|نجرب|ديمو/],
     ['code',/\b(code|github|git hub|repo|repos|repository|open source)\b|الكود|كود|جيت ?هاب/],
     ['install',/\b(install|installer|installation|set ?up|download|locally|telecharger|run (it|this|that)|on my (computer|machine|laptop|pc|phone)|sur mon (pc|ordinateur))\b|نصب|نخدمو عندي|تيليشارج/],
@@ -169,6 +169,8 @@ const ABOUT=[
 ];
 // "Does Aman use React?": a project and a technology in one question, and not one beside the other.
 const USES=/\b(does|do|did|is|are|was|can|has|have|use|uses|using|used|with|made|built|written|runs?|based on|est ce que|utilise|avec|fait|wach|khdam|kaysta3mel|b)\b|واش|هل|خدام|كيستعمل|فيه/;
+// Darija asks the same of a project and of Orbit: "what is it made with?", "what can it not do?"
+const ITS=/^(?:bach|kifach|kifash|باش|كيفاش) (?:howa )?(?:msaw[ea]?b|mkhdoum|mkhdom|mbni|مصاوب|مخدوم|مبني)$|\bma (?:y|kay)9d[ae]?rch\b|ما (?:ي|كي)قدرش/;
 // A question about several projects, and what turns a wish round.
 const SOME=/\b(projects?|projets?|machari3|mashari3|lmachari3|machro3|apps?|applications?|websites?|which|ones|any|lesquels?|anything|how many|combien|chhal|ch7al|list)\b|تطبيق|ابليكاسيون|مواقع|مشاريع|المشاريع|مشروع|شحال|اشمن/;
 const MANY=/\b(how many|combien|chhal|ch7al)\b|شحال|كم/,NOT=/\b(without|except|but not|not|dont|don t|doesnt|doesn t|no|sans|sauf|pas|bla|bila|machi)\b|بلا|بدون|ماشي/,EITHER=/\b(or|ou|wla|ola)\b|ولا|او/;
@@ -275,14 +277,14 @@ function one(question,{project=-1,current=null}={}){
     if(command&&!(command[0]==='open'&&project<0))return {action:command[0],sure:true};
     const called=names(tokens),mine=called.find(item=>projects.includes(item)),thing=called.find(item=>item.piece||technologies.includes(item)||others.includes(item));
     // The project under discussion: "Does it use Docker?", "How is it built?", "What was hard?" Not when Orbit or Walid is asked about.
-    const it=project>=0&&!mine&&!TOLD.test(text)&&!HIM.test(text.replace(/\bil\b/g,''))&&(tokens.length<=4||/\b(it|its|this|that|project|projet|ce|cela|ca|celui|had|hada|hadak|hadchi|machro3)\b|هادا|هذا|هاد|هادشي/.test(text));
+    const it=project>=0&&!mine&&!TOLD.test(text)&&!HIM.test(text.replace(/\bil\b|هو(?= ال)/g,''))&&(tokens.length<=4||/\b(it|its|this|that|project|projet|ce|cela|ca|celui|had|hada|hadak|hadchi|machro3)\b|هادا|هذا|هاد|هادشي/.test(text));
     const about=(i,fallback)=>{const kind=ABOUT.find(([,pattern])=>pattern.test(full)),found=kind&&told(kind[0],i);return found||(HARD.test(text)?lessons[i]:HOW.test(text)?builds[i]:fallback)};
     // "What time is it in Tokyo?" The clock of another place, before the visitor's own.
     const place=readPlace(question),feast=readFeast(question);
     if(place)return {action:'time',value:place,sure:true,close:true};
     const usually=usual(EXACT);
-    // With a project under discussion "more" is about that one.
-    if(usually&&!(it&&(heard.answer.item?.title==='What to ask'||MORE.test(text))))return {...usually,...usually.item?.title==='CV'&&FETCH.test(text)&&{fetch:true},whole:true,exact:literal};
+    // With a project under discussion "more" is about that one, and so are its own hard part and its limits.
+    if(usually&&!(it&&(['What to ask','Challenges solved'].includes(heard.answer.item?.title)||MORE.test(text)||ITS.test(text))))return {...usually,...usually.item?.title==='CV'&&FETCH.test(text)&&{fetch:true},whole:true,exact:literal};
     if(it){
         if(thing&&USES.test(text))return {item:verdict(project,thing.title),sure:true};
         const item=!called.length&&about(project,WHAT.test(text)&&/\b(it|this|that|more|project|projet|ce|ca|plus|had|hada|hadak|hadchi|machro3|zidni|screens?|screenshots?|pictures?|images?|photos?|captures?)\b/.test(text)?projects[project]:null);

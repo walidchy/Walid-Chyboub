@@ -23,6 +23,8 @@ const REST='Ask me anything about Walid';
 
 // There is no menu. The question bar suggests what to ask, one example at a time.
 const DARIJA_HINTS=['شكون هو وليد؟','وريني المشاريع','شنو هو نيكسوس؟','فين قرا وليد؟','شنو كيعرف يدير؟','كيفاش نتواصل مع وليد؟'];
+// With a project on show the questions are about that one.
+const DARIJA_NEXT=['كيفاش تصايب؟','شنو كان صعيب؟','شنو ناقصو؟'],darijaHints=item=>item.project>=0?DARIJA_NEXT:DARIJA_HINTS;
 const EXAMPLES=['What has he built?','Does he know Laravel?','Draw a star','How is Sentinel AI built?','What time is it?','Where did he work?','Guess my number','What was hard in AutoSphere?','Tell me a joke','Who is Walid?','Does AMAN use React?','Show me what you can do','How can I reach him?','Surprise me','Show me everything'];
 const nav=document.querySelector('nav');
 const nodes=topics.map((topic,i)=>{
@@ -637,7 +639,7 @@ function converse(item){
         staged=true;
     }
     perform(item,when);
-    hint.offer(item.voiceLocale?DARIJA_HINTS:item.ask===null?['']:item.ask||EXAMPLES);
+    hint.offer(item.voiceLocale?darijaHints(item):item.ask===null?['']:item.ask||EXAMPLES);
     return when;
 }
 // What the core does while a line is said: it draws one thing all along (picture) or one for
@@ -738,7 +740,7 @@ function show(item){
     const times=timing(item);
     scene.show({project,list:item.list||[],labels:item.labels||[],sign:item.sign||signs[project],form:item.form,...times});
     clearInterval(reel);clearTimeout(lingering);scene.imagine(item.picture||null);
-    hint.offer(item.voiceLocale?DARIJA_HINTS:item.ask||EXAMPLES);
+    hint.offer(item.voiceLocale?darijaHints(item):item.ask||EXAMPLES);
     const title=document.createElement('h2'),copy=document.createElement('p');
     title.textContent=item.title;
     if(item.voiceLocale){copy.dir='rtl';copy.lang='ary';copy.style.textAlign='right';copy.style.lineHeight='1.85'}
