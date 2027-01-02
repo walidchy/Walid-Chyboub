@@ -6,11 +6,11 @@ import {createSingularity} from './singularity.js';
 // accretion disk at the centre of the map.
 function createPlanet(place) {
     // The look at each place of the index. A new project takes the next number, so that every other planet keeps its own.
-    const index = [0,13,1,2,3,4,5,6,7,8,9,10,11,12][place] ?? place;
+    const index = [0,13,1,2,3,4,14,5,6,7,8,9,10,11,12][place] ?? place;
     const palette = [
         [87,214,232], [129,109,255], [46,226,198], [255,168,84], [251,104,65], [69,219,164],
         [229,105,218], [228,100,70], [86,143,242], [247,206,119], [62,216,197],
-        [142,226,92], [85,169,255], [240,173,69]
+        [142,226,92], [85,169,255], [240,173,69], [150,122,255]
     ];
     const tint = palette[index % palette.length];
     const surface = document.createElement('canvas');
