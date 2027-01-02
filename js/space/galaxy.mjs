@@ -437,17 +437,19 @@ async function full() { if (guided) return; try { if (document.fullscreenElement
 function mark() { root.classList.toggle('full', isFull()); $('full').setAttribute('aria-pressed', isFull()); $('full').querySelector('span').textContent = isFull() ? 'Exit full screen' : 'Full screen'; idle = 0; dirty = 3; }
 listen(document, 'fullscreenchange', mark); setTimeout(() => { if (!gone) mark(); }); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
 // A picture to keep (postcard.mjs): the view is drawn once more, as sharp as this screen can show it, and read before the browser moves on.
+let taking = false;
 async function photo() {
+  if (taking) return; taking = true;
   const world = mode === 'world' ? list[here] : null, title = world ? world.p.name : mode === 'hole' ? 'Event horizon' : 'Star Map';
   const file = (world ? 'star-map-' + world.p.slug : title.toLowerCase().replace(' ', '-')) + '.jpg', base = root.getBoundingClientRect(), was = ratio;
-  const names = labels.filter(b => b.style.visibility === 'visible').map(b => { const r = b.getBoundingClientRect(); return { text: b.textContent, x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top, size: 15 * r.width / b.offsetWidth }; });
+  const names = labels.filter(b => b.style.visibility === 'visible').map(b => { const r = b.getBoundingClientRect(); return { text: b.textContent, x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top, size: parseFloat(getComputedStyle(b).fontSize) * r.width / b.offsetWidth }; });
   // Without the panel beside it, a world stands in the middle.
   if (world) { camera.clearViewOffset(); camera.updateProjectionMatrix(); }
-  $('photo').disabled = true; ratio = sharp; fit(); paint();
+  ratio = sharp; fit(); paint();
   const picture = postcard(el, { title, names, tone: world ? world.L.c[1] : '#ffb45e', place: 'walidchyboub.com', note: $('seen').textContent, scale: el.width / W });
   ratio = was; fit(); if (!calm) birthFlash = .7; wake();
   try { if (await hand(await picture, file) === 'saved' && !gone) hint(`Saved as ${file}`); } catch { if (!gone) hint('This browser could not save the picture'); }
-  $('photo').disabled = false;
+  taking = false;
 }
 $('photo').onclick = photo;
 $('fly').onclick = pilot; $('dive').onclick = () => plunge(); $('back').onclick = $('leave').onclick = () => { home(); notify('home'); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;

@@ -1,8 +1,9 @@
 // The games that Orbit plays: it finds the number a visitor thinks of, asks which project
 // is meant, tells riddles, plays rock paper scissors, keeps a door like the guard of Assas,
-// and answers a knock-knock joke. While a game is on, it hears every sentence first. hear() gives what Orbit says next, or null
-// when the sentence is no move in it; knows() only says whether it is one, and again() what
-// a move would be. over is true once the game has ended.
+// and answers a knock-knock joke. While a game is on, it hears every sentence first.
+// hear() gives what Orbit says next, or null when the sentence is no move in it; knows()
+// only says whether it is one, and again() what a move would be. over is true once the game
+// has ended.
 import {made,like,byTitle,named} from './live.mjs';
 import {understand} from './understand.mjs';
 import {plain,spaced,called} from './recall.mjs';

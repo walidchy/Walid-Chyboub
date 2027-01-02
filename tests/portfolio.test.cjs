@@ -4335,7 +4335,11 @@ test('The Star Map saves its view as a picture: the galaxy with its names, or th
     assert.equal((await save()).name,'star-map-assas.jpg');
     // The world goes back beside its panel with the next frame.
     assert.ok(await p.evaluate(()=>{advance(.1);const {view}=__starMap.camera;return view.enabled&&view.offsetX>0}));
-    assert.ok(await p.locator('.deep [data-ui=photo]').isEnabled());
+    // The button keeps the keyboard's focus, and can be pressed again.
+    await p.locator('.deep [data-ui=photo]').focus();
+    const [again]=await Promise.all([p.waitForEvent('download'),p.keyboard.press('Enter')]);
+    assert.equal(again.suggestedFilename(),'star-map-assas.jpg');
+    assert.equal(await p.evaluate(()=>document.activeElement.dataset.ui),'photo');
 });
 
 test('Star Map jump waits for a push, leaves the hatch and reaches a new project on capture',async t=>{

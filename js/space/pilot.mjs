@@ -184,7 +184,8 @@ export function makePilot({ scene, camera, U, list, touch, $, hint }) {
     // On the last stretch the nose comes round to the world, so that it is in sight on arrival, and the thrusters carry the ship into its place.
     dock = 1 - smoothstep(gap, 1.4, 4.2); look.subVectors(w.pos, nose.position).normalize().lerp(way, 1 - dock).normalize();
     const on = dock > .4 ? 1 : way.dot(ahead);
-    if (gap < .3 && vel.distanceTo(carry) < .8) { state.arrived = state.host = state.course; state.course = -1; state.parked = state.facing = true; return { x: 0, y: 0, speed: 0 }; }
+    // It has arrived once it is there, lies still and looks at the world. After a pass by the hole it may be there before its nose is round.
+    if (gap < .3 && vel.distanceTo(carry) < .8 && ahead.dot(look) > .97) { state.arrived = state.host = state.course; state.course = -1; state.parked = state.facing = true; return { x: 0, y: 0, speed: 0 }; }
     return { ...turnTo(look), speed: gap < .1 ? 0 : clamp(gap * 1.25, 0, Math.min(on > .93 ? CRUISE * 1.75 : on > .6 ? 5 : state.dist < 2.2 && u.subVectors(list[state.near].pos, nose.position).dot(ahead) > 0 ? 0 : 1.2, lerp(3.4, CRUISE * 1.75, smoothstep(state.dist, .4, 3.4)))) };
   }
 
