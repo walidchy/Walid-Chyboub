@@ -22,7 +22,8 @@ const FACTS={
     GENESIS:{uses:'Python, NumPy, FastAPI, WebSockets, React, TypeScript',also:['Three.js'],code:github('GENESIS'),run:'#getting-started-windows'},
     NEXUS:{uses:'Python, FastAPI, React, TypeScript, Tauri, Rust, Three.js, SQLAlchemy, SQLite, llama.cpp',speaks:['English','French','Darija'],code:github('NEXUS'),run:'#install',is:['offline']},
     AMAN:{uses:'React, TypeScript, Tesseract.js, jsQR, Vite, Playwright',speaks:['English','French','Arabic','Darija'],code:github('aman'),run:'#quick-start',live:'/demos/aman/'},
-    ATHAR:{uses:'Next.js, TypeScript, FastAPI, Python, React, Three.js, PostgreSQL, Docker Compose, Playwright, faster-whisper',speaks:['English','French','Arabic'],code:github('ATHAR'),run:'#run-it',is:['morocco']}
+    ATHAR:{uses:'Next.js, TypeScript, FastAPI, Python, React, Three.js, PostgreSQL, Docker Compose, Playwright, faster-whisper',speaks:['English','French','Arabic'],code:github('ATHAR'),run:'#run-it',is:['morocco']},
+    Assas:{uses:'Kotlin, Jetpack Compose, DataStore, JavaScript, Node.js, Robolectric',speaks:['English','French','Darija'],code:github('assas'),run:'#run-it',live:'/demos/assas/'}
 };
 export const facts=projects.map(({title})=>{const {uses,also=[],speaks=[],is=[],...rest}=FACTS[title];return {uses:[...uses.split(', '),...also],speaks,is,...rest}});
 
@@ -70,7 +71,8 @@ const CALLED={
     GENESIS:/\b(artificial life|digital life|life simulat\w+|simulat\w+|creatures?|organisms?|evolution\w*|evolves?|evolving|ecosystems?|genetics?|species|vie artificielle|organismes?)\b|محاكاه|المحاكاه|كاينات|الكاينات|الحياه الاصطناعيه|التطور/,
     NEXUS:/\b((voice|vocal|personal|desktop|windows) assistants?|assistants?( vocal| personnel)?|(with|by|has|uses?|using) (a )?voice|voice (control|commands?|recognition)|commandes? vocales?|controls? (the|your|my|a) (computer|pc|laptop)|l?m[ou]?sa3id)\b|مساعد|المساعد|بالصوت/,
     AMAN:/\b(scams?|scamm\w+|phishing|frauds?|fraudul\w+|suspicious|fake (messages?|links?|sms|sites?|websites?)|(messages?|links?|sms|sites?|websites?|e ?mails?) (is|are) (an? )?(fake|real|safe|scams?|dangerous)|arnaques?|arnaqueurs?|escroqueries?|hameconnage|n?nsb|nasb|nessaba?|nssaba?)\b|نصب|النصب|نصابه|النصابه|احتيال|الاحتيال/,
-    ATHAR:/\b(crafts?|craftsm[ae]n|craftspeople|handicrafts?|artisan\w*|heritage|patrimoine|zelli[gj]\w*|pottery|weaving|woodwork\w*|metiers?|l?7iraf|l?7irfa|sna3a|sna3i\w*|sen3a)\b|حرف|الحرف|حرفه|الحرفه|صناعه تقليديه|الصناعه التقليديه|الصنعه|التراث|زليج|الزليج/
+    ATHAR:/\b(crafts?|craftsm[ae]n|craftspeople|handicrafts?|artisan\w*|heritage|patrimoine|zelli[gj]\w*|pottery|weaving|woodwork\w*|metiers?|l?7iraf|l?7irfa|sna3a|sna3i\w*|sen3a)\b|حرف|الحرف|حرفه|الحرفه|صناعه تقليديه|الصناعه التقليديه|الصنعه|التراث|زليج|الزليج/,
+    Assas:/\b(parental controls?|controle parental|screen ?time|temps d ?ecran|bedtime|guards?|(kids?|child(ren)?|enfants?)( s)? (phones?|telephones?|apps?|games?|screens?)|(phones?|apps?|games?|telephones?) (for|of|pour|des) (kids?|child(ren)?|enfants?)|lock(s|ed|ing)? (the |an? |some )?(apps?|games?|phones?)|d?drari|lwlad|lwlidat|tilifoun d(yal)? (d?drari|lwlad))\b|(تيليفون|تليفون|الهاتف) ديال (الدراري|الولاد)|الدراري|مراقبه الاطفال/
 };
 const APP=/\b(projects?|projets?|apps?|applications?|web ?sites?|sites?|platforms?|tools?|outils?|software|logiciels?|ones?|something|anything|stuff|thing|built|build|made|did|work(s|ed)?|celui|celle|truc|quelque chose|machro3|lmachro3|machari3|chi 7aja|lli|li|about|a propos|sur|3la)\b|مشروع|المشروع|مشاريع|تطبيق|التطبيق|ابليكاسيون|موقع|السيت|شي حاجه|اللي|على|علي/;
 // The projects that a question without a name means, by what they are about.

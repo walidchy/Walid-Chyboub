@@ -14,7 +14,7 @@ const slugOf=title=>title.toLowerCase().replaceAll(' ','-');
 // chosen, when Orbit has something to say about that technology.
 const ICONS={React:'react','Next.js':'nextjs',TypeScript:'typescript',JavaScript:'javascript',Flutter:'flutter',Laravel:'laravel','Spring Boot':'spring',FastAPI:'fastapi',
     Python:'python',PostgreSQL:'postgresql',Docker:'docker',Ollama:'ollama','scikit-learn':'scikit',Angular:'angular',Flask:'flask','Node.js':'node',Express:'express',
-    'Tailwind CSS':'tailwind',Playwright:'playwright',Vite:'vite',MySQL:'mysql',HTML:'html',CSS:'css'};
+    'Tailwind CSS':'tailwind',Playwright:'playwright',Vite:'vite',MySQL:'mysql',HTML:'html',CSS:'css',Kotlin:'kotlin'};
 const label=text=>ICONS[text]?{label:text,icon:ICONS[text]}:{label:text};
 
 /* ---------- projects ---------- */
@@ -147,7 +147,16 @@ const PROJECTS=[
         'A bench must answer while the piece is still in your hand, and its verdict must come from the server. So each bench has two engines, one in TypeScript and one in Python, and sixty-five recorded cases check that they agree.',
         ['Two engines','65 shared cases'],
         ['previews/athar','zellige','Finish the wheel'],
-        'athar أثر اثر moroccan craft crafts handicraft artisan artisans artisanat metiers heritage patrimoine zellige zellij tiles mosaic loom weaving weave tissage joinery woodwork menuiserie carpentry stool apprentice']
+        'athar أثر اثر moroccan craft crafts handicraft artisan artisans artisanat metiers heritage patrimoine zellige zellij tiles mosaic loom weaving weave tissage joinery woodwork menuiserie carpentry stool apprentice'],
+    ['Assas',
+        'Assas puts a robot guard in front of the apps a parent locks. A child answers a few questions from school, and the door opens for fifteen minutes. At bedtime it stays shut. The guard speaks Darija, French and English.',
+        ['A robot guard','Questions from school','Fifteen minutes','Bedtime'],
+        'The app is written in Kotlin, with Jetpack Compose. Its rules live in a module of their own, with no Android inside, so they are tested without a phone. A small service hears which app comes to the front, and reads nothing else.',
+        ['Kotlin','Jetpack Compose','Tested without a phone'],
+        'When the minutes run out, nothing moves on the screen, and Android stays silent. So the guard works out by himself when to look again. Tests on three versions of Android found the rest: a floating video beside him, and a home screen that he took for a game.',
+        ['When to look again','Three versions of Android'],
+        ['previews/assas','question','Answer a question'],
+        'assas العساس عساس guard guardian robot parental control parents parent children child kids kid phone screen time limit bedtime lock locked apps android school questions homework controle parental enfants ecran']
 ];
 const about=(title,i)=>[[title,'/projects/'+slugOf(title)+'/']];
 export const projects=PROJECTS.map(([title,answer,facts,,,,,,samples],i)=>({title,answer,samples:title.toLowerCase()+' '+samples,links:about(title),project:i,labels:facts.map(label),
@@ -169,7 +178,8 @@ const LIMITS={
     GENESIS:'Some of its predictions failed, and its experiments say so. And a browser without graphics acceleration gets a flat map of the world.',
     NEXUS:'It is not signed yet, so your computer stops it the first time. The Mac version ran on test machines only, and the phone was a simulated iPhone.',
     AMAN:'Rules can miss a new scam, and a screenshot can be misread. So when Aman finds nothing, it does not say that you are safe.',
-    ATHAR:'No craftsperson has been recorded yet. The recording in its pictures is a demonstration, and says so.'
+    ATHAR:'No craftsperson has been recorded yet. The recording in its pictures is a demonstration, and says so.',
+    Assas:'It has run on three versions of Android in an emulator, and never yet on a real phone. No teacher has checked its questions either.'
 };
 const numberOf=title=>PROJECTS.findIndex(([name])=>name===title);
 // An answer about one project. The kind is part of the clip's name, unless many projects share one recording.
@@ -209,8 +219,8 @@ export const ai=group('AI projects','ai artificial intelligence ml machine learn
     'Five projects use AI. DevBrain answers questions about code and shows its sources. Sentinel looks for intrusions in network traffic. NotebookCW answers from your PDFs, page by page. NEXUS takes orders on a computer, with speech and language models that stay on the machine. Athar writes down a recording with a speech model, and its mentor quotes only what a person has approved.',['DevBrain AI','Sentinel AI','NotebookCW']);
 export const security=group('Security projects','security secure cybersecurity securite hacking attacks',at('Sentinel','Security Lab','AMAN'),
     'Three projects are about security. Aman helps people spot scams. Sentinel looks for signs of an attack in the events of an application. Security Lab explains twelve mistakes in a money app, each with its fix.',['Sentinel AI','Security Lab','AMAN']);
-export const live=group('Live demos','live demo demos online try test play use',at('NotebookCW','MovieSports','Books','Daleel','AMAN'),
-    'Five projects have live demos. Try Aman, NotebookCW, MovieSports, Books Library or Daleel. Open one and try it yourself.',['MovieSports','Daleel','AMAN']);
+export const live=group('Live demos','live demo demos online try test play use',at('NotebookCW','MovieSports','Books','Daleel','AMAN','Assas'),
+    'Six projects have live demos. Try Aman, Assas, NotebookCW, MovieSports, Books Library or Daleel. Open one and try it yourself.',['Assas','Daleel','AMAN']);
 
 /* ---------- experience ---------- */
 export const internships=[
@@ -228,7 +238,7 @@ export const counts={
 const stack=['React','Next.js','TypeScript','Flutter','Laravel','Spring Boot','Python','PostgreSQL','Docker','Ollama','scikit-learn'];
 export const topics=[
     {title:'Projects',samples:'projects project portfolio demos work works projets projet machari3 built software engineering apps مشاريع المشاريع',list:projects.map((_,i)=>i),links:[work,...links(at('DevBrain','LifeOS'))],ask:['AI projects','Live demos','Where should I start?'],
-     answer:'Walid has built fourteen projects. They run from a local code assistant and network security to car rental, food rescue, Moroccan crafts, public services, artificial life and a desktop assistant. Pick a window to look inside.'},
+     answer:'Walid has built fifteen projects. They run from a local code assistant and network security to car rental, food rescue, Moroccan crafts, public services, artificial life, a desktop assistant and a guard for a child’s phone. Pick a window to look inside.'},
     {title:'Skills',samples:'skills skill stack technologies technology programming languages competence competences tools knows frameworks full frontend backend مهارات',links:[cv,work],labels:stack.map(label),ask:['Laravel','Python','How does he test?'],
      answer:'On screen, Walid works with React, Next.js, TypeScript and Flutter. Behind it, Laravel, Spring Boot and Python, with PostgreSQL and Docker. For AI, Ollama and scikit-learn.'},
     {title:'Experience',samples:'experience intern internship internships stage stages emploi jobs job previous positions history worked career company companies خبرة تجربة',links:[cv],labels:internships.map((item,i)=>({label:item.company,about:item})),ask:['Canzi Tech','OGEC','Education'],
@@ -255,8 +265,9 @@ export const technologies=[
     technology('React','react reactjs',at('Sentinel','NotebookCW','LifeOS','AutoSphere','Food','MovieSports','Security','Books','GENESIS','NEXUS','AMAN','ATHAR'),'Walid built twelve of these projects with React, from the Sentinel console to the PDF reader in NotebookCW.'),
     technology('Next.js','nextjs next',at('DevBrain','ATHAR'),'Two projects run on Next.js. In DevBrain, it draws a repository as a map, and opens the exact lines behind an answer. In Athar, it serves every page in English, French and Arabic.'),
     technology('TypeScript','typescript ts',at('DevBrain','Sentinel','NotebookCW','LifeOS','AutoSphere','GENESIS','NEXUS','AMAN','ATHAR'),'Walid writes TypeScript in nine projects: DevBrain, Sentinel, NotebookCW, LifeOS, AutoSphere, GENESIS, NEXUS, Aman and Athar.'),
-    technology('JavaScript','javascript js',at('MovieSports','Books','Daleel'),'Three projects are in plain JavaScript: MovieSports, Books Library and Daleel. Daleel uses no framework at all.'),
+    technology('JavaScript','javascript js',at('MovieSports','Books','Daleel','Assas'),'Four projects are in plain JavaScript: MovieSports, Books Library, Daleel, and the website of Assas. The last two use no framework at all.'),
     technology('Flutter','flutter dart mobile android ios phone',[],'Walid used Flutter at Canzi Tech, for the mobile app that goes with their shops.',[{label:'Canzi Tech',about:internships[0]}]),
+    technology('Kotlin','kotlin jetpack compose android native',at('Assas'),'Walid wrote Assas in Kotlin, for Android. Jetpack Compose draws its guard, his alley, and the door with its bolts.'),
     technology('Laravel','laravel php',at('LifeOS','AutoSphere','Food'),'Laravel runs three projects: LifeOS, AutoSphere and Food Relay. It checks who you are and what you may see, and writes to PostgreSQL.'),
     technology('Spring Boot','spring springboot java',at('DevBrain'),'Spring Boot is the server behind DevBrain AI. Next.js sends it every request, and it keeps the scans and the conversations.'),
     technology('FastAPI','fastapi',at('Sentinel','GENESIS','NEXUS','ATHAR'),'Four projects use FastAPI. In Sentinel, it receives the events, stores them in PostgreSQL, and scores them. In GENESIS, it streams the simulation to the browser. In NEXUS, it is the local service that the window talks to. In Athar, it marks the exercises and searches the lessons.'),
@@ -267,7 +278,7 @@ export const technologies=[
     technology('scikit-learn','scikit sklearn random forest',at('Sentinel'),'Sentinel’s detector is a random forest from scikit-learn. On over eighty-two thousand test flows, its F1 score was just over ninety-one percent.'),
     technology('Angular','angular',at('Security'),'The pages of Security Lab exist twice, in React and in Angular, so that students can compare the two.'),
     technology('Flask','flask',at('Security'),'Flask serves both sides of the Security Lab: the app with its mistakes, and the safe version.'),
-    technology('Node.js','node nodejs express expressjs',at('NotebookCW'),'The server of NotebookCW runs on Node.js, with Express. It reads each PDF page by page, and keeps the text for an hour.'),
+    technology('Node.js','node nodejs express expressjs',at('NotebookCW','Assas'),'The server of NotebookCW runs on Node.js, with Express. It reads each PDF page by page, and keeps the text for an hour. Assas has three small functions in Node.js, behind its website.'),
     technology('Tailwind CSS','tailwind tailwindcss',at('MovieSports','Books'),'MovieSports and Books Library are styled with Tailwind CSS.'),
     technology('Playwright','playwright test tests testing tested quality qa',at('LifeOS','AMAN','ATHAR'),'Walid tests in a real browser, with Playwright. In Aman he checks that a scan keeps the message on the device. In Athar, he works each of the three benches with the keyboard alone. LifeOS alone has twenty-seven scenarios and sixty-five HTTP checks.')
 ];
@@ -295,11 +306,11 @@ export const person=[
     {title:'GitHub',samples:'github repositories stats code source open',links:[['GitHub','https://github.com/walidchy']],picture:{icon:'github'},ask:['Projects','How does he test?','Contact'],
      answer:'His code is public, on GitHub. Here is his profile.'},
     {title:'Level',samples:'junior senior years level beginner experienced',links:[['GitHub','https://github.com/walidchy'],cv],picture:{icon:'github'},ask:['Experience','Strongest skills','Is he good?'],
-     answer:'He is a master’s student, with two internships and fourteen projects behind him. Rather than count the years, look at the code.'},
+     answer:'He is a master’s student, with two internships and fifteen projects behind him. Rather than count the years, look at the code.'},
     {title:'Favourite technology',samples:'favourite favorite prefers prefer',topic:1,sign:label('React'),links:[work],ask:['React','Strongest skills','Where should I start?'],
-     answer:'He never told me. But twelve of his fourteen projects use React, so I have a theory.'},
+     answer:'He never told me. But twelve of his fifteen projects use React, so I have a theory.'},
     {title:'Newest',samples:'newest latest recent new last',project:projects.length-1,links:projects.at(-1).links,ask:['How is it built?','What can it not do?','His first projects'],
-     answer:'The latest world on my map is Athar. Forty-six Moroccan crafts, and three that you can practise.'},
+     answer:'The latest world on my map is Assas. A robot guard asks a child a few questions, before a game opens.'},
     {title:'Oldest',samples:'oldest first early beginning',topic:0,list:at('MovieSports','Books'),links:links(at('MovieSports','Books')),ask:['MovieSports','Books Library','Newest project'],
      answer:'MovieSports and Books Library. Both go back to 2024.'},
     {title:'Convince me',samples:'convince persuade reasons',links:write,labels:['Tests in a real browser','Publishes what fails','From sketch to database'].map(label),picture:{icon:'shield'},ask:['Why should I not hire him?','How does he test?','Contact'],
@@ -325,7 +336,7 @@ export const person=[
 // above: the technologies' counts, the projects' own lines and their lessons.
 export const strongest={title:'Strongest skills',samples:'strongest main core key top technical strengths',topic:1,list:[],labels:['React','TypeScript','Laravel','Python','PostgreSQL','Playwright'].map(label),links:[cv,work],
     ask:['His three strongest projects','How does he test?','Education'],
-    answer:'His strongest ground is the web, from the screen to the database. Twelve of his fourteen projects use React, and nine are written in TypeScript. Behind them, Laravel runs three, Python works in six, and PostgreSQL holds the data of five. He tests in a real browser, with Playwright.'};
+    answer:'His strongest ground is the web, from the screen to the database. Twelve of his fifteen projects use React, and nine are written in TypeScript. Behind them, Laravel runs three, Python works in six, and PostgreSQL holds the data of five. He tests in a real browser, with Playwright.'};
 export const trio=group('Three strongest','compare comparison three strongest top',at('DevBrain','Sentinel','LifeOS'),
     'His three strongest projects are DevBrain, Sentinel and LifeOS. DevBrain answers questions about code, and shows its sources. Sentinel scores the events of an application, and its page tells you how often it is wrong. LifeOS keeps a student’s whole day private, and twenty-seven browser scenarios check it. One is about trust, one about measurement, one about privacy.',
     ['How is DevBrain built?','What was hard in Sentinel?','Education and experience']);
@@ -353,8 +364,8 @@ export const greetings=['morning','afternoon','evening'].map(period=>({
     title:'Good '+period,answer:'Good '+period+'. Orbit, at your service. What would you like to know about Walid?'
 }));
 export const briefing=[
-    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['fourteen','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
-     answer:'Of course. I have pulled up fourteen projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
+    {title:'Portfolio briefing',topic:0,list:projects.map((_,i)=>i),figures:['fifteen','two'],metrics:[[counts.projects,'Projects'],[counts.internships,'Internships']],links:[work,cv],
+     answer:'Of course. I have pulled up fifteen projects and two internships. Let’s begin with Sentinel, Walid’s network security project.'},
     {title:'Sentinel AI',topic:0,figures:['over eighty-two','just over ninety-one','About eighteen'],metrics:[['82,332','Test flows'],['91.35%','F1 score'],['18.25%','False positives']],links:projects[1].links,
      answer:'Sentinel analysed over eighty-two thousand network flows offline. Its F1 score was just over ninety-one percent. The trade-off? About eighteen in every hundred benign flows triggered an alert.'},
     {title:'LifeOS',topic:0,figures:['twenty-seven','sixty-five'],metrics:[['27','Browser scenarios'],['65','HTTP checks']],links:[...projects[3].links,['Contact Walid','/#contact']],

@@ -28,7 +28,7 @@ const BITS=[
     ['then','Then','','Then,','forty-two.'],['how-about','How about','','How about,','forty-two.'],['perhaps','Perhaps','','Perhaps,','forty-two.'],
     ...counting(101,n=>['number-'+n,n+'.','That would be:',inWords(n)+'.','']),
     // "I found three. | LifeOS, | AutoSphere, | and Food Relay." "Is it LifeOS, | or Daleel?"
-    ['found-1','I found just one.','','I found just one.',''],...counting(13,n=>['found-'+n,'I found '+inWords(n)+'.','','I found '+inWords(n)+'.',''],2),
+    ['found-1','I found just one.','','I found just one.',''],...counting(projects.length-1,n=>['found-'+n,'I found '+inWords(n)+'.','','I found '+inWords(n)+'.',''],2),
     ['around','They are all around me.','','They are all around me.',''],['none','None of his projects does that.','','None of his projects does that.',''],
     ...projects.flatMap(({title})=>[['name-'+slugOf(title),short(title)+',','',short(title)+',','and more.'],['last-'+slugOf(title),'and '+short(title)+'.','DevBrain,','and '+short(title)+'.',''],['or-'+slugOf(title),'or '+short(title)+'?','Is it LifeOS,','or '+short(title)+'?','']]),
     // "No. | It was Daleel."

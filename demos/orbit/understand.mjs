@@ -28,6 +28,7 @@ const split=text=>plain(text).replace(/'s\b/g,'').replace(/'/g,'').match(/[\p{L}
 const HEARD={
     AMAN:['aman','امان'],
     ATHAR:['athar','atar','اثر','اثار'],
+    Assas:['assas','asas','assass','3assas','l3assas','laassas','العساس','عساس','اساس'],
     'DevBrain AI':['devbrain','devbrainai','davebrain','defbrain','debbrain','devbrand','devbrains','ديفبرين','ديفبراين','دفبرين','ديفبرن'],
     'Sentinel AI':['sentinel','sentinelai','sentinelle','sentinels','centinel','سنتينل','سينتينل','سانتينل','سنتنال','سانتينال','سينتينال'],
     NotebookCW:['notebookcw','notebook','notebooks','notebookcdouble','notebookllm','نوتبوك','نوطبوك','نوتبوكس'],
@@ -47,7 +48,7 @@ const HEARD={
     'scikit-learn':['scikitlearn','scikit','sklearn','sykitlearn','psychiclearn','randomforest'],
     'Node.js':['nodejs','node','express','expressjs','نودجيس'],'Tailwind CSS':['tailwind','tailwindcss','تايلويند'],'Vue.js':['vue','vuejs'],
     React:['react','reactjs','رياكت','ريكت'],TypeScript:['typescript','typescripts','ts','تايبسكريبت','تيبسكريبت'],JavaScript:['javascript','js','جافاسكريبت','جافاسكربت'],Laravel:['laravel','laravelle','php','larval','لارافيل','لارافل','لرافيل'],
-    Python:['python','بايثون','بيتون','بايتون','بيثون'],Flutter:['flutter','flater','mobile','فلاتر','فلوتر','موبايل','موبيل'],Angular:['angular','انجولار','انكولار'],Flask:['flask','فلاسك'],
+    Python:['python','بايثون','بيتون','بايتون','بيثون'],Kotlin:['kotlin','android','اندرويد','cotlin','kotline','kottlin','كوتلن','كوتلين'],Flutter:['flutter','flater','mobile','فلاتر','فلوتر','موبايل','موبيل'],Angular:['angular','انجولار','انكولار'],Flask:['flask','فلاسك'],
     Ollama:['ollama','olama','ohllama','llama','اولاما'],Docker:['docker','dockercompose','containers','دوكر'],Playwright:['playwright','playwrite','بلايرايت'],
     MongoDB:['mongodb','mongo'],SonarQube:['sonarqube','sonar','sonarcube'],
     'Three.js':['threejs'],Rust:['rust'],Tauri:['tauri'],SQLite:['sqlite','sqllite'],WebSockets:['websockets','websocket'],'Tesseract.js':['tesseract','tesseractjs'],'Service Workers':['serviceworkers','serviceworker'],'faster-whisper':['fasterwhisper'],
