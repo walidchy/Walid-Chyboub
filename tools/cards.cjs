@@ -46,7 +46,7 @@ async function cut() {
                 // Half a screenshot is made the way the browser halves one before it draws it smaller still: four pixels into one.
                 pen.imageSmoothingQuality = half ? 'medium' : 'high';
                 pen.drawImage(image,...part,0,0,canvas.width,canvas.height);
-                return canvas.toDataURL('image/webp',half ? .9 : .84).split(',')[1];
+                return canvas.toDataURL('image/webp',.84).split(',')[1];
             },[url,card]);
             const bytes = Buffer.from(file,'base64');
             fs.writeFileSync(path.join(folder,card.name+'.webp'),bytes);

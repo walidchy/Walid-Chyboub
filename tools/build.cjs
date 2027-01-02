@@ -27,6 +27,15 @@ function attr(block,key) {
     return read(block,new RegExp('\\b'+key+'="([^"]*)"'));
 }
 
+// The sheets of a page travel as one file. It is named after its content, so a browser that
+// has it never asks for it again (see vercel.json).
+function sheet(name, files) {
+    const css = files.map(file => fs.readFileSync(path.join(root,'css',file+'.css'),'utf8')).join('\n');
+    const file = 'css/'+name+'.'+createHash('sha256').update(css).digest('hex').slice(0,12)+'.css';
+    write(file, css);
+    return file;
+}
+
 const galleries = require('../js/galleries.js');
 for (const [slug, frames] of Object.entries(galleries)) {
     assert.ok(frames.length >= 5 && frames.length <= 10, slug+' needs five to ten frames');
@@ -194,9 +203,7 @@ function render(p,i) {
     ${tags(meta)}
     ${tags(breadcrumb)}
     <script type="application/json" id="collection">${JSON.stringify(projects.map(({slug,name,types,stack})=>({slug,name,types,stack}))).replaceAll('<','\\u003c')}</script>
-    <link rel="stylesheet" href="/css/fonts.css">
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/cases.css">
+    <link rel="stylesheet" href="/${caseSheet}">
     <script defer src="/js/galleries.js"></script>
     <script defer src="/js/gallery.js"></script>
     <script defer src="/js/console.js" fetchpriority="low"></script>
@@ -235,7 +242,10 @@ for (const [slug, frames] of Object.entries(galleries)) {
         }
     }
 }
-let homepage = source;
+const caseSheet = sheet('case', ['fonts','style','cases']);
+const linked = source.match(/(?:[ \t]*<link rel="stylesheet" href="css\/[\w-]+\.css">\n)+/)[0];
+let homepage = source.replace(linked, '    <link rel="stylesheet" href="'+sheet('home', [...linked.matchAll(/css\/([\w-]+)\.css/g)].map(match => match[1]))+'">\n');
+assert.equal(homepage.match(/rel="stylesheet"/g).length, 1, 'The homepage links a sheet outside the joined ones');
 for (const project of projects) {
     const {slug,preview,image} = project;
     project.folder = publishedFolders[slug] || 'images/galleries/'+slug+'/';

@@ -38,6 +38,15 @@
       ]
     },
     {
+      "source": "/css/(home|case)\\.([0-9a-f]+)\\.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/demos/notebookcw/assets/(.*)",
       "headers": [
         {
