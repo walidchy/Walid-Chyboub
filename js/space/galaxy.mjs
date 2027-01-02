@@ -14,6 +14,7 @@ import { makePainter, makeSkins, noiseBlock } from './surface.mjs';
 import { makeOptics } from './optics.mjs';
 import { makeRadar } from './radar.mjs';
 import { makePace } from './pace.mjs';
+import { postcard, hand } from './postcard.mjs';
 
 const ICON = (path, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const LEFT = ICON('<path d="m11 3.5-5.5 5.5 5.5 5.5"/>'), RIGHT = ICON('<path d="m7 3.5 5.5 5.5-5.5 5.5"/>');
@@ -22,7 +23,7 @@ const MARKUP = `<div data-ui="stage"></div><nav data-ui="labels" class="ui" aria
 <div data-ui="tools"><select data-ui="tech" class="btn" aria-label="Show worlds connected by a technology"></select>
 <button data-ui="dive" class="btn" aria-keyshortcuts="J" title="Jump from the ship into the black hole and discover a project (J)">${ICON('<circle cx="9" cy="9" r="3.3"/><ellipse cx="9" cy="9" rx="8.2" ry="2.8" transform="rotate(-20 9 9)"/>')}Jump</button>
 <button data-ui="fly" class="btn" title="Pilot a ship (P)">${ICON('<path d="M16 2 2 8l5.5 2.5L10 16z"/>')}Fly</button><button data-ui="leave" class="btn">Stop flying</button></div>
-<div data-ui="frame"><button data-ui="full" class="btn" aria-pressed="false" title="Full screen (F)">${ICON('<path class="grow" d="M2.5 6.5v-4h4M11.5 2.5h4v4M15.5 11.5v4h-4M6.5 15.5h-4v-4"/><path class="shrink" d="M6.5 2.5v4h-4M11.5 2.5v4h4M11.5 15.5v-4h4M6.5 15.5v-4h-4"/>')}<span>Full screen</span></button><span data-ui="exit"></span></div></header>
+<div data-ui="frame"><button data-ui="photo" class="btn" type="button" title="Save this view as a picture" aria-label="Save this view as a picture">${ICON('<path d="M2 5.8h3.1l1.3-2h5.2l1.3 2H16v8.7H2z"/><circle cx="9" cy="9.9" r="2.7"/>')}</button><button data-ui="full" class="btn" aria-pressed="false" title="Full screen (F)">${ICON('<path class="grow" d="M2.5 6.5v-4h4M11.5 2.5h4v4M15.5 11.5v4h-4M6.5 15.5h-4v-4"/><path class="shrink" d="M6.5 2.5v4h-4M11.5 2.5v4h4M11.5 15.5v-4h4M6.5 15.5v-4h-4"/>')}<span>Full screen</span></button><span data-ui="exit"></span></div></header>
 <div data-ui="facts" aria-hidden="true"></div><div data-ui="reticle"></div><div data-ui="hud" aria-hidden="true"><div class="dials"><p data-ui="time"><b></b><span>ship time</span></p><p data-ui="speed"><b>000</b><span>speed</span><i data-ui="gauge"></i></p></div><p data-ui="near"><b></b><span></span></p><div data-ui="marks"></div></div><p data-ui="alarm" role="status"></p><canvas data-ui="radar" aria-hidden="true"></canvas>
 <div data-ui="pad"><div data-ui="stick"><i></i></div><button data-ui="slow" type="button">Brake</button><button data-ui="boost" type="button">Boost</button></div>
 <button data-ui="land" class="btn" hidden></button><button data-ui="auto" class="btn" type="button" aria-keyshortcuts="T" hidden></button><button data-ui="skip" class="btn" type="button" hidden>Skip intro</button>
@@ -435,6 +436,20 @@ const isFull = () => !!document.fullscreenElement, immersed = () => document.ful
 async function full() { if (guided) return; try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); } catch { hint('Full screen is not available in this browser'); } mark(); }
 function mark() { root.classList.toggle('full', isFull()); $('full').setAttribute('aria-pressed', isFull()); $('full').querySelector('span').textContent = isFull() ? 'Exit full screen' : 'Full screen'; idle = 0; dirty = 3; }
 listen(document, 'fullscreenchange', mark); setTimeout(() => { if (!gone) mark(); }); $('full').onclick = full; $('full').hidden = guided || !document.fullscreenEnabled;
+// A picture to keep (postcard.mjs): the view is drawn once more, as sharp as this screen can show it, and read before the browser moves on.
+async function photo() {
+  const world = mode === 'world' ? list[here] : null, title = world ? world.p.name : mode === 'hole' ? 'Event horizon' : 'Star Map';
+  const file = (world ? 'star-map-' + world.p.slug : title.toLowerCase().replace(' ', '-')) + '.jpg', base = root.getBoundingClientRect(), was = ratio;
+  const names = labels.filter(b => b.style.visibility === 'visible').map(b => { const r = b.getBoundingClientRect(); return { text: b.textContent, x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top, size: 15 * r.width / b.offsetWidth }; });
+  // Without the panel beside it, a world stands in the middle.
+  if (world) { camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+  $('photo').disabled = true; ratio = sharp; fit(); paint();
+  const picture = postcard(el, { title, names, tone: world ? world.L.c[1] : '#ffb45e', place: 'walidchyboub.com', note: $('seen').textContent, scale: el.width / W });
+  ratio = was; fit(); if (!calm) birthFlash = .7; wake();
+  try { if (await hand(await picture, file) === 'saved' && !gone) hint(`Saved as ${file}`); } catch { if (!gone) hint('This browser could not save the picture'); }
+  $('photo').disabled = false;
+}
+$('photo').onclick = photo;
 $('fly').onclick = pilot; $('dive').onclick = () => plunge(); $('back').onclick = $('leave').onclick = () => { home(); notify('home'); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('go').onclick = launch;
 const wake = () => { idle = 0; root.classList.remove('quiet'); dirty = 3; run(); }; for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) listen(document, e, wake, { passive: true });
 // Keys are read by where they sit as well as by what is printed on them, so W A S D fly on French and Arabic keyboards too.
@@ -634,8 +649,9 @@ function frame(dt, draw = true) {
   chart(dt);
   names(dt);
   facts();
-  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) { worlds.grow(!intro); worlds.simplify(camera, H * ratio); optics.render(scene, camera); }
+  idle += dt; if (immersed() && idle > 4 && mode !== 'pilot') root.classList.add('quiet'); if (draw) paint();
 } let birthFlash = 0;
+function paint() { worlds.grow(!intro); worlds.simplify(camera, H * ratio); optics.render(scene, camera); }
 // One loop. Paused, it draws only what the visitor changes.
 function tick(now) {
   raf = 0; if (gone || document.hidden || viewer?.open || document.querySelector('#consent[open]')) { last = 0; return; }

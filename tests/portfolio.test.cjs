@@ -476,7 +476,7 @@ test('featured cards show the whole picture behind their name at every width', a
 
 test('Daleel case study opens a working bilingual demo', async t => {
     const p = await visit(t, {viewport:{width:375,height:812}}, '/projects/daleel/');
-    assert.match(await p.innerText('.case-head .eyebrow'), /^10 /);
+    assert.match(await p.innerText('.case-head .eyebrow'), /^11 /);
     await p.click('.tour button[data-screen="2"]');
     await p.locator('.lightbox img').evaluate(img=>img.decode());
     assert.equal(await p.textContent('.counter'), '3 / 8');
@@ -2394,7 +2394,7 @@ test('The core draws what it is asked to draw, offers choices that can be presse
     // What there is to play comes out of the core as buttons, and pressing one starts it.
     const choices=names=>p.waitForFunction(names=>[...document.querySelectorAll('#marks>button.in')].map(button=>button.textContent).join()===names,names.join());
     await askOrbit(p,'let us play');
-    await choices(['Quiz','Riddle','Rock, paper, scissors','Your number']);
+    await choices(['Quiz','Riddle','Rock, paper, scissors','Three bolts','Your number']);
     await p.locator('#marks>button',{hasText:'Rock, paper, scissors'}).evaluate(button=>button.click());
     await choices(['Rock','Paper','Scissors']);
     await p.locator('#marks>button',{hasText:'Rock'}).evaluate(button=>button.click());
@@ -3122,7 +3122,7 @@ test('Orbit and Star Map use the portfolio data for project and internship total
     }
     await p.click('#open-orbit');
     const f=p.frameLocator('#assistant iframe');
-    await f.locator('#ask').waitFor();
+    await f.locator('#intern-count:not(:empty)').waitFor();
     const totals=[slugs.length,internships.length].map(n=>String(n).padStart(2,'0'));
     assert.deepEqual(await f.locator('#project-count,#intern-count').allTextContents(),totals);
     assert.deepEqual(briefing[0].metrics.map(row=>row[0]),totals);
@@ -4310,6 +4310,34 @@ test('The 3D Star Map opens out of the dark, lights the hole, raises the worlds 
     await p.evaluate(()=>paint());
 });
 
+test('The Star Map saves its view as a picture: the galaxy with its names, or the world on show in the middle',async t=>{
+    const p=await starMap(t);
+    await p.evaluate(()=>{advance(.5);paint()});
+    const save=async()=>{
+        const [file]=await Promise.all([p.waitForEvent('download'),p.click('.deep [data-ui=photo]')]);
+        const picture='data:image/jpeg;base64,'+fs.readFileSync(await file.path(),'base64');
+        return{name:file.suggestedFilename(),...await p.evaluate(async picture=>{
+            const image=new Image();image.src=picture;await image.decode();
+            const sheet=document.createElement('canvas'),pen=sheet.getContext('2d'),{width,height}=image;
+            sheet.width=width;sheet.height=height;pen.drawImage(image,0,0);
+            const light=(x,y,w,h)=>{const d=pen.getImageData(width*x,height*y,width*w,height*h).data;let sum=0;d.forEach((n,i)=>{if(i%4<3)sum+=n});return sum/d.length*4/3};
+            const stage=document.querySelector('.deep [data-ui=stage] canvas');
+            return{size:[width,height],stage:[stage.width,stage.height],middle:light(.35,.3,.3,.4),caption:light(.03,.86,.25,.1),corner:light(.45,.94,.1,.04)};
+        },picture)};
+    };
+    const galaxy=await save();
+    assert.equal(galaxy.name,'star-map.jpg');
+    assert.deepEqual(galaxy.size,galaxy.stage);
+    assert.ok(galaxy.middle>25,'the light of the disk is in it: '+galaxy.middle);
+    assert.ok(galaxy.caption>galaxy.corner+8,'and the caption: '+[galaxy.caption,galaxy.corner]);
+    assert.equal(await p.textContent('.deep [data-ui=hint]'),'Saved as star-map.jpg');
+    await p.evaluate(()=>{const s=__starMap;s.visit(s.list.findIndex(w=>w.p.slug==='assas'));advance(4);paint()});
+    assert.equal((await save()).name,'star-map-assas.jpg');
+    // The world goes back beside its panel with the next frame.
+    assert.ok(await p.evaluate(()=>{advance(.1);const {view}=__starMap.camera;return view.enabled&&view.offsetX>0}));
+    assert.ok(await p.locator('.deep [data-ui=photo]').isEnabled());
+});
+
 test('Star Map jump waits for a push, leaves the hatch and reaches a new project on capture',async t=>{
     const p=await starMap(t,{reducedMotion:'no-preference'});
     const result=await p.evaluate(()=>{
@@ -4841,7 +4869,7 @@ test('No trip between any two worlds goes through a third one or snaps the view,
             }
             return out;
         });
-        assert.equal(worst.trips,182);
+        assert.equal(worst.trips,210);
         assert.ok(worst.turn<.5&&worst.ground>.2&&worst.low>8,JSON.stringify(worst));
         await p.close();
     }
@@ -4868,7 +4896,7 @@ test('During a stay the camera turns at the same pace on any screen, and swings 
         return{stays,turned,low};
     });
     // The air of a world ends at 1.16 of its radius.
-    assert.equal(stays.length,112);
+    assert.equal(stays.length,120);
     for(const [name,near,other] of stays)assert.ok(near>1.2,`beside ${name} the camera came to ${near} of ${other}`);
     assert.ok(low>7.5,'the camera keeps out of the disk of the hole: '+low);
     assert.ok(turned[0]>.05&&Math.abs(turned[0]-turned[1])<.01,'turned '+turned);
@@ -5529,7 +5557,7 @@ test('ATHAR shows its pictures and its code, and neither map gives it a live dem
     assert.deepEqual(await p.locator('.field-notes a').allTextContents(), ['Case study','GitHub']);
     const {destinations} = JSON.parse(fs.readFileSync(path.join(root,'demos/orbit/expedition.json'),'utf8'));
     assert.equal(destinations.find(d => d.slug === 'athar').live, undefined);
-    assert.equal(destinations.filter(d => d.live).length, 5);
+    assert.equal(destinations.filter(d => d.live).length, 6);
 });
 
 test('AMAN opens from its case page, explains a risky SMS and keeps the text local', async t => {

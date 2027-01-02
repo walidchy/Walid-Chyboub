@@ -56,7 +56,7 @@
 #atlas .deep[data-mode=pilot] [data-ui=tools] { margin-left:auto }
 #atlas .deep:is([data-mode=world],[data-mode=travel],[data-mode=fall]) [data-ui=tools] { display:none }
 #atlas .deep[data-mode=fall] :is(.who,[data-ui=full]) { visibility:hidden }
-#atlas .deep[data-mode=fall] [data-ui=full] { display:none }
+#atlas .deep[data-mode=fall] :is([data-ui=full],[data-ui=photo]) { display:none }
 
 /* The names of the worlds. The one pointed at also says what it is. */
 #atlas .deep [data-ui=labels] button { position:absolute; left:0; top:0; padding:4px 10px; border-radius:13px; font-weight:500; font-size:15px; line-height:1.4; white-space:nowrap; text-shadow:0 1px 3px #000,0 0 12px #000,0 0 3px #000; transition:opacity .3s,background-color .2s }
@@ -272,7 +272,14 @@
     #atlas .deep [data-ui=jets] .btn { padding:0 clamp(7px,2.5vw,13px); font-size:clamp(12.5px,3.5vw,14px) }
     #atlas .deep [data-ui=jumpHelp] { max-width:92%; font-size:13px; text-align:center }
 }
+/* In flight the header is one row, above the radar. */
+@media(max-width:389px) { #atlas .deep[data-mode=pilot] [data-ui=dive] svg { display:none } }
+@media(max-width:345px) { #atlas .deep[data-mode=pilot] [data-ui=photo] { display:none } }
 @media(max-width:360px) {
+    /* The title gives way, so that its row still holds the three buttons. */
+    #atlas .deep .who { flex:1 1 0; min-width:0 }
+    #atlas .deep [data-ui=bar] { gap:3px }
+    #atlas .deep [data-ui=bar] i { width:6px; height:6px }
     #atlas .deep [data-ui=tools] .btn { padding:0 10px }
     #atlas .deep [data-ui=tools] :is([data-ui=dive],[data-ui=fly]) svg { display:none }
     #atlas .deep.thumbs[data-mode=pilot] [data-ui=radar] { --size:88px }
