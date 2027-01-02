@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ary" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>جرب العساس</title>
+<meta name="description" content="جرب العساس فالمتصفح: حل تطبيق مسدود، جاوب على الأسئلة ديال القسم، وشوف شنو كيبان للوالدين. كلشي كيبقى عندك.">
+<meta property="og:title" content="جرب العساس">
+<meta property="og:description" content="حل تطبيق مسدود، جاوب على الأسئلة ديال القسم، وشوف شنو كيبان للوالدين.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://walidchyboub.com/demos/assas/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1036">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" as="font" href="fonts/baloo-arabic.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="try.css">
+<link rel="modulepreload" href="rules.js">
+<link rel="modulepreload" href="words.js">
+<link rel="modulepreload" href="scenes.js">
+<script type="module" src="try.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./" data-t="brand">العساس</a>
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" data-lang="ar" lang="ary">الدارجة</button>
+    <button type="button" data-lang="fr" lang="fr">Français</button>
+    <button type="button" data-lang="en" lang="en">English</button>
+  </div>
+</header>
+
+<main>
+  <section class="say">
+    <h1 data-t="hero">جرب العساس</h1>
+    <p class="lead" data-t="lead">هادا هو التيليفون ديال ولدك. حل شي تطبيق عليه القفل وشوف شنو غادي يوقع.</p>
+    <ul>
+      <li data-t="fact_1">نفس الأسئلة ديال التطبيق</li>
+      <li data-t="fact_3">هنا الدقيقة كتدوز فـ 2 ثواني</li>
+      <li data-t="fact_2">كلشي كيبقى فالمتصفح ديالك</li>
+    </ul>
+  </section>
+
+  <section class="phone" id="phone" data-label="phone" aria-label="تيليفون ديال التجربة">
+    <div class="screen">
+      <div class="status" aria-hidden="true"><b id="clock">00:00</b><i></i></div>
+      <div class="scene home" id="home">
+        <p class="hello"><b id="now">00:00</b><span data-t="hello">مرحبا</span></p>
+        <div class="apps" id="apps"></div>
+      </div>
+      <div class="scene app" id="app" hidden>
+        <div class="app-bar"><strong id="app-name"></strong><span id="left" class="left" hidden></span></div>
+        <div id="app-body"></div>
+      </div>
+      <div class="scene guard" id="guard" hidden>
+        <div id="alley" aria-hidden="true"></div>
+        <div class="card" id="card"></div>
+      </div>
+      <button type="button" class="to-home" id="to-home" data-label="home" aria-label="الشاشة الرئيسية"><i></i></button>
+    </div>
+  </section>
+
+  <section class="parents" aria-labelledby="parents-title">
+    <h2 id="parents-title" data-t="parents">وهادشي اللي كتشوف نتا</h2>
+    <div class="sheet">
+      <div class="field"><label for="grade" data-t="grade">القسم ديال ولدك</label><select id="grade"></select></div>
+      <div class="field"><span id="questions-label" data-t="questions">شحال من سؤال باش يتحل الباب</span>
+        <div class="stepper" role="group" aria-labelledby="questions-label"><button type="button" id="less" data-label="less" aria-label="نقص">−</button><output id="count">3</output><button type="button" id="more" data-label="more" aria-label="زيد">+</button></div>
+      </div>
+      <label class="field switch"><span><b data-t="bedtime">وقت النعاس</b><small data-t="bedtime_hint">شعلها وشوف العساس كيفاش كينعس</small></span><input type="checkbox" role="switch" id="bedtime"></label>
+    </div>
+    <div class="sheet">
+      <h3 data-t="today">اليوم</h3>
+      <p id="played"></p>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+      <dl id="subjects"></dl>
+      <p id="nothing" data-t="nothing">باقي ما جاوب على والو.</p>
+      <div id="revise" hidden><h3 data-t="revise">خاصو يراجع</h3><ul id="mistakes"></ul></div>
+      <button type="button" class="quiet" id="again" data-t="again">بدا من الأول</button>
+    </div>
+  </section>
+</main>
+<noscript><p class="noscript">JavaScript خاصو يكون شاعل باش تجرب العساس.</p></noscript>
+</body>
+</html>

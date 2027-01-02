@@ -21,6 +21,14 @@ const projectGalleries = {
         ["wall", "A learner’s wall, with a star for each lesson and exercise passed"],
         ["phone", "The front page in Arabic on a phone"],
     ],
+    'assas': [
+        ["door", "The guard at the door of a locked app, beside what the parent sees"],
+        ["question", "A wrong answer: the right one lights up, and the parent finds the question again under To revise"],
+        ["app", "The Android app in Darija: at the door, a question, the open door and bedtime"],
+        ["parents", "The parent’s side: today, the rules with their bedtime, and the report of seven days"],
+        ["night", "Bedtime: the guard sleeps in front of the door until seven"],
+        ["phone", "On a running Android 14: the last letter of a word, answered wrong, with the right one lit"],
+    ],
     'aman': [
         ["home", "Private message scanner with on-device checks"],
         ["result", "A simulated delivery message triggers a payment warning and a hostname check"],

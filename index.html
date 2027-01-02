@@ -10,7 +10,7 @@
     <link rel="icon" href="/favicon.svg?v=wc2" type="image/svg+xml" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png?v=wc1">
     <meta name="description"
-        content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore fourteen projects and their source code.">
+        content="Walid Chyboub is a full-stack developer and software engineer building AI tools, security dashboards and web apps. Explore fifteen projects and their source code.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Walid Chyboub">
     <meta property="og:locale" content="en_US">
@@ -334,7 +334,7 @@
 
         <section class="scene" id="archive" data-name="All projects">
             <div class="stage">
-                <p class="eyebrow">Projects <span>/</span> <b id="total" aria-live="polite">14</b></p>
+                <p class="eyebrow">Projects <span>/</span> <b id="total" aria-live="polite">15</b></p>
                 <div class="index-head">
                     <h2>All projects</h2>
                     <div class="filters" role="group" aria-label="Filter projects" hidden>
@@ -479,8 +479,28 @@
                             </div>
                         </div>
                     </details>
+                    <details id="assas" data-versioned data-summary="A robot guard stands before the apps a parent locks, and opens the door for a few right answers." data-tone="#c9f25a" data-year="2026" data-type="live full-stack">
+                        <summary><span class="micro">07</span><strong>Assas</strong><span>Parental control</span></summary>
+                        <div class="report" data-gallery="assas">
+                            <img loading="lazy" src="images/previews/assas.webp" data-full="images/galleries/assas/door.webp" data-phone="phone" alt="Assas — The guard at the door of a locked app, beside what the parent sees">
+                            <div class="report-text">
+                                <h3>Assas</h3>
+                                <p>A child opens a game and finds a robot guard in a djellaba before its door. He asks a few questions from the child’s own school year, pulls a bolt for each right answer and lets the child in for fifteen minutes. The parent picks the apps, the number of questions, a daily limit and a bedtime. Assas speaks Darija first, then French and English, and everything stays on the phone.</p>
+                                <div class="actions"><a class="pill" href="/demos/assas/">Live demo</a><a class="pill" href="https://github.com/walidchy/assas">GitHub</a></div>
+                                <h4>Built with</h4>
+                                <p>Kotlin, Jetpack Compose, DataStore, JavaScript, Node.js, Robolectric</p>
+                                <h4>Main features</h4>
+                                <ul><li>Lock any app: the guard asks questions for nine school years, counts the minutes and comes back by himself when they are over.</li><li>Close the door at bedtime, or give more minutes in front of it with the parent’s code. An app installed behind the guard’s back stays locked too.</li><li>Read the last seven days: the minutes played, the marks in each subject and the questions to go over again.</li></ul>
+                                <h4>Architecture</h4>
+                                <p>The rules are a Kotlin module with no Android in it: one function says what stands before an app, another when that answer will change. An accessibility service hears the name of the app that comes to the front and reads nothing else. Compose draws the guard and his alley in code, and the whole state is one file on the phone.</p>
+                                <h4>Technical challenge</h4>
+                                <p>Nothing moves on the screen when the minutes run out, so Android tells the app nothing. The service works out when to look again. Fifteen tests play a child on Android 10, 14 and 16 in emulators, and they found what the code did not show: a video that floated beside the guard, and a home screen that the guard took for a game. It has not run on a real phone yet.</p>
+                                <p class="guide-links"><a class="evidence" href="https://github.com/walidchy/assas#status">See what is tested and what is not</a> <a class="setup-link" href="https://github.com/walidchy/assas#run-it">Run Assas locally</a></p>
+                            </div>
+                        </div>
+                    </details>
                     <details id="aman" data-versioned data-summary="Check suspicious messages, links and QR codes without sending the content to a server." data-tone="#6cb6ff" data-year="2026" data-type="live security frontend">
-                        <summary><span class="micro">07</span><strong>AMAN</strong><span>Scam prevention</span></summary>
+                        <summary><span class="micro">08</span><strong>AMAN</strong><span>Scam prevention</span></summary>
                         <div class="report" data-gallery="aman">
                             <img loading="lazy" src="images/previews/aman.webp" data-full="images/galleries/aman/home.webp" data-phone="phone" alt="AMAN — Private message scanner with on-device checks">
                             <div class="report-text">
@@ -500,7 +520,7 @@
                         </div>
                     </details>
                     <details id="autosphere" data-summary="Choose a car and branch, review a quote and track the reservation." data-tone="#ff6a3d" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">08</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
+                        <summary><span class="micro">09</span><strong>AutoSphere</strong><span>Vehicle marketplace</span></summary>
                         <div class="report" data-gallery="autosphere">
                             <img loading="lazy" src="images/previews/autosphere.webp" data-full="images/galleries/autosphere/homepage.webp" data-phone="phone" alt="AutoSphere — A car on stage, the search and the featured fleet">
                             <div class="report-text">
@@ -521,7 +541,7 @@
                         </div>
                     </details>
                     <details id="moviesports" data-summary="Plan a night in with films, match tickets and Formula 1 circuits." data-tone="#e993ff" data-year="2024" data-type="live full-stack">
-                        <summary><span class="micro">09</span><strong>MovieSports</strong><span>Entertainment</span></summary>
+                        <summary><span class="micro">10</span><strong>MovieSports</strong><span>Entertainment</span></summary>
                         <div class="report" data-gallery="moviesports">
                             <img loading="lazy" src="images/previews/moviesports.webp" data-full="images/galleries/moviesports/home.webp" data-phone="mobile" alt="MovieSports — Film spotlight with artwork, a trailer rail and eight collections">
                             <div class="report-text">
@@ -542,7 +562,7 @@
                         </div>
                     </details>
                     <details id="daleel" data-summary="Find the right Moroccan service, build a checklist and take it to the counter in French and Darija." data-tone="#6cc1ff" data-year="2026" data-type="live frontend">
-                        <summary><span class="micro">10</span><strong>Daleel</strong><span>Civic tech</span></summary>
+                        <summary><span class="micro">11</span><strong>Daleel</strong><span>Civic tech</span></summary>
                         <div class="report" data-gallery="daleel">
                             <img loading="lazy" src="images/previews/daleel.webp" data-full="images/galleries/daleel/directory.webp" data-phone="mobile" alt="Daleel — Search 50 guides or choose a journey such as applying for social aid.">
                             <div class="report-text">
@@ -562,7 +582,7 @@
                         </div>
                     </details>
                     <details id="food-relay" data-summary="Coordinate food donations from pickup to confirmed receipt." data-tone="#ffcf3a" data-year="2026" data-type="full-stack">
-                        <summary><span class="micro">11</span><strong>Food Relay</strong><span>Food rescue</span></summary>
+                        <summary><span class="micro">12</span><strong>Food Relay</strong><span>Food rescue</span></summary>
                         <div class="report" data-gallery="food-relay">
                             <img loading="lazy" src="images/previews/food-relay.webp" data-full="images/galleries/food-relay/dashboard.webp" data-phone="phone" alt="Food Relay — The overview: every stop of the relay, with the crates that wait there">
                             <div class="report-text">
@@ -583,7 +603,7 @@
                         </div>
                     </details>
                     <details id="notebookcw" data-summary="Ask your PDFs and open the exact sentence behind every answer." data-tone="#8fb4ff" data-type="ai full-stack live">
-                        <summary><span class="micro">12</span><strong>NotebookCW</strong><span>Document AI</span></summary>
+                        <summary><span class="micro">13</span><strong>NotebookCW</strong><span>Document AI</span></summary>
                         <div class="report" data-gallery="notebookcw">
                             <img loading="lazy" src="images/previews/notebookcw.webp" data-full="images/galleries/notebookcw/answer.webp" data-phone="phone" alt="NotebookCW — An answer beside the page it cites, with the sentence marked">
                             <div class="report-text">
@@ -604,7 +624,7 @@
                         </div>
                     </details>
                     <details id="security-lab" data-summary="See twelve weak spots in a small money app, each beside its fix and its test." data-tone="#69edcc" data-type="security">
-                        <summary><span class="micro">13</span><strong>Security Lab</strong><span>Security education</span></summary>
+                        <summary><span class="micro">14</span><strong>Security Lab</strong><span>Security education</span></summary>
                         <div class="report" data-gallery="security-lab" data-versioned>
                             <img loading="lazy" src="images/previews/security-lab.webp" data-full="images/galleries/security-lab/review.webp" data-phone="phone" alt="Security Lab — Twelve findings, placed on the way of a request">
                             <div class="report-text">
@@ -625,7 +645,7 @@
                         </div>
                     </details>
                     <details id="books-library" data-summary="Search Open Library and organize reading lists in English or Arabic." data-tone="#ffc760" data-year="2024" data-type="live frontend">
-                        <summary><span class="micro">14</span><strong>Books Library</strong><span>Book discovery</span></summary>
+                        <summary><span class="micro">15</span><strong>Books Library</strong><span>Book discovery</span></summary>
                         <div class="report" data-gallery="books-library">
                             <img loading="lazy" src="images/previews/library.webp" data-full="images/galleries/books-library/home.webp" data-phone="ar" alt="Books Library — Illustrated reading scene with title and author search">
                             <div class="report-text">
@@ -743,6 +763,7 @@
                             <li><button type="button" data-tech="React" style="--tint:#61dafb"><svg aria-hidden="true"><use href="/images/tech.svg#react"/></svg>React</button></li>
                             <li><button type="button" data-tech="Next.js" style="--tint:#ffffff"><svg aria-hidden="true"><use href="/images/tech.svg#nextjs"/></svg>Next.js</button></li>
                             <li><button type="button" data-tech="Flutter" data-note="The shop app I built during my internship at Canzi Tech." style="--tint:#54c5f8"><svg aria-hidden="true"><use href="/images/tech.svg#flutter"/></svg>Flutter</button></li>
+                            <li><button type="button" data-tech="Kotlin" style="--tint:#a97bff"><svg aria-hidden="true"><use href="/images/tech.svg#kotlin"/></svg>Kotlin</button></li>
                             <li><button type="button" data-tech="JavaScript" style="--tint:#f7df1e"><svg aria-hidden="true"><use href="/images/tech.svg#javascript"/></svg>JavaScript</button></li>
                             <li><button type="button" data-tech="Tailwind CSS" style="--tint:#38bdf8"><svg aria-hidden="true"><use href="/images/tech.svg#tailwind"/></svg>Tailwind CSS</button></li>
                             <li><button type="button" data-tech="Angular" style="--tint:#ff4d6d"><svg aria-hidden="true"><use href="/images/tech.svg#angular"/></svg>Angular</button></li>
