@@ -392,9 +392,9 @@ export function conversation({project}){
         the meaning of life the universe and everything | what is the meaning of life | meaning of life | what is the answer to life | what is the answer to life the universe and everything | forty two | 42 | what is the purpose of life
         quel est le sens de la vie | le sens de la vie
         chno ma3na l7ayat | شنو معنى الحياة | ما معنى الحياة`,{ask:['How does he test?','Tell me a joke','Projects'],picture:{text:'42'}}),
-    line('Doors','There are no doors here, so that one is easy.',`
-        open the pod bay doors | open the pod bay doors hal | open the door | open the doors
-        ouvre la porte | 7ell lbab | حل الباب | افتح الباب`,{ask:['What is Daleel?','Projects',ALL]}),
+    line('Doors','There is one door here, and it opens for three right answers.',`
+        open the pod bay doors | open the pod bay doors hal | open the door | open the doors | open the door for me
+        ouvre la porte | 7ell lbab | حل الباب | افتح الباب`,{ask:['Play the guard','What is Assas?','Projects'],yes:'!guard',picture:{icon:'door-3'}}),
     line('Father','That would come as a surprise to Walid.',`
         i am your father | luke i am your father | i am your mother | i am your creator | i am your master | i am your boss | i am your owner | i am your god
         je suis ton pere | ana bak | أنا باك | أنا والدك`,{ask:['Who made you?','Who is Walid?',ALL]}),
@@ -664,7 +664,7 @@ export const orders=Object.entries({
     hands:`rock paper scissors | let us play rock paper scissors | play rock paper scissors | paper scissors rock | rock scissors paper
         pierre feuille ciseaux | pierre papier ciseaux | chifoumi
         7ajra war9a m9es | hajra war9a m9es | حجرة ورقة مقص | حجر ورقة مقص`,
-    guard:`play the guard | play with the guard | play the guard game | the guard game | pull the bolts | three bolts | let me in | open the door for me | can i convince the guard
+    guard:`play the guard | play with the guard | play the guard game | the guard game | pull the bolts | three bolts | let me in | can i convince the guard
         joue au gardien | jouer au gardien | ouvre moi la porte | laisse moi entrer
         l3eb m3a l3assas | nl3eb m3a l3assas | 7el liya lbab | khellini ndkhel
         حل ليا الباب | خليني ندخل | نلعب مع العساس | لعب مع العساس | لعبة العساس`,
