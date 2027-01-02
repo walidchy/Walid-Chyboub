@@ -5,6 +5,9 @@
     const filters = [...document.querySelectorAll('.filters button')];
     const counter = document.querySelector('#total');
     const desktop = matchMedia('(min-width: 981px)');
+    // A project is called new for the first sixty days after its data-added.
+    const fresh = row => Date.now() - Date.parse(row.dataset.added) < 60*864e5;
+    const matching = type => rows.filter(row => type === 'all' || row.dataset.type.split(' ').includes(type));
 
     function stackFor(project) {
         const stack = document.createElement('div');
@@ -44,6 +47,7 @@
             summary.title = 'Preview gallery';
             const cover = document.createElement('span');
             cover.className = 'cover';
+            if (fresh(row)) cover.dataset.sign = 'New';
             const browser = document.createElement('span');
             browser.className = 'window';
             if (image.dataset.crop) {
@@ -87,15 +91,16 @@
         });
         function applyFilter(type) {
             filters.forEach(item => item.setAttribute('aria-pressed', item.dataset.filter === type));
+            const chosen = matching(type);
             for (const row of rows) {
                 const card = row.parentElement;
-                card.hidden = type !== 'all' && !row.dataset.type.split(' ').includes(type);
+                card.hidden = !chosen.includes(row);
                 const study = card.querySelector(':scope > .actions a');
                 const slug = row.querySelector('.report').dataset.gallery;
                 const query = type === 'all' ? '' : '?filter='+type+'&from='+slug;
                 study.href = '/projects/'+slug+'/'+query;
             }
-            counter.textContent = String(rows.filter(row => !row.parentElement.hidden).length).padStart(2,'0');
+            counter.textContent = String(chosen.length).padStart(2,'0');
         }
         function restoreIndex() {
             const requested = new URLSearchParams(location.search).get('filter');
@@ -114,6 +119,7 @@
                 });
             }
         }
+        filters.forEach(button => button.dataset.count = matching(button.dataset.filter).length);
         filters.forEach(button => button.addEventListener('click', () => {
             const type = button.dataset.filter;
             const url = new URL(location.href);

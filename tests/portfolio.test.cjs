@@ -128,13 +128,25 @@ test('the lens slows the probe, respects pause and remains keyboard accessible',
     assert.equal(await p.evaluate(() => state.probeTime), frozen);
 });
 
+test('a project is marked as new for its first sixty days', async t => {
+    const p = await visit(t);
+    for (const [day, signs] of [['2027-01-20',['card-assas']], ['2027-04-01',[]]]) {
+        await p.clock.setFixedTime(day);
+        await p.reload();
+        assert.deepEqual(await p.$$eval('.project-card:has([data-sign=New])', cards => cards.map(card => card.id)), signs, day);
+    }
+});
+
 test('project filters, keyboard navigation and all full-resolution images', async t => {
     const p = await visit(t);
     await p.click('header [href="#archive"]');
     for (const [filter, count] of [['live',6], ['ai',5], ['security',3], ['full-stack',11], ['frontend',3], ['all',15]]) {
         await p.click('[data-filter="'+filter+'"]');
         assert.equal(await p.locator('summary:visible').count(), count);
+        // The number that the filter shows, and its name for a screen reader, which is without it.
+        assert.equal(await p.getAttribute('[data-filter="'+filter+'"]','data-count'), String(count));
     }
+    assert.equal(await p.getByRole('button',{name:'Live demos',exact:true}).count(), 1);
     let total = 0;
     for (const entry of await p.locator('summary').all()) {
         await entry.focus();
@@ -822,12 +834,12 @@ test('filtered search respects the selected collection', async t => {
     const p = await visit(t,{},'/#archive');
     await p.click('[data-filter=live]');
     await p.click('#search');
-    assert.equal(await p.locator('.result:visible').count(),5);
+    assert.equal(await p.locator('.result:visible').count(),6);
     await p.fill('#finder input','Sentinel');
     assert.match(await p.innerText('.no-results'),/Live demos/);
     await p.fill('#finder input','moviesports');
     await p.keyboard.press('Enter');
-    assert.equal(await p.textContent('.viewer-name'),'Project 2 / 5');
+    assert.equal(await p.textContent('.viewer-name'),'Project 3 / 6');
     await p.click('.case-next');
     assert.equal(await p.textContent('#viewer-title'),'Daleel');
 });
