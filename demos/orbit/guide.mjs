@@ -11,7 +11,7 @@ import {localize,arabicVoice,darijaRequest} from './darija.mjs';
 import {understand,prepare,language,suggest} from './understand.mjs';
 import {time,date,coin,dice,pick,choice,named,byTitle} from './live.mjs';
 import {readName} from './requests.mjs';
-import {guessing,quizzing,riddling,showing,knocking} from './games.mjs';
+import {guessing,quizzing,riddling,showing,guarding,knocking} from './games.mjs';
 import {join,loose,source} from './joined.mjs';
 import {makeHint} from './hint.mjs';
 const el=id=>document.getElementById(id);
@@ -550,7 +550,7 @@ const DO={
     count:()=>known('Counting'),countdown:()=>known('Countdown'),
     /* what is worked out on the spot */
     time:where=>time(where),date:by=>date(by),coin:()=>coin(),dice:()=>dice(),pick:range=>pick(range),choose:two=>choice(two),
-    guess:()=>played(guessing),quiz:()=>played(quizzing),riddle:()=>played(riddling),hands:()=>played(showing),knock:()=>played(knocking),
+    guess:()=>played(guessing),quiz:()=>played(quizzing),riddle:()=>played(riddling),hands:()=>played(showing),guard:()=>played(guarding),knock:()=>played(knocking),
     /* the visitor */
     greet(){
         if(greeted)return known('Hello');

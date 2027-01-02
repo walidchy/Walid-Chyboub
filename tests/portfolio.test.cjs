@@ -1525,7 +1525,7 @@ test('Orbit understands names, wishes and follow-up questions, also when they ar
     const {requestsFlight}=await import('../demos/orbit/expedition.mjs');
     for(const item of index)for(const question of item.ask||[]){
         // A flight has its own commands, and a game its own moves.
-        if(requestsFlight(question)||/^(Guess|Quiz|Riddle|Hands|Who)/.test(item.title)&&/^(Higher|Lower|Yes|Skip|Stop|I give up|Rock|Paper|Scissors)$/.test(question))continue;
+        if(requestsFlight(question)||/^(Guess|Quiz|Riddle|Hands|Guard|Who)/.test(item.title)&&/^(Higher|Lower|Yes|Skip|Stop|I give up|Rock|Paper|Scissors)$/.test(question))continue;
         const found=understand(question,{project:item.project??-1,current:item});
         // "Another joke" is the same subject, said another way.
         assert.ok(found.sure&&(found.item!==item||item.again),item.title+': '+question);
@@ -2125,8 +2125,8 @@ test('What Orbit says of several projects at once is worked out from what the ho
 });
 
 test('Whatever Orbit works out has its recordings: every time, date, sum, list and move of a game',async()=>{
-    const {bits,takes}=await import('../demos/orbit/bits.mjs'),live=await import('../demos/orbit/live.mjs');
-    const {projects,index}=await import('../demos/orbit/knowledge.mjs'),{guessing,quizzing,riddling,showing,knocking}=await import('../demos/orbit/games.mjs');
+    const {bits,takes,inWords}=await import('../demos/orbit/bits.mjs'),live=await import('../demos/orbit/live.mjs');
+    const {projects,index}=await import('../demos/orbit/knowledge.mjs'),{guessing,quizzing,riddling,showing,guarding,knocking}=await import('../demos/orbit/games.mjs');
     const {default:levels}=await import('../demos/orbit/levels.mjs'),{slug}=await import('../demos/orbit/words.mjs');
     const folder=path.join(root,'demos/orbit/voice/bits'),files=fs.readdirSync(folder);
     assert.deepEqual(files.map(file=>file.slice(0,-4)).sort(),[...bits.keys()].sort());
@@ -2204,6 +2204,20 @@ test('Whatever Orbit works out has its recordings: every time, date, sum, list a
         let item;for(const move of moves)check(item=riddle.hear(move));
         assert.equal(item.answer,answer);assert.ok(riddle.over);
     }
+    // The door of the guard: three right answers open it, in digits or in words, and a wrong one tells the result.
+    for(let round=0;round<60;round++){
+        const game=guarding();
+        check(game.first);
+        assert.match(game.first.answer,/three bolts, and the door opens\. What does \d+ [×+] \d+ make\?$/);
+        assert.equal(game.hear('What is NEXUS?'),null);
+        const result=game.wanted,wrong=game.hear(String(result+1));
+        check(wrong);
+        assert.ok(wrong.answer.startsWith('No. The bolt stays where it is. That would be '+result+'. '),wrong.answer);
+        const doors=[];
+        while(!game.over){const item=game.hear(round%2?'it is '+inWords(game.wanted):String(game.wanted));check(item);doors.push(item.shots.findLast(shot=>shot?.icon).icon)}
+        assert.deepEqual(doors,['assas','door-1','door-open']);
+    }
+    assert.equal(guarding().hear('stop').title,'Another time');
     // Rock, paper, scissors: every hand against every other, until one of them has three wins.
     const beats={rock:2,paper:0,scissors:1};
     for(const [hand,loser] of Object.entries(beats))for(let mine=0;mine<3;mine++){

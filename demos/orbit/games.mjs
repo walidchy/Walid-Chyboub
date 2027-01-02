@@ -1,13 +1,14 @@
 // The games that Orbit plays: it finds the number a visitor thinks of, asks which project
-// is meant, tells riddles, plays rock paper scissors, and answers a knock-knock joke. While
-// a game is on, it hears every sentence first. hear() gives what Orbit says next, or null
+// is meant, tells riddles, plays rock paper scissors, keeps a door like the guard of Assas,
+// and answers a knock-knock joke. While a game is on, it hears every sentence first. hear() gives what Orbit says next, or null
 // when the sentence is no move in it; knows() only says whether it is one, and again() what
 // a move would be. over is true once the game has ended.
 import {made,like,byTitle,named} from './live.mjs';
 import {understand} from './understand.mjs';
 import {plain,spaced,called} from './recall.mjs';
 import {slugOf} from './bits.mjs';
-import {projects} from './knowledge.mjs';
+import {readSum} from './requests.mjs';
+import {projects,index} from './knowledge.mjs';
 
 const STOP=/^(?:please )?(?:stop|quit|exit|enough|cancel|end|leave|(?:i )?give up|no more|i am done|i m done|stop (?:it|the game|playing)|end the game|arrete|arrete le jeu|j abandonne|ca suffit|safi|baraka|7bes|7bess|hbes|سكت|صافي|باراكا|وقف|حبس)$/;
 
@@ -161,6 +162,53 @@ export function showing(draw=()=>Math.floor(Math.random()*3)){
         },
         knows:said=>STOP.test(called(said))||HANDS.some(([,pattern])=>pattern.test(called(said))),
         again:()=>({...like('Hands'),...more})
+    };
+    return game;
+}
+
+/* ---------- a door with three bolts ---------- */
+// As in Assas: a right answer pulls a bolt, a wrong one brings the result and another sum.
+const DOOR=['door-open','door-1','assas','door-3'].map(icon=>({icon})),LEAD=/^(?:it is|it s|that is|that s|is it|makes?|equals?|c est|ca fait|hiya|howa|kat3ti|kaydir|هي|هو|كتعطي|كيدير) /;
+export function guarding(draw=n=>Math.floor(Math.random()*n)){
+    let left=3,turn=0,sum=null;
+    // One sum from the tables, or now and then an addition, and never the same twice in a row.
+    function another(){
+        const last=sum?.text;
+        do{
+            const [a,sign,b]=draw(3)?[2+draw(8),'×',3+draw(7)]:[12+draw(28),'+',5+draw(25)];
+            sum={text:a+' '+sign+' '+b,value:sign==='×'?a*b:a+b};
+        }while(sum.text===last);
+    }
+    // What is said of the last answer, and then the next sum, which the core draws.
+    function ask(title,lead=[],shots=[]){
+        const turns=index.filter(item=>item.title==='Guard asks').length,asks=like('Guard asks',{},left===1?turns-1:Math.min(turn++,turns-2)),shown={text:sum.text};
+        const said=[...lead,asks],written={'What does this make?':'What does '+sum.text+' make?','And this?':'And '+sum.text+'?','The last one.':'The last one: '+sum.text+'.'}[asks.answer];
+        const item=made(title,said,{shots:[...shots,shown],ask:['Skip','Stop'],keep:true});
+        return {...item,answer:item.answer.slice(0,-asks.answer.length)+written};
+    }
+    function judge(value){
+        if(value===sum.value){
+            if(!--left){game.over=true;return {...like('Guard opens'),shots:[{text:String(value)},DOOR[0],DOOR[0]]}}
+            another();
+            return ask('The next bolt',[like('Guard pulls',{},2-left)],[DOOR[left],DOOR[left]]);
+        }
+        const result=sum.value;
+        another();
+        return ask('The bolt stays',[like('Guard stays'),'makes','number-'+result],[null,DOOR[left],{text:String(result)}]);
+    }
+    const number=said=>{const words=called(said).replace(LEAD,'');return NUMBER.test(words)?+NUMBER.exec(words)[1]:readSum('0 + '+words)?.value};
+    another();
+    const game={over:false,first:ask('Guard',[like('Guard')],[DOOR[3],DOOR[3]]),
+        hear(said){
+            const words=called(said),value=number(said);
+            if(STOP.test(words)){game.over=true;return like('Another time')}
+            if(PASS.test(words))return judge(null);
+            return value===undefined?null:judge(value);
+        },
+        knows:said=>STOP.test(called(said))||PASS.test(called(said))||number(said)!==undefined,
+        again:()=>{turn=0;return ask('The same sum')},
+        // For the tests: what the door is waiting for.
+        get wanted(){return sum.value}
     };
     return game;
 }

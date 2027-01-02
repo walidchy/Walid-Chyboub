@@ -152,7 +152,7 @@ const PROJECTS=[
         'Assas puts a robot guard in front of the apps a parent locks. A child answers a few questions from school, and the door opens for fifteen minutes. At bedtime it stays shut. The guard speaks Darija, French and English.',
         ['A robot guard','Questions from school','Fifteen minutes','Bedtime'],
         'The app is written in Kotlin, with Jetpack Compose. Its rules live in a module of their own, with no Android inside, so they are tested without a phone. A small service hears which app comes to the front, and reads nothing else.',
-        ['Kotlin','Jetpack Compose','Tested without a phone'],
+        ['Kotlin','Jetpack Compose','Rules in a module','Tested without a phone'],
         'When the minutes run out, nothing moves on the screen, and Android stays silent. So the guard works out by himself when to look again. Tests on three versions of Android found the rest: a floating video beside him, and a home screen that he took for a game.',
         ['When to look again','Three versions of Android'],
         ['previews/assas','question','Answer a question'],
@@ -161,6 +161,8 @@ const PROJECTS=[
 const about=(title,i)=>[[title,'/projects/'+slugOf(title)+'/']];
 export const projects=PROJECTS.map(([title,answer,facts,,,,,,samples],i)=>({title,answer,samples:title.toLowerCase()+' '+samples,links:about(title),project:i,labels:facts.map(label),
     ask:['How is it built?','What was hard?','Next project']}));
+// The guard can be played with, here too.
+projects.at(-1).ask=['How is it built?','Play the guard','Next project'];
 export const builds=PROJECTS.map(([title,,,answer,stack],i)=>({title,answer,clip:title+' build',samples:'built architecture stack',links:about(title),project:i,labels:stack.map(label),ask:['What was hard?','What does it do?','Next project']}));
 export const lessons=PROJECTS.map(([title,,,,,answer,result],i)=>({title,answer,clip:title+' lesson',samples:'hard challenge result',links:about(title),project:i,labels:result.map(label),ask:['How is it built?','What does it do?','Next project']}));
 // What each one does not do, in the words of its own page.

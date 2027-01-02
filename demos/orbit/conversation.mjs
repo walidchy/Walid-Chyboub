@@ -504,11 +504,11 @@ export function conversation({project}){
     line('Quite still','Then there is nothing to go back to. Ask me something first.','',{ask:[START,ALL,'Projects']}),
 
     /* ---------- games ---------- */
-    line('Games','A quiz about his projects, a riddle, rock paper scissors, or shall I guess your number?',`
+    line('Games','A quiz about his projects, a riddle, rock paper scissors, a door with three bolts, or shall I guess your number?',`
         play a game | let us play | let us play a game | i want to play | game | games | play with me | what games do you have | which games can you play | what can we play | do you have games
         jouons | on joue | on fait un jeu | un jeu | joue avec moi | on joue a quoi | tu as des jeux
         nl3bo | yallah nl3bo | bghit nl3eb | l3eb m3aya | chno nl3bo | 3ndek chi l3iba
-        نلعبو | يلاه نلعبو | نلعبو شي لعبة | بغيت نلعب | لعب معايا | لعبة | شنو نلعبو | عندك شي لعبة | هيا نلعب | عندك شي لعيبات`,{ask:['Quiz me','Tell me a riddle','Rock, paper, scissors'],yes:'Quiz me',keep:true,labels:[['Quiz','Quiz me'],['Riddle','Tell me a riddle'],['Rock, paper, scissors','Rock, paper, scissors'],['Your number','Guess my number']].map(([label,ask])=>({label,ask}))}),
+        نلعبو | يلاه نلعبو | نلعبو شي لعبة | بغيت نلعب | لعب معايا | لعبة | شنو نلعبو | عندك شي لعبة | هيا نلعب | عندك شي لعيبات`,{ask:['Quiz me','Tell me a riddle','Rock, paper, scissors'],yes:'Quiz me',keep:true,labels:[['Quiz','Quiz me'],['Riddle','Tell me a riddle'],['Rock, paper, scissors','Rock, paper, scissors'],['Three bolts','Play the guard'],['Your number','Guess my number']].map(([label,ask])=>({label,ask}))}),
     line('Guess','Think of a number, from one to a hundred. I need seven tries at most. Answer with higher, lower, or yes.','',{ask:['Higher','Lower','Yes']}),
     line('Guess found','There it is. I do enjoy cutting things in half.','',{act:'cheer',ask:['Guess again','Let us play','Projects'],again:'guess'}),
     line('Guess lost','That leaves no number at all. One of us has miscounted.','',{ask:['Guess again','Let us play','Projects'],again:'guess'}),
@@ -543,6 +543,11 @@ export function conversation({project}){
     line('Hands even','The same. Once more.','',{}),
     line('Hands won','Three for you. Well played.','',{act:'cheer',ask:['Play again','Let us play','Projects'],again:'hands',yes:'!hands'}),
     line('Hands lost','Three for me. It was pure chance, I assure you.','',{ask:['Play again','Let us play','Projects'],again:'hands',yes:'!hands'}),
+    line('Guard','Tonight I keep the door for Assas. Three sums, three bolts, and the door opens.','',{ask:['Skip','Stop']}),
+    line('Guard asks',['What does this make?','And this?','The last one.'],'',{}),
+    line('Guard pulls',['Right. One bolt is gone.','Right. Only one bolt is left.'],'',{}),
+    line('Guard stays','No. The bolt stays where it is.','',{}),
+    line('Guard opens','Right. That was the last bolt, and the door is open. Go on in, champion.','',{act:'cheer',ask:['Play again','What is Assas?','Projects'],again:'guard',yes:'!guard'}),
     line('Who is there','Who is there?','',{ask:['Stop']}),
     line('Who','And who might that be?','',{ask:['Stop']}),
     line('Knocked','Very good. I would laugh, if I had been recorded laughing.','',{ask:['Knock knock','Tell me a joke','Projects'],again:'knock'}),
@@ -659,6 +664,10 @@ export const orders=Object.entries({
     hands:`rock paper scissors | let us play rock paper scissors | play rock paper scissors | paper scissors rock | rock scissors paper
         pierre feuille ciseaux | pierre papier ciseaux | chifoumi
         7ajra war9a m9es | hajra war9a m9es | حجرة ورقة مقص | حجر ورقة مقص`,
+    guard:`play the guard | play with the guard | play the guard game | the guard game | pull the bolts | three bolts | let me in | open the door for me | can i convince the guard
+        joue au gardien | jouer au gardien | ouvre moi la porte | laisse moi entrer
+        l3eb m3a l3assas | nl3eb m3a l3assas | 7el liya lbab | khellini ndkhel
+        حل ليا الباب | خليني ندخل | نلعب مع العساس | لعب مع العساس | لعبة العساس`,
     knock:`knock knock | knock knock joke | toc toc | toc toc toc | de9 de9 | دق دق | طق طق`,
     surprise:`tell me more | more | go on | continue | keep going | what else | something else | something different | change the subject | talk about something else | autre chose | parle moi d autre chose | la suite | kemmel | chi 7aja khra | كمل | شي حاجة أخرى | حاجة أخرى | حاجة خرى | بدل الموضوع | un projet au pif | montre moi un projet au pif | au pif | surprise me | surprise | something random | random | anything | show me anything | pick something for me | i feel lucky | a random project | random project | pick a project | pick a project for me | choose a project | choose a project for me | show me a random project
         surprends moi | au hasard | un projet au hasard | choisis un projet | choisis un projet pour moi | n importe quoi
@@ -676,6 +685,7 @@ export const RUDE=/\b(f+u+c*k+\w*|sh[i1]t\w*|b[i1]tch\w*|assh?ole\w*|cunt\w*|dic
 // The usual ways of asking for an answer of knowledge.mjs, by its title. understand.mjs
 // also finds these answers by the words they share with a question.
 export const asked=Object.entries({
+    Assas:`who is the guard | what is the guard | the guard | guard | tell me about the guard | the guard app | c est qui le gardien | le gardien | chkoun l3assas | chno howa l3assas | شكون هو العساس | شنو هو العساس | العساس`,
     Projects:`show me something he made | show me something of his | wrini chi 7aja dyal walid | wrini chi 7aja darha walid | وريني شي حاجة ديال وليد | وريني شي حاجة دارها وليد | screenshots | show me screenshots | show me some screenshots | show me pictures of his work | montre moi des captures d ecran | tu peux me montrer ses captures d ecran | wrini tsawer | wrini chi tsawer | وريني التصاور | وريني شي تصاور | what has he built | what did he build | what has he made | what did he do | show me his work | show me all of his work | show me his projects | list his projects | list all his projects | show me all projects | what kind of projects does he do | how many projects | how many projects has he built | his work | projects | his projects
         ses projets | ses realisations | montre moi son travail | combien de projets | qu est ce qu il a fait
         wrini l5edma dyalo | wrini lkhedma dyalo | lkhedma dyalo | wrini lmachari3 dyalo | lmachari3 | machari3 | chno homa lmachari3 dyalo | chhal 3ndo mn machro3 | chno dar | chno sawb | ach sawb
